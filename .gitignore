@@ -16,3 +16,4 @@ packages/data/cache/
 .wrangler/
 shots/
 .superpowers/
+packages/data/recipes/saved/

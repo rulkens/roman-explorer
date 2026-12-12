@@ -26,7 +26,8 @@
         "./@types/asdf/*": "./src/@types/asdf/*.ts",
         "./utils/levels/*": "./src/utils/levels/*.ts",
         "./utils/geometry/*": "./src/utils/geometry/*.ts",
-        "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts"
+        "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts",
+        "./devServer/recipesPlugin": "./src/devServer/recipes/recipesPlugin.ts"
     },
     "dependencies": {
         "@hscmap/healpix": "1.4.12",
