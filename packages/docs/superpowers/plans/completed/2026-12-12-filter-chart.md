@@ -1,6 +1,6 @@
 # Filter chart Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../../conventions/plan-style.md): contract code yes, implementation code no.
 
 **Goal:** One SVG chart of Roman's imaging filters on a wavelength axis. The hover card shows it read-only. The selection panel uses it to pick the colour mix: clicking a band adds that filter to the mix or takes it out (from Task 14: clicking opens that filter's colour menu). It replaces ChannelPicker and CoverageLine.
 
@@ -8,15 +8,15 @@
 
 **Tech stack:** present only (React 19.2.5, TS 6.0.3, vitest 4.1.12, classnames 2.5.1). No new dependencies. There is no DOM test environment (no jsdom, no testing-library), so tests cover the pure helpers, and component behaviour is checked in the browser (Task 10).
 
-**Spec:** [`../specs/2026-12-12-filter-chart-design.md`](../specs/2026-12-12-filter-chart-design.md) (amended for the toggle ruling; its "Ground preparation" section lists Tasks 1–3, each its own commit, first). Tasks 11–14 move the store change onto this branch; GPU mixing stays with the float-tiles stream.
+**Spec:** [`../specs/2026-12-12-filter-chart-design.md`](../../specs/completed/2026-12-12-filter-chart-design.md) (amended for the toggle ruling; its "Ground preparation" section lists Tasks 1–3, each its own commit, first). Tasks 11–14 move the store change onto this branch; GPU mixing stays with the float-tiles stream.
 
 ## Global constraints
 
 - This runs in its own worktree on `feat/filter-chart`. A parallel stream later adds exposure controls to `AreaPanel`, so edits to `AreaPanel.tsx`, its CSS and `AreaPanelContainer.tsx` stay minimal and local: swap the two children and their props, nothing else.
 - **Tasks 1–10 do not touch the store**: `colorSlice`, `channelChosen`, `RgbOverride` and the selectors stay as they are. Tasks 11–14 change it (owner rulings, 2026-12-12).
-- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. No inline types. Colours are `Vec3` from `@roman-explorer/shared/@types/math/Vec3`, never a raw tuple. Constants go in `<thing>.constants.ts`. Comments follow the budget in [`comments.md`](../conventions/comments.md).
-- Components: load `create-component` first. Props-only components import nothing from the store. `style` carries only `--*` custom properties. Classes are joined with `cx`. Use tokens only (no raw colour, size or gap). Follow [`ui-ux.md`](../conventions/ui-ux.md): read it before Task 6.
-- Tests follow [`testing.md`](../conventions/testing.md): hand-computed expectations, no mirrors, no restated constants. Tests live in `packages/explorer/tests/<area>/<name>.test.ts`. Run all with `npm test` from the root, or one area with `npx vitest run packages/explorer/tests/<area>`.
+- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. No inline types. Colours are `Vec3` from `@roman-explorer/shared/@types/math/Vec3`, never a raw tuple. Constants go in `<thing>.constants.ts`. Comments follow the budget in [`comments.md`](../../conventions/comments.md).
+- Components: load `create-component` first. Props-only components import nothing from the store. `style` carries only `--*` custom properties. Classes are joined with `cx`. Use tokens only (no raw colour, size or gap). Follow [`ui-ux.md`](../../conventions/ui-ux.md): read it before Task 6.
+- Tests follow [`testing.md`](../../conventions/testing.md): hand-computed expectations, no mirrors, no restated constants. Tests live in `packages/explorer/tests/<area>/<name>.test.ts`. Run all with `npm test` from the root, or one area with `npx vitest run packages/explorer/tests/<area>`.
 - Filter ids sort lexically in wavelength order: Roman names each filter by its centre wavelength in hundredths of a µm (F062 ≈ 0.62 µm). `coverageByFilter` already sorts this way. Callers that need wavelength order sort the ids; nothing re-sorts by the table. Task 4 pins this with a test.
 - Screenshots run headless with GPU Chromium, never headed: `npm run shot -- '<hash>' --url 'http://[::1]:5181' --out <file>` (this worktree's dev server). Leave the dev server running.
 
