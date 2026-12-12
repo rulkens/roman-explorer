@@ -68,6 +68,7 @@ Phase B tasks name the chart's symbols by these placeholders. Task 13 replaces e
 - Ruling (pre-flight radar): `filter` is not a parameter of `buildCoaddLevels` / `BuildQueue.ensure`; the build derives it from the file set name, its only source — cost: none. `program` stays beside `fileSetName` in `CoaddRef` (landed shape, the chart uses it); a mismatched program only makes the S3 read fail with a reason.
 - Ruling (pre-flight radar): `EDGE_SIDES` and `EdgeSide` live in `packages/data` beside `cutEdges`, and derived pixel constants are expressions over `SOURCE_PX`/`CROP_PX`; the explorer reads them rather than restating `100 / 5000` — cost: none.
 - Ruling (pre-flight radar, kept): colormap + lupton stays a validator rejection, not an unrepresentable type — the persisted format is the approved spec's — cost if wrong: one rejected combination users can still assemble by hand.
+- Ruling (Phase A, folder size): `packages/explorer/src/@types/` holds 12 folders after Task 9, the ratchet's cap. Task 10 moves `NeighbourPair` and `PairOffset` from `@types/seams/` into the new `@types/overlay/` (seam offsets exist only to become the overlay's per-tile `tileOffset`), and Task 12 puts `GpuContext` there too (the overlay is the device's only user) — cost: one folder that mixes measuring and drawing types. Phase B adds five overlay types (13 files) and `@types/levels/`: Task 13 rules on the split once Task 20's deletions (PNG mosaic types, `MosaicLayer`) are known.
 - Ruling: a failed build answers the next manifest request `500` with the reason, then forgets the failure so a retry rebuilds — "Retry" in the panel must mean something — cost: none.
 
 ## Review focus
@@ -385,7 +386,7 @@ balanceWeights(colours: Record<FilterId, Vec3>): Record<FilterId, Vec3>
 
 **review: yes**
 
-**Files:** `packages/explorer/src/@types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/utils/wantedChunks.ts`, `packages/explorer/src/utils/levels/{visibleChunks,targetLevel}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/drawableLevel.ts`, `packages/explorer/src/utils/sky/viewRadiusOf.ts`, `packages/explorer/tests/levels/{wantedChunks,drawableLevel}.test.ts` (all create).
+**Files:** `packages/explorer/src/@types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd}.ts`, `packages/explorer/src/@types/seams/{NeighbourPair,PairOffset}.ts` → `@types/overlay/` (move; folder-size ruling), `packages/explorer/src/store/mosaic/mosaicSaga/utils/wantedChunks.ts`, `packages/explorer/src/utils/levels/{visibleChunks,targetLevel}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/drawableLevel.ts`, `packages/explorer/src/utils/sky/viewRadiusOf.ts`, `packages/explorer/tests/levels/{wantedChunks,drawableLevel}.test.ts` (all create).
 
 **Contract:**
 
@@ -435,7 +436,7 @@ viewBasis(centre: Vec2, rotationDeg: number): Mat3                  // f64; maps
 
 **📸 screenshot milestone** (Phase A's first GPU-drawn float tile)
 
-**Files:** `packages/explorer/src/services/gpu/initGpu.ts`, `packages/explorer/src/@types/gpu/GpuContext.ts`, `packages/explorer/src/services/mosaicOverlay/shaders/{projection,sampling,accumulate,resolve}.wgsl`, `packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants.ts`, `tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md}`, `tools/gpuCheck/page/nanBilinearCheck.ts`, `tools/tsconfig.json` (modify: include `gpuCheck`), `package.json` (modify: `"gpu-check": "tsx tools/gpuCheck/gpuCheck.ts"`) (create unless noted).
+**Files:** `packages/explorer/src/services/gpu/initGpu.ts`, `packages/explorer/src/@types/overlay/GpuContext.ts`, `packages/explorer/src/services/mosaicOverlay/shaders/{projection,sampling,accumulate,resolve}.wgsl`, `packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants.ts`, `tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md}`, `tools/gpuCheck/page/nanBilinearCheck.ts`, `tools/tsconfig.json` (modify: include `gpuCheck`), `package.json` (modify: `"gpu-check": "tsx tools/gpuCheck/gpuCheck.ts"`) (create unless noted).
 
 **Contract:**
 
@@ -762,7 +763,7 @@ packages/shared/src/@types/{filters/FilterId,recipe/*}.ts                 (T4, T
 packages/explorer/src/
   @types/recipe/{StepDef,FieldSpec,RecipeIssue,PrepRow,RecipeFiles}.ts
   @types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd,SkyMesh,OverlayHost,MosaicOverlay,GreyImage,LayerParams,GpuStatus}.ts
-  @types/seams/{NeighbourPair,PairOffset}.ts · @types/gpu/GpuContext.ts · @types/levels/LevelSource.ts
+  @types/overlay/{NeighbourPair,PairOffset,GpuContext}.ts · @types/levels/LevelSource.ts (folder slot: see the folder-size ruling)
   @types/mosaic/{MosaicDisplay (grown),PlannedTile (colour dropped),StreamRun}.ts; {CoaddRef,WcsHeader,MosaicTile,RgbaImage,MosaicRun}.ts deleted
   @types/store/{MosaicState (grown),RecipeState,DiskStatus,SagaContext (grown)}.ts
   recipes/{recipes.constants.ts, steps/*Step.constants.ts, presets/*.json, presets/presets.constants.ts}
