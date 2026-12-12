@@ -1,0 +1,33 @@
+import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
+import type { PrepRow } from '../@types/recipe/PrepRow';
+import type { StepDef } from '../@types/recipe/StepDef';
+import { BACKGROUND_STEP } from './steps/backgroundStep.constants';
+import { COLOUR_STEP } from './steps/colourStep.constants';
+import { COMBINE_STEP } from './steps/combineStep.constants';
+import { DISPLAY_STEP } from './steps/displayStep.constants';
+import { NORMALISE_STEP } from './steps/normaliseStep.constants';
+import { STRETCH_STEP } from './steps/stretchStep.constants';
+
+export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
+    background: BACKGROUND_STEP,
+    normalise: NORMALISE_STEP,
+    stretch: STRETCH_STEP,
+    colour: COLOUR_STEP,
+    combine: COMBINE_STEP,
+    display: DISPLAY_STEP,
+};
+
+/** Kinds in step order, the order a recipe's steps always come out in. */
+export const STEP_KINDS = (Object.keys(STEP_REGISTRY) as StepKind[]).sort(
+    (a, b) => STEP_REGISTRY[a].order - STEP_REGISTRY[b].order,
+);
+
+/** Fixed prep, shown read-only above the steps; not part of a recipe. */
+export const PREP_ROWS: PrepRow[] = [
+    { label: 'Source', summary: 'science array' },
+    { label: 'Mask', summary: 'no data is transparent' },
+    { label: 'Crop', summary: '100 px border · 4800 core' },
+    { label: 'Bin', summary: '2×2 mean' },
+];
+
+export const DEFAULT_RECIPE_ID = 'spread-hues';
