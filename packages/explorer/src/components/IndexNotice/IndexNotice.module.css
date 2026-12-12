@@ -1,0 +1,14 @@
+.root {
+  composes: panel from '../shared/floating.module.css';
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(480px, calc(100vw - 2 * var(--space-4)));
+  margin: 0;
+  text-align: center;
+  color: var(--color-fg-dim);
+}
+
+.error {
+  color: var(--color-danger);
+}

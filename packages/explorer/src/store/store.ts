@@ -1,10 +1,11 @@
 import { configureStore } from '@reduxjs/toolkit'
 import createSagaMiddleware from 'redux-saga'
 import indexReducer from './index/indexSlice'
+import skyReducer from './sky/skySlice'
 
 export const sagaMiddleware = createSagaMiddleware()
 
 export const store = configureStore({
-  reducer: { index: indexReducer },
+  reducer: { index: indexReducer, sky: skyReducer },
   middleware: (getDefault) => getDefault().concat(sagaMiddleware),
 })
