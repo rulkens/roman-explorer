@@ -1,4 +1,5 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
+import type { LayerId } from '../layers/LayerId';
 import type { MosaicTile } from '../mosaic/MosaicTile';
 import type { SkyEvent } from './SkyEvent';
 import type { SkyView } from './SkyView';
@@ -24,6 +25,8 @@ export type SkyAdapter = {
     /** Points the widget at `view`; it reports a `view` event like any move. */
     setView(view: ViewLink): void;
     setHighlight(skycells: Skycell[]): void;
+    /** Shows or hides one sky layer; the store owns the choice, the adapter keeps no copy of it. */
+    setLayerVisible(id: LayerId, visible: boolean): void;
     /** Arms one rectangle drag; it emits an `area` event, or nothing if a corner is off the projection (the tool stays armed). */
     beginAreaSelect(): void;
     endAreaSelect(): void;

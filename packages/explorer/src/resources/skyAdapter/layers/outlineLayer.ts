@@ -12,6 +12,8 @@ export type OutlineLayer = {
     draw(skycells: Skycell[], colorOf: (s: Skycell) => string): void;
     /** Outlines hide above the radius the saga fetches for; `onHide` fires when that happens. */
     setViewRadius(radius: number): void;
+    /** The coverage toggle: off hides every outline and stops hit-testing, whatever the zoom. */
+    setVisible(visible: boolean): void;
     /** Aladin hit-tests polygon strokes only, so hover and click ask which drawn skycell holds the point. */
     cellAt(ra: number | null, dec: number | null): string | null;
 };
@@ -20,6 +22,14 @@ export function createOutlineLayer(aladin: AladinInstance, onHide: () => void): 
     const overlays = new Map<string, AladinOverlay>();
     let cells: Skycell[] = [];
     let shown = false;
+    let enabled = true;
+    let inRange = false;
+    const update = () => {
+        const wasShown = shown;
+        shown = enabled && inRange;
+        overlays.forEach((o) => (shown ? o.show() : o.hide()));
+        if (wasShown && !shown) onHide();
+    };
     return {
         draw(skycells, colorOf) {
             overlays.forEach((overlay) => overlay.removeAll());
@@ -44,10 +54,12 @@ export function createOutlineLayer(aladin: AladinInstance, onHide: () => void): 
             if (!shown) overlays.forEach((o) => o.hide());
         },
         setViewRadius(radius) {
-            const wasShown = shown;
-            shown = radius <= OUTLINE_MAX_RADIUS_DEG;
-            overlays.forEach((o) => (shown ? o.show() : o.hide()));
-            if (wasShown && !shown) onHide();
+            inRange = radius <= OUTLINE_MAX_RADIUS_DEG;
+            update();
+        },
+        setVisible(visible) {
+            enabled = visible;
+            update();
         },
         cellAt(ra, dec) {
             if (!shown || ra === null || dec === null) return null;

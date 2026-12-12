@@ -7,22 +7,33 @@ import {
     HIGHLIGHT_OVERLAY_NAME,
 } from './highlightLayer.constants';
 
-export function createHighlightLayer(aladin: AladinInstance): (skycells: Skycell[]) => void {
+export type HighlightLayer = {
+    set(skycells: Skycell[]): void;
+    setVisible(visible: boolean): void;
+};
+
+export function createHighlightLayer(aladin: AladinInstance): HighlightLayer {
     const overlay = A.graphicOverlay({
         color: HIGHLIGHT_COLOR,
         lineWidth: HIGHLIGHT_LINE_WIDTH,
         name: HIGHLIGHT_OVERLAY_NAME,
     });
     aladin.addOverlay(overlay);
-    return (skycells) => {
-        overlay.removeAll();
-        overlay.addFootprints(
-            skycells.map((cell) =>
-                A.polygon(cell.corners, {
-                    color: HIGHLIGHT_COLOR,
-                    lineWidth: HIGHLIGHT_LINE_WIDTH,
-                }),
-            ),
-        );
+    return {
+        set(skycells) {
+            overlay.removeAll();
+            overlay.addFootprints(
+                skycells.map((cell) =>
+                    A.polygon(cell.corners, {
+                        color: HIGHLIGHT_COLOR,
+                        lineWidth: HIGHLIGHT_LINE_WIDTH,
+                    }),
+                ),
+            );
+        },
+        setVisible(visible) {
+            if (visible) overlay.show();
+            else overlay.hide();
+        },
     };
 }

@@ -7,11 +7,13 @@ import { MOC_NAME_PREFIX, MOC_OPACITY } from './coverageLayer.constants';
 export type CoverageLayer = {
     show(mocUrl: string): Promise<void>;
     setOpacity(opacity: number): void;
+    setVisible(visible: boolean): void;
 };
 
 export function createCoverageLayer(aladin: AladinInstance): CoverageLayer {
     let mocs: AladinMoc[] = [];
     let scale = 1;
+    let visible = true;
     let queued = false;
     // View events fire inside Aladin's wasm call, and its MOC setter re-enters wasm ("recursive
     // use of an object"), so the write waits for the next frame; that also coalesces a zoom's burst.
@@ -20,7 +22,7 @@ export function createCoverageLayer(aladin: AladinInstance): CoverageLayer {
         queued = true;
         requestAnimationFrame(() => {
             queued = false;
-            for (const moc of mocs) moc.opacity = MOC_OPACITY * scale; // an accessor; MOCs have no setOpacity
+            for (const moc of mocs) moc.opacity = visible ? MOC_OPACITY * scale : 0; // an accessor; MOCs have no setOpacity
         });
     };
     return {
@@ -43,6 +45,11 @@ export function createCoverageLayer(aladin: AladinInstance): CoverageLayer {
         },
         setOpacity(opacity) {
             scale = opacity;
+            apply();
+        },
+        // Opacity 0 rather than removing the MOCs: they stay loaded, so toggling back is instant.
+        setVisible(next) {
+            visible = next;
             apply();
         },
     };

@@ -20,8 +20,10 @@ test('an early tool toggle or Esc is ignored; after skyReady the sagas start and
         setCoverageOpacity: () => {},
         beginAreaSelect: () => {},
         endAreaSelect: () => {},
+        setLayerVisible: () => {},
     } as unknown as SkyAdapter;
     const state = {
+        layers: { background: true, coverage: true, constellations: false },
         selection: { armed: false, current: { kind: 'none' } },
         skycells: { view: { status: 'idle' }, area: { status: 'idle' } },
     };

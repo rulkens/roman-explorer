@@ -1,0 +1,26 @@
+.root {
+    composes: panel padded bottomRight from '../shared/floating.module.css';
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    min-width: 200px;
+}
+
+.heading {
+    composes: heading from '../shared/floating.module.css';
+}
+
+.section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.layers {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
