@@ -1,6 +1,6 @@
 /** MAST's public S3 bucket; a coadd is `<base>/<program>/L3/<fileSetName>_coadd.asdf`. */
 export const COADD_BASE_URL = 'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public';
-/** The `#ASDF BLOCK INDEX` sits in the file's last bytes; 16 KB covers it (spike-verified). */
+/** The `#ASDF BLOCK INDEX` sits in the file's last bytes; 16 KB covers it (measured on real coadds). */
 export const TAIL_BYTES = 16384;
 export const SOURCE_COMPRESSION = 'lz4';
 

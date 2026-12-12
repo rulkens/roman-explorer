@@ -22,7 +22,7 @@ import type { createTextures } from './textures';
 /**
  * A requestAnimationFrame loop that reads `host.readView()` and redraws only when the view moved or `state.dirty`.
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
- * and never lags it (overlay spike). Returns `stop`.
+ * and never lags it (ADR 0001). Returns `stop`.
  */
 export function startFrameLoop(
     { device, context, format, canvas }: GpuContext,

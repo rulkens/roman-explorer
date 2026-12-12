@@ -63,7 +63,7 @@ export const PROJECTION_TARGET: Vec2 = [141.18, 26.75];
 export const PROJECTION_FETCH_RADIUS_DEG = 1;
 export const PROJECTION_FOVS_DEG = [2, 0.5, 0.05, 0.01];
 export const PROJECTION_ROTATIONS_DEG = [0, 30];
-/** Device px; the overlay spike measured at most 0.32. */
+/** Device px; 0.5 is the limit; the first spike measured at most 0.32. */
 export const PROJECTION_TOLERANCE_PX = 0.5;
 /** The view centre sits this far (fractions of the fov, east and north) from a skycell corner, so that corner
  * is measured off-centre even at the smallest fov. */

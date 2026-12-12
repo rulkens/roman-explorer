@@ -5,7 +5,7 @@ import { SKYCELL_STEP_PX } from './seams.constants';
 
 const same = (u: readonly number[], v: readonly number[]): boolean => u.every((x, i) => x === v[i]);
 
-/** B's crpix is smaller by one step on the axis where B follows A (pc = diag(-1, 1), spike-verified). */
+/** B's crpix is smaller by one step on the axis where B follows A (pc = diag(-1, 1), measured on real coadds). */
 function sideOf(dx: number, dy: number): EdgeSide | null {
     if (dy === 0 && dx === -SKYCELL_STEP_PX) return 'xHigh';
     if (dy === 0 && dx === SKYCELL_STEP_PX) return 'xLow';

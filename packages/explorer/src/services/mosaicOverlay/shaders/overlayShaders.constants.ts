@@ -6,7 +6,7 @@
  * Layer, accumulate g1 b0, dynamic offset at a 256 B stride (48 B): anchor vec3f @0, tileOffset @12, weight vec3f @16,
  *   sky @28, spread @32, filterGain @36, preview @40 (1: no gutter).
  * Accumulate g1 b1: the r32float values, bound as 'unfilterable-float'. Resolve g0 b1: the rgba16float target.
- * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: see the plan's rulings.
+ * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
 import accumulate from './accumulate.wgsl?raw';
