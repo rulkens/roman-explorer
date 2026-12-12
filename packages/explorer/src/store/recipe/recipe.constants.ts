@@ -16,5 +16,11 @@ export const RECIPE_INITIAL_STATE: RecipeState = {
     sourceId: DEFAULT_RECIPE_ID,
     saved: {},
     disk: 'unknown',
+    diskReason: null,
     issues: [],
 };
+
+export const RECIPES_STORAGE_KEY = 'roman-explorer:recipes';
+export const RECIPE_CURRENT_STORAGE_KEY = 'roman-explorer:recipe-current';
+/** `current` reaches localStorage this long after its last change, not on every slider tick. */
+export const RECIPE_CURRENT_DEBOUNCE_MS = 500;

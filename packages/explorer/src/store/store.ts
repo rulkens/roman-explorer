@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 import type { SagaContext } from '../@types/store/SagaContext';
+import { createRecipeFiles } from '../services/recipeFiles/recipeFiles';
 import { createSkycellCache } from '../services/skycellCache/skycellCache';
 import { skycellsSlice } from './skycells/skycellsSlice';
 import { selectionSlice } from './selection/selectionSlice';
@@ -17,7 +18,7 @@ export const skycellCache = createSkycellCache();
 
 // The adapter joins the context later: SkyViewContainer sets it before it dispatches skyReady.
 export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
-    context: { skycellCache },
+    context: { skycellCache, recipeFiles: createRecipeFiles() },
 });
 
 export const store = configureStore({

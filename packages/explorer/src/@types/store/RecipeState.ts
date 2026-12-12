@@ -8,5 +8,7 @@ export type RecipeState = {
     sourceId: string;
     saved: Record<string, Recipe>;
     disk: DiskStatus;
+    /** The server's answer when `disk` is 'failed'; null otherwise. */
+    diskReason: string | null;
     issues: RecipeIssue[];
 };

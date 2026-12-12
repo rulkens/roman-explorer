@@ -10,6 +10,10 @@ export function selectCurrentRecipe({ recipe }: RootState): Recipe {
     return recipe.current;
 }
 
+export function selectSavedRecipes({ recipe }: RootState): Record<string, Recipe> {
+    return recipe.saved;
+}
+
 export function selectColourStep({ recipe }: RootState): ColourStep {
     return stepOf(recipe.current, 'colour');
 }

@@ -3,7 +3,7 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import type { DiskStatus } from '../../@types/recipe/DiskStatus';
+import type { DiskStatusChange } from '../../@types/recipe/DiskStatusChange';
 import type { RecipeIssue } from '../../@types/recipe/RecipeIssue';
 import { STEP_REGISTRY } from '../../recipes/recipes.constants';
 import { PRESETS, RECIPE_INITIAL_STATE } from './recipe.constants';
@@ -50,6 +50,7 @@ export const recipeSlice = createSlice({
             state.current = action.payload;
             state.sourceId = action.payload.id;
             state.disk = 'saving';
+            state.diskReason = null;
         },
         recipeDeleted(state, action: PayloadAction<string>) {
             delete state.saved[action.payload];
@@ -73,8 +74,10 @@ export const recipeSlice = createSlice({
             state.current = current;
             state.sourceId = current.id;
         },
-        diskStatusChanged(state, action: PayloadAction<DiskStatus>) {
-            state.disk = action.payload;
+        diskStatusChanged(state, action: PayloadAction<DiskStatusChange>) {
+            const { status, reason } = action.payload;
+            state.disk = status;
+            state.diskReason = status === 'failed' ? (reason ?? null) : null;
         },
     },
 });
