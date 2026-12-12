@@ -1,7 +1,10 @@
 import A from 'aladin-lite';
+import type { LayerId } from '../../@types/layers/LayerId';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../@types/sky/SkyEvent';
 import { createAreaSelect } from './areaSelect';
+import { createBackgroundLayer } from './layers/backgroundLayer';
+import { createConstellationLayer } from './layers/constellationLayer';
 import { createCoverageLayer } from './layers/coverageLayer';
 import { BACKDROP_SURVEY, INITIAL_FOV_DEG, SKY_PROJECTION } from './createSkyAdapter.constants';
 import { makeGotoName } from './gotoName';
@@ -51,9 +54,19 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const outlines = createOutlineLayer(aladin, () => pointer.clearHover());
     const pointer = watchPointer(host, aladin, outlines.cellAt, emit);
     const area = createAreaSelect(aladin, emit);
-    const setHighlight = createHighlightLayer(aladin);
+    const highlight = createHighlightLayer(aladin);
     const coverage = createCoverageLayer(aladin);
     const mosaic = createMosaicLayer(aladin);
+    // Typed by LayerId, so a new registry row will not compile until it is routed here.
+    const layerSetters: Record<LayerId, (visible: boolean) => void> = {
+        background: createBackgroundLayer(aladin),
+        coverage(visible) {
+            coverage.setVisible(visible);
+            outlines.setVisible(visible);
+            highlight.setVisible(visible);
+        },
+        constellations: createConstellationLayer(aladin),
+    };
     const getView = watchView(aladin, host, INITIAL_FOV_DEG, (view) => {
         outlines.setViewRadius(view.radius);
         emit({ kind: 'view', ...view });
@@ -71,7 +84,8 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         showMosaic: mosaic.show,
         setMosaicOpacity: mosaic.setOpacity,
         clearMosaic: mosaic.clear,
-        setHighlight,
+        setHighlight: highlight.set,
+        setLayerVisible: (id, visible) => layerSetters[id](visible),
         beginAreaSelect: area.begin,
         endAreaSelect: area.end,
         gotoName: makeGotoName(aladin),

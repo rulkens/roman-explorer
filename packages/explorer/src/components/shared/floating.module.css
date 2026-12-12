@@ -55,3 +55,8 @@
     top: var(--corner-offset);
     right: var(--corner-offset);
 }
+
+.bottomRight {
+    bottom: var(--corner-offset);
+    right: var(--corner-offset);
+}

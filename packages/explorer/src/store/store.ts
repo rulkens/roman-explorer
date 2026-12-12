@@ -6,6 +6,8 @@ import searchReducer from './search/searchSlice';
 import colorReducer from './color/colorSlice';
 import mosaicReducer from './mosaic/mosaicSlice';
 import skyReducer from './sky/skySlice';
+import layersReducer from './layers/layersSlice';
+import debugReducer from './debug/debugSlice';
 
 export const sagaMiddleware = createSagaMiddleware();
 
@@ -17,6 +19,8 @@ export const store = configureStore({
         search: searchReducer,
         color: colorReducer,
         mosaic: mosaicReducer,
+        layers: layersReducer,
+        debug: debugReducer,
     },
     middleware: (getDefault) => getDefault().concat(sagaMiddleware),
 });

@@ -9,6 +9,14 @@ declare module 'aladin-lite' {
         show(): void;
     };
 
+    export type AladinCatalog = {
+        addSources(sources: AladinSource[]): void;
+        hide(): void;
+        show(): void;
+    };
+
+    export type AladinSource = { readonly __source: unique symbol };
+
     export type AladinMoc = { readonly __moc: unique symbol; opacity: number };
 
     export type AladinImage = { setOpacity(opacity: number): void };
@@ -17,6 +25,8 @@ declare module 'aladin-lite' {
 
     export type AladinInstance = {
         addOverlay(overlay: AladinOverlay): void;
+        addCatalog(catalog: AladinCatalog): void;
+        getBaseImageLayer(): AladinImage;
         addMOC(moc: AladinMoc): void;
         setOverlayImageLayer(image: AladinImage, layer: string): void;
         removeImageLayer(layer: string): void;
@@ -79,6 +89,18 @@ declare module 'aladin-lite' {
             options: { name?: string; color?: string; opacity?: number; fill?: boolean },
         ): AladinMoc;
         image(url: string, options: ImageOptions): AladinImage;
+        polyline(vertices: [number, number][], options?: ShapeOptions): AladinShape;
+        catalog(options: {
+            name: string;
+            shape?: string;
+            sourceSize?: number;
+            color?: string;
+            displayLabel?: boolean;
+            labelColumn?: string;
+            labelColor?: string;
+            labelFont?: string;
+        }): AladinCatalog;
+        source(ra: number, dec: number, data: Record<string, string>): AladinSource;
         polygon(vertices: [number, number][], options?: ShapeOptions): AladinShape;
     };
     export default A;
