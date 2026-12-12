@@ -801,7 +801,7 @@ Real coadds carry checksums: NGC 2862 F158 block 0 is `17c7cd3d5dbcf5027026ca1a3
 type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]: cells×cells, row-major, row 0 = array row 0; MJy/sr
 robustSigma(values: Float32Array, minCount: number): number | null
   // iterate ≤ SIGMA_CLIP_ITERATIONS (5): m = median, σ = MAD_TO_SIGMA (1.4826) · MAD, keep |v − m| ≤ SIGMA_CLIP (3) · σ;
-  // stop when nothing is dropped; null when fewer than minCount values remain
+  // stop when nothing is dropped; null when fewer than minCount values remain or σ is 0
 sigmaGrid(image: LevelImage, cells: number, sampleMax: number, minCount: number): (number | null)[]
   // cell side = image side / cells (throws if not whole); finite pixels on a fixed stride so ≤ sampleMax per cell
 type LevelManifest = { …as today; version: 2; sigma: SigmaGrid }
@@ -812,7 +812,7 @@ type LevelManifest = { …as today; version: 2; sigma: SigmaGrid }
 - **Speed:** sort each cell's sample once; clipping narrows a window over the sorted sample, and the median and MAD are read off that window. The build log adds `σ grids <ms>`, and the budget is ≤ 300 ms per coadd.
 - **The store:** `levelStore.hasManifest` reads the manifest and answers true only when `version === LEVEL_MANIFEST_VERSION`, so an old cache rebuilds in place. The atomic writes overwrite it.
 
-- [ ] Test `robustSigma clips an outlier by hand`: `[1, 2, 3, 4, 100]` with minCount 3 → 1.4826 (± 1e-6). The first pass gives median 3, MAD 1, and drops 100; the second gives median 2.5, MAD 1; the third drops nothing. Also `fewer than minCount finite values → null`.
+- [ ] Test `robustSigma clips an outlier by hand`: `[1, 2, 4, 8, 100]` with minCount 3 → 2.2239 (± 1e-6). The first pass gives median 4, MAD 3 (σ 4.4478) and drops 100; the second gives median 3, MAD 1.5 and keeps all, so σ = 1.4826 · 1.5. Without clipping the answer would be 4.4478. Also `fewer than minCount finite values → null`.
 - [ ] Test `robustSigma finds the sky σ under sources`: 10 000 seeded Gaussian values, σ 0.1 (a Box–Muller over a fixed LCG in the test), plus 1 000 at +5 … +50 → within 3 % of 0.1.
 - [ ] Test `sigmaGrid lays cells row-major from array row 0 and nulls empty cells`: a 60×60 image with cells 6. Cell (r, c) alternates ±s with s = 0.01·(r·6 + c + 1), so median 0 and MAD s. Expect `grid[r·6 + c]` = 1.4826·s; cell (5, 5) is all NaN → `null`.
 - [ ] Test `σ halves per 2×2 bin on independent noise` (pins the estimator to the √n law): a 240×240 seeded Gaussian, σ 1 → the mean of `sigmaGrid(binLevel(img))` over the mean of `sigmaGrid(img)` is 0.5 ± 0.03.

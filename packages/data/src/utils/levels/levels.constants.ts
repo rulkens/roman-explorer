@@ -4,7 +4,6 @@ export const SOURCE_PX = 5000;
 export const CROP_PX = 100;
 export const CORE_PX = SOURCE_PX - 2 * CROP_PX;
 export const LEVEL_COUNT = 6;
-/** The store treats a manifest of any other version as absent, so an old cache rebuilds in place. */
 export const LEVEL_MANIFEST_VERSION = 2;
 export const CHUNK_PX = 600;
 export const GUTTER_PX = 1;

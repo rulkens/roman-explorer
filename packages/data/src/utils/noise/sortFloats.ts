@@ -9,7 +9,7 @@ import { RADIX_BITS } from './noise.constants';
  */
 export function sortFloats(values: Float32Array): Float32Array {
     const n = values.length;
-    const bits = new Uint32Array(Float32Array.from(values).buffer);
+    const bits = new Uint32Array(values.buffer, values.byteOffset, n);
     let keys = new Uint32Array(n);
     let spare = new Uint32Array(n);
     for (let i = 0; i < n; i++) {
