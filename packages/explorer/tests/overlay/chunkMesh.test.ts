@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TanWcs } from '@roman-explorer/data/@types/levels/TanWcs';
-import { tanPixelToSky } from '@roman-explorer/data/utils/geometry/tanPixelToSky';
+import { tanPixelToSky } from '@roman-explorer/data/geometry/tanPixelToSky';
 import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 import { chunkMesh } from '../../src/services/mosaicOverlay/utils/chunkMesh';
 

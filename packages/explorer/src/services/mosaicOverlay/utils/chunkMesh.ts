@@ -1,7 +1,8 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { TanWcs } from '@roman-explorer/data/@types/levels/TanWcs';
-import { tanPixelToSky } from '@roman-explorer/data/utils/geometry/tanPixelToSky';
+import { tanPixelToSky } from '@roman-explorer/data/geometry/tanPixelToSky';
 import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
+import { levelChunkSides } from '@roman-explorer/data/utils/levels/levelChunkSides';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { SkyMesh } from '../../../@types/overlay/SkyMesh';
 import { meshFromSkyVectors } from './meshFromSkyVectors';
@@ -18,9 +19,8 @@ export function chunkMesh(
     grid: number,
 ): SkyMesh {
     const scale = 2 ** key.level;
-    const levelPx = corePx / scale;
-    const width = Math.min(chunkPx, levelPx - key.cx * chunkPx);
-    const height = Math.min(chunkPx, levelPx - key.cy * chunkPx);
+    const sides = levelChunkSides(corePx, chunkPx, key.level);
+    const [width, height] = [sides[key.cx], sides[key.cy]];
     const vectors: Vec3[] = [];
     const uv: number[] = [];
     for (let j = 0; j <= grid; j++) {

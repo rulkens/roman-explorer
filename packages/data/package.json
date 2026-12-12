@@ -16,16 +16,11 @@
     "exports": {
         "./skycells/Skycell": "./src/@types/skycells/Skycell.ts",
         "./skycells.constants": "./src/skycells.constants.ts",
-        "./geometry/makeTangentProjector": "./src/utils/geometry/makeTangentProjector.ts",
-        "./geometry/toUnitVector": "./src/utils/geometry/toUnitVector.ts",
-        "./geometry/sphericalCap": "./src/utils/geometry/sphericalCap.ts",
-        "./geometry/dot": "./src/utils/geometry/dot.ts",
-        "./geometry/pointInPolygon": "./src/utils/geometry/pointInPolygon.ts",
+        "./geometry/*": "./src/utils/geometry/*.ts",
         "./skycells/MocsByCount": "./src/@types/skycells/MocsByCount.ts",
         "./@types/levels/*": "./src/@types/levels/*.ts",
         "./@types/asdf/*": "./src/@types/asdf/*.ts",
         "./utils/levels/*": "./src/utils/levels/*.ts",
-        "./utils/geometry/*": "./src/utils/geometry/*.ts",
         "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts",
         "./devServer/recipesPlugin": "./src/devServer/recipes/recipesPlugin.ts"
     },

@@ -1,5 +1,6 @@
 import type { LevelRoute } from '../../@types/devServer/LevelRoute';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
+import { levelChunkSides } from '../../utils/levels/levelChunkSides';
 import { CHUNK_PX, CORE_PX, LEVEL_COUNT } from '../../utils/levels/levels.constants';
 import {
     CHUNK_SEGMENT_PATTERN,
@@ -20,7 +21,7 @@ function chunkRoute(
     const match = CHUNK_SEGMENT_PATTERN.exec(chunkSegment);
     if (!LEVEL_PATTERN.test(levelSegment) || !match) return null;
     const level = Number(levelSegment);
-    const side = Math.ceil(CORE_PX / 2 ** level / CHUNK_PX);
+    const side = levelChunkSides(CORE_PX, CHUNK_PX, level).length;
     const [cx, cy] = [Number(match[1]), Number(match[2])];
     if (level >= LEVEL_COUNT || cx >= side || cy >= side) return null;
     return { kind: 'chunk', coadd, key: { fileSetName: coadd.fileSetName, level, cx, cy } };

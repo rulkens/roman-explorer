@@ -206,7 +206,7 @@ histogramPercentile(h: Histogram, percent: number): number         // percent 0�
 | 12 | u32 LE | gutter px per side |
 | 16 | f32 LE × width × height | MJy/sr, row-major, row 0 = array row 0; NaN = no data |
 
-Histogram constants: `HISTOGRAM_BINS = 1024`, `HISTOGRAM_ASINH_MIN = -5`, `HISTOGRAM_ASINH_MAX = 10` (v ≈ −74 … 11 000 MJy/sr). Data exports gain the patterns `"./@types/levels/*"`, `"./@types/asdf/*"`, `"./utils/levels/*"`, `"./utils/geometry/*"` (keep the existing explicit entries working).
+Histogram constants: `HISTOGRAM_BINS = 1024`, `HISTOGRAM_ASINH_MIN = -5`, `HISTOGRAM_ASINH_MAX = 10` (v ≈ −74 … 11 000 MJy/sr). Data exports gain the patterns `"./@types/levels/*"`, `"./@types/asdf/*"`, `"./utils/levels/*"`, and one `"./geometry/*"` pattern over `src/utils/geometry/` replaces the explicit geometry entries (one import path per module).
 
 - [ ] Test `decodeChunk(encodeChunk(x)) round-trips NaN and -0`: a 3×2 chunk with gutter 1 holding `NaN`, `-0`, `1e-30`, `600`; values compared bitwise (`Object.is`).
 - [ ] Test `the header is little-endian RXL1` (on-disk contract): bytes 0–3 spell `RXL1`, bytes 4–7 of a width-3 chunk are `03 00 00 00`.
@@ -755,8 +755,8 @@ packages/data/src/
   @types/levels/{TanWcs,ChunkKey,LevelChunk,LevelImage,Histogram,LevelManifest,CoaddRef}.ts   (T2–T4)
   @types/devServer/{RangeReader,LevelStore,BuildQueue,LevelRoute}.ts      (T5, T6)
   utils/asdf/{parseBlockIndex,parseBlockHeader,decodeLz4Block,decodeLz4Chunks,parseAsdfTree,asdf.constants}.ts
-  utils/levels/{cutEdges,cropCore,binLevel,chunkLevel,encodeChunk,decodeChunk,levelHistogram,mergeHistograms,histogramPercentile,levels.constants}.ts
-  utils/geometry/tanPixelToSky.ts
+  utils/levels/{cutEdges,cropCore,binLevel,chunkLevel,levelChunkSides,encodeChunk,decodeChunk,levelHistogram,mergeHistograms,histogramPercentile,levels.constants}.ts
+  utils/geometry/{tanPixelToSky,pixelScaleDeg}.ts
   devServer/levels/{buildCoaddLevels,levelStore,httpRangeReader,buildQueue,levelRoutes,levelsPlugin,levels.constants}.ts
   devServer/recipes/{recipesPlugin,recipeFileStore,recipes.constants}.ts
 packages/shared/src/@types/{filters/FilterId,recipe/*}.ts                 (T4, T7)
