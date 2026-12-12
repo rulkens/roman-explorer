@@ -22,8 +22,9 @@ export function* mosaicSaga() {
         const action: Action = yield take(MOSAIC_WRITERS);
         const plan: MosaicPlan = yield call(currentPlanSaga);
         const retry = RETRY_WRITERS.includes(action.type) && failedTiles(run) > 0;
-        if (mosaicSignature(plan) === shown && !retry) continue;
-        shown = mosaicSignature(plan);
+        const signature = mosaicSignature(plan);
+        if (signature === shown && !retry) continue;
+        shown = signature;
         if (run) yield cancel(run);
         run = (yield fork(showPlanSaga, plan)) as Task;
     }
