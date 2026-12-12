@@ -1,20 +1,12 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { FetchTarget } from '../../@types/skycells/FetchTarget';
-import type { SkycellsState } from '../../@types/skycells/SkycellsState';
+import { SKYCELLS_IDLE_FETCH, SKYCELLS_INITIAL_STATE } from './skycells.constants';
 import { selectionChanged, selectionCleared } from '../selection/selectionSlice';
-
-const idle = { status: 'idle', error: null } as const;
-const initialState: SkycellsState = {
-    view: idle,
-    area: idle,
-    generation: 0,
-    coverageError: null,
-};
 
 const skycellsSlice = createSlice({
     name: 'skycells',
-    initialState,
+    initialState: SKYCELLS_INITIAL_STATE,
     reducers: {
         skycellsRequested(state, action: PayloadAction<FetchTarget>) {
             state[action.payload] = { status: 'loading', error: null };
@@ -35,7 +27,8 @@ const skycellsSlice = createSlice({
         },
         /** A superseded fetch ends its loading state; any other state stands. */
         skycellsCancelled(state, action: PayloadAction<FetchTarget>) {
-            if (state[action.payload].status === 'loading') state[action.payload] = idle;
+            if (state[action.payload].status === 'loading')
+                state[action.payload] = SKYCELLS_IDLE_FETCH;
         },
         coverageFailed(state, action: PayloadAction<string>) {
             state.coverageError = action.payload;
@@ -44,10 +37,10 @@ const skycellsSlice = createSlice({
     // An area verdict (tooWide, error) belongs to the selection that asked, so a new selection drops it.
     extraReducers: (builder) => {
         builder.addCase(selectionChanged, (state) => {
-            state.area = idle;
+            state.area = SKYCELLS_IDLE_FETCH;
         });
         builder.addCase(selectionCleared, (state) => {
-            state.area = idle;
+            state.area = SKYCELLS_IDLE_FETCH;
         });
     },
 });

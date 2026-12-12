@@ -1,18 +1,10 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { SkyState } from '../../@types/sky/SkyState';
-
-// viewSettled starts true: the adapter reports no view until the first move, and the first view event of a move dispatches viewMoved.
-const initialState: SkyState = {
-    ready: false,
-    hovered: null,
-    viewSettled: true,
-    coverageLoaded: false,
-};
+import { SKY_INITIAL_STATE } from './sky.constants';
 
 const skySlice = createSlice({
     name: 'sky',
-    initialState,
+    initialState: SKY_INITIAL_STATE,
     reducers: {
         skyReady(state) {
             state.ready = true;

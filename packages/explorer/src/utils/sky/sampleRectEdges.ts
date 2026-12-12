@@ -1,5 +1,6 @@
 import type { PixelRect } from '../../@types/sky/PixelRect';
 import type { SkyPolygon } from '../../@types/sky/SkyPolygon';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /**
  * The rectangle's outline as a sky polygon: `perSide` samples along each edge, so the box keeps
@@ -7,7 +8,7 @@ import type { SkyPolygon } from '../../@types/sky/SkyPolygon';
  */
 export function sampleRectEdges(
     { x, y, w, h }: PixelRect,
-    worldAt: (x: number, y: number) => [number, number] | null,
+    worldAt: (x: number, y: number) => Vec2 | null,
     perSide: number,
 ): SkyPolygon | null {
     const corners = [

@@ -1,6 +1,5 @@
 import A from 'aladin-lite';
 import type { AladinInstance } from 'aladin-lite';
-import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { inertShape } from '../../inertShape';
 import {
     HOVER_COLOR,
@@ -8,10 +7,7 @@ import {
     HOVER_LINE_WIDTH,
     HOVER_OVERLAY_NAME,
 } from './hoverLayer.constants';
-
-export type HoverLayer = {
-    set(skycell: Skycell | null): void;
-};
+import type { HoverLayer } from '../../../../@types/layers/HoverLayer';
 
 /** Add it before the highlight layer: overlays draw in the order added, so the selection stays on top. */
 export function createHoverLayer(aladin: AladinInstance): HoverLayer {

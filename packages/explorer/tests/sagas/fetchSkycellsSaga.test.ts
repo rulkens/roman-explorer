@@ -11,10 +11,11 @@ import {
     skycellsRequested,
     skycellsTooWide,
 } from '../../src/store/skycells/skycellsSlice';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const cell = (name: string): Skycell => ({ name, corners: [], programs: [], filters: [] });
 
-async function run(ranges: [number, number][], target: FetchTarget = 'view') {
+async function run(ranges: Vec2[], target: FetchTarget = 'view') {
     const dispatched: unknown[] = [];
     await runSaga(
         { dispatch: (a) => dispatched.push(a) },

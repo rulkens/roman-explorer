@@ -1,7 +1,6 @@
 import { eventChannel } from 'redux-saga';
 import type { EventChannel, Task } from 'redux-saga';
 import { call, cancel, delay, fork, put, select, take } from 'redux-saga/effects';
-import type { Selection } from '../@types/selection/Selection';
 import type { SkyEvent } from '../@types/sky/SkyEvent';
 import type { RootState } from '../@types/store/RootState';
 import { getSkycellCache } from '../resources/skycellCache';
@@ -15,10 +14,12 @@ import { polygonCircle } from '../utils/selection/polygonCircle';
 import { OUTLINE_MAX_RADIUS_DEG, VIEW_DEBOUNCE_MS } from '../utils/sky/sky.constants';
 import { viewCover } from '../utils/sky/viewCover';
 import { fetchMissingSaga } from './fetchSkycellsSaga';
-import { syncCoverageOpacity } from './coverageOpacitySaga';
+import { syncCoverageOpacitySaga } from './coverageOpacitySaga';
 import { COVERAGE_HINT, COVERAGE_URL } from './sagas.constants';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import type { ClickedSkycellContext } from '../@types/selection/ClickedSkycellContext';
 
-function* fetchViewSaga(center: [number, number], radius: number) {
+function* fetchViewSaga(center: Vec2, radius: number) {
     yield delay(VIEW_DEBOUNCE_MS);
     yield* fetchMissingSaga(viewCover(center, radius), 'view');
     yield put(viewSettled());
@@ -33,13 +34,11 @@ function* showCoverageSaga() {
     }
 }
 
-function* selectClickedSkycell(name: string, additive: boolean) {
-    const { current, tooWide }: { current: Selection; tooWide: boolean } = yield select(
-        (state: RootState) => ({
-            current: state.selection.current,
-            tooWide: state.skycells.area.status === 'tooWide',
-        }),
-    );
+function* selectClickedSkycellSaga(name: string, additive: boolean) {
+    const { current, tooWide }: ClickedSkycellContext = yield select((state: RootState) => ({
+        current: state.selection.current,
+        tooWide: state.skycells.area.status === 'tooWide',
+    }));
     const areaNames = resolveSelection(current, getSkycellCache(), tooWide).map((c) => c.name);
     const next = selectionAfterClick(current, name, additive, areaNames);
     // Emptying the selection is the one way to `none`: the writer lists name selectionCleared for it.
@@ -56,7 +55,7 @@ export function* skyEventsSaga() {
     while (true) {
         const event: SkyEvent = yield take(channel);
         if (event.kind === 'view') {
-            yield call(syncCoverageOpacity);
+            yield call(syncCoverageOpacitySaga);
             if (pendingView) yield cancel(pendingView);
             // Dispatch on the edge only: a pan is dozens of view events, and every selector re-runs on each dispatch.
             const settled: boolean = yield select((state: RootState) => state.sky.viewSettled);
@@ -83,7 +82,7 @@ export function* skyEventsSaga() {
             // A box fetch still in flight belongs to a selection this click replaces.
             if (pendingArea) yield cancel(pendingArea);
             pendingArea = null;
-            yield call(selectClickedSkycell, event.skycell, event.additive);
+            yield call(selectClickedSkycellSaga, event.skycell, event.additive);
         }
     }
 }

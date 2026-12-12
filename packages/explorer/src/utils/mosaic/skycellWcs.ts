@@ -1,6 +1,7 @@
 import { DEG } from '@roman-explorer/data/skycells.constants';
 import type { WcsHeader } from '../../@types/mosaic/WcsHeader';
 import { PREVIEW_CORNER_ORDER } from './mosaic.constants';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /**
  * A TAN header laying a `sizePx` square preview over a skycell's `corners` ([ra, dec] deg).
@@ -8,7 +9,7 @@ import { PREVIEW_CORNER_ORDER } from './mosaic.constants';
  * parallelogram on the sky still lands within a fraction of a pixel. Trig on RA
  * differences only, so a skycell straddling RA 0/360 needs no special case.
  */
-export function skycellWcs(corners: [number, number][], sizePx: number): WcsHeader {
+export function skycellWcs(corners: Vec2[], sizePx: number): WcsHeader {
     const unit = corners.map(([ra, dec]) => [
         Math.cos(dec * DEG) * Math.cos(ra * DEG),
         Math.cos(dec * DEG) * Math.sin(ra * DEG),
@@ -19,7 +20,7 @@ export function skycellWcs(corners: [number, number][], sizePx: number): WcsHead
     const crval2 = Math.atan2(sum[2], Math.hypot(sum[0], sum[1])) / DEG;
     const [a0, d0] = [crval1 * DEG, crval2 * DEG];
 
-    const tangent = ([ra, dec]: [number, number]) => {
+    const tangent = ([ra, dec]: Vec2) => {
         const [a, d] = [ra * DEG, dec * DEG];
         const cosc = Math.sin(d0) * Math.sin(d) + Math.cos(d0) * Math.cos(d) * Math.cos(a - a0);
         return [
@@ -37,7 +38,7 @@ export function skycellWcs(corners: [number, number][], sizePx: number): WcsHead
     const sxy = px.reduce((s, p) => s + p[0] * p[1], 0);
     const syy = px.reduce((s, p) => s + p[1] * p[1], 0);
     const det = sxx * syy - sxy * sxy;
-    const row = (axis: 0 | 1): [number, number] => {
+    const row = (axis: 0 | 1): Vec2 => {
         const bx = px.reduce((s, p, i) => s + p[0] * sky[i][axis], 0);
         const by = px.reduce((s, p, i) => s + p[1] * sky[i][axis], 0);
         return [(syy * bx - sxy * by) / det, (sxx * by - sxy * bx) / det];

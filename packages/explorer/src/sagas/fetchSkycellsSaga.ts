@@ -13,12 +13,13 @@ import {
 } from '../store/skycells/skycellsSlice';
 import { missingRanges } from '../utils/sky/missingRanges';
 import { FAILED_HINT } from './sagas.constants';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /**
  * Fetches the ranges the cache lacks and reports on `target`'s own status. A tooWide answer
  * records nothing, so zooming in asks again; a cancelled fetch ends its loading state.
  */
-export function* fetchMissingSaga(ranges: [number, number][], target: FetchTarget) {
+export function* fetchMissingSaga(ranges: Vec2[], target: FetchTarget) {
     const missing = missingRanges(ranges, getSkycellCache().fetchedRanges);
     if (missing.length === 0) {
         yield put(skycellsCached(target));

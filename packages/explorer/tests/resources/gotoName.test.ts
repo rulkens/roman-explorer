@@ -1,8 +1,9 @@
 import type { AladinInstance } from 'aladin-lite';
 import { expect, test, vi } from 'vitest';
 import { makeGotoName } from '../../src/resources/skyAdapter/gotoName';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
-type Callbacks = { success: (raDec: [number, number]) => void; error: () => void };
+type Callbacks = { success: (raDec: Vec2) => void; error: () => void };
 
 test('a superseded lookup that answers late puts the view back on the newest answer', async () => {
     const pending: Callbacks[] = [];

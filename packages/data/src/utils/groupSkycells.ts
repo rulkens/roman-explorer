@@ -4,6 +4,7 @@ import type { Skycell } from '../@types/skycells/Skycell';
 import { parseFileSetName } from './parseFileSetName';
 import { L3_PRODUCT_LEVEL } from '../skycells.constants';
 import { parseSRegion } from './parseSRegion';
+import type { GroupedSkycells } from '../@types/skycells/GroupedSkycells';
 
 /** Longest exposure wins; ties go to the higher program, then the higher fileSetName, so rebuilds are deterministic. */
 function beats(a: SkycellFilter, b: SkycellFilter): boolean {
@@ -18,7 +19,7 @@ function beats(a: SkycellFilter, b: SkycellFilter): boolean {
  * Groups L3 coadd rows into skycells: best coadd per filter (see `beats`), corners from the first
  * row with a parsable region. `dropped` counts the rows that lost their coadd to an unparsable region.
  */
-export function groupSkycells(rows: InventoryRow[]): { skycells: Skycell[]; dropped: number } {
+export function groupSkycells(rows: InventoryRow[]): GroupedSkycells {
     const byName = new Map<string, Skycell>();
     let dropped = 0;
     for (const row of rows) {

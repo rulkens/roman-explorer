@@ -16,46 +16,26 @@ import type { RootState } from '../@types/store/RootState';
 import { buildTile } from '../resources/buildTile';
 import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
 import { getSkycellCache } from '../resources/skycellCache';
-import { channelChosen, opacityChanged } from '../store/color/colorSlice';
+import { opacityChanged } from '../store/color/colorSlice';
 import {
     mosaicCapped,
     mosaicCleared,
     mosaicProgress,
     mosaicReady,
 } from '../store/mosaic/mosaicSlice';
-import { selectionChanged, selectionCleared } from '../store/selection/selectionSlice';
-import { skycellsMerged, skycellsTooWide } from '../store/skycells/skycellsSlice';
 import { resolveRgb } from '../utils/color/resolveRgb';
 import { MOSAIC_BATCH, MOSAIC_CONCURRENCY } from '../utils/mosaic/mosaic.constants';
 import { mosaicSignature } from '../utils/mosaic/mosaicSignature';
 import { planMosaic } from '../utils/mosaic/planMosaic';
 import { coverageByFilter } from '../utils/selection/coverageByFilter';
 import { resolveSelection } from '../utils/selection/resolveSelection';
+import { MOSAIC_WRITERS, RETRY_WRITERS } from './sagas.constants';
+import type { Action } from '@reduxjs/toolkit';
+import type { MosaicInputs } from '../@types/mosaic/MosaicInputs';
+import type { OkMosaicPlan } from '../@types/mosaic/OkMosaicPlan';
 
-/** What the mosaic is computed from: the selection, its cache, the area's verdict and the channel picks. */
-export const MOSAIC_WRITERS = [
-    selectionChanged.type,
-    selectionCleared.type,
-    channelChosen.type,
-    skycellsMerged.type,
-    skycellsTooWide.type,
-];
-
-// Only a person's own pick re-runs an unchanged plan that left tiles failed; a cache merge must not.
-const RETRY_WRITERS: string[] = [selectionChanged.type, channelChosen.type];
-
-type OkPlan = Extract<MosaicPlan, { status: 'ok' }>;
-
-function* currentPlan() {
-    const {
-        current,
-        areaStatus,
-        override,
-    }: {
-        current: RootState['selection']['current'];
-        areaStatus: string;
-        override: RootState['color']['override'];
-    } = yield select((state: RootState) => ({
+function* currentPlanSaga() {
+    const { current, areaStatus, override }: MosaicInputs = yield select((state: RootState) => ({
         current: state.selection.current,
         areaStatus: state.skycells.area.status,
         override: state.color.override,
@@ -65,7 +45,7 @@ function* currentPlan() {
 }
 
 /** Builds tiles a few at a time and hands them to Aladin in batches; a cancel aborts the fetches. Returns how many failed. */
-function* runMosaic(plan: OkPlan) {
+function* runMosaicSaga(plan: OkMosaicPlan) {
     const adapter = getSkyAdapter()!;
     const abort = new AbortController();
     const total = plan.tiles.length;
@@ -75,7 +55,7 @@ function* runMosaic(plan: OkPlan) {
     let failed = 0;
     let replaced = false;
     try {
-        function* flush() {
+        function* flushSaga() {
             // Read per batch: the slider may have moved while tiles were building.
             const opacity: number = yield select((state: RootState) => state.color.opacity);
             const batch = pending;
@@ -86,7 +66,7 @@ function* runMosaic(plan: OkPlan) {
             }
             yield call(adapter.showMosaic, batch, opacity);
         }
-        function* worker() {
+        function* workerSaga() {
             for (let tile = queue.shift(); tile; tile = queue.shift()) {
                 try {
                     // Not `pending.push(yield ...)`: that reads `pending` before the await, and a flush
@@ -99,12 +79,12 @@ function* runMosaic(plan: OkPlan) {
                 }
                 done += 1;
                 yield put(mosaicProgress({ done, total, failed }));
-                if (pending.length >= MOSAIC_BATCH) yield call(flush);
+                if (pending.length >= MOSAIC_BATCH) yield call(flushSaga);
             }
         }
         yield put(mosaicProgress({ done, total, failed }));
-        yield all(Array.from({ length: MOSAIC_CONCURRENCY }, () => call(worker)));
-        if (pending.length > 0 || !replaced) yield call(flush);
+        yield all(Array.from({ length: MOSAIC_CONCURRENCY }, () => call(workerSaga)));
+        if (pending.length > 0 || !replaced) yield call(flushSaga);
         yield put(mosaicReady());
         return failed;
     } finally {
@@ -113,7 +93,7 @@ function* runMosaic(plan: OkPlan) {
 }
 
 /** Returns how many tiles failed to load. */
-function* apply(plan: MosaicPlan) {
+function* applySaga(plan: MosaicPlan) {
     if (plan.status === 'capped') {
         yield call(getSkyAdapter()!.clearMosaic);
         yield put(mosaicCapped());
@@ -121,7 +101,7 @@ function* apply(plan: MosaicPlan) {
         yield call(getSkyAdapter()!.clearMosaic);
         yield put(mosaicCleared());
     } else {
-        return (yield call(runMosaic, plan)) as number;
+        return (yield call(runMosaicSaga, plan)) as number;
     }
     return 0;
 }
@@ -138,15 +118,15 @@ export function* mosaicSaga() {
     let signature = '';
     let retryable = false;
     while (true) {
-        const action: { type: string } = yield take(MOSAIC_WRITERS);
-        const plan: MosaicPlan = yield call(currentPlan);
+        const action: Action = yield take(MOSAIC_WRITERS);
+        const plan: MosaicPlan = yield call(currentPlanSaga);
         const next = mosaicSignature(plan);
         if (next === signature && !(retryable && RETRY_WRITERS.includes(action.type))) continue;
         signature = next;
         retryable = false;
         if (task) yield cancel(task);
         task = (yield fork(function* () {
-            retryable = ((yield call(apply, plan)) as number) > 0;
+            retryable = ((yield call(applySaga, plan)) as number) > 0;
         })) as Task;
     }
 }

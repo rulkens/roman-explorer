@@ -17,3 +17,5 @@ export const USAGE =
     '[--size WxH] [--dpr N] [--png] [--timeout SECONDS]';
 /** The page title of the explorer: a shot of any other server on the port is refused. */
 export const APP_TITLE = 'Roman Explorer';
+
+export const VALUE_FLAGS = ['--url', '--out', '--size', '--dpr', '--timeout'];

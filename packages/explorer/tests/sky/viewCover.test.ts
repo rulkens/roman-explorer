@@ -3,10 +3,11 @@ import { MAX_RANGES } from '@roman-explorer/api/api.constants';
 import { DEG, HP_ORDER } from '@roman-explorer/data/skycells.constants';
 import { expect, test } from 'vitest';
 import { viewCover } from '../../src/utils/sky/viewCover';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const pixelOf = (ra: number, dec: number) =>
     vec2pix_nest(2 ** HP_ORDER, ang2vec((90 - dec) * DEG, ra * DEG));
-const covers = (ranges: [number, number][], ra: number, dec: number) => {
+const covers = (ranges: Vec2[], ra: number, dec: number) => {
     const p = pixelOf(ra, dec);
     return ranges.some(([a, b]) => a <= p && p <= b);
 };

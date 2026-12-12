@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { MAX_RANGES, ROW_CAP } from '../../src/api.constants';
 import { skycellQueries } from '../../src/utils/skycellQueries';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 test('skycellQueries inlines the ranges and stops every name read at the cap', () => {
     const q = skycellQueries([
@@ -14,10 +15,7 @@ test('skycellQueries inlines the ranges and stops every name read at the cap', (
 });
 
 test('skycellQueries nests MAX_RANGES ranges far under the 100-deep expression limit D1 enforces', () => {
-    const ranges = Array.from({ length: MAX_RANGES }, (_, i): [number, number] => [
-        i * 10,
-        i * 10 + 5,
-    ]);
+    const ranges = Array.from({ length: MAX_RANGES }, (_, i): Vec2 => [i * 10, i * 10 + 5]);
     const { cells } = skycellQueries(ranges);
     let depth = 0;
     let deepest = 0;

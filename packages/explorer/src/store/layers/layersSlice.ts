@@ -1,16 +1,11 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { LayerId } from '../../@types/layers/LayerId';
-import type { LayersState } from '../../@types/layers/LayersState';
-import { LAYERS } from './layers.constants';
-
-const initialState = Object.fromEntries(
-    LAYERS.map(({ id, defaultVisible }) => [id, defaultVisible]),
-) as LayersState;
+import { LAYERS_INITIAL_STATE } from './layers.constants';
 
 const layersSlice = createSlice({
     name: 'layers',
-    initialState,
+    initialState: LAYERS_INITIAL_STATE,
     reducers: {
         layerToggled(state, action: PayloadAction<LayerId>) {
             state[action.payload] = !state[action.payload];

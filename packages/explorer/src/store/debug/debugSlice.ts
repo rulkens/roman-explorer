@@ -1,11 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
-import type { DebugState } from '../../@types/layers/DebugState';
-
-const initialState: DebugState = { open: true };
+import { DEBUG_INITIAL_STATE } from './debug.constants';
 
 const debugSlice = createSlice({
     name: 'debug',
-    initialState,
+    initialState: DEBUG_INITIAL_STATE,
     reducers: {
         debugToggled(state) {
             state.open = !state.open;

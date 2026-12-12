@@ -2,9 +2,10 @@ import { order2nside, pix2ang_nest } from '@hscmap/healpix';
 import { expect, test } from 'vitest';
 import { DEG } from '../../src/skycells.constants';
 import { skycellPixels } from '../../src/utils/coverage/skycellPixels';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const ORDER = 11;
-const square = (ra: number, dec: number, half: number): [number, number][] => {
+const square = (ra: number, dec: number, half: number): Vec2[] => {
     const k = half / Math.cos(dec * DEG); // RA degrees shrink with cos(dec)
     return [
         [ra - k, dec - half],

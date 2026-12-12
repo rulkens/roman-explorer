@@ -1,19 +1,11 @@
 import A from 'aladin-lite';
-import type { AladinImage, AladinInstance } from 'aladin-lite';
-import type { MosaicTile } from '../../../@types/mosaic/MosaicTile';
+import type { AladinInstance } from 'aladin-lite';
 import { MOSAIC_LAYER_PREFIX } from './mosaicLayer.constants';
-
-export type MosaicLayer = {
-    show(tiles: MosaicTile[], opacity: number): Promise<void>;
-    setOpacity(opacity: number): void;
-    clear(): void;
-};
-
-// `settled` once Aladin has loaded or refused the image; `stale` once clear() ran before that.
-type Placed = { layer: string; image: AladinImage; settled: boolean; stale: boolean };
+import type { MosaicLayer } from '../../../@types/layers/MosaicLayer';
+import type { PlacedImage } from '../../../@types/layers/PlacedImage';
 
 export function createMosaicLayer(aladin: AladinInstance): MosaicLayer {
-    let placed: Placed[] = [];
+    let placed: PlacedImage[] = [];
     let counter = 0;
     let opacity = 1;
     let queued = false;
@@ -46,7 +38,12 @@ export function createMosaicLayer(aladin: AladinInstance): MosaicLayer {
                             });
                             aladin.setOverlayImageLayer(image, layer);
                             // Callbacks fire later, so `entry` exists by then.
-                            const entry: Placed = { layer, image, settled: false, stale: false };
+                            const entry: PlacedImage = {
+                                layer,
+                                image,
+                                settled: false,
+                                stale: false,
+                            };
                             placed.push(entry);
                         }),
                 ),

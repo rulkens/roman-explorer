@@ -9,8 +9,7 @@
 import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 import cx from 'classnames';
 import styles from './Button.module.css';
-
-type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+import type { ButtonVariant } from '../../../@types/components/ButtonVariant';
 
 export type ButtonProps = {
     readonly variant?: ButtonVariant;

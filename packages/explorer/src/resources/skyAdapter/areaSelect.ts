@@ -3,9 +3,11 @@ import type { SkyEvent } from '../../@types/sky/SkyEvent';
 import { isClickSized } from '../../utils/sky/isClickSized';
 import { sampleRectEdges } from '../../utils/sky/sampleRectEdges';
 import { CANVAS_SELECTOR, EDGE_SAMPLES_PER_SIDE, MIN_BOX_PX } from './areaSelect.constants';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import type { AreaSelectHandlers } from '../../@types/sky/AreaSelectHandlers';
 
 // pix2world throws or returns nothing off the projection, depending on the path taken.
-function worldAt(aladin: AladinInstance, x: number, y: number): [number, number] | null {
+function worldAt(aladin: AladinInstance, x: number, y: number): Vec2 | null {
     try {
         return aladin.pix2world(x, y) ?? null;
     } catch {
@@ -24,11 +26,7 @@ export function watchAreaSelect(
     host: HTMLElement,
     aladin: AladinInstance,
     emit: (e: SkyEvent) => void,
-    {
-        clearHover,
-        onTap,
-        swallowClick,
-    }: { clearHover(): void; onTap(ra: number, dec: number): void; swallowClick(): void },
+    { clearHover, onTap, swallowClick }: AreaSelectHandlers,
 ): void {
     let selecting = false;
     let cancelled = false;

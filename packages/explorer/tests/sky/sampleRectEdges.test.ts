@@ -1,7 +1,8 @@
 import { expect, test } from 'vitest';
 import { sampleRectEdges } from '../../src/utils/sky/sampleRectEdges';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
-const identity = (x: number, y: number): [number, number] => [x, y];
+const identity = (x: number, y: number): Vec2 => [x, y];
 
 test('sampleRectEdges walks the four edges clockwise, perSide samples each, corners first', () => {
     const polygon = sampleRectEdges({ x: 0, y: 0, w: 4, h: 8 }, identity, 2)!;
