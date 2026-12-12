@@ -1,9 +1,27 @@
 {
-  "name": "@roman-explorer/data",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "crawl": "python3 -I scripts/mast_inventory.py",
-    "nexus": "python3 -I scripts/nexus.py"
-  }
+    "name": "@roman-explorer/data",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "crawl": "python3 -I scripts/mast_inventory.py",
+        "nexus": "python3 -I scripts/nexus.py",
+        "build-index": "tsx src/buildIndex.ts",
+        "typecheck": "tsc -p ."
+    },
+    "devDependencies": {
+        "@types/node": "25.6.0"
+    },
+    "exports": {
+        "./skycells/Skycell": "./src/@types/skycells/Skycell.ts",
+        "./skycells.constants": "./src/skycells.constants.ts",
+        "./geometry/makeTangentProjector": "./src/utils/geometry/makeTangentProjector.ts",
+        "./geometry/toUnitVector": "./src/utils/geometry/toUnitVector.ts",
+        "./geometry/pointInPolygon": "./src/utils/geometry/pointInPolygon.ts",
+        "./skycells/Moc": "./src/@types/skycells/Moc.ts",
+        "./skycells/MocsByCount": "./src/@types/skycells/MocsByCount.ts"
+    },
+    "dependencies": {
+        "@hscmap/healpix": "1.4.12",
+        "@roman-explorer/shared": "*"
+    }
 }

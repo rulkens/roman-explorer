@@ -1,18 +1,24 @@
+import FilterCountLegend from './components/FilterCountLegend/FilterCountLegend';
+import AreaPanelContainer from './components/containers/AreaPanelContainer';
+import DebugToolbarContainer from './components/containers/DebugToolbarContainer';
+import HoverCardContainer from './components/containers/HoverCardContainer';
+import SkycellsNoticeContainer from './components/containers/SkycellsNoticeContainer';
+import SearchBoxContainer from './components/containers/SearchBoxContainer';
+import ClearSelectionKeyContainer from './components/containers/ClearSelectionKeyContainer';
+import SkyViewContainer from './components/containers/SkyViewContainer';
+import styles from './App.module.css';
+
 export function App() {
-  return (
-    <div
-      style={{
-        width: '100vw',
-        height: '100vh',
-        background: '#05070d',
-        color: '#e6e9f2',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontFamily: 'system-ui, sans-serif',
-      }}
-    >
-      <h1>Roman Explorer</h1>
-    </div>
-  )
+    return (
+        <div className={styles.root}>
+            <SkyViewContainer />
+            <HoverCardContainer />
+            <SearchBoxContainer />
+            <FilterCountLegend />
+            <ClearSelectionKeyContainer />
+            <AreaPanelContainer />
+            <SkycellsNoticeContainer />
+            <DebugToolbarContainer />
+        </div>
+    );
 }

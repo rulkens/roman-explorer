@@ -10,3 +10,7 @@ dist/
 packages/data/nexus/
 .env*
 .claude/worktrees/
+packages/explorer/public/data/
+packages/data/build/
+.wrangler/
+shots/

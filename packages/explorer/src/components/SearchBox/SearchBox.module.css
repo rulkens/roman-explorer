@@ -1,0 +1,81 @@
+.root {
+    composes: panel topLeft from '../shared/floating.module.css';
+    width: var(--panel-width-narrow);
+    max-width: calc(100vw - 2 * var(--corner-offset));
+    min-height: var(--touch-target);
+    padding-inline: var(--space-8);
+    --search-icon-inset: calc(var(--search-icon-size) + var(--space-4));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    overflow: hidden;
+}
+
+.icon {
+    position: absolute;
+    top: 0;
+    left: var(--space-8);
+    height: var(--touch-target);
+    display: flex;
+    align-items: center;
+    color: var(--color-fg-dim);
+    pointer-events: none;
+}
+
+.input {
+    width: 100%;
+    min-height: var(--touch-target);
+    padding: 0 0 0 var(--search-icon-inset);
+    background: none;
+    border: 0;
+    outline: none;
+    font: inherit;
+    color: var(--color-fg);
+}
+
+.input::placeholder {
+    color: var(--color-fg-dim);
+}
+
+.root:focus-within {
+    --panel-border: var(--border-hover);
+}
+
+/* Listed with :focus-within too: that rule is as specific and would otherwise hide the red edge while the box has focus. */
+.invalid,
+.invalid:focus-within {
+    --panel-border: var(--color-status-bad);
+}
+
+.error {
+    margin: 0 0 var(--space-4);
+    font-size: var(--font-size-md);
+    color: var(--color-status-bad);
+}
+
+/* A short bar sweeping along the panel's bottom edge while Sesame resolves. */
+.progress {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 30%;
+    height: 2px;
+    background: var(--gradient-accent-bar);
+    animation: sweep 1s var(--ease-standard) infinite;
+}
+
+@keyframes sweep {
+    from {
+        translate: -100% 0;
+    }
+    to {
+        translate: 340% 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .progress {
+        animation: none;
+        width: 100%;
+    }
+}

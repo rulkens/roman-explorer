@@ -1,0 +1,63 @@
+name: CI
+
+# Every push to main and every pull request into main. Mirrors skymap's CI, scaled down: the
+# suite runs in seconds, so one job, no shards. Docs-only pull requests skip it.
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+        branches: [main]
+        paths:
+            - '**'
+            - '!packages/docs/**'
+
+jobs:
+    checks:
+        name: typecheck · test · build · format
+        runs-on: ubuntu-latest
+
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v6
+
+            - name: Set up Node
+              uses: actions/setup-node@v6
+              with:
+                  node-version-file: '.nvmrc'
+
+            # Keyed on the lockfile; a partial restore is worse than none, so no restore-keys.
+            - name: Restore dependencies
+              id: deps
+              uses: actions/cache/restore@v6
+              with:
+                  path: |
+                      node_modules
+                      packages/*/node_modules
+                  key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+
+            - name: Install dependencies
+              if: steps.deps.outputs.cache-hit != 'true'
+              run: npm ci --no-audit --no-fund
+
+            - name: Save dependencies
+              if: steps.deps.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v6
+              with:
+                  path: |
+                      node_modules
+                      packages/*/node_modules
+                  key: deps-${{ runner.os }}-${{ hashFiles('.nvmrc', 'package-lock.json') }}
+
+            - name: Typecheck
+              run: npm run typecheck
+
+            # Unit and convention tests (file/folder size, purity, one symbol per file, CSS composes, …).
+            - name: Tests
+              run: npm test
+
+            - name: Build
+              run: npm run build
+
+            - name: Format
+              run: npm run format:check

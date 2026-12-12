@@ -1,0 +1,51 @@
+.root {
+    composes: panel padded passive from '../shared/floating.module.css';
+    /* Sits under the search box, which occupies the same corner. */
+    left: var(--corner-offset);
+    top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
+    width: var(--panel-width-narrow);
+    max-width: calc(100vw - 2 * var(--corner-offset));
+}
+
+/* Hovering is a pointer idea, and the card would crowd the stacked controls and the sheet. */
+@media (max-width: 640px) {
+    .root {
+        display: none;
+    }
+}
+
+.heading {
+    composes: heading from '../shared/floating.module.css';
+    --heading-gap: var(--space-4);
+}
+
+.name {
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-family-mono);
+    color: var(--color-accent);
+}
+
+.filters {
+    margin: 0 0 var(--space-2);
+    font-variant-numeric: tabular-nums;
+}
+
+.program,
+.hint {
+    margin: 0;
+    font-size: var(--font-size-md);
+    color: var(--color-fg-dim);
+}
+
+/* Program titles can be long; the hints are fixed copy and must read in full. */
+.program {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+
+.selectHint {
+    composes: fineOnly from '../shared/floating.module.css';
+    margin-top: var(--space-2);
+}

@@ -1,0 +1,21 @@
+.root {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+    padding: var(--space-2) 0;
+    color: var(--color-fg-muted);
+    cursor: pointer;
+}
+
+/* Phones: a full touch-height row, so neighbouring switches' hit areas never overlap. */
+@media (max-width: 640px) {
+    .root {
+        min-height: var(--touch-target);
+        padding-block: 0;
+    }
+}
+
+.switch {
+    composes: pillToggle from './pillToggle.module.css';
+}

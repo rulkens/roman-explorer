@@ -1,0 +1,36 @@
+.root {
+    composes: panel padded passive bottomLeft from '../shared/floating.module.css';
+}
+
+.heading {
+    composes: heading from '../shared/floating.module.css';
+    --heading-gap: var(--space-4);
+}
+
+.ramp {
+    display: flex;
+    gap: var(--space-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.swatch {
+    width: 20px;
+    height: 6px;
+    border-radius: var(--radius-sm);
+    background: var(--swatch);
+}
+
+.count {
+    font-size: var(--font-size-md);
+    color: var(--color-fg-dim);
+    font-variant-numeric: tabular-nums;
+}

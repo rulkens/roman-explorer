@@ -1,0 +1,45 @@
+.root {
+    composes: panel padded from '../shared/floating.module.css';
+    top: var(--corner-offset);
+    right: var(--corner-offset);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    width: min(var(--panel-width), calc(100vw - 2 * var(--corner-offset)));
+    max-height: calc(100vh - 2 * var(--corner-offset));
+    overflow-y: auto;
+}
+
+/* Narrow screens: the panel starts below the search box instead of beside it. */
+@media (max-width: 640px) {
+    .root {
+        top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
+        max-height: 40vh;
+    }
+}
+
+.header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.heading {
+    composes: heading from '../shared/floating.module.css';
+}
+
+.message {
+    margin: 0;
+    color: var(--color-fg-dim);
+}
+
+.fineOnly {
+    composes: fineOnly from '../shared/floating.module.css';
+}
+
+.hint,
+.meta {
+    margin: 0;
+    font-size: var(--font-size-md);
+    color: var(--color-fg-dim);
+}

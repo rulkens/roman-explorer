@@ -90,9 +90,18 @@ Report: packages/docs/superpowers/conventions/ui-ux.md self-check, two screensho
 
 - **Dark only.** `color-scheme: dark`, dark background. A raised surface is lighter than what
   is under it; text is never pure white. [HIG-dark]
-- **No colour, size or space without a token.** Design tokens are not set up here yet; when
-  they are, a raw hex, rgba or px gap in a component is a finding, and every gap comes from a
-  scale. A length off the scale is geometry (a picture's size, an overlap, a tap area). [GOVUK-spacing]
+- **No colour, size or space without a token.** The tokens are in
+  [`packages/shared/src/styles/tokens.css`](../../../shared/src/styles/tokens.css), copied from skymap so both
+  apps share fonts, spacing and colour; use its names (`--space-4`, `--surface-panel`, `--font-size-md`). A raw
+  hex, rgba or px gap in a component is a finding, and every gap comes from the scale. A length off the scale
+  is geometry (a picture's size, an overlap, a tap area). Fonts: Cormorant Garamond for display, Sora for body
+  copy, system mono for readouts. [GOVUK-spacing]
+- **Modern CSS, no workarounds** `[owner]`. Use grid and subgrid for shared columns, `gap`, logical
+  properties, container queries, `:has()`, native `<dialog>` and popover, `:focus-visible`, and `color-mix()`
+  on tokens. No negative-margin full-bleed tricks, no descendant selectors reaching into another component, no
+  reserved spacer elements, no literal pixel values. When a shared component cannot do what a surface needs,
+  make an own component of it instead of bending the shared one with CSS. Why: "no css workaround, proper,
+  2026 implementations of modern CSS".
 - **Space shows grouping.** Related things are closer to each other than to anything else; a border or
   panel is added only when space cannot do it. Edges align to a shared line. [NN-proximity, NN-region, HIG-layout]
 - **Hierarchy by weight and colour before size.** At most three text sizes in one view; secondary text

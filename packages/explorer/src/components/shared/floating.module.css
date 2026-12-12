@@ -1,0 +1,62 @@
+/* Glass panel vocabulary shared by every panel that floats over the sky. */
+.panel {
+    position: absolute;
+    box-sizing: border-box;
+    background: var(--surface-panel);
+    /* A panel recolours its edge by setting --panel-border, never by redeclaring border. */
+    border: 1px solid var(--panel-border, var(--border-default));
+    border-radius: var(--radius-xl);
+    -webkit-backdrop-filter: blur(var(--blur-panel));
+    backdrop-filter: blur(var(--blur-panel));
+    box-shadow: var(--shadow-card);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-base);
+    /* A panel tints its text by setting --panel-fg, never by redeclaring color. */
+    color: var(--panel-fg, var(--color-fg));
+}
+
+/* The default inset; a panel that sizes itself (the search box) leaves it out rather than overriding. */
+.padded {
+    padding: var(--space-6) var(--space-8);
+}
+
+/* Informational panels let pointer events through to the sky. A separate class, never an
+   override: CSS-module copies can load in any order, so two rules on one property race. */
+.passive {
+    pointer-events: none;
+}
+
+.heading {
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    letter-spacing: var(--letter-spacing-widest);
+    text-transform: uppercase;
+    /* The gap below is opt-in so a panel never redeclares the margin. */
+    margin: 0 0 var(--heading-gap, 0);
+    color: var(--color-fg-dim);
+}
+
+/* Shift hints mean nothing without a keyboard and hover; v0 box and multi-select are desktop-only.
+   Wrap the hint in this class rather than styling the hint itself, so no display property races. */
+@media (hover: none), (pointer: coarse) {
+    .fineOnly {
+        display: none;
+    }
+}
+
+.topLeft {
+    top: var(--corner-offset);
+    left: var(--corner-offset);
+}
+
+.bottomLeft {
+    bottom: var(--corner-offset);
+    left: var(--corner-offset);
+}
+
+.bottomCenter {
+    bottom: var(--corner-offset);
+    left: 50%;
+    translate: -50% 0;
+}

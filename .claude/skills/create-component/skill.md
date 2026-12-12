@@ -32,7 +32,7 @@ name 1:1 — singular, PascalCase, no `Component` suffix.
 `<ComponentName>.tsx` exports exactly one React component. If a second
 component appears in the file (an `InfoIcon` inline in AboutPill, a
 `ProgressRow` inline in Splash), move it to its own file in the same folder.
-If it's reusable across features, move it to `packages/explorer/src/components/common/`.
+If it's reusable across features, move it to `packages/explorer/src/components/common/`; if the sister project skymap needs it too, to `packages/shared/src/components/` (imported as `@roman-explorer/shared/components/<path>`).
 
 Why: two components in one file pollute import autocomplete (you see both
 when typing the file name), break grep-by-filename, and the second component
@@ -155,10 +155,30 @@ invisible string handshake between two files that nothing checks. Any time
 you're tempted to write `:global(.foo)` in a module so another component's CSS
 can reach in, the answer is a shared class composed in instead.
 
+### 5b-2. Never race a composed property (CSS-module order)
+
+`composes` copies the shared class onto the element; it does not put the shared rule
+_after_ yours. Two single-class rules on one property tie on specificity, and the
+production build may emit either first (dev and build can differ). So:
+
+- A class never redeclares a property a class it `composes` sets, shorthand and longhand
+  included (`border` vs `border-color`, `margin` vs `margin-block-end`), even in a `@media` block.
+- A modifier class applied beside a composing class (`cx(styles.root, armed && styles.armed)`)
+  never redeclares what the base's composed classes set.
+
+Vary through custom properties the shared class reads (`border: 1px solid var(--panel-border, …)`,
+then `.invalid { --panel-border: … }`), or through an opt-in class (`.passive`, `.padded`) the
+element composes only when it wants it. `:hover` / `:focus-within` rules win on specificity and are
+fine. `tests/conventions/cssComposes.test.ts` enforces both cases.
+
+### 5b-3. No inline styles
+
+A JSX `style` prop may only set `--*` custom properties carrying runtime values (`style={{ '--fill': percent } as CSSProperties}`); the CSS module reads them with `var()`. `tests/conventions/noInlineStyles.test.ts` enforces it.
+
 ### 5c. Compose `className` with `cx`, never string templates
 
 Any `className` that joins more than one class — or applies one conditionally —
-goes through `cx` (`classnames`, not installed yet — add it with the first component that needs it), never a template literal
+goes through `cx` (`classnames`, pinned to skymap's version), never a template literal
 or string concatenation:
 
 ```tsx
@@ -206,7 +226,7 @@ Don't create `index.ts` re-exports inside component folders (CLAUDE.md).
 ### 8. No global CSS
 
 All styling goes in `<ComponentName>.module.css` (CSS Modules). Never
-edit the top-level stylesheet from a component change. Never write global selectors (`:global(.foo)` /
+edit `packages/shared/src/styles/global.css` from a component change. Never write global selectors (`:global(.foo)` /
 unscoped `body button { … }` rules) inside a module either — they leak
 out of the file's scope and undo the entire point of CSS Modules.
 
@@ -215,8 +235,7 @@ screen away, and the dev-tools trail to "who set this rule" is cold.
 Module-local rules can't reach past their own file, so the blast radius
 of any styling decision matches the blast radius of the component.
 
-The top-level stylesheet is for design tokens (CSS custom properties)
-and the body / html reset only. If you find yourself wanting to add a
+`packages/shared/src/styles/tokens.css` is the one source of design tokens (colours, spacing, radii, type, motion, fonts); a module uses `var(--space-4)`-style names from it and adds no raw colour, size or gap of its own. `global.css` holds the body / html reset only. If you find yourself wanting to add a
 _rule_ there to support a component, the rule belongs in the
 component's module instead.
 
@@ -278,9 +297,7 @@ paired **Container** (the stack is Redux Toolkit; see `.claude/rules/components.
 - A chunk needs its own tests but the parent's tests are about something
   else.
 
-**Layout primitives live in `packages/explorer/src/components/common/`.** Generic things like `Button`, `Stack`, `Row`,
-`Pill`, `IconButton`, `Badge`, `ErrorBox`, `Spinner` belong here when they
-land. Look in `common/` (once it exists) _before_ writing a layout chunk in a feature folder
+**Shared components live in `packages/shared/src/components/`** (`Button`, `Slider`, `CompactInfoTip`, `Icon` and the icons) and are copied from skymap's design system; use them before drawing a new one. **Layout primitives specific to the explorer live in `packages/explorer/src/components/common/`.** Look in both _before_ writing a layout chunk in a feature folder
 — there's a good chance the primitive already exists or is one step away
 from existing.
 
@@ -544,5 +561,5 @@ existing code. Each one points back to a rule explaining the _why_.
 
 - `CLAUDE.md` "Project conventions" — the `type`-not-`interface` rule, the
   no-barrel-exports rule, the comment budget.
-- `packages/explorer/src/components/common/` — the existing layout primitives. Look here
+- `packages/shared/src/styles/tokens.css` and `packages/shared/src/components/` — the tokens and shared components; then `packages/explorer/src/components/common/`. Look here
   before writing a new one.

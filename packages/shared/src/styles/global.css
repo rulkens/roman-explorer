@@ -1,0 +1,18 @@
+/*
+ * global.css — the app's page rules (full-viewport reset). Design tokens and font
+ * faces live in tokens.css so a page that scrolls can share them without
+ * inheriting `overflow: hidden` on the body.
+ */
+@import './tokens.css';
+
+/* The reset is intentionally tiny: the app takes over the full viewport with one map + React overlays. */
+
+html,
+body {
+    margin: 0;
+    height: 100%;
+    background: var(--color-bg);
+    color-scheme: dark;
+    /* Keeps the map full-bleed: iPad Safari would otherwise show a 1 px elastic-scroll gutter. */
+    overflow: hidden;
+}
