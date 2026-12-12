@@ -4,6 +4,7 @@ import type { Skycell } from '@roman-explorer/data/skycells/Skycell'
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter'
 import type { SkyEvent } from '../../@types/sky/SkyEvent'
 import type { SkyPolygon } from '../../@types/sky/SkyPolygon'
+import { EDGE_SAMPLES_PER_SIDE, POINT_PROBE_RADIUS_DEG } from '../../utils/selection/selection.constants'
 import { selectSkycellsInPolygon } from '../../utils/selection/selectSkycellsInPolygon'
 import {
   BACKDROP_SURVEY,
@@ -75,6 +76,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
   // Aladin hit-tests polygon strokes only, so hover and click ask which skycell contains the pointer.
   function skycellAt(ra: number | null, dec: number | null): string | null {
     if (ra === null || dec === null) return null
+    const r = POINT_PROBE_RADIUS_DEG
     const probe: SkyPolygon = [[ra, dec + r], [ra - r, dec - r], [ra + r, dec - r]]
     return selectSkycellsInPolygon(cells, probe)[0]?.name ?? null
   }
