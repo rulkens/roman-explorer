@@ -36,11 +36,13 @@ function FilterBand({ layout, label, lit, inMix, onToggle }: FilterBandProps): R
             }
         >
             <path className={styles.shape} d={layout.path} />
+            {/* The button's aria-label and aria-pressed carry name and state; read once. */}
             <text
                 className={styles.label}
                 x={layout.label.x}
                 y={layout.label.y}
                 textAnchor={layout.label.anchor}
+                aria-hidden="true"
             >
                 {label}
             </text>

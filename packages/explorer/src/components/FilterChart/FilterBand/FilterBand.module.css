@@ -19,9 +19,13 @@
     stroke-width: 1;
 }
 
+/* The halo, opaque panel colour under the glyphs, hides F146's dashed edges where they cross. */
 .label {
     fill: var(--band-ink);
-    font-size: var(--filter-chart-font-size, var(--font-size-sm));
+    stroke: rgb(from var(--surface-panel) r g b);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    paint-order: stroke;
     dominant-baseline: central;
 }
 

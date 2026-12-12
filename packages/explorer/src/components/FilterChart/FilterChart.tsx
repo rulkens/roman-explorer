@@ -50,15 +50,17 @@ function FilterChart({ coverage, skycellCount, selected, onToggle }: FilterChart
             {...(onToggle ? asGroup : asImage)}
         >
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
-                const lit = coverage.find((c) => c.filter === layout.filter);
+                const covered = coverage.find((c) => c.filter === layout.filter);
                 return (
                     <FilterBand
                         key={layout.filter}
                         layout={layout}
                         label={
-                            lit ? coverageLabel(lit.filter, lit.count, skycellCount) : layout.filter
+                            covered
+                                ? coverageLabel(covered.filter, covered.count, skycellCount)
+                                : layout.filter
                         }
-                        lit={lit !== undefined}
+                        lit={covered !== undefined}
                         inMix={selected.includes(layout.filter)}
                         onToggle={onToggle && (() => onToggle(layout.filter))}
                     />
