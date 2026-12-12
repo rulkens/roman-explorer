@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
+import CollapsibleSection from '@roman-explorer/shared/components/common/CollapsibleSection/CollapsibleSection';
 import type { MixLayer } from '../../@types/color/MixLayer';
 import type { MixPick } from '../../@types/color/MixPick';
 import type { MosaicState } from '../../@types/store/MosaicState';
@@ -18,6 +19,7 @@ import {
     NO_SELECTION_HEADING,
     NO_WEBGPU_TEXT,
     PANEL_LABEL,
+    STEPS_TITLE,
     programsText,
     skycellsHeading,
 } from './AreaPanel.constants';
@@ -37,6 +39,8 @@ export type AreaPanelProps = {
     readonly mosaic: MosaicState;
     /** The recipe row and exposure controls; WebGPU's absence replaces them with a notice. */
     readonly recipeControls: ReactNode;
+    /** The step editor, folded under the status line; it goes with the controls when WebGPU is missing. */
+    readonly steps: ReactNode;
     readonly devServer: boolean;
     readonly onPick: (filter: string, pick: MixPick) => void;
     readonly onRetry: () => void;
@@ -54,6 +58,7 @@ function AreaPanel({
     colours,
     mosaic,
     recipeControls,
+    steps,
     devServer,
     onPick,
     onRetry,
@@ -61,6 +66,7 @@ function AreaPanel({
     onClose,
 }: AreaPanelProps): ReactNode {
     const kind = areaMessageKind(areaStatus, skycellCount);
+    const gpuMissing = mosaic.gpu === 'unsupported';
     return (
         <section className={styles.root} aria-label={PANEL_LABEL}>
             <header className={styles.header}>
@@ -101,7 +107,7 @@ function AreaPanel({
                         {exposure}
                         {EXPOSURE_UNIT}
                     </p>
-                    {mosaic.gpu === 'unsupported' ? (
+                    {gpuMissing ? (
                         <p className={styles.message} role="status">
                             {NO_WEBGPU_TEXT}
                         </p>
@@ -115,6 +121,9 @@ function AreaPanel({
                         onRetry={onRetry}
                         onRestart={onRestart}
                     />
+                    {!gpuMissing && (
+                        <CollapsibleSection title={STEPS_TITLE}>{steps}</CollapsibleSection>
+                    )}
                     <div className={styles.fineOnly}>
                         <p className={styles.hint}>{SELECT_HINT}</p>
                     </div>

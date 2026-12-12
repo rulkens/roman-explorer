@@ -15,6 +15,7 @@ import { typicalExposure } from '../../utils/selection/typicalExposure';
 import AreaPanel from '../AreaPanel/AreaPanel';
 import ExposureControlsContainer from './ExposureControlsContainer';
 import RecipeRowContainer from './RecipeRowContainer';
+import StepEditorContainer from './StepEditorContainer';
 import { selectMix } from '../../store/color/selectors';
 import { selectMosaic } from '../../store/mosaic/selectors';
 import { selectColourStep } from '../../store/recipe/selectors';
@@ -62,6 +63,7 @@ function AreaPanelContainer(): ReactNode {
                     <ExposureControlsContainer />
                 </>
             }
+            steps={<StepEditorContainer mix={shown} />}
             devServer={import.meta.env.DEV}
             // A pick edits the person's mix, so picked filters this area lacks survive it.
             onPick={(filter, pick) =>
