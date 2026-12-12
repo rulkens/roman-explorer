@@ -1,6 +1,7 @@
 import A from 'aladin-lite';
 import type { AladinInstance } from 'aladin-lite';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
+import { inertShape } from '../../inertShape';
 import {
     HIGHLIGHT_COLOR,
     HIGHLIGHT_LINE_WIDTH,
@@ -24,10 +25,12 @@ export function createHighlightLayer(aladin: AladinInstance): HighlightLayer {
             overlay.removeAll();
             overlay.addFootprints(
                 skycells.map((cell) =>
-                    A.polygon(cell.corners, {
-                        color: HIGHLIGHT_COLOR,
-                        lineWidth: HIGHLIGHT_LINE_WIDTH,
-                    }),
+                    inertShape(
+                        A.polygon(cell.corners, {
+                            color: HIGHLIGHT_COLOR,
+                            lineWidth: HIGHLIGHT_LINE_WIDTH,
+                        }),
+                    ),
                 ),
             );
         },

@@ -1,9 +1,10 @@
+import type { PayloadAction } from '@reduxjs/toolkit';
 import { call, select, takeEvery } from 'redux-saga/effects';
 import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
 import { getSkycellCache } from '../resources/skycellCache';
 import { skycellsMerged, skycellsTooWide } from '../store/skycells/skycellsSlice';
 import { selectionChanged, selectionCleared } from '../store/selection/selectionSlice';
-import { viewSettled } from '../store/sky/skySlice';
+import { hoverChanged, viewSettled } from '../store/sky/skySlice';
 import type { RootState } from '../@types/store/RootState';
 import { cellsInView } from '../utils/sky/cellsInView';
 import { OUTLINE_MAX_RADIUS_DEG } from '../utils/sky/sky.constants';
@@ -34,6 +35,12 @@ function* highlightSelection() {
     yield call(getSkyAdapter()!.setHighlight, cells);
 }
 
+/** Outlines hiding clears the hovered name, so the paint clears with it. */
+function* paintHover(action: PayloadAction<string | null>) {
+    const cell = action.payload ? getSkycellCache().byName.get(action.payload) : undefined;
+    yield call(getSkyAdapter()!.setHover, cell ?? null);
+}
+
 /**
  * Only cached skycells inside the view are drawn and hit-tested, so browsing cannot grow the polygon count.
  * Zoomed out the outlines are hidden, so nothing is drawn; zooming in settles at radius <= max and draws.
@@ -50,4 +57,5 @@ export function* drawOutlinesSaga() {
     yield call(redraw);
     yield takeEvery(OUTLINE_WRITERS, redraw);
     yield takeEvery(HIGHLIGHT_WRITERS, highlightSelection);
+    yield takeEvery(hoverChanged.type, paintHover);
 }

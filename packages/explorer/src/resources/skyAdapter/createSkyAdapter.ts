@@ -13,9 +13,10 @@ import {
     SKY_PROJECTION,
 } from './createSkyAdapter.constants';
 import { makeGotoName } from './gotoName';
-import { createHighlightLayer } from './layers/highlightLayer';
+import { createHoverLayer } from './layers/skycell/hoverLayer';
+import { createHighlightLayer } from './layers/skycell/highlightLayer';
 import { createMosaicLayer } from './layers/mosaicLayer';
-import { createOutlineLayer } from './layers/outlineLayer';
+import { createOutlineLayer } from './layers/skycell/outlineLayer';
 import { watchPointer } from './pointerEvents';
 import { watchView } from './viewEvents';
 
@@ -62,6 +63,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const pointer = watchPointer(host, aladin, outlines.cellAt, emit);
     outlines.onHide(pointer.clearHover);
     const area = createAreaSelect(aladin, emit);
+    const hover = createHoverLayer(aladin);
     const highlight = createHighlightLayer(aladin);
     const coverage = createCoverageLayer(aladin);
     const mosaic = createMosaicLayer(aladin);
@@ -93,6 +95,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         setMosaicOpacity: mosaic.setOpacity,
         clearMosaic: mosaic.clear,
         setHighlight: highlight.set,
+        setHover: hover.set,
         setLayerVisible: (id, visible) => layerSetters[id](visible),
         beginAreaSelect: area.begin,
         endAreaSelect: area.end,
