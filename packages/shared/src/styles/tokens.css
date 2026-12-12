@@ -107,11 +107,16 @@
     --color-status-warn: #e6c766;
     --color-status-bad: #e08a6a;
 
-    /* ── Channel hues (R/G/B pickers; green shares the status hue) ── */
+    /* ── Filter hues (the filter chart; hue order from Roman's effective-area plot, muted for the dark UI) ── */
 
-    --color-channel-r: #e0705f;
-    --color-channel-g: var(--color-status-good);
-    --color-channel-b: #6fa8ff;
+    --color-filter-f062: #6e9bcf;
+    --color-filter-f087: #64b464;
+    --color-filter-f106: #c4bc64;
+    --color-filter-f129: #cf9459;
+    --color-filter-f158: #d27b65;
+    --color-filter-f184: #ba86cb;
+    --color-filter-f213: #d07178;
+    --color-filter-f146: #8d989a;
 
     /* ── Focus + shadow ─────────────────────────────────────────────────── */
 

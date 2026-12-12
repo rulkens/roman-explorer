@@ -1,0 +1,78 @@
+/* --band-hue arrives inline (the filter's token); hover lifts the ink toward the foreground. */
+.root {
+    /* Out of the mix: darker than every filter hue, still 4.5:1 as a label on the panel. */
+    --band-colour: color-mix(in srgb, var(--color-fg-tertiary) 80%, transparent);
+    --band-ink: color-mix(in srgb, var(--band-colour), var(--color-fg) var(--band-lift, 0%));
+    --band-fill: 14%;
+    pointer-events: none;
+}
+
+.mixed {
+    --band-colour: var(--band-hue);
+    --band-fill: 34%;
+}
+
+.shape {
+    fill: color-mix(in srgb, var(--band-ink) var(--band-fill), transparent);
+    stroke: var(--band-ink);
+    /* One viewBox unit, not a CSS length: tokens.css has no stroke-width token. */
+    stroke-width: 1;
+}
+
+/* The halo, opaque panel colour under the glyphs, hides F146's dashed edges where they cross. */
+.label {
+    fill: var(--band-ink);
+    stroke: rgb(from var(--surface-panel) r g b);
+    stroke-width: 3;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    dominant-baseline: central;
+}
+
+/* F146 spans six narrow bands; a faint fill keeps their overlaps readable. */
+.wide {
+    --band-fill: 6%;
+}
+
+.wide.mixed {
+    --band-fill: 14%;
+}
+
+.wide .shape {
+    stroke-dasharray: var(--space-2) var(--space-1);
+}
+
+.missing .shape {
+    fill: none;
+    stroke: var(--color-fg-ghost);
+}
+
+.missing .label {
+    fill: var(--color-fg-dim);
+}
+
+/* The button is an invisible column; the band's shape and the label carry its look. */
+.hit {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    outline: none;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+@media (hover: hover) {
+    .root:has(.hit:hover) {
+        --band-lift: 35%;
+    }
+}
+
+.root:has(.hit:focus-visible) .shape {
+    stroke: var(--focus-ring);
+    /* Two viewBox units: a ring thicker than the hairline outline. */
+    stroke-width: 2;
+    stroke-dasharray: none;
+}

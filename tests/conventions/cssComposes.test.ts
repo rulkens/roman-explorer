@@ -16,6 +16,7 @@ import { composedProps } from '../helpers/conventions/composedProps';
 import { packageDirs } from '../helpers/conventions/packageDirs';
 import { parseCssModule } from '../helpers/conventions/parseCssModule';
 import { walkFiles } from '../helpers/conventions/walkFiles';
+import { CSS_NON_SHORTHANDS } from './conventions.constants';
 
 /** file -> why it may clash. Expected empty. */
 const COMPOSES_LEDGER: ReadonlyMap<string, string> = new Map();
@@ -24,8 +25,9 @@ const roots = [...packageDirs('src'), 'tools'].filter((dir) => existsSync(dir));
 const cssFiles = roots.flatMap((dir) => walkFiles(dir, ['.module.css']));
 const tsxFiles = roots.flatMap((dir) => walkFiles(dir, ['.tsx']));
 
-const overlaps = (a: string, b: string) =>
-    a === b || a.startsWith(`${b}-`) || b.startsWith(`${a}-`);
+const longhandOf = (prop: string, shorthand: string) =>
+    !CSS_NON_SHORTHANDS.includes(shorthand) && prop.startsWith(`${shorthand}-`);
+const overlaps = (a: string, b: string) => a === b || longhandOf(a, b) || longhandOf(b, a);
 
 function clashes(own: Iterable<string>, composed: Map<string, string>): string[] {
     return [...own].flatMap((prop) =>

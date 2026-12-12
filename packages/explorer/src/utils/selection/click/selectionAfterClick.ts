@@ -1,5 +1,5 @@
 import type { Selection } from '../../../@types/selection/Selection';
-import { toggleSkycell } from './toggleSkycell';
+import { toggleMember } from './toggleMember';
 
 /** `areaNames` are the skycells the current area resolves to: Shift-clicking inside an area starts from them. */
 export function selectionAfterClick(
@@ -11,6 +11,6 @@ export function selectionAfterClick(
     if (!additive) return { kind: 'skycells', names: [name] };
     const held =
         current.kind === 'skycells' ? current.names : current.kind === 'area' ? areaNames : [];
-    const names = toggleSkycell(held, name);
+    const names = toggleMember(held, name);
     return names.length ? { kind: 'skycells', names } : { kind: 'none' };
 }

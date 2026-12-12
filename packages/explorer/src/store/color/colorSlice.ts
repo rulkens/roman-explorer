@@ -1,14 +1,14 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { Rgb } from '../../@types/color/Rgb';
+import type { MixLayer } from '../../@types/color/MixLayer';
 import { COLOR_INITIAL_STATE } from './color.constants';
 
 export const colorSlice = createSlice({
     name: 'color',
     initialState: COLOR_INITIAL_STATE,
     reducers: {
-        channelChosen(state, action: PayloadAction<{ channel: keyof Rgb; filter: string }>) {
-            state.override[action.payload.channel] = action.payload.filter;
+        mixChanged(state, action: PayloadAction<MixLayer[]>) {
+            state.mix = action.payload;
         },
         opacityChanged(state, action: PayloadAction<number>) {
             state.opacity = action.payload;

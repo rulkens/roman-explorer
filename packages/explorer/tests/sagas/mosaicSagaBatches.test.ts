@@ -38,7 +38,7 @@ test('every built tile reaches Aladin even when tiles finish during a batch hand
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
-        color: { override: {}, opacity: 1 },
+        color: { mix: null, opacity: 1 },
     };
     const channel = stdChannel();
     const task = runSaga(

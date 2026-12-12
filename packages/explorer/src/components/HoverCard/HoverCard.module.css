@@ -5,6 +5,8 @@
     top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
     width: var(--panel-width-narrow);
     max-width: calc(100vw - 2 * var(--corner-offset));
+    /* The filter chart draws at 226/268 scale here; 11 px keeps its labels above 8.5 px. */
+    --filter-chart-font-size: var(--font-size-md);
 }
 
 /* Hovering is a pointer idea, and the card would crowd the stacked controls and the sheet. */
@@ -25,11 +27,6 @@
     color: var(--color-accent);
 }
 
-.filters {
-    margin: 0 0 var(--space-2);
-    font-variant-numeric: tabular-nums;
-}
-
 .program,
 .hint {
     margin: 0;
@@ -39,6 +36,7 @@
 
 /* Program titles can be long; the hints are fixed copy and must read in full. */
 .program {
+    margin-top: var(--space-2);
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;

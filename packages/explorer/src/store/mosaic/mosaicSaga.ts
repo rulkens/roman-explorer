@@ -5,17 +5,17 @@ import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
 import { mosaicSignature } from '../../utils/mosaic/mosaicSignature';
 import { currentPlanSaga } from './mosaicSaga/currentPlanSaga';
 import { failedTiles } from './mosaicSaga/failedTiles';
-import { followOpacitySaga } from './mosaicSaga/followOpacitySaga';
+import { followDisplaySaga } from './mosaicSaga/followDisplaySaga';
 import { showPlanSaga } from './mosaicSaga/showPlanSaga';
 import { MOSAIC_WRITERS, RETRY_WRITERS } from './mosaicSaga.constants';
 
 /**
- * The mosaic follows the selection and the channel picks. Like `takeLatest`, but a writer that
+ * The mosaic follows the selection and the colour mix. Like `takeLatest`, but a writer that
  * leaves the plan unchanged (the cache merges on every pan) does not restart it, unless a person's
  * own pick asks again after tiles failed.
  */
 export function* mosaicSaga() {
-    yield fork(followOpacitySaga);
+    yield fork(followDisplaySaga);
     let shown = '';
     let run: Task | null = null;
     while (true) {

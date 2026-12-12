@@ -12,6 +12,6 @@ export const EXPOSURE_UNIT = '/filter';
 export const skycellsHeading = (count: number) =>
     `${count} ${count === 1 ? 'skycell' : 'skycells'}`;
 export const CLOSE_LABEL = 'Close';
-export const CHANNEL_LABELS = { r: 'Red', g: 'Green', b: 'Blue' } as const;
+export const MIX_EMPTY_HINT = 'Click a band and pick a colour to add its filter to the image';
 export const OPACITY_LABEL = 'Opacity';
 export const OPACITY_STEP = 0.05;

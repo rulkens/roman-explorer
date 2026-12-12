@@ -27,3 +27,6 @@ export const UTILS_FORBIDDEN_TOKENS = [
 
 /** A slice's `selectors.ts` holds at most this many; past it they split into `selectors/`, one per file. */
 export const MAX_SELECTORS_PER_FILE = 5;
+
+/** Properties whose `<name>-*` siblings are not their longhands (`position-area` is no part of `position`). */
+export const CSS_NON_SHORTHANDS = ['position'];

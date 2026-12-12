@@ -30,7 +30,7 @@ function start() {
     const state = {
         selection: { current: { kind: 'skycells', names: ['c1'] } },
         skycells: { area: { status: 'ready' } },
-        color: { override: {}, opacity: 1 },
+        color: { mix: null, opacity: 1 },
     };
     const channel = stdChannel();
     const task = runSaga(

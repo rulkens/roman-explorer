@@ -1,25 +1,30 @@
 import type { ReactNode } from 'react';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
+import type { MixLayer } from '../../@types/color/MixLayer';
+import { coverageByFilter } from '../../utils/selection/coverageByFilter';
+import FilterChart from '../FilterChart/FilterChart';
 import { SELECT_HINT } from '../shared/selectHint.constants';
 import { HOVER_EMPTY_HINT, HOVER_TITLE } from './HoverCard.constants';
 import styles from './HoverCard.module.css';
 
 export type HoverCardProps = {
     readonly skycell: Skycell | null;
+    /** The mix this skycell is coloured with. */
+    readonly mix: MixLayer[];
 };
 
-function HoverCard({ skycell }: HoverCardProps): ReactNode {
+function HoverCard({ skycell, mix }: HoverCardProps): ReactNode {
     return (
         <section className={styles.root} aria-label={HOVER_TITLE}>
             <h2 className={styles.heading}>{HOVER_TITLE}</h2>
             {skycell ? (
                 <>
                     <p className={styles.name}>{skycell.name}</p>
-                    <p className={styles.filters}>
-                        {skycell.filters.length}{' '}
-                        {skycell.filters.length === 1 ? 'filter' : 'filters'}:{' '}
-                        {skycell.filters.map((f) => f.filter).join(' ')}
-                    </p>
+                    <FilterChart
+                        coverage={coverageByFilter([skycell])}
+                        skycellCount={1}
+                        mix={mix}
+                    />
                     <p className={styles.program}>
                         {skycell.programs.map((p) => p.title).join('; ')}
                     </p>
