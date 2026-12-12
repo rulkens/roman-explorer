@@ -1,6 +1,7 @@
 import type { Action } from '@reduxjs/toolkit';
 import type { Task } from 'redux-saga';
 import { call, cancel, fork, select, take } from 'redux-saga/effects';
+import type { ResidentChunks } from '../../@types/levels/ResidentChunks';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import { mosaicSignature } from '../../utils/mosaic/mosaicSignature';
@@ -14,12 +15,13 @@ import { selectMosaic } from './selectors';
  * The mosaic follows the selection and the mix's filters. Like `takeLatest`, but a writer that
  * leaves the plan unchanged (a cache merge on every pan, a colour pick) does not restart it, unless
  * a retry writer comes after previews or levels failed (the stream never finishes, so the count is
- * read from the store, not from the run).
+ * read from the store, not from the run). The resident chunks outlive each run, as the overlay's textures do.
  */
 export function* mosaicSaga() {
     yield fork(followDisplaySaga);
     let shown = '';
     let run: Task | null = null;
+    const resident: ResidentChunks = { ids: [] };
     while (true) {
         const action: Action = yield take(MOSAIC_WRITERS);
         const plan: MosaicPlan = yield call(currentPlanSaga);
@@ -29,6 +31,6 @@ export function* mosaicSaga() {
         if (signature === shown && !retry) continue;
         shown = signature;
         if (run) yield cancel(run);
-        run = (yield fork(showPlanSaga, plan)) as Task;
+        run = (yield fork(showPlanSaga, plan, resident)) as Task;
     }
 }
