@@ -1,11 +1,19 @@
 import type { InventoryRow } from '../@types/skycells/InventoryRow'
+import type { SkycellFilter } from '../@types/skycells/SkycellFilter'
 import type { Skycell } from '../@types/skycells/Skycell'
 import { parseFileSetName } from './parseFileSetName'
 import { parseSRegion } from './parseSRegion'
 
 const L3_PRODUCT_LEVEL = '3, 4'
 
-/** Groups L3 coadd rows into skycells: longest exposure per filter, corners from the first row. */
+/** Longest exposure wins; ties go to the higher program, then the higher fileSetName, so rebuilds are deterministic. */
+function beats(a: SkycellFilter, b: SkycellFilter): boolean {
+  return (
+    a.exposureTime - b.exposureTime || a.program - b.program || (a.fileSetName > b.fileSetName ? 1 : a.fileSetName < b.fileSetName ? -1 : 0)
+  ) > 0
+}
+
+/** Groups L3 coadd rows into skycells: best coadd per filter (see `beats`), corners from the first row. */
 export function groupSkycells(rows: InventoryRow[]): Skycell[] {
   const byName = new Map<string, Skycell>()
   for (const row of rows) {
@@ -24,7 +32,7 @@ export function groupSkycells(rows: InventoryRow[]): Skycell[] {
     const entry = { filter, fileSetName: row.fileSetName, program: row.program, exposureTime: row.exposure_time }
     const index = cell.filters.findIndex((f) => f.filter === filter)
     if (index === -1) cell.filters.push(entry)
-    else if (entry.exposureTime > cell.filters[index].exposureTime) cell.filters[index] = entry
+    else if (beats(entry, cell.filters[index])) cell.filters[index] = entry
   }
   const cells = [...byName.values()]
   for (const cell of cells) cell.filters.sort((a, b) => a.filter.localeCompare(b.filter))

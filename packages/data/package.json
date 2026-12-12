@@ -12,6 +12,10 @@
     "@types/node": "25.6.0"
   },
   "exports": {
-    "./skycells/Skycell": "./src/@types/skycells/Skycell.ts"
+    "./skycells/Skycell": "./src/@types/skycells/Skycell.ts",
+    "./skycells.constants": "./src/skycells.constants.ts"
+  },
+  "dependencies": {
+    "@hscmap/healpix": "1.4.12"
   }
 }

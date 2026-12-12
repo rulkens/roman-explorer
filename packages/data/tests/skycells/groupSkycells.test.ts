@@ -45,3 +45,14 @@ test('groupSkycells collects distinct programs', () => {
     { id: 2, title: 'P2' },
   ])
 })
+
+test('groupSkycells breaks exposure ties by higher program, then fileSetName', () => {
+  const low = row('F158', { program: 1006, fileSetName: 'r1_p_v1_142p27x59y40_f158' })
+  const high = row('F158', { program: 1020, fileSetName: 'r0_p_v1_142p27x59y40_f158' })
+  expect(groupSkycells([high, low])[0].filters[0].program).toBe(1020)
+  expect(groupSkycells([low, high])[0].filters[0].program).toBe(1020)
+  const a = row('F158', { fileSetName: 'r1_p_v1_142p27x59y40_f158' })
+  const b = row('F158', { fileSetName: 'r2_p_v1_142p27x59y40_f158' })
+  expect(groupSkycells([a, b])[0].filters[0].fileSetName).toBe(b.fileSetName)
+  expect(groupSkycells([b, a])[0].filters[0].fileSetName).toBe(b.fileSetName)
+})
