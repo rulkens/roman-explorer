@@ -8,7 +8,8 @@ import type { SkyPolygon } from '../../src/@types/sky/SkyPolygon';
 import { getSkycellCache } from '../../src/resources/skycellCache';
 import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
 import { skyEventsSaga } from '../../src/sagas/skyEventsSaga';
-import { selectionChanged } from '../../src/store/selection/selectionSlice';
+import { selectionChanged, selectionCleared } from '../../src/store/selection/selectionSlice';
+import { viewMoved, viewSettled } from '../../src/store/sky/skySlice';
 import {
     coverageFailed,
     skycellsCancelled,
@@ -39,7 +40,11 @@ const box = (ra: number): SkyPolygon => [
 
 let emit: (e: SkyEvent) => void;
 let showCoverage: () => Promise<void>;
-let state: { selection: { current: Selection }; skycells: { area: { status: string } } };
+let state: {
+    selection: { current: Selection };
+    skycells: { area: { status: string }; view: { status: string } };
+    sky: { viewSettled: boolean };
+};
 let dispatched: { type: string; payload?: unknown }[];
 
 function start() {
@@ -49,6 +54,8 @@ function start() {
             return () => {};
         },
         showCoverage: () => showCoverage(),
+        getView: () => ({ center: [10, 20], radius: 1 }),
+        setCoverageOpacity: () => {},
     } as unknown as SkyAdapter;
     setSkyAdapter(adapter);
     const task = runSaga(
@@ -65,7 +72,11 @@ const has = (type: string) => dispatched.some((a) => a.type === type);
 const count = (type: string) => dispatched.filter((a) => a.type === type).length;
 
 beforeEach(() => {
-    state = { selection: { current: { kind: 'none' } }, skycells: { area: { status: 'ready' } } };
+    state = {
+        selection: { current: { kind: 'none' } },
+        skycells: { area: { status: 'ready' }, view: { status: 'idle' } },
+        sky: { viewSettled: true },
+    };
     dispatched = [];
     showCoverage = async () => {};
 });
@@ -151,7 +162,35 @@ test('a click selects one skycell; shift-click from an area adds to the area cel
 
     state.selection.current = { kind: 'skycells', names: ['x'] };
     emit({ kind: 'click', skycell: 'x', additive: true });
-    await until(() => count(selectionChanged.type) === 3);
-    expect(lastSelection()).toEqual({ kind: 'none' });
+    await until(() => has(selectionCleared.type));
+    expect(count(selectionChanged.type)).toBe(2);
+    task.cancel();
+});
+
+const view = (radius: number): SkyEvent => ({ kind: 'view', center: [10, 20], radius });
+
+test('a pan dispatches viewMoved once, on the settled to moving edge', async () => {
+    const task = start();
+    emit(view(1));
+    await until(() => has(viewMoved.type));
+    state.sky.viewSettled = false;
+    emit(view(1));
+    emit(view(0.9));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(count(viewMoved.type)).toBe(1);
+    task.cancel();
+});
+
+test('zoomed out, view events dispatch nothing while the view is already settled', async () => {
+    const task = start();
+    emit(view(50));
+    emit(view(60));
+    await new Promise((r) => setTimeout(r, 10));
+    expect(has(viewSettled.type)).toBe(false);
+    expect(has(viewMoved.type)).toBe(false);
+
+    state.sky.viewSettled = false; // a move that began zoomed in and zoomed out
+    emit(view(70));
+    await until(() => has(viewSettled.type));
     task.cancel();
 });
