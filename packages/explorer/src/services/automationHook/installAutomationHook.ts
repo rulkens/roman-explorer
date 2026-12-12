@@ -1,4 +1,4 @@
-import type { AutomationWindow } from '../../@types/automation/AutomationWindow';
+import type { AutomationWindow } from '@roman-explorer/shared/@types/automation/AutomationWindow';
 import type { RootState } from '../../@types/store/RootState';
 import { selectSettled } from '../../store/sky/selectors';
 

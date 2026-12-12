@@ -1,4 +1,4 @@
-import type { PairOffset } from '../../@types/overlay/PairOffset';
+import type { PairOffset } from '../../@types/levels/PairOffset';
 
 /** Solve the dense system m x = rhs in place by Gaussian elimination with partial pivoting. */
 function solveDense(m: number[][], rhs: number[]): number[] {

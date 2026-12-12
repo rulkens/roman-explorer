@@ -1,4 +1,4 @@
-import type { FetchStatus } from '../skycells/FetchStatus';
+import type { FetchStatus } from './FetchStatus';
 
 /**
  * The status of one stream of skycell fetches.
