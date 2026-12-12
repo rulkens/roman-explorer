@@ -1,3 +1,4 @@
+import type { RootState } from '../../@types/store/RootState';
 import { call, debounce, takeEvery } from 'redux-saga/effects';
 import {
     recipeChosen,
@@ -20,7 +21,9 @@ import { hydrateSaga } from './recipePersistenceSaga/hydrateSaga';
 import { rememberSaga } from './recipePersistenceSaga/rememberSaga';
 import { restoreSaga } from './recipePersistenceSaga/restoreSaga';
 import { saveSaga } from './recipePersistenceSaga/saveSaga';
-import { selectCurrentRecipe, selectSavedRecipes } from './selectors';
+import { selectCurrentRecipe, selectRecipeState } from './selectors';
+
+const selectSaved = (state: RootState) => selectRecipeState(state).saved;
 
 /**
  * Recipes live in localStorage and, in dev, as files on the server. The library loads before
@@ -40,7 +43,7 @@ export function* recipePersistenceSaga() {
         [recipeStored.type, recipeDeleted.type, recipeRestored.type],
         rememberSaga,
         RECIPES_STORAGE_KEY,
-        selectSavedRecipes,
+        selectSaved,
     );
     yield takeEvery([recipeSaved.type, recipeSavedAs.type], saveSaga);
     yield takeEvery(recipeDeleted.type, deleteSaga);

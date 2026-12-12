@@ -1,6 +1,7 @@
 import type { ColourStep } from '@roman-explorer/shared/@types/recipe/ColourStep';
 import type { DisplayStep } from '@roman-explorer/shared/@types/recipe/DisplayStep';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
+import type { RecipeState } from '../../@types/store/RecipeState';
 import type { RootState } from '../../@types/store/RootState';
 import { stepOf } from '../../utils/recipe/stepOf';
 import { stepsEqual } from '../../utils/recipe/stepsEqual';
@@ -10,8 +11,9 @@ export function selectCurrentRecipe({ recipe }: RootState): Recipe {
     return recipe.current;
 }
 
-export function selectSavedRecipes({ recipe }: RootState): Record<string, Recipe> {
-    return recipe.saved;
+/** The slice state itself: immer keeps its reference until something in it changes. */
+export function selectRecipeState({ recipe }: RootState): RecipeState {
+    return recipe;
 }
 
 export function selectColourStep({ recipe }: RootState): ColourStep {

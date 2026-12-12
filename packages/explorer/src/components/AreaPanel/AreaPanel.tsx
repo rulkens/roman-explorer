@@ -16,6 +16,7 @@ import {
     EXPOSURE_UNIT,
     MIX_EMPTY_HINT,
     NO_SELECTION_HEADING,
+    NO_WEBGPU_TEXT,
     PANEL_LABEL,
     programsText,
     skycellsHeading,
@@ -23,7 +24,6 @@ import {
 import styles from './AreaPanel.module.css';
 import MixLegend from './MixLegend/MixLegend';
 import MosaicStatus from './MosaicStatus/MosaicStatus';
-import OpacitySlider from './OpacitySlider/OpacitySlider';
 
 export type AreaPanelProps = {
     readonly areaStatus: FetchStatus;
@@ -34,10 +34,13 @@ export type AreaPanelProps = {
     readonly mix: MixLayer[];
     /** Each mixed filter's colour under the recipe; a filter it leaves out draws nothing. */
     readonly colours: Record<FilterId, Vec3>;
-    readonly opacity: number;
     readonly mosaic: MosaicState;
+    /** The recipe row and exposure controls; WebGPU's absence replaces them with a notice. */
+    readonly recipeControls: ReactNode;
+    readonly devServer: boolean;
     readonly onPick: (filter: string, pick: MixPick) => void;
-    readonly onOpacity: (opacity: number) => void;
+    readonly onRetry: () => void;
+    readonly onRestart: () => void;
     readonly onClose: () => void;
 };
 
@@ -49,10 +52,12 @@ function AreaPanel({
     exposure,
     mix,
     colours,
-    opacity,
     mosaic,
+    recipeControls,
+    devServer,
     onPick,
-    onOpacity,
+    onRetry,
+    onRestart,
     onClose,
 }: AreaPanelProps): ReactNode {
     const kind = areaMessageKind(areaStatus, skycellCount);
@@ -96,8 +101,20 @@ function AreaPanel({
                         {exposure}
                         {EXPOSURE_UNIT}
                     </p>
-                    <MosaicStatus mosaic={mosaic} skycellCount={skycellCount} />
-                    <OpacitySlider opacity={opacity} onChange={onOpacity} />
+                    {mosaic.gpu === 'unsupported' ? (
+                        <p className={styles.message} role="status">
+                            {NO_WEBGPU_TEXT}
+                        </p>
+                    ) : (
+                        recipeControls
+                    )}
+                    <MosaicStatus
+                        mosaic={mosaic}
+                        skycellCount={skycellCount}
+                        devServer={devServer}
+                        onRetry={onRetry}
+                        onRestart={onRestart}
+                    />
                     <div className={styles.fineOnly}>
                         <p className={styles.hint}>{SELECT_HINT}</p>
                     </div>

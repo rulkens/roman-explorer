@@ -1,9 +1,10 @@
+import type { RecipeState } from '../../../@types/store/RecipeState';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import { put, select } from 'redux-saga/effects';
 import { bakeColours } from '../../../utils/recipe/bakeColours';
 import { currentMixSaga } from '../../mosaic/mosaicSaga/currentMixSaga';
 import { recipeSaved, recipeSavedAs, recipeStored } from '../actions';
-import { selectCurrentRecipe, selectSavedRecipes } from '../selectors';
+import { selectCurrentRecipe, selectRecipeState } from '../selectors';
 import { writeToDiskSaga } from './writeToDiskSaga';
 
 /**
@@ -15,7 +16,7 @@ export function* saveSaga(
     action: ReturnType<typeof recipeSaved> | ReturnType<typeof recipeSavedAs>,
 ) {
     const current: Recipe = yield select(selectCurrentRecipe);
-    const saved: Record<string, Recipe> = yield select(selectSavedRecipes);
+    const { saved }: RecipeState = yield select(selectRecipeState);
     const updatedAt = new Date().toISOString();
     let recipe: Recipe;
     if (recipeSavedAs.match(action))

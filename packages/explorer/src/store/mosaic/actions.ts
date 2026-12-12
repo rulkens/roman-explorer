@@ -1,3 +1,4 @@
+import { createAction } from '@reduxjs/toolkit';
 import { mosaicSlice } from './mosaicSlice';
 
 export const {
@@ -10,3 +11,6 @@ export const {
     offsetsMeasured,
     gpuStatusChanged,
 } = mosaicSlice.actions;
+
+/** The person asked to rebuild the tiles that failed. */
+export const mosaicRetried = createAction('mosaic/mosaicRetried');

@@ -12,6 +12,5 @@ export const EXPOSURE_UNIT = '/filter';
 export const skycellsHeading = (count: number) =>
     `${count} ${count === 1 ? 'skycell' : 'skycells'}`;
 export const CLOSE_LABEL = 'Close';
-export const MIX_EMPTY_HINT = 'Click a band and pick a colour to add its filter to the image';
-export const OPACITY_LABEL = 'Opacity';
-export const OPACITY_STEP = 0.05;
+export const MIX_EMPTY_HINT = 'Pick a filter in the chart';
+export const NO_WEBGPU_TEXT = 'Colour previews need WebGPU. Open this page in Chrome or Edge.';
