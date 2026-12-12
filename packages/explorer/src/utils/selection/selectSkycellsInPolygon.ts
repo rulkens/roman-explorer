@@ -1,3 +1,4 @@
+import { DEG } from '@roman-explorer/data/skycells.constants';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { SkyPolygon } from '../../@types/sky/SkyPolygon';
 import { makeTangentProjector } from './makeTangentProjector';
@@ -5,8 +6,6 @@ import { polygonCircle } from './polygonCircle';
 import { polygonsOverlap } from './polygonsOverlap';
 import { CAP_MARGIN_DEG } from './selection.constants';
 import { toUnitVector } from './toUnitVector';
-
-const DEG = Math.PI / 180;
 
 /**
  * Skycells whose outline overlaps the polygon. Works in a tangent plane centred on the polygon, so

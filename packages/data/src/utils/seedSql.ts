@@ -1,5 +1,5 @@
 import type { Skycell } from '../@types/skycells/Skycell';
-import { INSERT_BATCH } from './seedSql.constants';
+import { INSERT_BATCH, TABLES_CLEARED } from './seedSql.constants';
 import { skycellHp } from './skycellHp';
 
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
@@ -37,7 +37,7 @@ export function seedSql(skycells: Skycell[]): string {
     const programRows = [...programs].map(([id, title]) => `(${id}, ${quote(title)})`);
     return (
         [
-            ...['coadd', 'skycell_program', 'program', 'skycell'].map((t) => `DELETE FROM ${t};`),
+            ...TABLES_CLEARED.map((t) => `DELETE FROM ${t};`),
             ...inserts('skycell', 'name, hp, corners', cells),
             ...inserts('program', 'id, title', programRows),
             ...inserts('skycell_program', 'skycell, program', links),

@@ -2,9 +2,8 @@ import type { InventoryRow } from '../@types/skycells/InventoryRow';
 import type { SkycellFilter } from '../@types/skycells/SkycellFilter';
 import type { Skycell } from '../@types/skycells/Skycell';
 import { parseFileSetName } from './parseFileSetName';
+import { L3_PRODUCT_LEVEL } from '../skycells.constants';
 import { parseSRegion } from './parseSRegion';
-
-const L3_PRODUCT_LEVEL = '3, 4';
 
 /** Longest exposure wins; ties go to the higher program, then the higher fileSetName, so rebuilds are deterministic. */
 function beats(a: SkycellFilter, b: SkycellFilter): boolean {
@@ -15,16 +14,23 @@ function beats(a: SkycellFilter, b: SkycellFilter): boolean {
     );
 }
 
-/** Groups L3 coadd rows into skycells: best coadd per filter (see `beats`), corners from the first row. */
-export function groupSkycells(rows: InventoryRow[]): Skycell[] {
+/**
+ * Groups L3 coadd rows into skycells: best coadd per filter (see `beats`), corners from the first
+ * row with a parsable region. `dropped` counts the rows that lost their coadd to an unparsable region.
+ */
+export function groupSkycells(rows: InventoryRow[]): { skycells: Skycell[]; dropped: number } {
     const byName = new Map<string, Skycell>();
+    let dropped = 0;
     for (const row of rows) {
         if (row.productLevel !== L3_PRODUCT_LEVEL) continue;
         const { skycell: name, filter } = parseFileSetName(row.fileSetName);
         let cell = byName.get(name);
         if (!cell) {
             const corners = parseSRegion(row.s_region);
-            if (!corners) continue;
+            if (!corners) {
+                dropped++;
+                continue;
+            }
             cell = { name, corners, programs: [], filters: [] };
             byName.set(name, cell);
         }
@@ -43,5 +49,5 @@ export function groupSkycells(rows: InventoryRow[]): Skycell[] {
     }
     const cells = [...byName.values()];
     for (const cell of cells) cell.filters.sort((a, b) => a.filter.localeCompare(b.filter));
-    return cells.sort((a, b) => a.name.localeCompare(b.name));
+    return { skycells: cells.sort((a, b) => a.name.localeCompare(b.name)), dropped };
 }

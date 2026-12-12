@@ -5,7 +5,6 @@ import type { InventoryRow } from './@types/skycells/InventoryRow';
 import { INVENTORY, MOC, SEED } from './buildIndex.constants';
 import { coverageMoc } from './utils/coverageMoc';
 import { groupSkycells } from './utils/groupSkycells';
-import { parseSRegion } from './utils/parseSRegion';
 import { seedSql } from './utils/seedSql';
 import { skycellHp } from './utils/skycellHp';
 
@@ -20,11 +19,11 @@ for await (const line of createInterface({ input: createReadStream(INVENTORY) })
         skipped++; // the running crawl may leave a half-written last line
         continue;
     }
-    if (row.productLevel === '3, 4' && !parseSRegion(row.s_region)) skipped++;
     rows.push(row);
 }
 
-const skycells = groupSkycells(rows);
+const { skycells, dropped } = groupSkycells(rows);
+skipped += dropped;
 await mkdir(new URL('./', SEED), { recursive: true });
 await writeFile(SEED, seedSql(skycells));
 await mkdir(new URL('./', MOC), { recursive: true });

@@ -1,7 +1,7 @@
 import { ang2vec, query_disc_inclusive_nest } from '@hscmap/healpix';
 import { MAX_RANGES } from '@roman-explorer/api/api.constants';
-import { HP_ORDER } from '@roman-explorer/data/skycells.constants';
-import { DEG, SKYCELL_RADIUS_DEG } from './sky.constants';
+import { DEG, HP_ORDER } from '@roman-explorer/data/skycells.constants';
+import { SKYCELL_RADIUS_DEG } from './sky.constants';
 import { pixelsToRanges } from './pixelsToRanges';
 
 /**

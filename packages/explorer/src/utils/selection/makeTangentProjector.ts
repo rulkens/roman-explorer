@@ -1,7 +1,5 @@
 import type { Vec3 } from '../../@types/sky/Vec3';
-import { MAX_RADIUS_DEG } from './selection.constants';
-
-const MIN_COS = Math.cos((MAX_RADIUS_DEG * Math.PI) / 180);
+import { MIN_COS } from './selection.constants';
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a: Vec3, b: Vec3): Vec3 => [

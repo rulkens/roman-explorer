@@ -1,5 +1,3 @@
-/** Radians per degree. */
-export const DEG = Math.PI / 180;
 /** Skycells are 4.6' across; half the diagonal, so a disc reaches every cell it touches. */
 export const SKYCELL_RADIUS_DEG = 0.055;
 /**

@@ -1,8 +1,7 @@
 import { ang2vec, vec2pix_nest } from '@hscmap/healpix';
 import { MAX_RANGES } from '@roman-explorer/api/api.constants';
-import { HP_ORDER } from '@roman-explorer/data/skycells.constants';
+import { DEG, HP_ORDER } from '@roman-explorer/data/skycells.constants';
 import { expect, test } from 'vitest';
-import { DEG } from '../../src/utils/sky/sky.constants';
 import { viewCover } from '../../src/utils/sky/viewCover';
 
 const pixelOf = (ra: number, dec: number) =>
