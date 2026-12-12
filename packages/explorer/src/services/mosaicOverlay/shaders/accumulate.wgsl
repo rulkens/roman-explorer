@@ -24,7 +24,9 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 
 @fragment fn fs_accumulate(in: VOut) -> @location(0) vec4f {
     let isPreview = layer.preview > 0.5;
-    let s = sampleFinite(values, in.uv, select(CHUNK_GUTTER, 0i, isPreview));
+    // A saturated pixel is the raw value whose n below is the stretch's white: drawn white, not as a hole.
+    let saturated = layer.sky + layer.tileOffset + display.white * layer.spread / layer.filterGain;
+    let s = sampleFinite(values, in.uv, select(CHUNK_GUTTER, 0i, isPreview), saturated);
     if (s.y <= 0.0) {
         discard;
     }

@@ -6,11 +6,13 @@ import type { OverlayDraw } from '../../packages/explorer/src/services/mosaicOve
 export const USAGE =
     'usage: npm run gpu-check -- --url http://[::1]:<port>   (a running explorer dev server)';
 /** Page modules under `page/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
-export const PAGE_CHECKS = ['nanBilinearCheck', 'projectionCheck'];
+export const PAGE_CHECKS = ['nanBilinearCheck', 'highlightCheck', 'projectionCheck'];
 
 /** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
 export const NAN_BILINEAR_TEXTURE = [1, NaN, 3, 5];
 export const ALL_NAN_TEXTURE = [NaN, NaN, NaN, NaN];
+/** Texel (1, 0) is saturated: its tap must count as the layer's white point, not as no data. */
+export const SATURATED_TEXTURE = [1, Infinity, 3, 5];
 export const CHECK_TARGET_PX = 4;
 /** Its uv (0.375) lies between all four taps, none with weight 0. */
 export const CHECK_TEXEL: Vec2 = [1, 1];
@@ -44,6 +46,17 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     gain: 1,
     opacity: 1,
 };
+
+/** One summed accumulate texel (rgb weighted values, alpha the weight) that the display's gain 2 lifts to linear
+ * (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25), keeping the hue. */
+export const HIGHLIGHT_SUMMED: GPUColorDict = { r: 1.5, g: 0.75, b: 0.375, a: 1 };
+/** add: the resolve divides by alpha and applies gain, no stretch of its own. */
+export const HIGHLIGHT_DISPLAY: MosaicDisplay = { ...CHECK_DISPLAY, combine: 'add', gain: 2 };
+/** sRGB bytes of linear (1, 0.5, 0.25): 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5 and 255 * (1.055 *
+ * 0.25^(1/2.4) - 0.055) = 137.0; alpha the opacity. Per-channel clamping gives (255, 255, 225) instead. */
+export const HIGHLIGHT_EXPECTED_BYTES = [255, 188, 137, 255];
+/** 187.5 sits on a rounding edge, and f32 pow differs by GPU. */
+export const HIGHLIGHT_TOLERANCE_BYTES = 1;
 
 /** NGC 2862: the projection check fetches the real skycells within the radius and centres on one of their corners. */
 export const PROJECTION_TARGET: Vec2 = [141.18, 26.75];
