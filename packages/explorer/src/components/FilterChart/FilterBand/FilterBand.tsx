@@ -1,28 +1,32 @@
 /**
  * FilterBand — one filter's shape and label inside the FilterChart SVG.
  *
- * A lit band is filled; a band the skycell or selection lacks is a dim outline. With
- * `onToggle` a lit band is a button over its `hit` box; `color` (the selection) draws either way.
+ * Every band wears its own hue (`--color-filter-<id>`); a band the skycell or selection lacks
+ * is a dim outline. With `onToggle` a lit band is a button over its `hit` box. A selected band
+ * shows a check-mark chip in its colour in the mix.
  */
 
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import cx from 'classnames';
 import type { CSSProperties, ReactNode } from 'react';
 import type { BandLayout } from '../../../@types/filters/BandLayout';
-import { FILTER_CHART_CHECK } from '../FilterChart.constants';
+import { cssRgb } from '../../../utils/color/cssRgb';
+import { prefersDarkInk } from '../../../utils/color/prefersDarkInk';
+import { FILTER_CHART_CHECK, FILTER_CHART_CHECK_RADIUS } from '../FilterChart.constants';
 import styles from './FilterBand.module.css';
 
 export type FilterBandProps = {
     readonly layout: BandLayout;
     readonly label: string;
     readonly lit: boolean;
-    /** CSS colour when selected. */
-    readonly color?: string;
+    /** Its colour in the mix, when selected. */
+    readonly mix?: Vec3;
     readonly onToggle?: () => void;
 };
 
-function FilterBand({ layout, label, lit, color, onToggle }: FilterBandProps): ReactNode {
-    const selected = color !== undefined;
-    const { hit } = layout;
+function FilterBand({ layout, label, lit, mix, onToggle }: FilterBandProps): ReactNode {
+    const selected = mix !== undefined;
+    const { hit, check } = layout;
     return (
         <g
             className={cx(
@@ -31,7 +35,12 @@ function FilterBand({ layout, label, lit, color, onToggle }: FilterBandProps): R
                 !lit && styles.missing,
                 selected && styles.selected,
             )}
-            style={{ '--band-color': color } as CSSProperties}
+            style={
+                {
+                    '--band-hue': `var(--color-filter-${layout.filter.toLowerCase()})`,
+                    '--band-mix': mix && cssRgb(mix),
+                } as CSSProperties
+            }
         >
             <path className={styles.shape} d={layout.path} />
             <text
@@ -40,8 +49,16 @@ function FilterBand({ layout, label, lit, color, onToggle }: FilterBandProps): R
                 y={layout.label.y}
                 textAnchor={layout.label.anchor}
             >
-                {selected ? `${FILTER_CHART_CHECK} ${label}` : label}
+                {label}
             </text>
+            {selected && (
+                <g className={cx(styles.check, prefersDarkInk(mix) && styles.darkInk)}>
+                    <circle cx={check.x} cy={check.y} r={FILTER_CHART_CHECK_RADIUS} />
+                    <text x={check.x} y={check.y}>
+                        {FILTER_CHART_CHECK}
+                    </text>
+                </g>
+            )}
             {lit && onToggle && (
                 <foreignObject x={hit.x} y={hit.y} width={hit.width} height={hit.height}>
                     <button

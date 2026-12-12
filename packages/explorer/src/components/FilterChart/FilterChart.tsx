@@ -6,7 +6,6 @@
 
 import cx from 'classnames';
 import type { ReactNode } from 'react';
-import { cssRgb } from '../../utils/color/cssRgb';
 import type { FilterColor } from '../../@types/color/FilterColor';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { chartBaseline } from '../../utils/filters/chartBaseline';
@@ -40,18 +39,16 @@ function FilterChart({ coverage, skycellCount, selected, onToggle }: FilterChart
     const baseline = chartBaseline(geometry);
     const height = baseline + geometry.tickRowHeight;
     const lastTick = geometry.ticksUm.length - 1;
+    const asGroup = { role: 'group', 'aria-label': FILTER_CHART_GROUP_LABEL };
+    const asImage = {
+        role: 'img',
+        'aria-label': [FILTER_CHART_IMG_LABEL, ...coverage.map((c) => c.filter)].join(' '),
+    };
     return (
         <svg
             className={styles.root}
             viewBox={`0 0 ${geometry.width} ${height}`}
-            {...(onToggle
-                ? { role: 'group', 'aria-label': FILTER_CHART_GROUP_LABEL }
-                : {
-                      role: 'img',
-                      'aria-label': [FILTER_CHART_IMG_LABEL, ...coverage.map((c) => c.filter)].join(
-                          ' ',
-                      ),
-                  })}
+            {...(onToggle ? asGroup : asImage)}
         >
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
                 const lit = coverage.find((c) => c.filter === layout.filter);
@@ -64,7 +61,7 @@ function FilterChart({ coverage, skycellCount, selected, onToggle }: FilterChart
                             lit ? coverageLabel(lit.filter, lit.count, skycellCount) : layout.filter
                         }
                         lit={lit !== undefined}
-                        color={picked && cssRgb(picked.color)}
+                        mix={picked?.color}
                         onToggle={onToggle && (() => onToggle(layout.filter))}
                     />
                 );

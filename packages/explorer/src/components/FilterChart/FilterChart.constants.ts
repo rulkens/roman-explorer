@@ -21,5 +21,7 @@ export const FILTER_CHART_IMG_LABEL = 'Filters:';
 export const FILTER_CHART_TICK_UNIT = 'µm';
 export const FILTER_CHART_GROUP_LABEL = 'Filters';
 export const FILTER_CHART_CHECK = '✓';
+// viewBox units, the --space-3 rung: fits inside the shortest, narrowest band.
+export const FILTER_CHART_CHECK_RADIUS = 6;
 // Clears the half-width of the centred "2.0" before the unit starts.
 export const FILTER_CHART_TICK_UNIT_GAP = '1.1em';
