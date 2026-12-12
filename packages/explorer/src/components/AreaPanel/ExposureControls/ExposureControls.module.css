@@ -1,7 +1,5 @@
-/* Two columns where the panel is wide enough for a slider each (the full-width phone panel),
-   one in the 300 px desktop panel. */
+/* One slider per row at every width: on the phone panel too, each slider takes the full width (spec). */
 .root {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
     gap: var(--space-4);
 }
