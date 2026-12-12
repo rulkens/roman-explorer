@@ -7,7 +7,7 @@ import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
 import { layerToggled } from '../../store/layers/layersSlice';
 import { LAYERS } from '../../store/layers/layers.constants';
 
-function* applyLayer(id: LayerId) {
+function* applyLayerSaga(id: LayerId) {
     const visible: boolean = yield select((state: RootState) => state.layers[id]);
     yield call(getSkyAdapter()!.setLayerVisible, id, visible);
 }
@@ -17,6 +17,6 @@ export function* layersSaga() {
     const layers: LayersState = yield select((state: RootState) => state.layers);
     for (const { id } of LAYERS) yield call(getSkyAdapter()!.setLayerVisible, id, layers[id]);
     yield takeEvery(layerToggled.type, function* (action: PayloadAction<LayerId>) {
-        yield call(applyLayer, action.payload);
+        yield call(applyLayerSaga, action.payload);
     });
 }

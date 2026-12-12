@@ -46,7 +46,7 @@ const RETRY_WRITERS: string[] = [selectionChanged.type, channelChosen.type];
 
 type OkPlan = Extract<MosaicPlan, { status: 'ok' }>;
 
-function* currentPlan() {
+function* currentPlanSaga() {
     const {
         current,
         areaStatus,
@@ -65,7 +65,7 @@ function* currentPlan() {
 }
 
 /** Builds tiles a few at a time and hands them to Aladin in batches; a cancel aborts the fetches. Returns how many failed. */
-function* runMosaic(plan: OkPlan) {
+function* runMosaicSaga(plan: OkPlan) {
     const adapter = getSkyAdapter()!;
     const abort = new AbortController();
     const total = plan.tiles.length;
@@ -75,7 +75,7 @@ function* runMosaic(plan: OkPlan) {
     let failed = 0;
     let replaced = false;
     try {
-        function* flush() {
+        function* flushSaga() {
             // Read per batch: the slider may have moved while tiles were building.
             const opacity: number = yield select((state: RootState) => state.color.opacity);
             const batch = pending;
@@ -86,7 +86,7 @@ function* runMosaic(plan: OkPlan) {
             }
             yield call(adapter.showMosaic, batch, opacity);
         }
-        function* worker() {
+        function* workerSaga() {
             for (let tile = queue.shift(); tile; tile = queue.shift()) {
                 try {
                     // Not `pending.push(yield ...)`: that reads `pending` before the await, and a flush
@@ -99,12 +99,12 @@ function* runMosaic(plan: OkPlan) {
                 }
                 done += 1;
                 yield put(mosaicProgress({ done, total, failed }));
-                if (pending.length >= MOSAIC_BATCH) yield call(flush);
+                if (pending.length >= MOSAIC_BATCH) yield call(flushSaga);
             }
         }
         yield put(mosaicProgress({ done, total, failed }));
-        yield all(Array.from({ length: MOSAIC_CONCURRENCY }, () => call(worker)));
-        if (pending.length > 0 || !replaced) yield call(flush);
+        yield all(Array.from({ length: MOSAIC_CONCURRENCY }, () => call(workerSaga)));
+        if (pending.length > 0 || !replaced) yield call(flushSaga);
         yield put(mosaicReady());
         return failed;
     } finally {
@@ -113,7 +113,7 @@ function* runMosaic(plan: OkPlan) {
 }
 
 /** Returns how many tiles failed to load. */
-function* apply(plan: MosaicPlan) {
+function* applySaga(plan: MosaicPlan) {
     if (plan.status === 'capped') {
         yield call(getSkyAdapter()!.clearMosaic);
         yield put(mosaicCapped());
@@ -121,7 +121,7 @@ function* apply(plan: MosaicPlan) {
         yield call(getSkyAdapter()!.clearMosaic);
         yield put(mosaicCleared());
     } else {
-        return (yield call(runMosaic, plan)) as number;
+        return (yield call(runMosaicSaga, plan)) as number;
     }
     return 0;
 }
@@ -139,14 +139,14 @@ export function* mosaicSaga() {
     let retryable = false;
     while (true) {
         const action: { type: string } = yield take(MOSAIC_WRITERS);
-        const plan: MosaicPlan = yield call(currentPlan);
+        const plan: MosaicPlan = yield call(currentPlanSaga);
         const next = mosaicSignature(plan);
         if (next === signature && !(retryable && RETRY_WRITERS.includes(action.type))) continue;
         signature = next;
         retryable = false;
         if (task) yield cancel(task);
         task = (yield fork(function* () {
-            retryable = ((yield call(apply, plan)) as number) > 0;
+            retryable = ((yield call(applySaga, plan)) as number) > 0;
         })) as Task;
     }
 }

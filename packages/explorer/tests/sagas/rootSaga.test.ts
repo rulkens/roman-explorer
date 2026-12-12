@@ -2,7 +2,7 @@ import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
-import { guarded } from '../../src/sagas/guarded';
+import { guardedSaga } from '../../src/sagas/guardedSaga';
 import { rootSaga } from '../../src/sagas/rootSaga';
 import { selectionCleared } from '../../src/store/selection/selectionSlice';
 import { skyReady } from '../../src/store/sky/skySlice';
@@ -39,10 +39,10 @@ test('an early Esc is ignored; after skyReady the sagas start and use the adapte
 
 test('guarded logs a failing saga instead of rethrowing it', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    function* boom() {
+    function* boomSaga() {
         throw new Error('x');
     }
-    await runSaga({}, guarded, boom).toPromise();
+    await runSaga({}, guardedSaga, boomSaga).toPromise();
     expect(error).toHaveBeenCalled();
     error.mockRestore();
 });

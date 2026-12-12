@@ -15,7 +15,7 @@ import { polygonCircle } from '../utils/selection/polygonCircle';
 import { OUTLINE_MAX_RADIUS_DEG, VIEW_DEBOUNCE_MS } from '../utils/sky/sky.constants';
 import { viewCover } from '../utils/sky/viewCover';
 import { fetchMissingSaga } from './fetchSkycellsSaga';
-import { syncCoverageOpacity } from './coverageOpacitySaga';
+import { syncCoverageOpacitySaga } from './coverageOpacitySaga';
 import { COVERAGE_HINT, COVERAGE_URL } from './sagas.constants';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
@@ -34,7 +34,7 @@ function* showCoverageSaga() {
     }
 }
 
-function* selectClickedSkycell(name: string, additive: boolean) {
+function* selectClickedSkycellSaga(name: string, additive: boolean) {
     const { current, tooWide }: { current: Selection; tooWide: boolean } = yield select(
         (state: RootState) => ({
             current: state.selection.current,
@@ -57,7 +57,7 @@ export function* skyEventsSaga() {
     while (true) {
         const event: SkyEvent = yield take(channel);
         if (event.kind === 'view') {
-            yield call(syncCoverageOpacity);
+            yield call(syncCoverageOpacitySaga);
             if (pendingView) yield cancel(pendingView);
             // Dispatch on the edge only: a pan is dozens of view events, and every selector re-runs on each dispatch.
             const settled: boolean = yield select((state: RootState) => state.sky.viewSettled);
@@ -84,7 +84,7 @@ export function* skyEventsSaga() {
             // A box fetch still in flight belongs to a selection this click replaces.
             if (pendingArea) yield cancel(pendingArea);
             pendingArea = null;
-            yield call(selectClickedSkycell, event.skycell, event.additive);
+            yield call(selectClickedSkycellSaga, event.skycell, event.additive);
         }
     }
 }

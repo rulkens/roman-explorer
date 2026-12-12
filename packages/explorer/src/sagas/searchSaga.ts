@@ -3,7 +3,7 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
 import { searchFailed, searchResolved, searchSubmitted } from '../store/search/searchSlice';
 
-function* goto(action: PayloadAction<{ name: string }>) {
+function* gotoSaga(action: PayloadAction<{ name: string }>) {
     try {
         yield call(() => getSkyAdapter()!.gotoName(action.payload.name));
         yield put(searchResolved());
@@ -13,5 +13,5 @@ function* goto(action: PayloadAction<{ name: string }>) {
 }
 
 export function* searchSaga() {
-    yield takeLatest(searchSubmitted.type, goto);
+    yield takeLatest(searchSubmitted.type, gotoSaga);
 }

@@ -21,7 +21,7 @@ export const HIGHLIGHT_WRITERS = [
 /** What the drawn outlines are computed from: the cache and the view. */
 export const OUTLINE_WRITERS = [skycellsMerged.type, viewSettled.type];
 
-function* highlightSelection() {
+function* highlightSelectionSaga() {
     const {
         current,
         areaStatus,
@@ -36,7 +36,7 @@ function* highlightSelection() {
 }
 
 /** Outlines hiding clears the hovered name, so the paint clears with it. */
-function* paintHover(action: PayloadAction<string | null>) {
+function* paintHoverSaga(action: PayloadAction<string | null>) {
     const cell = action.payload ? getSkycellCache().byName.get(action.payload) : undefined;
     yield call(getSkyAdapter()!.setHover, cell ?? null);
 }
@@ -45,7 +45,7 @@ function* paintHover(action: PayloadAction<string | null>) {
  * Only cached skycells inside the view are drawn and hit-tested, so browsing cannot grow the polygon count.
  * Zoomed out the outlines are hidden, so nothing is drawn; zooming in settles at radius <= max and draws.
  */
-function* redraw() {
+function* redrawSaga() {
     const adapter = getSkyAdapter()!;
     const { center, radius } = adapter.getView();
     if (radius > OUTLINE_MAX_RADIUS_DEG) return;
@@ -54,8 +54,8 @@ function* redraw() {
 }
 
 export function* drawOutlinesSaga() {
-    yield call(redraw);
-    yield takeEvery(OUTLINE_WRITERS, redraw);
-    yield takeEvery(HIGHLIGHT_WRITERS, highlightSelection);
-    yield takeEvery(hoverChanged.type, paintHover);
+    yield call(redrawSaga);
+    yield takeEvery(OUTLINE_WRITERS, redrawSaga);
+    yield takeEvery(HIGHLIGHT_WRITERS, highlightSelectionSaga);
+    yield takeEvery(hoverChanged.type, paintHoverSaga);
 }
