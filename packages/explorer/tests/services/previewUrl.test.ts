@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { previewUrl } from '../../src/services/buildTile/utils/previewUrl';
+import { previewUrl } from '../../src/services/previewCache/utils/previewUrl';
 
 describe('previewUrl', () => {
     it('builds the MAST preview URL', () => {

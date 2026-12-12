@@ -1,4 +1,3 @@
-import type { RgbaImage } from '../../@types/mosaic/RgbaImage';
 import { NODATA_BYTE } from './mosaic.constants';
 
 const isWhite = (data: Uint8ClampedArray, p: number) =>
@@ -10,7 +9,7 @@ const isWhite = (data: Uint8ClampedArray, p: number) =>
  * 1 where a preview has no data: flat white joined to the image edge. Saturated sources are the
  * same white, but data surrounds them; MAST's no-data area is the outside of the observed footprint.
  */
-export function noDataMask({ width, height, data }: RgbaImage): Uint8Array {
+export function noDataMask({ width, height, data }: ImageData): Uint8Array {
     const mask = new Uint8Array(width * height);
     const stack: number[] = [];
     const visit = (p: number) => {

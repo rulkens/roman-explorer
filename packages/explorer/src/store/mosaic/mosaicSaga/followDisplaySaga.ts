@@ -5,12 +5,14 @@ import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay
 import { DISPLAY_WRITERS } from '../mosaicSaga.constants';
 import { currentMixSaga } from './currentMixSaga';
 
-/** A display setting restyles the mosaic on the sky at once; it never rebuilds it. */
+/** A display setting restyles the mosaic on the GPU at once, uniforms only; it never refetches. */
 export function* followDisplaySaga() {
-    const adapter = yield* contextSaga('skyAdapter');
     yield takeEvery(DISPLAY_WRITERS, function* () {
+        // Read per action: a lost device takes the overlay out of the context.
+        const overlay = yield* contextSaga('mosaicOverlay');
+        if (!overlay) return;
         const mix = yield* currentMixSaga();
         const display: MosaicDisplay = yield select(selectMosaicDisplay, mix);
-        yield call(adapter.setMosaicOpacity, display.opacity);
+        yield call(overlay.setDisplay, display);
     });
 }

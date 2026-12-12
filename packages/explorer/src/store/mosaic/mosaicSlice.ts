@@ -30,8 +30,9 @@ export const mosaicSlice = createSlice({
         mosaicCapped(state): MosaicState {
             return selectionReset(state, 'capped');
         },
-        mosaicPreviewsOnly(state): MosaicState {
-            return selectionReset(state, 'previewsOnly');
+        // The end of a previews-only run, like mosaicReady: its progress stays, so a retry can see what failed.
+        mosaicPreviewsOnly(state) {
+            state.status = 'previewsOnly';
         },
         mosaicCleared(state): MosaicState {
             return selectionReset(state, 'idle');

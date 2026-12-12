@@ -1,16 +1,35 @@
-import { call, put } from 'redux-saga/effects';
+import { call, put, select } from 'redux-saga/effects';
+import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
 import type { MosaicPlan } from '../../../@types/mosaic/MosaicPlan';
+import { MAX_FLOAT_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
+import { toScene } from '../../../utils/mosaic/toScene';
 import { contextSaga } from '../../@global/sagas/contextSaga';
-import { mosaicCapped, mosaicCleared } from '../actions';
-import { buildMosaicSaga } from './buildMosaicSaga';
+import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
+import { mosaicCapped, mosaicCleared, mosaicPreviewsOnly } from '../actions';
+import { currentMixSaga } from './currentMixSaga';
+import { showPreviewsSaga } from './showPreviewsSaga';
+import { streamLevelsSaga } from './streamLevelsSaga';
 
-/** Puts a plan on the sky and returns how many tiles failed; a capped or empty plan clears the mosaic. */
+/**
+ * Puts a plan on the GPU: previews first, then float levels for up to MAX_FLOAT_SKYCELLS cells while the
+ * dev server serves them; a capped or empty plan clears the overlay.
+ */
 export function* showPlanSaga(plan: MosaicPlan) {
+    const overlay = yield* contextSaga('mosaicOverlay');
     if (plan.status === 'capped' || plan.tiles.length === 0) {
-        const adapter = yield* contextSaga('skyAdapter');
-        yield call(adapter.clearMosaic);
+        if (overlay) yield call(overlay.clear);
         yield put(plan.status === 'capped' ? mosaicCapped() : mosaicCleared());
-        return 0;
+        return;
     }
-    return (yield call(buildMosaicSaga, plan)) as number;
+    if (!overlay) return;
+    const scene = toScene(plan);
+    yield call(overlay.setScene, scene);
+    // A new selection can change the area's default mix without any display writer.
+    const mix = yield* currentMixSaga();
+    const display: MosaicDisplay = yield select(selectMosaicDisplay, mix);
+    yield call(overlay.setDisplay, display);
+    yield call(showPreviewsSaga, overlay, scene);
+    const levelSource = yield* contextSaga('levelSource');
+    if (!levelSource || plan.tiles.length > MAX_FLOAT_SKYCELLS) yield put(mosaicPreviewsOnly());
+    else yield call(streamLevelsSaga, scene);
 }

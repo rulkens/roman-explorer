@@ -1,10 +1,9 @@
-import { runSaga, stdChannel } from 'redux-saga';
+import { runSaga } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import { buildTile } from '../../src/services/buildTile/buildTile';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
-import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
-import { selectionChanged } from '../../src/store/selection/actions';
+import { buildMosaicSaga } from '../../src/store/mosaic/mosaicSaga/buildMosaicSaga';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 
@@ -44,18 +43,20 @@ test('every built tile reaches Aladin even when tiles finish during a batch hand
         recipe: RECIPE_INITIAL_STATE,
         mosaic: MOSAIC_INITIAL_STATE,
     };
-    const channel = stdChannel();
+    const plan = {
+        status: 'ok' as const,
+        tiles: Array.from({ length: 25 }, (_, i) => ({ name: `c${i}`, corners: [], layers: [] })),
+    };
     const task = runSaga(
         {
-            channel,
             dispatch: () => {},
             getState: () => state,
             context: { skyAdapter, skycellCache: createSkycellCache() },
         },
-        mosaicSaga,
+        buildMosaicSaga,
+        plan,
     );
 
-    channel.put(selectionChanged({ kind: 'skycells', names: [] }));
     await wait(600);
 
     expect(new Set(shown).size).toBe(25);

@@ -1,74 +1,179 @@
+import type { Action } from '@reduxjs/toolkit';
+import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
-import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
-import { buildTile } from '../../src/services/buildTile/buildTile';
+import type { MixLayer } from '../../src/@types/color/MixLayer';
+import type { LevelSource } from '../../src/@types/levels/LevelSource';
+import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
+import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
+import type { OverlayView } from '../../src/@types/overlay/OverlayView';
+import { fetchPreviewGrey } from '../../src/services/previewCache/previewCache';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
+import { mixChanged } from '../../src/store/color/actions';
+import { mosaicCapped, mosaicPreviewsOnly } from '../../src/store/mosaic/actions';
+import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
+import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
+import { stepPatched } from '../../src/store/recipe/actions';
+import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 import { selectionChanged } from '../../src/store/selection/actions';
 import { skycellsMerged } from '../../src/store/skycells/actions';
-import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
-import { stepPatched } from '../../src/store/recipe/actions';
-import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 
-vi.mock('../../src/services/buildTile/buildTile', () => ({ buildTile: vi.fn() }));
+const selected = vi.hoisted(() => ({ cells: [] as unknown[] }));
+vi.mock('../../src/services/previewCache/previewCache', () => ({ fetchPreviewGrey: vi.fn() }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
-    resolveSelection: () => [
-        {
-            name: 'c1',
-            corners: [],
-            filters: [{ filter: 'F129', program: 1, fileSetName: 'f' }],
-        },
-    ],
+    resolveSelection: () => selected.cells,
 }));
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const GREY = { width: 1, height: 1, data: new Float32Array([0.5]) };
+const VIEW: OverlayView = { centre: [10, 0], fovDeg: 1, rotationDeg: 0, size: [800, 600], dpr: 1 };
 
-function start() {
-    const showMosaic = vi.fn();
-    const skyAdapter = {
-        showMosaic,
-        clearMosaic: vi.fn(),
-        setMosaicOpacity: vi.fn(),
-    } as unknown as SkyAdapter;
+const cellsOf = (n: number, filters = ['F129']): Skycell[] =>
+    Array.from({ length: n }, (_, i) => ({
+        name: `c${i}`,
+        corners: [
+            [10, 0],
+            [10, 0.1],
+            [9.9, 0.1],
+            [9.9, 0],
+        ],
+        programs: [],
+        filters: filters.map((filter) => ({
+            filter,
+            program: 1,
+            fileSetName: `c${i}_${filter}`,
+            exposureTime: 100,
+        })),
+    }));
+
+function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | null } = {}) {
+    selected.cells = cells;
+    vi.mocked(fetchPreviewGrey).mockReset().mockResolvedValue(GREY);
+    const overlay = {
+        setScene: vi.fn(),
+        setDisplay: vi.fn(),
+        uploadPreview: vi.fn(),
+        uploadLevel: vi.fn(),
+        evict: vi.fn(),
+        clear: vi.fn(),
+    } as unknown as MosaicOverlay;
+    // Manifests never arrive: the stream waits on its first requests for the whole test.
+    const levelSource = floats
+        ? ({ manifest: vi.fn(() => new Promise(() => {})) } as unknown as LevelSource)
+        : null;
     const state = {
-        selection: { current: { kind: 'skycells', names: ['c1'] } },
+        selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
-        color: { mix: null },
-        recipe: recipeSlice.reducer(
-            undefined,
-            stepPatched({ kind: 'display', patch: { opacity: 1 } }),
-        ),
+        color: { mix },
+        recipe: RECIPE_INITIAL_STATE,
         mosaic: MOSAIC_INITIAL_STATE,
     };
+    const dispatched: string[] = [];
     const channel = stdChannel();
     const task = runSaga(
         {
             channel,
-            dispatch: () => {},
+            dispatch: (action: Action) => {
+                dispatched.push(action.type);
+                state.mosaic = mosaicSlice.reducer(state.mosaic, action);
+            },
             getState: () => state,
-            context: { skyAdapter, skycellCache: createSkycellCache() },
+            context: {
+                skycellCache: createSkycellCache(),
+                skyAdapter: { overlayHost: { readView: () => VIEW } },
+                mosaicOverlay: overlay,
+                levelSource,
+            },
         },
         mosaicSaga,
     );
-    return { channel, task, showMosaic };
+    const select = async () => {
+        channel.put(selectionChanged({ kind: 'skycells', names: [] }));
+        await tick();
+    };
+    return { channel, task, overlay, levelSource, state, dispatched, select };
 }
 
-test('a run that left tiles failed is retried when the same selection is made again, not on a cache merge', async () => {
-    const built = vi.mocked(buildTile);
-    built.mockRejectedValueOnce(new Error('404')).mockResolvedValue({ name: 'c1' } as never);
-    const { channel, task, showMosaic } = start();
+test('16 skycells stream floats after their previews; 17 give previews only; 65 cap', async () => {
+    const sixteen = start(cellsOf(16));
+    await sixteen.select();
+    expect(sixteen.overlay.uploadPreview).toHaveBeenCalledTimes(16);
+    expect(sixteen.levelSource!.manifest).toHaveBeenCalled();
+    expect(sixteen.dispatched).not.toContain(mosaicPreviewsOnly.type);
+    sixteen.task.cancel();
 
-    channel.put(selectionChanged({ kind: 'skycells', names: ['c1'] }));
+    const seventeen = start(cellsOf(17));
+    await seventeen.select();
+    expect(seventeen.overlay.uploadPreview).toHaveBeenCalledTimes(17);
+    expect(seventeen.levelSource!.manifest).not.toHaveBeenCalled();
+    expect(seventeen.dispatched).toContain(mosaicPreviewsOnly.type);
+    seventeen.task.cancel();
+
+    const capped = start(cellsOf(65));
+    await capped.select();
+    expect(capped.overlay.clear).toHaveBeenCalled();
+    expect(capped.dispatched).toContain(mosaicCapped.type);
+    expect(fetchPreviewGrey).not.toHaveBeenCalled();
+    capped.task.cancel();
+});
+
+test('a render edit or colour pick calls setDisplay and fetches nothing', async () => {
+    const { channel, task, overlay, levelSource, state, select } = start(cellsOf(2));
+    await select();
+    const manifests = vi.mocked(levelSource!.manifest).mock.calls.length;
+    vi.mocked(fetchPreviewGrey).mockClear();
+    vi.mocked(overlay.setScene).mockClear();
+    vi.mocked(overlay.setDisplay).mockClear();
+
+    channel.put(stepPatched({ kind: 'stretch', patch: { black: 0.1 } }));
+    state.color.mix = [{ filter: 'F129', color: [1, 0, 1] }];
+    channel.put(mixChanged(state.color.mix));
     await tick();
-    expect(built).toHaveBeenCalledTimes(1);
+
+    expect(overlay.setDisplay).toHaveBeenCalledTimes(2);
+    const [[edited], [picked]] = vi.mocked(overlay.setDisplay).mock.calls;
+    expect(picked.layers[0].weight).not.toEqual(edited.layers[0].weight);
+    expect(overlay.setScene).not.toHaveBeenCalled();
+    expect(fetchPreviewGrey).not.toHaveBeenCalled();
+    expect(levelSource!.manifest).toHaveBeenCalledTimes(manifests);
+    task.cancel();
+});
+
+test('a mix change restarts the plan, a colour pick does not', async () => {
+    const mix: MixLayer[] = [{ filter: 'F129' }];
+    const { channel, task, overlay, state, select } = start(cellsOf(1, ['F129', 'F158']), { mix });
+    await select();
+    const coaddsShown = () =>
+        (vi.mocked(overlay.setScene).mock.calls.at(-1)![0] as OverlayScene).cells[0].coadds.length;
+    expect(coaddsShown()).toBe(1);
+
+    state.color.mix = [{ filter: 'F129', color: [0, 1, 0] }];
+    channel.put(mixChanged(state.color.mix));
+    await tick();
+    expect(overlay.setScene).toHaveBeenCalledTimes(1);
+
+    state.color.mix = [{ filter: 'F129' }, { filter: 'F158' }];
+    channel.put(mixChanged(state.color.mix));
+    await tick();
+    expect(overlay.setScene).toHaveBeenCalledTimes(2);
+    expect(coaddsShown()).toBe(2);
+    task.cancel();
+});
+
+test('Retry restarts an unchanged plan that left tiles failed, a cache merge does not', async () => {
+    const { channel, task, overlay, select } = start(cellsOf(1), { floats: false });
+    vi.mocked(fetchPreviewGrey).mockRejectedValueOnce(new Error('404'));
+
+    await select();
+    expect(fetchPreviewGrey).toHaveBeenCalledTimes(1);
 
     channel.put(skycellsMerged({ cells: [], key: 'area' } as never));
     await tick();
-    expect(built).toHaveBeenCalledTimes(1);
+    expect(fetchPreviewGrey).toHaveBeenCalledTimes(1);
 
-    channel.put(selectionChanged({ kind: 'skycells', names: ['c1'] }));
-    await tick();
-    expect(built).toHaveBeenCalledTimes(2);
-    expect(showMosaic).toHaveBeenLastCalledWith([{ name: 'c1' }], 1);
+    await select();
+    expect(fetchPreviewGrey).toHaveBeenCalledTimes(2);
+    expect(overlay.uploadPreview).toHaveBeenCalledWith('c0', 'F129', GREY);
     task.cancel();
 });

@@ -12,7 +12,7 @@ import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
 import { offsetsMeasured, statsMeasured } from './actions';
 
 // Not in mosaic.constants.ts: mosaicSlice imports that file, and this one imports actions.
-/** What the mosaic is computed from: the selection, its cache, the area's verdict and the colour mix. */
+/** What the mosaic is computed from: the selection, its cache, the area's verdict and the mix's filters (a colour pick leaves the plan as it was). */
 export const MOSAIC_WRITERS = [
     selectionChanged.type,
     selectionCleared.type,
@@ -21,8 +21,9 @@ export const MOSAIC_WRITERS = [
     skycellsTooWide.type,
 ];
 
-// Only a person's own pick re-runs an unchanged plan that left tiles failed; a cache merge must not.
-export const RETRY_WRITERS: string[] = [selectionChanged.type, mixChanged.type];
+// Only a person's own selection re-runs an unchanged plan that left previews failed: not a cache merge, nor a
+// colour pick, which must fetch nothing.
+export const RETRY_WRITERS: string[] = [selectionChanged.type];
 
 /** What restyles the mosaic without rebuilding it: every change to the current recipe, the mix and the measured facts. */
 export const DISPLAY_WRITERS: string[] = [
