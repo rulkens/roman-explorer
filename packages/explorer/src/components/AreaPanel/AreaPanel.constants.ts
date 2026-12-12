@@ -14,3 +14,4 @@ export const skycellsHeading = (count: number) =>
 export const CLOSE_LABEL = 'Close';
 export const CHANNEL_LABELS = { r: 'Red', g: 'Green', b: 'Blue' } as const;
 export const OPACITY_LABEL = 'Opacity';
+export const OPACITY_STEP = 0.05;
