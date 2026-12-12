@@ -1,3 +1,4 @@
+import { CORE_PX, CROP_PX } from '@roman-explorer/data/utils/levels/levels.constants';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import type { PrepRow } from '../@types/recipe/PrepRow';
 import type { StepDef } from '../@types/recipe/StepDef';
@@ -26,7 +27,7 @@ export const STEP_KINDS = (Object.keys(STEP_REGISTRY) as StepKind[]).sort(
 export const PREP_ROWS: PrepRow[] = [
     { label: 'Source', summary: 'science array' },
     { label: 'Mask', summary: 'no data is transparent' },
-    { label: 'Crop', summary: '100 px border · 4800 core' },
+    { label: 'Crop', summary: `${CROP_PX} px border · ${CORE_PX} core` },
     { label: 'Bin', summary: '2×2 mean' },
 ];
 

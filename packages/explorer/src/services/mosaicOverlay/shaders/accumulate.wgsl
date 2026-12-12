@@ -13,8 +13,8 @@ struct Layer {
 @group(1) @binding(0) var<uniform> layer: Layer;
 @group(1) @binding(1) var values: texture_2d<f32>;
 
-// = GUTTER_PX (packages/data levels.constants): a chunk carries a ring of its neighbours' pixels; a preview none.
-const CHUNK_GUTTER = 1i;
+// CHUNK_GUTTER (= GUTTER_PX) is prepended by overlayShaders.constants: a chunk carries a ring of its
+// neighbours' pixels; a preview none.
 
 struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 

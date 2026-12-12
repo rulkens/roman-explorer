@@ -1,5 +1,5 @@
 {
     "extends": "../tsconfig.base.json",
     "compilerOptions": { "types": ["node", "vite/client"] },
-    "include": ["shot", "gpuCheck", "../packages/explorer/src/webgpuFlags.d.ts"]
+    "include": ["shot", "gpuCheck", "../packages/explorer/src/vite-env.d.ts"]
 }

@@ -3,6 +3,7 @@ export const BLOCK_MAGIC = [0xd3, 0x42, 0x4c, 0x4b];
 export const BLOCK_INDEX_MARKER = '#ASDF BLOCK INDEX';
 /** Bytes from the block start to the data: magic (4) + header-size field (2), then `headerSize` more. */
 export const BLOCK_PREAMBLE_BYTES = 6;
+export const BLOCK_HEADER_SIZE_OFFSET = 4;
 export const BLOCK_FLAGS_OFFSET = 6;
 export const BLOCK_COMPRESSION_OFFSET = 10;
 export const BLOCK_COMPRESSION_BYTES = 4;

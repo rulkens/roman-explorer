@@ -10,7 +10,7 @@ import {
     ALL_NAN_TEXTURE,
     CHECK_DISPLAY_FLOATS,
     CHECK_DISPLAY_WORDS,
-    CHECK_FOV_DEG,
+    CHECK_FOV_RAD,
     CHECK_LAYER,
     CHECK_TARGET_PX,
     CHECK_TEXEL,
@@ -39,13 +39,7 @@ async function accumulateOnce(
     values: number[],
 ): Promise<Float32Array> {
     const px = CHECK_TARGET_PX;
-    const view = new Float32Array([
-        ...CHECK_VIEW_BASIS,
-        (CHECK_FOV_DEG * Math.PI) / 180,
-        0,
-        px,
-        px,
-    ]);
+    const view = new Float32Array([...CHECK_VIEW_BASIS, CHECK_FOV_RAD, 0, px, px]);
     const display = new ArrayBuffer(32);
     new Uint32Array(display, 0, 3).set(CHECK_DISPLAY_WORDS);
     new Float32Array(display, 12, 5).set(CHECK_DISPLAY_FLOATS);
@@ -103,10 +97,7 @@ async function accumulateOnce(
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, frame);
     pass.setBindGroup(1, draw, [0]);
-    pass.setVertexBuffer(
-        0,
-        buffer(device, cornerOffsets((CHECK_FOV_DEG * Math.PI) / 180), GPUBufferUsage.VERTEX),
-    );
+    pass.setVertexBuffer(0, buffer(device, cornerOffsets(CHECK_FOV_RAD), GPUBufferUsage.VERTEX));
     pass.setVertexBuffer(
         1,
         buffer(device, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), GPUBufferUsage.VERTEX),
