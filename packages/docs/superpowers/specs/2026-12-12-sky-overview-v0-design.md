@@ -48,7 +48,7 @@ npm workspaces, mirroring skymap (`packages/*`, `type: module`, Node ≥ 24, `@r
 package.json            workspaces + root scripts that forward to packages: dev, build, typecheck, test, build-index
 tsconfig.base.json
 packages/
-  explorer/   @roman-explorer/explorer   Vite + React + TS app (skymap's versions)
+  explorer/   @roman-explorer/explorer   Vite + React + TS + Redux Toolkit + redux-saga app (skymap's versions)
   data/       @roman-explorer/data       everything data: the crawl, raw MAST rows, the index builder
     scripts/mast_inventory.py              crawl, kept as is for now (it works)
     src/buildIndex.ts                      node (tsx): mast/inventory.jsonl → explorer/public/data/skycells.json
