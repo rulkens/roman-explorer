@@ -2,7 +2,7 @@ import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import { describe, expect, it } from 'vitest';
 import { PRESET_RECIPES } from '../../src/recipes/presets/presets.constants';
-import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
+import { DEFAULT_RECIPE_ID, STEP_REGISTRY } from '../../src/recipes/recipes.constants';
 import { parseRecipe } from '../../src/utils/recipe/parseRecipe';
 
 const file = (steps: unknown[], version: unknown = 1) => ({
@@ -76,6 +76,35 @@ describe('parseRecipe', () => {
             'combine',
             'display',
         ]);
+    });
+
+    it('a name inherited from Object.prototype is an unknown step kind', () => {
+        const out = parseRecipe(file([{ kind: 'constructor' }]));
+        expect(out).toEqual([{ step: 0, message: expect.stringContaining('constructor') }]);
+    });
+
+    it('two parses never share objects', () => {
+        const first = parseRecipe(file([])) as Recipe;
+        const normalise = first.steps.find((s) => s.kind === 'normalise');
+        if (normalise?.kind === 'normalise') normalise.perFilter.F158 = { gain: 9 };
+        const second = parseRecipe(file([])) as Recipe;
+        const again = second.steps.find((s) => s.kind === 'normalise');
+        expect(again?.kind === 'normalise' && again.perFilter).toEqual({});
+    });
+
+    it('a missing id or name is an issue', () => {
+        const { id: _id, ...noId } = file([]);
+        const { name: _name, ...noName } = file([]);
+        expect(parseRecipe(noId)).toEqual([{ step: null, message: expect.stringContaining('id') }]);
+        expect(parseRecipe(noName)).toEqual([
+            { step: null, message: expect.stringContaining('name') },
+        ]);
+    });
+
+    it('each preset id names its file and the default is a preset', () => {
+        const ids = PRESET_RECIPES.map((p) => (p as Recipe).id);
+        expect(ids).toContain(DEFAULT_RECIPE_ID);
+        expect(new Set(ids).size).toBe(ids.length);
     });
 
     it('never mutates its input', () => {

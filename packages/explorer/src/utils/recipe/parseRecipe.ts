@@ -31,12 +31,17 @@ export function parseRecipe(json: unknown): Recipe | RecipeIssue[] {
     if (!Array.isArray(json.steps))
         return [{ step: null, message: 'The recipe has no steps list' }];
 
+    for (const key of ['id', 'name'] as const) {
+        if (typeof json[key] !== 'string' || json[key] === '')
+            return [{ step: null, message: `The recipe has no ${key}; add a text "${key}"` }];
+    }
+
     const issues: RecipeIssue[] = [];
     const found = new Map<StepKind, Step>();
     const indexOf = new Map<StepKind, number>();
     json.steps.forEach((raw: unknown, index) => {
         const kind = isRecord(raw) ? raw.kind : undefined;
-        if (!isRecord(raw) || typeof kind !== 'string' || !(kind in STEP_REGISTRY)) {
+        if (!isRecord(raw) || typeof kind !== 'string' || !Object.hasOwn(STEP_REGISTRY, kind)) {
             issues.push({
                 step: index,
                 message: `Unknown step kind '${String(kind)}'; remove it or use one of ${STEP_KINDS.join(', ')}`,
@@ -69,11 +74,12 @@ export function parseRecipe(json: unknown): Recipe | RecipeIssue[] {
         if (step) return [step];
         return STEP_REGISTRY[kind].required ? [STEP_REGISTRY[kind].defaults as Step] : [];
     });
-    return {
+    // Cloned so the result shares nothing with the registry defaults or the caller's input.
+    return structuredClone({
         version: 1,
-        id: String(json.id),
-        name: String(json.name),
+        id: json.id as string,
+        name: json.name as string,
         updatedAt: String(json.updatedAt),
         steps,
-    };
+    });
 }
