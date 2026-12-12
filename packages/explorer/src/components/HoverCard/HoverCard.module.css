@@ -1,5 +1,7 @@
 .root {
     composes: panel topLeft from '../shared/floating.module.css';
+    /* Sits under the search box, which occupies the same corner. */
+    top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
     width: 260px;
     max-width: calc(100vw - 2 * var(--corner-offset));
 }

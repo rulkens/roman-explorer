@@ -11,5 +11,7 @@ export type SkyAdapter = {
     /** Arms one rectangle drag; it emits an `area` event, or nothing if a corner is off the projection (the tool stays armed). */
     beginAreaSelect(): void;
     endAreaSelect(): void;
+    /** Centres the view on a named object; rejects when Sesame cannot resolve the name. */
+    gotoName(name: string): Promise<void>;
     subscribe(listener: (e: SkyEvent) => void): () => void;
 };

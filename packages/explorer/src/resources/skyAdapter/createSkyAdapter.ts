@@ -22,6 +22,7 @@ import {
     MOC_OPACITY,
     SKY_PROJECTION,
 } from './createSkyAdapter.constants';
+import { makeGotoName } from './gotoName';
 import { OUTLINE_MAX_RADIUS_DEG } from '../../utils/sky/sky.constants';
 
 // StrictMode mounts an effect twice on the same element; Aladin must be built into it once.
@@ -196,6 +197,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         endAreaSelect() {
             aladin.fire('default');
         },
+        gotoName: makeGotoName(aladin),
         subscribe(listener) {
             listeners.add(listener);
             return () => listeners.delete(listener);
