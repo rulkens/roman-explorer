@@ -55,6 +55,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         showSimbadPointerControl: false,
         showCooLocation: false,
         showFov: false,
+        showReticle: false,
     });
 
     const listeners = new Set<(e: SkyEvent) => void>();

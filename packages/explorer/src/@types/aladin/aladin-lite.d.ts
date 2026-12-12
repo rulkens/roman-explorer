@@ -49,6 +49,7 @@ declare module 'aladin-lite' {
         showSimbadPointerControl?: boolean;
         showCooLocation?: boolean;
         showFov?: boolean;
+        showReticle?: boolean;
     };
 
     type ShapeOptions = { color?: string; lineWidth?: number };
