@@ -6,7 +6,7 @@ import { layerToggled } from '../../store/layers/layersSlice';
 import { LAYERS } from '../../store/layers/layers.constants';
 import { isTyping } from '../../utils/dom/isTyping';
 import DebugToolbar from '../DebugToolbar/DebugToolbar';
-import { DEBUG_KEY } from '../DebugToolbar/DebugToolbar.constants';
+import { DEBUG_KEYS } from '../DebugToolbar/DebugToolbar.constants';
 
 function DebugToolbarContainer(): ReactNode {
     const dispatch = useAppDispatch();
@@ -15,7 +15,15 @@ function DebugToolbarContainer(): ReactNode {
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
-            if (event.key === DEBUG_KEY && !isTyping(event.target)) dispatch(debugToggled());
+            if (
+                DEBUG_KEYS.includes(event.key.toLowerCase()) &&
+                !event.metaKey &&
+                !event.ctrlKey &&
+                !event.altKey &&
+                !isTyping(event.target)
+            ) {
+                dispatch(debugToggled());
+            }
         }
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
