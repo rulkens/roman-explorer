@@ -2,8 +2,8 @@ import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
-import { guardedSaga } from '../../src/store/@global/guardedSaga';
-import { rootSaga } from '../../src/store/@global/rootSaga';
+import { guardedSaga } from '../../src/store/@global/sagas/guardedSaga';
+import { rootSaga } from '../../src/store/@global/sagas/rootSaga';
 import { selectionCleared } from '../../src/store/selection/actions';
 import { skyReady } from '../../src/store/sky/actions';
 

@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import { buildTile } from '../../src/services/buildTile/buildTile';
 import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
-import { mosaicSaga } from '../../src/store/@global/mosaicSaga';
+import { mosaicSaga } from '../../src/store/@global/sagas/mosaicSaga';
 import { selectionChanged } from '../../src/store/selection/actions';
 import { skycellsMerged } from '../../src/store/skycells/actions';
 

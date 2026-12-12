@@ -1,7 +1,7 @@
 /**
  * The store is laid out by slice (.claude/rules/store-layout.md): each `store/<slice>/` holds its
  * slice, its sagas and its selectors; `store/@global/` holds the sagas and selectors that cross
- * slices. Selectors are named and live in `selectors.ts`, or in `selectors/` (one per file) once a
+ * slices, in its `sagas/` and `selectors/` folders. Selectors are named and live in `selectors.ts`, or in `selectors/` (one per file) once a
  * slice has more than MAX_SELECTORS_PER_FILE. A slice's actions, generated or `createAction`, are
  * exported from its `actions.ts` and imported from there. tsc accepts all of these anywhere.
  */
@@ -15,6 +15,8 @@ import { MAX_SELECTORS_PER_FILE } from './conventions.constants';
 
 const SRC = 'packages/explorer/src';
 const STORE = `${SRC}/store/`;
+/** Always split into sagas/ and selectors/, however few. */
+const GLOBAL = `${STORE}@global/`;
 const files = walkFiles(SRC, ['.ts', '.tsx']);
 const SELECTOR_CALLEES = new Set(['useAppSelector', 'select']);
 const SELECTOR_NAME = /^select[A-Z]/;
@@ -106,7 +108,7 @@ describe('store layout', () => {
                 ...(names.length === 1 && `${names[0]}.ts` === basename(file)
                     ? []
                     : [`${file}: not one selector named for the file`]),
-                ...(siblings > MAX_SELECTORS_PER_FILE
+                ...(siblings > MAX_SELECTORS_PER_FILE || file.startsWith(GLOBAL)
                     ? []
                     : [`${file}: only ${siblings} selectors, use selectors.ts`]),
             ];

@@ -1,7 +1,7 @@
-import { channelChosen } from '../color/actions';
-import { selectionChanged, selectionCleared } from '../selection/actions';
-import { viewSettled } from '../sky/actions';
-import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
+import { channelChosen } from '../../color/actions';
+import { selectionChanged, selectionCleared } from '../../selection/actions';
+import { viewSettled } from '../../sky/actions';
+import { skycellsMerged, skycellsTooWide } from '../../skycells/actions';
 
 /** Where `npm run build-index` writes the coverage MOC (see MOC in packages/data buildIndex.constants.ts), as Vite serves it. */
 export const COVERAGE_URL = '/data/coverage.moc.json';

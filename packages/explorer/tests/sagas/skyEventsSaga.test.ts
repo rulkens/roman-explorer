@@ -7,7 +7,7 @@ import type { SkyEvent } from '../../src/@types/sky/SkyEvent';
 import type { SkyPolygon } from '../../src/@types/sky/SkyPolygon';
 import { getSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
-import { skyEventsSaga } from '../../src/store/@global/skyEventsSaga';
+import { skyEventsSaga } from '../../src/store/@global/sagas/skyEventsSaga';
 import { selectionChanged, selectionCleared } from '../../src/store/selection/actions';
 import { viewMoved, viewSettled } from '../../src/store/sky/actions';
 import {
