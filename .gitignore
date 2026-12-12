@@ -10,3 +10,4 @@ dist/
 packages/data/nexus/
 .env*
 .claude/worktrees/
+packages/explorer/public/data/

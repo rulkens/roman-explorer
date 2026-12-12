@@ -2,11 +2,21 @@
   "name": "roman-explorer",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=24" },
-  "workspaces": ["packages/*"],
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "dev": "npm run dev -w @roman-explorer/explorer",
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "build-index": "npm run build-index -w @roman-explorer/data"
+  },
+  "devDependencies": {
+    "tsx": "4.23.15",
+    "vitest": "4.1.12"
   }
 }
