@@ -9,8 +9,8 @@
  * `displayed`, text is in shown units; range and snap still apply to the stored value.
  */
 
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
-import type { SliderDisplayed } from '../../../@types/components/SliderDisplayed';
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { SliderTextEditArgs } from '../../../@types/components/SliderTextEditArgs';
 import type { SliderTextEdit } from '../../../@types/components/SliderTextEdit';
 import { checkTypedValue } from '../../../utils/input/checkTypedValue';
 import { typedValueReason } from '../../../utils/input/typedValueReason';
@@ -24,15 +24,7 @@ export function useSliderTextEdit({
     onChange,
     displayed,
     sliderRef,
-}: {
-    readonly value: number;
-    readonly min: number;
-    readonly max: number;
-    readonly step: number;
-    readonly onChange: (value: number) => void;
-    readonly displayed: SliderDisplayed | undefined;
-    readonly sliderRef: RefObject<HTMLElement | null>;
-}): SliderTextEdit {
+}: SliderTextEditArgs): SliderTextEdit {
     const inputRef = useRef<HTMLInputElement>(null);
     // Refs, not state: the box unmounting can fire one more blur after Enter/Escape
     // already finished, and the focus hand-back must run after the pill re-renders.

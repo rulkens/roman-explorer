@@ -8,6 +8,7 @@ import {
     VALUE_FLAGS,
 } from './shot.constants';
 import type { ShotOptions } from './@types/ShotOptions';
+import type { ShotSize } from './@types/ShotSize';
 
 function positive(flag: string, raw: string): number {
     const n = Number(raw);
@@ -15,7 +16,7 @@ function positive(flag: string, raw: string): number {
     return n;
 }
 
-function parseSize(raw: string): { width: number; height: number } {
+function parseSize(raw: string): ShotSize {
     const match = /^(\d+)x(\d+)$/.exec(raw);
     if (!match || Number(match[1]) === 0 || Number(match[2]) === 0) {
         throw new Error(`--size must be WxH in CSS pixels (got '${raw}')\n${USAGE}`);

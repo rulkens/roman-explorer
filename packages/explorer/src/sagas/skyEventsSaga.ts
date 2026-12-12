@@ -1,7 +1,6 @@
 import { eventChannel } from 'redux-saga';
 import type { EventChannel, Task } from 'redux-saga';
 import { call, cancel, delay, fork, put, select, take } from 'redux-saga/effects';
-import type { Selection } from '../@types/selection/Selection';
 import type { SkyEvent } from '../@types/sky/SkyEvent';
 import type { RootState } from '../@types/store/RootState';
 import { getSkycellCache } from '../resources/skycellCache';
@@ -18,6 +17,7 @@ import { fetchMissingSaga } from './fetchSkycellsSaga';
 import { syncCoverageOpacitySaga } from './coverageOpacitySaga';
 import { COVERAGE_HINT, COVERAGE_URL } from './sagas.constants';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import type { ClickedSkycellContext } from '../@types/selection/ClickedSkycellContext';
 
 function* fetchViewSaga(center: Vec2, radius: number) {
     yield delay(VIEW_DEBOUNCE_MS);
@@ -35,12 +35,10 @@ function* showCoverageSaga() {
 }
 
 function* selectClickedSkycellSaga(name: string, additive: boolean) {
-    const { current, tooWide }: { current: Selection; tooWide: boolean } = yield select(
-        (state: RootState) => ({
-            current: state.selection.current,
-            tooWide: state.skycells.area.status === 'tooWide',
-        }),
-    );
+    const { current, tooWide }: ClickedSkycellContext = yield select((state: RootState) => ({
+        current: state.selection.current,
+        tooWide: state.skycells.area.status === 'tooWide',
+    }));
     const areaNames = resolveSelection(current, getSkycellCache(), tooWide).map((c) => c.name);
     const next = selectionAfterClick(current, name, additive, areaNames);
     // Emptying the selection is the one way to `none`: the writer lists name selectionCleared for it.

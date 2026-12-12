@@ -30,19 +30,12 @@ import { planMosaic } from '../utils/mosaic/planMosaic';
 import { coverageByFilter } from '../utils/selection/coverageByFilter';
 import { resolveSelection } from '../utils/selection/resolveSelection';
 import { MOSAIC_WRITERS, RETRY_WRITERS } from './sagas.constants';
-
-type OkPlan = Extract<MosaicPlan, { status: 'ok' }>;
+import type { Action } from '@reduxjs/toolkit';
+import type { MosaicInputs } from '../@types/mosaic/MosaicInputs';
+import type { OkMosaicPlan } from '../@types/mosaic/OkMosaicPlan';
 
 function* currentPlanSaga() {
-    const {
-        current,
-        areaStatus,
-        override,
-    }: {
-        current: RootState['selection']['current'];
-        areaStatus: string;
-        override: RootState['color']['override'];
-    } = yield select((state: RootState) => ({
+    const { current, areaStatus, override }: MosaicInputs = yield select((state: RootState) => ({
         current: state.selection.current,
         areaStatus: state.skycells.area.status,
         override: state.color.override,
@@ -52,7 +45,7 @@ function* currentPlanSaga() {
 }
 
 /** Builds tiles a few at a time and hands them to Aladin in batches; a cancel aborts the fetches. Returns how many failed. */
-function* runMosaicSaga(plan: OkPlan) {
+function* runMosaicSaga(plan: OkMosaicPlan) {
     const adapter = getSkyAdapter()!;
     const abort = new AbortController();
     const total = plan.tiles.length;
@@ -125,7 +118,7 @@ export function* mosaicSaga() {
     let signature = '';
     let retryable = false;
     while (true) {
-        const action: { type: string } = yield take(MOSAIC_WRITERS);
+        const action: Action = yield take(MOSAIC_WRITERS);
         const plan: MosaicPlan = yield call(currentPlanSaga);
         const next = mosaicSignature(plan);
         if (next === signature && !(retryable && RETRY_WRITERS.includes(action.type))) continue;

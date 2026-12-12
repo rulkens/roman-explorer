@@ -1,5 +1,6 @@
 import type { AladinInstance } from 'aladin-lite';
 import type { SkyEvent } from '../../@types/sky/SkyEvent';
+import type { PointerControls } from '../../@types/sky/PointerControls';
 
 /** Turns pointer moves and clicks into hover and click events naming the skycell under the pointer. */
 export function watchPointer(
@@ -7,7 +8,7 @@ export function watchPointer(
     aladin: AladinInstance,
     cellAt: (ra: number | null, dec: number | null) => string | null,
     emit: (e: SkyEvent) => void,
-): { clearHover(): void; swallowClick(): void } {
+): PointerControls {
     const cursorTarget = host.querySelector<HTMLElement>('.aladin-catalogCanvas') ?? host;
     let hovered: string | null = null;
     let shift = false;

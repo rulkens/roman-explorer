@@ -1,12 +1,10 @@
-import type { MosaicPlan } from '../@types/mosaic/MosaicPlan';
+import type { PlannedTile } from '../@types/mosaic/PlannedTile';
 import type { MosaicTile } from '../@types/mosaic/MosaicTile';
 import type { RgbaImage } from '../@types/mosaic/RgbaImage';
 import { composeChannels } from '../utils/mosaic/composeChannels';
 import { MOSAIC_TILE_PX } from '../utils/mosaic/mosaic.constants';
 import { skycellWcs } from '../utils/mosaic/skycellWcs';
 import { fetchPreview } from './previewCache';
-
-type PlannedTile = Extract<MosaicPlan, { status: 'ok' }>['tiles'][number];
 
 const canvas = () => new OffscreenCanvas(MOSAIC_TILE_PX, MOSAIC_TILE_PX);
 

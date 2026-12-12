@@ -17,7 +17,8 @@
         "./geometry/makeTangentProjector": "./src/utils/geometry/makeTangentProjector.ts",
         "./geometry/toUnitVector": "./src/utils/geometry/toUnitVector.ts",
         "./geometry/pointInPolygon": "./src/utils/geometry/pointInPolygon.ts",
-        "./skycells/Moc": "./src/@types/skycells/Moc.ts"
+        "./skycells/Moc": "./src/@types/skycells/Moc.ts",
+        "./skycells/MocsByCount": "./src/@types/skycells/MocsByCount.ts"
     },
     "dependencies": {
         "@hscmap/healpix": "1.4.12",

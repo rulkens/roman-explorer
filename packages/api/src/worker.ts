@@ -7,8 +7,9 @@ import type { SkycellsResponse } from './@types/SkycellsResponse';
 import { parseHpRanges } from './utils/parseHpRanges';
 import { rowsToSkycells } from './utils/rowsToSkycells';
 import { skycellQueries } from './utils/skycellQueries';
+import type { ErrorBody } from './@types/ErrorBody';
 
-const json = (body: SkycellsResponse | { error: string }, status = 200) =>
+const json = (body: SkycellsResponse | ErrorBody, status = 200) =>
     Response.json(body, {
         status,
         headers: status === 200 ? { 'Cache-Control': CACHE_CONTROL } : {},

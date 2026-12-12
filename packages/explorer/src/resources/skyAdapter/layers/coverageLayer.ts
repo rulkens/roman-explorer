@@ -1,14 +1,9 @@
 import A from 'aladin-lite';
-import type { Moc } from '@roman-explorer/data/skycells/Moc';
+import type { MocsByCount } from '@roman-explorer/data/skycells/MocsByCount';
 import type { AladinInstance, AladinMoc } from 'aladin-lite';
 import { filterCountColor } from '../../../utils/skycells/filterCountColor';
 import { MOC_NAME_PREFIX, MOC_OPACITY } from './coverageLayer.constants';
-
-export type CoverageLayer = {
-    show(mocUrl: string): Promise<void>;
-    setOpacity(opacity: number): void;
-    setVisible(visible: boolean): void;
-};
+import type { CoverageLayer } from '../../../@types/layers/CoverageLayer';
 
 export function createCoverageLayer(aladin: AladinInstance): CoverageLayer {
     let mocs: AladinMoc[] = [];
@@ -29,7 +24,7 @@ export function createCoverageLayer(aladin: AladinInstance): CoverageLayer {
         // MOCFromURL only reads FITS; ours is JSON, so it is fetched and handed over parsed.
         // The file holds one MOC per filter count, each drawn in that count's outline colour.
         async show(mocUrl) {
-            const byCount: { [count: string]: Moc } = await (await fetch(mocUrl)).json();
+            const byCount: MocsByCount = await (await fetch(mocUrl)).json();
             mocs = Object.entries(byCount).map(([count, json]) => {
                 const color = filterCountColor(Number(count));
                 const moc = A.MOCFromJSON(json, {

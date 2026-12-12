@@ -11,10 +11,8 @@ import {
     CONSTELLATION_OVERLAY_NAME,
 } from './constellationLayer.constants';
 import type { AladinCatalog, AladinInstance, AladinOverlay } from 'aladin-lite';
-import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-
-type Lines = { [id: string]: Vec2[][] };
-type Names = { [id: string]: { name: string; position: Vec2 } };
+import type { ConstellationLines } from '../../../@types/layers/ConstellationLines';
+import type { ConstellationNames } from '../../../@types/layers/ConstellationNames';
 
 /** Stick figures and names, fetched the first time the layer is shown. */
 export function createConstellationLayer(aladin: AladinInstance): (visible: boolean) => void {
@@ -24,7 +22,7 @@ export function createConstellationLayer(aladin: AladinInstance): (visible: bool
     const apply = () => parts.forEach((p) => (visible ? p.show() : p.hide()));
 
     async function load() {
-        const [lines, names]: [Lines, Names] = await Promise.all([
+        const [lines, names]: [ConstellationLines, ConstellationNames] = await Promise.all([
             fetch(CONSTELLATION_LINES_URL).then((r) => r.json()),
             fetch(CONSTELLATION_NAMES_URL).then((r) => r.json()),
         ]);

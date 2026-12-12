@@ -9,17 +9,13 @@ import { OUTLINE_MAX_RADIUS_DEG } from '../utils/sky/sky.constants';
 import { filterCountColor } from '../utils/skycells/filterCountColor';
 import { resolveSelection } from '../utils/selection/resolveSelection';
 import { HIGHLIGHT_WRITERS, OUTLINE_WRITERS } from './sagas.constants';
+import type { SelectedArea } from '../@types/selection/SelectedArea';
 
 function* highlightSelectionSaga() {
-    const {
-        current,
-        areaStatus,
-    }: { current: RootState['selection']['current']; areaStatus: string } = yield select(
-        (state: RootState) => ({
-            current: state.selection.current,
-            areaStatus: state.skycells.area.status,
-        }),
-    );
+    const { current, areaStatus }: SelectedArea = yield select((state: RootState) => ({
+        current: state.selection.current,
+        areaStatus: state.skycells.area.status,
+    }));
     const cells = resolveSelection(current, getSkycellCache(), areaStatus === 'tooWide');
     yield call(getSkyAdapter()!.setHighlight, cells);
 }
