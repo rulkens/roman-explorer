@@ -1,0 +1,49 @@
+# ADR 0002 — A render recipe is data: typed steps in a fixed order
+
+- **Status:** Accepted
+- **Date:** 2026-12-12
+- **Decision-makers:** project owner, controller
+- **Supersedes:** —
+- **Superseded by:** —
+- **Related:** [float-tiles plan](../superpowers/plans/2026-12-12-float-tiles.md), [float-tiles design](../superpowers/specs/2026-12-12-float-tiles-design.md) (row 6, "The recipe"), [ADR 0001](0001-webgpu-overlay-above-aladin.md)
+
+## Context
+
+Colour used to be a hard-coded pipeline with a settings object. The new product needs four looks (spread hues, fixed hues, NASA Carina groups, MAST-like), a visitor who tunes stretch and colour, saved looks that survive a reload, and the dev server holding the same files. Three consumers (store, localStorage, dev server) must agree on one format, and the format must tolerate growth without breaking files already saved.
+
+## Decision
+
+**A recipe is versioned JSON: an ordered list of typed steps that toggle and tune but never reorder. Presets are tracked JSON files. The shader is fixed, not generated from the recipe.**
+
+- **Shape.** `Recipe = { version: 1, id, name, updatedAt, steps: Step[] }` in `packages/shared/src/@types/recipe/`, so the dev middleware and the explorer read one definition. Each kind appears at most once; optional ones may be omitted. Kinds, in order: background, normalise, stretch, colour, combine, display. Prep (source, mask, crop, bin, verify) is fixed, shown read-only as `PREP_ROWS`, and is not part of a recipe: a step nobody can edit is a label.
+- **Registry.** `STEP_REGISTRY` maps each kind to its order, label, defaults and field specs. The editor, the parser and the exposure sliders all read it, so adding a param is one edit.
+- **Presets as JSON.** Four files under `packages/explorer/src/recipes/presets/`, imported statically and parsed at load like any user file. Spread hues is the default. Presets are read-only; Save as... makes a user recipe with a random id. Saving captures what the visitor sees: the chart's per-filter colour picks are baked in as fixed colours.
+- **Version and defaults policy.** `parseRecipe` returns the recipe or reader-worded issues, leaving the file untouched. An unknown version or kind, a value out of range, or colormap with Lupton is an issue. A missing param takes its registry default, so adding params needs no version bump (a missing `soften` parses to `fixed`, so old saves keep their look). Only a breaking change bumps `version`, with one migration.
+- **Pooled facts stay outside.** Measured facts (pooled percentiles, seam offsets) are derived into the display row by `selectMosaicDisplay`; the recipe holds intent only.
+- **Why no shader generator.** A fixed WGSL pipeline reads the recipe as uniforms. A recipe edit therefore uploads no texture, compiles no pipeline and answers within a frame. Reordering steps is the only thing a generator would buy, and nobody asked for it.
+
+Not decided here: editable prep (crop, a prep hash, rebuilds), reordering, recipes in the URL, production delivery.
+
+## Consequences
+
+### Positive
+- One format, three homes (store, localStorage, dev disk), one parser.
+- Presets, saves and the editor share one path; a new param costs a registry entry.
+- Render edits cost no fetch and no pipeline rebuild.
+
+### Negative
+- Step order is a code fact, not data: reordering needs a new decision.
+- The defaults-fill rule means a changed default silently changes old saves that omitted the param.
+- A step the shader does not know needs a shader change, not only data.
+
+### Neutral / forward-looking
+- When prep becomes editable its steps join `steps` with registry defaults, no version bump.
+- A saved recipe from a future version is rejected with an issue, not guessed at.
+
+## Implementation notes (non-binding)
+
+`parseRecipe`, `mosaicDisplay`, `bakeColours` and `stepsEqual` are pure utils under `packages/explorer/src/utils/recipe/`; `recipePersistenceSaga` hydrates from localStorage and `GET /recipes` with the newest `updatedAt` winning per id.
+
+## References
+
+- Design: "The recipe" and "Persisted format" sections of the float-tiles spec.
