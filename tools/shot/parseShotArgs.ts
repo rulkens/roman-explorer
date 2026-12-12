@@ -1,10 +1,6 @@
 import { parseViewHash } from '../../packages/explorer/src/utils/sky/parseViewHash';
-import { DEFAULT_DPR, DEFAULT_SIZE, DEFAULT_TIMEOUT_S, DEFAULT_URL } from './shot.constants';
+import { DEFAULT_DPR, DEFAULT_SIZE, DEFAULT_TIMEOUT_S, DEFAULT_URL, USAGE } from './shot.constants';
 import type { ShotOptions } from './@types/ShotOptions';
-
-export const USAGE =
-    'usage: npm run shot -- [ra=141.18&dec=26.75&fov=0.5] [--url URL] [--out FILE] ' +
-    '[--size WxH] [--dpr N] [--png] [--timeout SECONDS]';
 
 const VALUE_FLAGS = ['--url', '--out', '--size', '--dpr', '--timeout'];
 

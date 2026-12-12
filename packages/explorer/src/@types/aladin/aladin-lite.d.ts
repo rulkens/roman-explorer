@@ -73,6 +73,8 @@ declare module 'aladin-lite' {
         showSimbadPointerControl?: boolean;
         showCooLocation?: boolean;
         showFov?: boolean;
+        /** Aladin pings its home server on startup (a 404 today); off, so a visit reports nowhere. */
+        log?: boolean;
         showReticle?: boolean;
         backgroundColor?: string;
     };

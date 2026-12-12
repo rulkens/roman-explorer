@@ -3,13 +3,14 @@ import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { allDirs } from '../helpers/conventions/allDirs';
 import { packageDirs } from '../helpers/conventions/packageDirs';
+import { sourceRoots } from '../helpers/conventions/sourceRoots';
 import { ratchetFailures } from '../helpers/conventions/ratchetFailures';
 import { MAX_FOLDER_ENTRIES } from './conventions.constants';
 
 /** path -> ceiling (current entry count). Expected empty. */
 const FOLDER_SIZE_LEDGER: ReadonlyMap<string, number> = new Map();
 
-const dirs = [...packageDirs('src'), ...packageDirs('tests')].flatMap(allDirs);
+const dirs = [...sourceRoots, ...packageDirs('tests')].flatMap(allDirs);
 
 describe('folder size', () => {
     it(`every folder holds at most ${MAX_FOLDER_ENTRIES} entries`, () => {

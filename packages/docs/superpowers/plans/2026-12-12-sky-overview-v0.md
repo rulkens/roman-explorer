@@ -299,6 +299,14 @@ function* fetchMissingSaga(ranges: [number, number][], target: 'view' | 'area'):
 - [ ] Frame time (owner saw 55 ms/frame with all 49k outlines drawn): measure with the browser performance panel at the outline threshold over the densest field; if over 16 ms, lower the radius threshold and `ROW_CAP` together until under, and report the values.
 - [ ] Run against `dev:api`: zoomed out shows the MOC, zooming to NGC 2862 draws its outlines, hover works, a box drawn zoomed out selects. Commit.
 
+### Task 4e: Coverage coloured by filter count, edges that follow the cells (owner request; done)
+
+**Files:** `packages/data/src/{buildIndex,skycells.constants}.ts` (`COVERAGE_ORDER = 11`, 1.7' pixels), `src/utils/coverage/{skycellPixels,pixelFilterCounts,coverageMocs,normaliseMoc}.ts`, `src/utils/geometry/{pointInPolygon,makeTangentProjector,toUnitVector}.ts` (the last two moved from the explorer), `packages/explorer/src/resources/skyAdapter/layers/coverageLayer.ts`.
+
+**Interface:** `coverage.moc.json` is `{ [filterCount]: Moc }`, one MOC per count. `skycellPixels(corners, order)` gives the order-11 pixels whose centre is inside a skycell polygon (tested in a tangent plane about the skycell, so the RA seam and poles need no case); `pixelFilterCounts` takes the highest count per pixel; `coverageLayer.show` draws each MOC in `filterCountColor(count)`.
+
+- [x] Tests for `skycellPixels`, `pixelFilterCounts`, `coverageMocs`, `normaliseMoc`; rebuilt `coverage.moc.json` and the coverage matches the skycell outlines when zoomed in. Commit.
+
 ### Task 5: Area panel (coverage line and R/G/B pickers)
 
 **review: yes**. Load `create-component` first; `frontend-design` and `ui-ux.md` for the look. Design-brief states: empty (0 skycells: "No Roman skycells here"), one skycell, many, too-large polygon, too many to fetch (`skycells.status === 'tooWide'`: "Too many skycells here; draw a smaller box"), mosaic capped (Task 6 fills the mosaic line).
@@ -422,6 +430,14 @@ No code changes. **Files:** none (screenshots and the Playwright script stay in 
 - [ ] With `example-skills:webapp-testing` (Playwright): load the app at 1728 and 400 wide; search `NGC 2862`; drag a box over a field; click one skycell; change an R/G/B filter and the opacity; press Esc. Screenshot each state.
 - [ ] Look at every screenshot against `ui-ux.md`, fix major findings, then put the screenshots and the Definition-of-Done behaviours below to the owner as dash `ask_user` checks (one per item).
 - [ ] No commit unless a fix was needed; then one commit per fix.
+
+### Task 9: Debug toolbar with sky layers (owner request; done)
+
+**Files:** `src/@types/layers/*`, `src/store/{layers,debug}/*` (`LAYERS` in `layers.constants.ts`: background map, Roman coverage, constellations), `src/sagas/debug/{layersSaga,debugHashSaga}.ts`, `src/resources/skyAdapter/layers/{backgroundLayer,constellationLayer}.ts` (+ constants) and `SkyAdapter.setLayerVisible`, `src/components/DebugToolbar/*` + container, `src/utils/sky/{parseDebugHash,splitAtRaSeam}.ts`, `public/static/constellations/` (vendored lines and names, licence beside them), `tests/{sagas/layersSaga,sky/layersSlice,sky/parseDebugHash,sky/splitAtRaSeam}.test.ts`.
+
+**Interface:** the store owns which layers show (`state.layers[id]`, `layerToggled`); `layersSaga` pushes all once at start, then each toggle, through `SkyAdapter.setLayerVisible(id, visible)`. The toolbar is hidden until `debugToggled` (a key, or the page opening on `#debug`). A new layer is one `LAYERS` row plus its case in `setLayerVisible`. Constellation lines are split at the RA 0/360 seam.
+
+- [x] Tests: toggling a layer, the hash parses, `splitAtRaSeam`. Open `#debug`, toggle each layer on and off. Commit.
 
 ## Definition of Done
 
