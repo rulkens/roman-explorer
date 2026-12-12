@@ -15,7 +15,7 @@ effective-area plot, simplified, that both places reuse.
 
 ## Goals, non-goals, anti-goals
 
-- **Goals:** one SVG component; hover card shows availability only; in the selection panel each band opens a
+- **Goals:** one SVG component; hover card shows availability and colours the bands in the mix; in the selection panel each band opens a
   menu that sets its filter's part in the image (Auto, Off or a hue); any number may be in the mix (owner ruling:
   NASA mixes several filters per colour).
 - **Non-goals:** real throughput curves (no CRDS or PHOTOM data); the spectroscopic elements (G150,
@@ -103,9 +103,10 @@ Three joints the feature needs are braided in elsewhere today; each is its own p
 
 1. **`coverageLabel`**: the partial-coverage label (`F146·4`) is computed inline in `CoverageLine`, which this
    feature deletes. Extract it to `utils/selection/`.
-2. **`spreadRgb`**: "spread three channels over the present filters" is inline in `defaultRgb`; the interim
-   bridge from the R/G/B override needs the same rule.
-3. **`toggleSkycell` → `toggleMember`**: a generic list toggle under a skycell name; the bridge reuses it.
+2. **`spreadRgb`**: "spread three channels over the present filters" was inline in `defaultRgb`. The bridge
+   that needed it is gone with the mix; the rule lives on in `defaultMix`.
+3. **`toggleSkycell` → `toggleMember`**: a generic list toggle under a skycell name. Its one caller is
+   `selectionAfterClick`; the generic name stays.
 
 Everything else is growth (new folders `utils/filters/`, `components/FilterChart/`). A thin, lossy bridge
 in `AreaPanelContainer` first mapped the R/G/B override onto the chart; the owner's second set of rulings
@@ -115,4 +116,4 @@ their own ground note).
 ## Left to the builder
 
 File layout per the component rules (`create-component`); where the filter table lives (a constants
-file both the chart and `PREFERRED_RGB` can read); exact paddings and type sizes from the tokens.
+file both the chart and `DEFAULT_MIX_FILTERS` can read); exact paddings and type sizes from the tokens.

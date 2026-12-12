@@ -56,14 +56,19 @@ packages/explorer/src/
   @types/color/{MixLayer,MixPick}.ts, utils/color/{defaultMix,mixFor,mixAfterPick,mixColors}.ts  (new, Task 13)
   utils/color/rgb.constants.ts → color.constants.ts                                   (rename, Task 13)
   @types/color/{Rgb,RgbOverride}.ts, utils/color/{defaultRgb,resolveRgb,spreadRgb,selectedFromRgb,rgbAfterToggle}.ts  (delete, Task 13)
-  @types/color/PaletteEntry.ts, utils/color/cssRgb.ts (restored)                      (new, Task 14)
+  @types/color/PaletteEntry.ts, utils/color/{cssRgb,samePick,pickName}.ts            (new, Task 14; cssRgb restored)
+  @types/cache/PreviewCacheEntry.ts                                                   (moved from @types/mosaic)
   components/FilterChart/FilterColourMenu/{FilterColourMenu.tsx,.module.css,.constants.ts}  (new, Task 14)
   components/AreaPanel/MixLegend/{MixLegend.tsx,.module.css,.constants.ts}            (new, Task 14)
+  components/FilterChart/FilterChart.module.css                                       (anchor for the colour menu)
+  components/FilterChart/FilterBand/FilterBand.module.css                             (menu button states)
 packages/explorer/tests/
   mosaic/composeLayers.test.ts (new), mosaic/composeChannels.test.ts (delete)         (Task 12)
   color/{defaultMix,mixFor,mixAfterPick,mixColors}.test.ts (new),
   color/{defaultRgb,resolveRgb,rgbAfterToggle}.test.ts (delete)                       (Task 13)
-  color/cssRgb.test.ts (restored)                                                     (Task 14)
+  color/{cssRgb (restored),samePick,pickName}.test.ts                                 (Task 14)
+tests/conventions/{cssComposes.test,conventions.constants}.ts                         (modify)
+packages/docs/superpowers/conventions/intent.md                                       (modify)
 ```
 
 ## Review focus
@@ -540,7 +545,7 @@ export type MixLegendProps = { readonly colors: FilterColor[] };
 
 - `IMAGING_FILTERS` in `utils/filters/filters.constants.ts`.
 - `filterHitSpans`, `layoutFilterChart`, `bandPath`, `wavelengthToX` in `utils/filters/`.
-- `chromaticColors`, `defaultMix`, `mixFor`, `mixAfterPick`, `mixColors`, `cssRgb` in `utils/color/` (Tasks 13–14; the interim `spreadRgb`, `selectedFromRgb`, `rgbAfterToggle` are gone).
+- `chromaticColors`, `defaultMix`, `mixFor`, `mixAfterPick`, `mixColors`, `samePick`, `pickName`, `cssRgb` in `utils/color/` (Tasks 13–14; the interim `spreadRgb`, `selectedFromRgb`, `rgbAfterToggle` are gone).
 - The colour slice holds `mix: MixLayer[] | null` with the action `mixChanged` and the selector `selectMix`. `Rgb`, `RgbOverride`, `channelChosen`, `resolveRgb`, `defaultRgb`, `selectResolvedRgb` and `selectOverride` are gone.
 - `PlannedTile.layers` (`MosaicLayer`), and `composeLayers` in place of `composeChannels`. The three float-tiles prep commits are on the branch (`-x`).
 - `coverageLabel` in `utils/selection/`. `toggleMember` replaces `toggleSkycell`.
@@ -566,7 +571,7 @@ export type MixLegendProps = { readonly colors: FilterColor[] };
 
 **Deferred (do not chase):**
 
-- GPU mixing and float tiles (the float-tiles stream replaces `composeLayers`).
+- GPU mixing and float tiles (the float-tiles stream replaces `composeLayers`). Until then, with more than three filters over a large area the preview cache cycles and large mixes refetch previews.
 - A free colour picker beyond the six-hue palette, and the colour menu in the hover card.
 - Exposure and stretch controls (the parallel stream).
 - The spectroscopic elements (G150, Prism).
