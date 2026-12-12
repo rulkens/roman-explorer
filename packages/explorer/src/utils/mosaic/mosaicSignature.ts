@@ -1,3 +1,4 @@
+import type { CoaddRef } from '../../@types/mosaic/CoaddRef';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
 
 /**
@@ -6,5 +7,6 @@ import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
  */
 export function mosaicSignature(plan: MosaicPlan): string {
     if (plan.status === 'capped') return `capped:${plan.count}`;
-    return plan.tiles.map((t) => `${t.name}|${t.urls.join('|')}`).join(';');
+    const channel = (ref: CoaddRef | null) => (ref ? `${ref.program}/${ref.fileSetName}` : '');
+    return plan.tiles.map((t) => [t.name, ...t.channels.map(channel)].join('|')).join(';');
 }

@@ -1,3 +1,4 @@
+import type { CoaddRef } from '../../@types/mosaic/CoaddRef';
 import type { PlannedTile } from '../../@types/mosaic/PlannedTile';
 import type { MosaicTile } from '../../@types/mosaic/MosaicTile';
 import type { RgbaImage } from '../../@types/mosaic/RgbaImage';
@@ -5,12 +6,13 @@ import { composeChannels } from '../../utils/mosaic/composeChannels';
 import { MOSAIC_TILE_PX } from '../../utils/mosaic/mosaic.constants';
 import { skycellWcs } from '../../utils/mosaic/skycellWcs';
 import { fetchPreview } from '../previewCache/previewCache';
+import { previewUrl } from './utils/previewUrl';
 
 const canvas = () => new OffscreenCanvas(MOSAIC_TILE_PX, MOSAIC_TILE_PX);
 
-async function decode(url: string | null, signal: AbortSignal): Promise<RgbaImage | null> {
-    if (!url) return null;
-    const bitmap = await createImageBitmap(await fetchPreview(url, signal), {
+async function decode(coadd: CoaddRef | null, signal: AbortSignal): Promise<RgbaImage | null> {
+    if (!coadd) return null;
+    const bitmap = await createImageBitmap(await fetchPreview(previewUrl(coadd), signal), {
         resizeWidth: MOSAIC_TILE_PX,
         resizeHeight: MOSAIC_TILE_PX,
     });
@@ -22,7 +24,7 @@ async function decode(url: string | null, signal: AbortSignal): Promise<RgbaImag
 
 /** Fetches, decodes and stacks one skycell's previews into a placed colour PNG; rejects if any preview fails. */
 export async function buildTile(tile: PlannedTile, signal: AbortSignal): Promise<MosaicTile> {
-    const [r, g, b] = await Promise.all(tile.urls.map((url) => decode(url, signal)));
+    const [r, g, b] = await Promise.all(tile.channels.map((coadd) => decode(coadd, signal)));
     const { data } = composeChannels(r, g, b);
     const out = canvas();
     out.getContext('2d')!.putImageData(

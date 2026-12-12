@@ -32,9 +32,9 @@ test("a channel picked by hand reaches the plan; the area's default fills the re
     ).toPromise();
 
     if (plan.status !== 'ok') throw new Error('expected ok');
-    expect(plan.tiles[0].urls.map((url) => url?.match(/set_\w+?_preview/)?.[0])).toEqual([
-        'set_f213_preview',
-        'set_f129_preview',
-        'set_f106_preview',
+    expect(plan.tiles[0].channels.map((coadd) => coadd?.fileSetName)).toEqual([
+        'set_f213',
+        'set_f129',
+        'set_f106',
     ]);
 });

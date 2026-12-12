@@ -4,7 +4,6 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 export const MAX_MOSAIC_SKYCELLS = 64;
 // Previews are 1080 px; decoding at half size keeps 64 tiles near 75 MB of textures instead of ~300 MB.
 export const MOSAIC_TILE_PX = 540;
-export const PREVIEW_BASE_URL = 'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public';
 /**
  * Where each s_region corner sits in the preview, as fractions of the image in FITS pixel
  * order (x right, y UP from the bottom edge). s_region runs east-south, east-north,

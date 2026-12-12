@@ -30,12 +30,12 @@ describe('planMosaic', () => {
         expect(planMosaic(many(64), rgb).status).toBe('ok');
     });
 
-    it("uses the fileSetName and program of the filter's entry", () => {
+    it("names the coadd of each channel's filter entry, null where the cell lacks it", () => {
         const plan = planMosaic([cell('a', [entry('F158', 1020), entry('F106', 7)])], rgb);
         if (plan.status !== 'ok') throw new Error('expected ok');
-        expect(plan.tiles[0].urls).toEqual([
-            'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/1020/L3/set_1020_f158_preview.png',
-            'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/7/L3/set_7_f106_preview.png',
+        expect(plan.tiles[0].channels).toEqual([
+            { program: 1020, fileSetName: 'set_1020_f158' },
+            { program: 7, fileSetName: 'set_7_f106' },
             null,
         ]);
         expect(plan.tiles[0].corners).toBe(corners);
