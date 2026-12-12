@@ -62,6 +62,7 @@ const until = async (done: () => boolean) => {
     expect(done()).toBe(true);
 };
 const has = (type: string) => dispatched.some((a) => a.type === type);
+const count = (type: string) => dispatched.filter((a) => a.type === type).length;
 
 beforeEach(() => {
     state = { selection: { current: { kind: 'none' } }, skycells: { area: { status: 'ready' } } };
@@ -145,12 +146,12 @@ test('a click selects one skycell; shift-click from an area adds to the area cel
 
     state.selection.current = { kind: 'area', polygon: box(10.03) };
     emit({ kind: 'click', skycell: 'x', additive: true });
-    await until(() => dispatched.length === 2);
+    await until(() => count(selectionChanged.type) === 2);
     expect(lastSelection()).toEqual({ kind: 'skycells', names: ['c', 'x'] });
 
     state.selection.current = { kind: 'skycells', names: ['x'] };
     emit({ kind: 'click', skycell: 'x', additive: true });
-    await until(() => dispatched.length === 3);
+    await until(() => count(selectionChanged.type) === 3);
     expect(lastSelection()).toEqual({ kind: 'none' });
     task.cancel();
 });

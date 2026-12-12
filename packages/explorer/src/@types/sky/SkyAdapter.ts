@@ -1,6 +1,7 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { SkyEvent } from './SkyEvent';
 import type { SkyView } from './SkyView';
+import type { ViewLink } from './ViewLink';
 
 /** The one imperative handle on the sky widget; everything else reaches Aladin through it. */
 export type SkyAdapter = {
@@ -15,6 +16,8 @@ export type SkyAdapter = {
     setCoverageOpacity(opacity: number): void;
     /** The live view, read from the widget on demand. */
     getView(): SkyView;
+    /** Points the widget at `view`; it reports a `view` event like any move. */
+    setView(view: ViewLink): void;
     setHighlight(skycells: Skycell[]): void;
     /** Arms one rectangle drag; it emits an `area` event, or nothing if a corner is off the projection (the tool stays armed). */
     beginAreaSelect(): void;

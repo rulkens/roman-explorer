@@ -60,6 +60,10 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     return {
         drawOutlines: outlines.draw,
         getView,
+        setView({ center, fovDeg }) {
+            aladin.gotoRaDec(...center);
+            aladin.setFoV(fovDeg);
+        },
         showCoverage: coverage.show,
         setCoverageOpacity: coverage.setOpacity,
         setHighlight,

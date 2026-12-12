@@ -18,6 +18,8 @@ declare module 'aladin-lite' {
         addMOC(moc: AladinMoc): void;
         getRaDec(): [number, number];
         gotoObject(name: string, callbacks: { success: () => void; error: () => void }): void;
+        gotoRaDec(ra: number, dec: number): void;
+        setFoV(fovDeg: number): void;
         on(event: 'zoomChanged', callback: (fovDeg: number) => void): void;
         on(event: 'positionChanged', callback: () => void): void;
         on(

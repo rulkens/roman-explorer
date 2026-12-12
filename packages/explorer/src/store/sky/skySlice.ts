@@ -1,8 +1,14 @@
-import { createAction, createSlice } from '@reduxjs/toolkit';
+import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { SkyState } from '../../@types/sky/SkyState';
 
-const initialState: SkyState = { ready: false, hovered: null };
+// viewSettled starts true: the adapter reports no view until the first move, and a link's move starts with viewMoved.
+const initialState: SkyState = {
+    ready: false,
+    hovered: null,
+    viewSettled: true,
+    coverageLoaded: false,
+};
 
 const skySlice = createSlice({
     name: 'sky',
@@ -14,11 +20,18 @@ const skySlice = createSlice({
         hoverChanged(state, action: PayloadAction<string | null>) {
             state.hovered = action.payload;
         },
+        viewMoved(state) {
+            state.viewSettled = false;
+        },
+        /** The view stopped moving and its skycells are fetched (or the fetch was not needed). */
+        viewSettled(state) {
+            state.viewSettled = true;
+        },
+        coverageLoaded(state) {
+            state.coverageLoaded = true;
+        },
     },
 });
 
-/** The view stopped moving and its skycells are fetched (or the fetch was not needed); no reducer reads it. */
-export const viewSettled = createAction('sky/viewSettled');
-
-export const { skyReady, hoverChanged } = skySlice.actions;
+export const { skyReady, hoverChanged, viewMoved, viewSettled, coverageLoaded } = skySlice.actions;
 export default skySlice.reducer;
