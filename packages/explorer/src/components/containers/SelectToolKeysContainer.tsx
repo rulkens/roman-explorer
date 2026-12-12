@@ -2,11 +2,11 @@ import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { selectionCleared, selectToolToggled } from '../../store/selection/selectionSlice';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { SELECT_KEY } from '../SelectToolButton/SelectToolButton.constants';
 import { isTyping } from '../../utils/dom/isTyping';
-import SelectToolButton from '../SelectToolButton/SelectToolButton';
+import { SELECT_KEY } from './SelectToolKeysContainer.constants';
 
-function SelectToolButtonContainer(): ReactNode {
+/** The box tool has no button: B arms it, Esc backs out. Renders nothing. */
+function SelectToolKeysContainer(): ReactNode {
     const dispatch = useAppDispatch();
     const armed = useAppSelector((state) => state.selection.armed);
 
@@ -29,7 +29,7 @@ function SelectToolButtonContainer(): ReactNode {
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [dispatch, armed]);
 
-    return <SelectToolButton armed={armed} onToggle={() => dispatch(selectToolToggled())} />;
+    return null;
 }
 
-export default SelectToolButtonContainer;
+export default SelectToolKeysContainer;
