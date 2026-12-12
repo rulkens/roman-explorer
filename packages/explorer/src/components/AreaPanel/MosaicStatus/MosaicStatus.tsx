@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
-import type { MosaicState } from '../../../@types/mosaic/MosaicState';
+import type { MosaicState } from '../../../@types/store/MosaicState';
 import { MAX_MOSAIC_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
 import { PROGRESS_LABEL, cappedText, failedText, loadingText } from './MosaicStatus.constants';
 import styles from './MosaicStatus.module.css';

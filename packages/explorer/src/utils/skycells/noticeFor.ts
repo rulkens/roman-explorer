@@ -1,4 +1,4 @@
-import type { SkycellsState } from '../../@types/skycells/SkycellsState';
+import type { SkycellsState } from '../../@types/store/SkycellsState';
 import type { Notice } from '../../@types/skycells/Notice';
 
 /** What the notice shows: the first error among coverage, view and area, else the view's status (area progress is the panel's). */

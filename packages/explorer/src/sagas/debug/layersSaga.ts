@@ -1,7 +1,7 @@
 import { call, select, takeEvery } from 'redux-saga/effects';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { LayerId } from '../../@types/layers/LayerId';
-import type { LayersState } from '../../@types/layers/LayersState';
+import type { LayersState } from '../../@types/store/LayersState';
 import type { RootState } from '../../@types/store/RootState';
 import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
 import { layerToggled } from '../../store/layers/layersSlice';

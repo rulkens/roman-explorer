@@ -1,4 +1,4 @@
-import type { ColorState } from '../../@types/color/ColorState';
+import type { ColorState } from '../../@types/store/ColorState';
 
 export const DEFAULT_OPACITY = 0.8;
 

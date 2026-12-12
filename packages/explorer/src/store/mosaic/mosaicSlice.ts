@@ -1,6 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { MosaicState } from '../../@types/mosaic/MosaicState';
+import type { MosaicState } from '../../@types/store/MosaicState';
 import { MOSAIC_INITIAL_STATE } from './mosaic.constants';
 
 const mosaicSlice = createSlice({
