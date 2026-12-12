@@ -1,8 +1,10 @@
 import A from 'aladin-lite'
-import type { AladinCatalog, AladinOverlay, AladinShape } from 'aladin-lite'
+import type { AladinCatalog, AladinOverlay, AladinSelection, AladinShape } from 'aladin-lite'
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell'
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter'
 import type { SkyEvent } from '../../@types/sky/SkyEvent'
+import type { SkyPolygon } from '../../@types/sky/SkyPolygon'
+import { selectSkycellsInPolygon } from '../../utils/selection/selectSkycellsInPolygon'
 import {
   BACKDROP_SURVEY,
   CENTRE_CATALOG_PREFIX,
@@ -52,7 +54,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
 
   const listeners = new Set<(e: SkyEvent) => void>()
   const emit = (e: SkyEvent) => listeners.forEach((l) => l(e))
-  const nameOf = new Map<AladinShape, string>()
+  let cells: Skycell[] = []
   const outlineOverlays = new Map<string, AladinOverlay>()
   const centreCatalogs = new Map<string, AladinCatalog>()
   let currentFov = INITIAL_FOV_DEG
@@ -70,11 +72,22 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
   aladin.addOverlay(highlight)
   let highlightShapes: AladinShape[] = []
 
-  aladin.on('footprintHovered', (shape) => emit({ kind: 'hover', skycell: nameOf.get(shape) ?? null }))
-  aladin.on('objectHoveredStop', () => emit({ kind: 'hover', skycell: null }))
-  aladin.on('footprintClicked', (shape) => emit({ kind: 'click', skycell: nameOf.get(shape) ?? null }))
-  aladin.on('objectClicked', (object) => {
-    if (object === null) emit({ kind: 'click', skycell: null })
+  // Aladin hit-tests polygon strokes only, so hover and click ask which skycell contains the pointer.
+  function skycellAt(ra: number | null, dec: number | null): string | null {
+    if (ra === null || dec === null) return null
+    const probe: SkyPolygon = [[ra, dec + r], [ra - r, dec - r], [ra + r, dec - r]]
+    return selectSkycellsInPolygon(cells, probe)[0]?.name ?? null
+  }
+
+  let hovered: string | null = null
+  aladin.on('mouseMove', ({ ra, dec }) => {
+    const name = skycellAt(ra, dec)
+    if (name === hovered) return
+    hovered = name
+    emit({ kind: 'hover', skycell: name })
+  })
+  aladin.on('click', ({ ra, dec, isDragging }) => {
+    if (!isDragging) emit({ kind: 'click', skycell: skycellAt(ra, dec) })
   })
 
   // Skycells never straddle RA 0/360 in the built index, so a plain mean of the corners is the centre.
@@ -83,21 +96,47 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     return [cell.corners.reduce((a, c) => a + c[0], 0) / n, cell.corners.reduce((a, c) => a + c[1], 0) / n]
   }
 
-  function shapeFor(cell: Skycell, color: string, lineWidth: number): AladinShape {
-    const shape = A.polygon(cell.corners, { color, hoverColor: color, lineWidth })
-    nameOf.set(shape, cell.name)
-    return shape
+  // pix2world throws or returns nothing off the projection, depending on the path taken.
+  function worldAt(x: number, y: number): [number, number] | null {
+    try {
+      return aladin.pix2world(x, y) ?? null
+    } catch {
+      return null
+    }
   }
 
-  return {
+  // Four samples per edge keep the box's curved sky outline; null when any sample is off the projection.
+  function sampleRect({ x, y, w, h }: AladinSelection): SkyPolygon | null {
+    const corners = [[x, y], [x + w, y], [x + w, y + h], [x, y + h]]
+    const polygon: SkyPolygon = []
+    for (let side = 0; side < corners.length; side++) {
+      const [x0, y0] = corners[side]
+      const [x1, y1] = corners[(side + 1) % corners.length]
+      for (let k = 0; k < EDGE_SAMPLES_PER_SIDE; k++) {
+        const t = k / EDGE_SAMPLES_PER_SIDE
+        const point = worldAt(x0 + (x1 - x0) * t, y0 + (y1 - y0) * t)
+        if (!point) return null
+        polygon.push(point)
+      }
+    }
+    return polygon
+  }
+
+  function shapeFor(cell: Skycell, color: string, lineWidth: number): AladinShape {
+    return A.polygon(cell.corners, { color, lineWidth })
+  }
+
+  const adapter: SkyAdapter = {
     drawOutlines(skycells, colorOf) {
       outlineOverlays.forEach((overlay) => overlay.removeAll())
       centreCatalogs.forEach((catalog) => catalog.removeAll())
-      nameOf.clear()
+      cells = skycells
       const byColor = new Map<string, Skycell[]>()
       for (const cell of skycells) {
         const color = colorOf(cell)
-        byColor.set(color, [...(byColor.get(color) ?? []), cell])
+        const group = byColor.get(color)
+        if (group) group.push(cell)
+        else byColor.set(color, [cell])
       }
       for (const [color, cells] of byColor) {
         let overlay = outlineOverlays.get(color)
@@ -117,13 +156,23 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     },
     setHighlight(skycells) {
       highlight.removeAll()
-      highlightShapes.forEach((s) => nameOf.delete(s))
       highlightShapes = skycells.map((cell) => shapeFor(cell, HIGHLIGHT_COLOR, HIGHLIGHT_LINE_WIDTH))
       highlight.addFootprints(highlightShapes)
+    },
+    beginAreaSelect() {
+      aladin.select('rect', (rect) => {
+        const polygon = sampleRect(rect)
+        if (polygon) emit({ kind: 'area', polygon })
+        else adapter.beginAreaSelect()
+      })
+    },
+    endAreaSelect() {
+      aladin.fire('default')
     },
     subscribe(listener) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
   }
+  return adapter
 }

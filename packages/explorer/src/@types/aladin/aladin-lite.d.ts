@@ -23,10 +23,10 @@ declare module 'aladin-lite' {
   export type AladinInstance = {
     addOverlay(overlay: AladinOverlay): void
     addCatalog(catalog: AladinCatalog): void
-    on(event: 'footprintHovered' | 'footprintClicked', callback: (shape: AladinShape) => void): void
     on(event: 'zoomChanged', callback: (fovDeg: number) => void): void
-    on(event: 'objectHoveredStop', callback: () => void): void
-    on(event: 'objectClicked', callback: (object: unknown) => void): void
+    on(event: 'mouseMove', callback: (e: { ra: number | null; dec: number | null }) => void): void
+    on(event: 'click', callback: (e: { ra: number; dec: number; isDragging: boolean }) => void): void
+    fire(event: 'default'): void
     select(shape: 'rect', callback: (selection: AladinSelection) => void): void
     pix2world(x: number, y: number): [number, number] | undefined
   }
@@ -50,7 +50,7 @@ declare module 'aladin-lite' {
     showFov?: boolean
   }
 
-  type ShapeOptions = { color?: string; hoverColor?: string; lineWidth?: number }
+  type ShapeOptions = { color?: string; lineWidth?: number }
 
   const A: {
     init: Promise<void>

@@ -30,3 +30,8 @@
   bottom: var(--space-4);
   left: var(--space-4);
 }
+
+.topRight {
+  top: var(--space-4);
+  right: var(--space-4);
+}
