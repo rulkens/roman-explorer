@@ -2,12 +2,11 @@ import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import { buildTile } from '../../src/services/buildTile/buildTile';
-import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
+import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { selectionChanged } from '../../src/store/selection/actions';
 
 vi.mock('../../src/services/buildTile/buildTile', () => ({ buildTile: vi.fn() }));
-vi.mock('../../src/services/skycellCache/skycellCache', () => ({ getSkycellCache: () => ({}) }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
     resolveSelection: () =>
         Array.from({ length: 25 }, (_, i) => ({
@@ -26,7 +25,7 @@ test('every built tile reaches Aladin even when tiles finish during a batch hand
         return { name: tile.name } as never;
     });
     const shown: string[] = [];
-    setSkyAdapter({
+    const skyAdapter = {
         showMosaic: async (tiles: { name: string }[]) => {
             // Aladin takes its tiles at call time; a later push into the array is not seen.
             const names = tiles.map((tile) => tile.name);
@@ -35,14 +34,22 @@ test('every built tile reaches Aladin even when tiles finish during a batch hand
         },
         clearMosaic: vi.fn(),
         setMosaicOpacity: vi.fn(),
-    } as unknown as SkyAdapter);
+    } as unknown as SkyAdapter;
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
         color: { override: {}, opacity: 1 },
     };
     const channel = stdChannel();
-    const task = runSaga({ channel, dispatch: () => {}, getState: () => state }, mosaicSaga);
+    const task = runSaga(
+        {
+            channel,
+            dispatch: () => {},
+            getState: () => state,
+            context: { skyAdapter, skycellCache: createSkycellCache() },
+        },
+        mosaicSaga,
+    );
 
     channel.put(selectionChanged({ kind: 'skycells', names: [] }));
     await wait(600);

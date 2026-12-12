@@ -15,13 +15,8 @@ import { walkFiles } from '../helpers/conventions/walkFiles';
 const SRC = 'packages/explorer/src';
 const SERVICES = `${SRC}/services`;
 
-/** module folder -> why it may have a second entry. Shrink only. */
-const ENTRY_LEDGER: ReadonlyMap<string, string> = new Map([
-    [
-        `${SERVICES}/skyAdapter`,
-        'skyAdapterHolder.ts goes when sagas get the adapter through getContext',
-    ],
-]);
+/** module folder -> why it may have a second entry. Expected empty. */
+const ENTRY_LEDGER: ReadonlyMap<string, string> = new Map();
 
 const modules = readdirSync(SERVICES)
     .map((name) => join(SERVICES, name))

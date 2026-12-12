@@ -13,8 +13,6 @@ import type { Task } from 'redux-saga';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
 import type { MosaicTile } from '../../@types/mosaic/MosaicTile';
 import { buildTile } from '../../services/buildTile/buildTile';
-import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
-import { getSkycellCache } from '../../services/skycellCache/skycellCache';
 import { opacityChanged } from '../color/actions';
 import { mosaicCapped, mosaicCleared, mosaicProgress, mosaicReady } from './actions';
 import { resolveRgb } from '../../utils/color/resolveRgb';
@@ -30,17 +28,19 @@ import type { RgbOverride } from '../../@types/color/RgbOverride';
 import type { SelectedArea } from '../../@types/selection/SelectedArea';
 import { selectOpacity, selectOverride } from '../color/selectors';
 import { selectSelectedArea } from '../@global/selectors/selectSelectedArea';
+import { contextSaga } from '../@global/sagas/contextSaga';
 
 function* currentPlanSaga() {
     const { current, areaStatus }: SelectedArea = yield select(selectSelectedArea);
     const override: RgbOverride = yield select(selectOverride);
-    const skycells = resolveSelection(current, getSkycellCache(), areaStatus === 'tooWide');
+    const cache = yield* contextSaga('skycellCache');
+    const skycells = resolveSelection(current, cache, areaStatus === 'tooWide');
     return planMosaic(skycells, resolveRgb(coverageByFilter(skycells), override));
 }
 
 /** Builds tiles a few at a time and hands them to Aladin in batches; a cancel aborts the fetches. Returns how many failed. */
 function* runMosaicSaga(plan: OkMosaicPlan) {
-    const adapter = getSkyAdapter()!;
+    const adapter = yield* contextSaga('skyAdapter');
     const abort = new AbortController();
     const total = plan.tiles.length;
     const queue = [...plan.tiles];
@@ -88,11 +88,12 @@ function* runMosaicSaga(plan: OkMosaicPlan) {
 
 /** Returns how many tiles failed to load. */
 function* applySaga(plan: MosaicPlan) {
+    const adapter = yield* contextSaga('skyAdapter');
     if (plan.status === 'capped') {
-        yield call(getSkyAdapter()!.clearMosaic);
+        yield call(adapter.clearMosaic);
         yield put(mosaicCapped());
     } else if (plan.tiles.length === 0) {
-        yield call(getSkyAdapter()!.clearMosaic);
+        yield call(adapter.clearMosaic);
         yield put(mosaicCleared());
     } else {
         return (yield call(runMosaicSaga, plan)) as number;
@@ -105,8 +106,9 @@ function* applySaga(plan: MosaicPlan) {
  * every pan) does not restart it: a new selection or channel cancels the run in flight.
  */
 export function* mosaicSaga() {
+    const adapter = yield* contextSaga('skyAdapter');
     yield takeEvery(opacityChanged.type, function* (action: ReturnType<typeof opacityChanged>) {
-        yield call(getSkyAdapter()!.setMosaicOpacity, action.payload);
+        yield call(adapter.setMosaicOpacity, action.payload);
     });
     let task: Task | null = null;
     let signature = '';

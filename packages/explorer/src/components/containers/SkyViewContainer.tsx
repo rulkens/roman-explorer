@@ -1,16 +1,16 @@
 import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
-import { setSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
 import { skyReady } from '../../store/sky/actions';
 import { useAppDispatch } from '../../store/hooks';
+import { sagaMiddleware } from '../../store/store';
 import SkyView from '../SkyView/SkyView';
 
 function SkyViewContainer(): ReactNode {
     const dispatch = useAppDispatch();
     const onReady = useCallback(
         (adapter: SkyAdapter) => {
-            setSkyAdapter(adapter);
+            sagaMiddleware.setContext({ skyAdapter: adapter });
             dispatch(skyReady());
         },
         [dispatch],

@@ -2,8 +2,6 @@ import { eventChannel } from 'redux-saga';
 import type { EventChannel, Task } from 'redux-saga';
 import { call, cancel, delay, fork, put, select, take } from 'redux-saga/effects';
 import type { SkyEvent } from '../../../@types/sky/SkyEvent';
-import { getSkycellCache } from '../../../services/skycellCache/skycellCache';
-import { getSkyAdapter } from '../../../services/skyAdapter/skyAdapterHolder';
 import { selectionCleared, selectionChanged } from '../../selection/actions';
 import { coverageFailed } from '../../skycells/actions';
 import { coverageLoaded, hoverChanged, viewMoved, viewSettled } from '../../sky/actions';
@@ -19,6 +17,7 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { SelectedArea } from '../../../@types/selection/SelectedArea';
 import { selectViewSettled } from '../../sky/selectors';
 import { selectSelectedArea } from '../selectors/selectSelectedArea';
+import { contextSaga } from './contextSaga';
 
 function* fetchViewSaga(center: Vec2, radius: number) {
     yield delay(VIEW_DEBOUNCE_MS);
@@ -27,8 +26,9 @@ function* fetchViewSaga(center: Vec2, radius: number) {
 }
 
 function* showCoverageSaga() {
+    const adapter = yield* contextSaga('skyAdapter');
     try {
-        yield call(getSkyAdapter()!.showCoverage, COVERAGE_URL);
+        yield call(adapter.showCoverage, COVERAGE_URL);
         yield put(coverageLoaded());
     } catch {
         yield put(coverageFailed(COVERAGE_HINT));
@@ -37,9 +37,8 @@ function* showCoverageSaga() {
 
 function* selectClickedSkycellSaga(name: string, additive: boolean) {
     const { current, areaStatus }: SelectedArea = yield select(selectSelectedArea);
-    const areaNames = resolveSelection(current, getSkycellCache(), areaStatus === 'tooWide').map(
-        (c) => c.name,
-    );
+    const cache = yield* contextSaga('skycellCache');
+    const areaNames = resolveSelection(current, cache, areaStatus === 'tooWide').map((c) => c.name);
     const next = selectionAfterClick(current, name, additive, areaNames);
     // Emptying the selection is the one way to `none`: the writer lists name selectionCleared for it.
     yield put(next.kind === 'none' ? selectionCleared() : selectionChanged(next));
@@ -47,7 +46,7 @@ function* selectClickedSkycellSaga(name: string, additive: boolean) {
 
 /** Bridges the adapter's events into the store and the fetch sagas; it starts once the sky is ready. */
 export function* skyEventsSaga() {
-    const adapter = getSkyAdapter()!;
+    const adapter = yield* contextSaga('skyAdapter');
     yield fork(showCoverageSaga);
     const channel: EventChannel<SkyEvent> = eventChannel((emit) => adapter.subscribe(emit));
     let pendingView: Task | null = null;

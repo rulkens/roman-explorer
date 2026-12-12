@@ -5,8 +5,7 @@ import type { Selection } from '../../src/@types/selection/Selection';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../src/@types/sky/SkyEvent';
 import type { SkyPolygon } from '../../src/@types/sky/SkyPolygon';
-import { getSkycellCache } from '../../src/services/skycellCache/skycellCache';
-import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
+import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { skyEventsSaga } from '../../src/store/@global/sagas/skyEventsSaga';
 import { selectionChanged, selectionCleared } from '../../src/store/selection/actions';
 import { viewMoved, viewSettled } from '../../src/store/sky/actions';
@@ -47,6 +46,8 @@ let state: {
 };
 let dispatched: { type: string; payload?: unknown }[];
 
+let skycellCache = createSkycellCache();
+
 function start() {
     const adapter = {
         subscribe: (listener: (e: SkyEvent) => void) => {
@@ -57,9 +58,12 @@ function start() {
         getView: () => ({ center: [10, 20], radius: 1, fovDeg: 1, rotationDeg: 0 }),
         setCoverageOpacity: () => {},
     } as unknown as SkyAdapter;
-    setSkyAdapter(adapter);
     const task = runSaga(
-        { dispatch: (a) => dispatched.push(a as never), getState: () => state },
+        {
+            dispatch: (a) => dispatched.push(a as never),
+            getState: () => state,
+            context: { skyAdapter: adapter, skycellCache },
+        },
         skyEventsSaga,
     );
     return task;
@@ -72,6 +76,7 @@ const has = (type: string) => dispatched.some((a) => a.type === type);
 const count = (type: string) => dispatched.filter((a) => a.type === type).length;
 
 beforeEach(() => {
+    skycellCache = createSkycellCache();
     state = {
         selection: { current: { kind: 'none' } },
         skycells: { area: { status: 'ready' }, view: { status: 'idle' } },
@@ -95,7 +100,7 @@ test('a box drawn while zoomed out is fetched, then resolves to its skycells', a
         ]),
     );
     const selection = { kind: 'area', polygon: box(10.03) } as const;
-    expect(resolveSelection(selection, getSkycellCache(), false)).toEqual([cell]);
+    expect(resolveSelection(selection, skycellCache, false)).toEqual([cell]);
     task.cancel();
 });
 
@@ -149,7 +154,7 @@ const lastSelection = () =>
     dispatched.filter((a) => a.type === selectionChanged.type).at(-1)?.payload;
 
 test('a click selects one skycell; shift-click from an area adds to the area cells; shift-click off the last gives none', async () => {
-    getSkycellCache().byName.set(cell.name, cell);
+    skycellCache.byName.set(cell.name, cell);
     const task = start();
     emit({ kind: 'click', skycell: 'x', additive: false });
     await until(() => has(selectionChanged.type));

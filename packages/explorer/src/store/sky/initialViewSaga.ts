@@ -1,6 +1,6 @@
 import { call } from 'redux-saga/effects';
-import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
 import { parseViewHash } from '../../utils/sky/url/parseViewHash';
+import { contextSaga } from '../@global/sagas/contextSaga';
 
 /**
  * Points the sky at the view the page was opened on (`#ra=…&dec=…&fov=…`), once; no link, no move.
@@ -9,6 +9,6 @@ import { parseViewHash } from '../../utils/sky/url/parseViewHash';
 export function* initialViewSaga() {
     const link = parseViewHash(window.location.hash);
     if (!link) return;
-    const adapter = getSkyAdapter()!;
+    const adapter = yield* contextSaga('skyAdapter');
     yield call(adapter.setView, link);
 }
