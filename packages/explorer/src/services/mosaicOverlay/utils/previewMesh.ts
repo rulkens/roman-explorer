@@ -8,7 +8,8 @@ import { meshFromSkyVectors } from './meshFromSkyVectors';
 /**
  * The sky mesh of the float core inside a preview: spherical bilinear (vector bilinear, renormalised; a cell
  * is far too small for slerp to differ) over the full-cell `corners`, spanning [inset, 1 - inset].
- * `corners[k]` sits at PREVIEW_CORNER_ORDER[k] of the (s, t) square; uv is that (s, t), FITS-oriented like the order.
+ * `corners[k]` sits at PREVIEW_CORNER_ORDER[k] of the (s, t) square; uv is that (s, t), FITS-oriented like the order,
+ * so t runs north: a PNG texture (row 0 its north edge) is sampled at v = 1 - t.
  */
 export function previewMesh(corners: Vec2[], inset: number, grid: number): SkyMesh {
     const units = corners.map(([ra, dec]) => toUnitVector(ra, dec));

@@ -1,0 +1,11 @@
+/**
+ * An r32float texture and its draw bind group. `owner` is the fileSetName (chunk) or `cell|filter` (preview) a scene
+ * change keeps it by; `boundTo` is the layer buffer the group was built on, rebuilt when that buffer grows.
+ */
+export type OverlayTexture = {
+    id: string;
+    owner: string;
+    texture: GPUTexture;
+    bindGroup: GPUBindGroup | null;
+    boundTo: GPUBuffer | null;
+};

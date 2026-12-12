@@ -4,7 +4,7 @@
  * Display, accumulate g0 b1 = resolve g0 b0 (32 B): curve u32 @0 (0 asinh, 1 linear, 2 log), combine u32 @4
  *   (0 lupton, 1 add), colormap u32 @8 (0 none, 1 afmhot, 2 grey), black @12, white @16, softness @20, gain @24, opacity @28.
  * Layer, accumulate g1 b0, dynamic offset at a 256 B stride (48 B): anchor vec3f @0, tileOffset @12, weight vec3f @16,
- *   sky @28, spread @32, filterGain @36, preview @40.
+ *   sky @28, spread @32, filterGain @36, preview @40 (1: no gutter).
  * Accumulate g1 b1: the r32float values, bound as 'unfilterable-float'. Resolve g0 b1: the rgba16float target.
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: see the plan's rulings.
  */

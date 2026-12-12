@@ -16,10 +16,10 @@ export const CHECK_FOV_RAD = 10 * DEG;
 /** `copyTextureToBuffer` needs rows padded to 256 bytes. */
 export const READBACK_ROW_BYTES = 256;
 export const LAYER_STRIDE_BYTES = 256;
-/** Layer (overlayShaders.constants): anchor +x, tileOffset 0, weight 1, sky 0, spread 1, gain 1, preview 1 (no gutter or stretch). */
+/** Layer (overlayShaders.constants): anchor +x, tileOffset 0, weight 1, sky 0, spread 1, gain 1, preview 1 (no gutter). */
 export const CHECK_LAYER = [1, 0, 0, 0, 1, 1, 1, 0, 1, 1, 1, 0];
-/** Display: linear, add, no colormap; black 0, white 1, softness 1, gain 1, opacity 1. */
-export const CHECK_DISPLAY_WORDS = [1, 1, 0];
+/** Display: linear, lupton (the accumulate pass writes the sample unstretched), no colormap; black 0, white 1, softness 1, gain 1, opacity 1. */
+export const CHECK_DISPLAY_WORDS = [1, 0, 0];
 export const CHECK_DISPLAY_FLOATS = [0, 1, 1, 1, 1];
 /** Identity view basis (column-major, columns padded to 16 B): the view centre is +x, the layer's anchor. */
 export const CHECK_VIEW_BASIS = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0];
