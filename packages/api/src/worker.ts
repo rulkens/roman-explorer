@@ -1,4 +1,4 @@
-import { CACHE_CONTROL, ROW_CAP } from './api.constants';
+import { CACHE_CONTROL, HP_PARAM, ROW_CAP, SKYCELLS_PATH } from './api.constants';
 import type { CoaddRow } from './@types/CoaddRow';
 import type { Env } from './@types/Env';
 import type { ProgramRow } from './@types/ProgramRow';
@@ -18,8 +18,8 @@ const json = (body: SkycellsResponse | ErrorBody, status = 200) =>
 export default {
     async fetch(request: Request, env: Env): Promise<Response> {
         const url = new URL(request.url);
-        if (url.pathname !== '/api/skycells') return json({ error: 'not found' }, 404);
-        const ranges = parseHpRanges(url.searchParams.get('hp'));
+        if (url.pathname !== SKYCELLS_PATH) return json({ error: 'not found' }, 404);
+        const ranges = parseHpRanges(url.searchParams.get(HP_PARAM));
         if (!ranges) return json({ error: 'bad hp' }, 400);
 
         const q = skycellQueries(ranges);

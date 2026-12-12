@@ -10,6 +10,7 @@
  */
 
 import type { ReactNode } from 'react';
+import { ICON_STROKE_REFERENCE_PX, ICON_STROKE_UNITS } from './Icon.constants';
 
 export type IconProps = {
     /** Rendered width and height in CSS px. */
@@ -23,7 +24,7 @@ function Icon({ size, children }: IconProps): ReactNode {
             <g
                 fill="none"
                 stroke="currentColor"
-                strokeWidth={(1.75 * 20) / size}
+                strokeWidth={(ICON_STROKE_UNITS * ICON_STROKE_REFERENCE_PX) / size}
                 strokeLinecap="round"
                 strokeLinejoin="round"
             >

@@ -9,3 +9,7 @@ export const CACHE_CONTROL = 'public, max-age=300';
 export const HP_COUNT = 12 * 4 ** HP_ORDER;
 /** One `a-b` range of the `hp` query parameter. */
 export const HP_RANGE_PATTERN = /^(\d+)-(\d+)$/;
+/** The one route the worker serves; the explorer fetches it through Vite's `/api` proxy. */
+export const SKYCELLS_PATH = '/api/skycells';
+/** Query parameter carrying the `a-b,c-d` healpix ranges. */
+export const HP_PARAM = 'hp';

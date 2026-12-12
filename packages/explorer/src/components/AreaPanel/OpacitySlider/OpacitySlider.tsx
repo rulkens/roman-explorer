@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
-import { OPACITY_LABEL } from '../AreaPanel.constants';
+import { OPACITY_LABEL, OPACITY_STEP } from '../AreaPanel.constants';
 
 export type OpacitySliderProps = {
     readonly opacity: number;
@@ -14,7 +14,7 @@ function OpacitySlider({ opacity, onChange }: OpacitySliderProps): ReactNode {
             value={opacity}
             min={0}
             max={1}
-            step={0.05}
+            step={OPACITY_STEP}
             onChange={onChange}
             format={(value) => `${Math.round(value * 100)}%`}
         />
