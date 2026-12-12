@@ -1,10 +1,19 @@
 .root {
-    composes: panel padded topRight from '../shared/floating.module.css';
+    composes: panel padded from '../shared/floating.module.css';
     display: flex;
     align-items: center;
     gap: var(--space-6);
     min-height: var(--touch-target);
     cursor: pointer;
+    top: var(--corner-offset);
+    right: var(--corner-offset);
+}
+
+/* Beside the search box there is no room: drop below it. */
+@media (max-width: 640px) {
+    .root {
+        top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
+    }
 }
 
 .label {
@@ -21,8 +30,8 @@
 }
 
 .armed {
-    border-color: var(--color-accent);
-    color: var(--color-accent);
+    --panel-border: var(--color-accent);
+    --panel-fg: var(--color-accent);
 }
 
 .root:focus-visible {
@@ -32,6 +41,6 @@
 
 @media (hover: hover) {
     .root:hover {
-        border-color: var(--border-hover);
+        --panel-border: var(--border-hover);
     }
 }

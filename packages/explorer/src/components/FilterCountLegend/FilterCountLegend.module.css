@@ -4,7 +4,7 @@
 
 .heading {
     composes: heading from '../shared/floating.module.css';
-    margin-block-end: var(--space-4);
+    --heading-gap: var(--space-4);
 }
 
 .ramp {
