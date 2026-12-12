@@ -6,7 +6,7 @@ import type { SkyEvent } from '../@types/sky/SkyEvent';
 import type { RootState } from '../@types/store/RootState';
 import { getSkycellCache } from '../resources/skycellCache';
 import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
-import { selectionChanged } from '../store/selection/selectionSlice';
+import { selectionCleared, selectionChanged } from '../store/selection/selectionSlice';
 import { coverageFailed } from '../store/skycells/skycellsSlice';
 import { coverageLoaded, hoverChanged, viewMoved, viewSettled } from '../store/sky/skySlice';
 import { resolveSelection } from '../utils/selection/resolveSelection';
@@ -41,7 +41,9 @@ function* selectClickedSkycell(name: string, additive: boolean) {
         }),
     );
     const areaNames = resolveSelection(current, getSkycellCache(), tooWide).map((c) => c.name);
-    yield put(selectionChanged(selectionAfterClick(current, name, additive, areaNames)));
+    const next = selectionAfterClick(current, name, additive, areaNames);
+    // Emptying the selection is the one way to `none`: the writer lists name selectionCleared for it.
+    yield put(next.kind === 'none' ? selectionCleared() : selectionChanged(next));
 }
 
 /** Bridges the adapter's events into the store and the fetch sagas; it starts once the sky is ready. */
@@ -56,12 +58,14 @@ export function* skyEventsSaga() {
         if (event.kind === 'view') {
             yield call(syncCoverageOpacity);
             if (pendingView) yield cancel(pendingView);
+            // Dispatch on the edge only: a pan is dozens of view events, and every selector re-runs on each dispatch.
+            const settled: boolean = yield select((state: RootState) => state.sky.viewSettled);
             if (event.radius <= OUTLINE_MAX_RADIUS_DEG) {
-                yield put(viewMoved());
+                if (settled) yield put(viewMoved());
                 pendingView = (yield fork(fetchViewSaga, event.center, event.radius)) as Task;
             } else {
                 pendingView = null;
-                yield put(viewSettled());
+                if (!settled) yield put(viewSettled());
             }
         } else if (event.kind === 'hover') yield put(hoverChanged(event.skycell));
         else if (event.kind === 'area') {

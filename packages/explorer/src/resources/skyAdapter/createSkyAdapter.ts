@@ -6,7 +6,12 @@ import { createAreaSelect } from './areaSelect';
 import { createBackgroundLayer } from './layers/backgroundLayer';
 import { createConstellationLayer } from './layers/constellationLayer';
 import { createCoverageLayer } from './layers/coverageLayer';
-import { BACKDROP_SURVEY, INITIAL_FOV_DEG, SKY_PROJECTION } from './createSkyAdapter.constants';
+import {
+    BACKDROP_SURVEY,
+    INITIAL_FOV_DEG,
+    SKY_BACKGROUND_COLOR,
+    SKY_PROJECTION,
+} from './createSkyAdapter.constants';
 import { makeGotoName } from './gotoName';
 import { createHighlightLayer } from './layers/highlightLayer';
 import { createMosaicLayer } from './layers/mosaicLayer';
@@ -32,6 +37,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         survey: BACKDROP_SURVEY,
         projection: SKY_PROJECTION,
         fov: INITIAL_FOV_DEG,
+        backgroundColor: SKY_BACKGROUND_COLOR,
         showZoomControl: false,
         showLayersControl: false,
         showFullscreenControl: false,
@@ -51,8 +57,9 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const listeners = new Set<(e: SkyEvent) => void>();
     const emit = (e: SkyEvent) => listeners.forEach((l) => l(e));
 
-    const outlines = createOutlineLayer(aladin, () => pointer.clearHover());
+    const outlines = createOutlineLayer(aladin);
     const pointer = watchPointer(host, aladin, outlines.cellAt, emit);
+    outlines.onHide(pointer.clearHover);
     const area = createAreaSelect(aladin, emit);
     const highlight = createHighlightLayer(aladin);
     const coverage = createCoverageLayer(aladin);

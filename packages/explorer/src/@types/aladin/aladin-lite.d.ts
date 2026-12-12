@@ -35,7 +35,10 @@ declare module 'aladin-lite' {
         setOverlayImageLayer(image: AladinImage, layer: string): void;
         removeImageLayer(layer: string): void;
         getRaDec(): [number, number];
-        gotoObject(name: string, callbacks: { success: () => void; error: () => void }): void;
+        gotoObject(
+            name: string,
+            callbacks: { success: (raDec: [number, number]) => void; error: () => void },
+        ): void;
         gotoRaDec(ra: number, dec: number): void;
         setFoV(fovDeg: number): void;
         on(event: 'zoomChanged', callback: (fovDeg: number) => void): void;
@@ -71,6 +74,7 @@ declare module 'aladin-lite' {
         showCooLocation?: boolean;
         showFov?: boolean;
         showReticle?: boolean;
+        backgroundColor?: string;
     };
 
     type ImageOptions = {

@@ -1,9 +1,23 @@
 import type { AladinInstance } from 'aladin-lite';
 
-// Aladin resolves names through Sesame; its error callback fires when nothing matches.
+// Aladin resolves names through Sesame; its error callback fires when nothing matches. It moves the
+// view itself when an answer lands, even a superseded one (cache hits skip its own staleness check),
+// so a late old answer is undone by returning to the newest answer.
 export function makeGotoName(aladin: AladinInstance): (name: string) => Promise<void> {
+    let latest = 0;
+    let newestAnswer: [number, number] | null = null;
     return (name) =>
         new Promise((resolve, reject) => {
-            aladin.gotoObject(name, { success: () => resolve(), error: () => reject() });
+            const id = ++latest;
+            newestAnswer = null;
+            aladin.gotoObject(name, {
+                success: (raDec) => {
+                    if (id === latest) {
+                        newestAnswer = raDec;
+                        resolve();
+                    } else if (newestAnswer) aladin.gotoRaDec(...newestAnswer);
+                },
+                error: () => reject(),
+            });
         });
 }
