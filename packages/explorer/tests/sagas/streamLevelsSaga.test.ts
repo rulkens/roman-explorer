@@ -234,8 +234,23 @@ test("a preview failure survives the stream's first progress", async () => {
     await tick();
 
     const progress = dispatched.filter(mosaicProgress.match).map(({ payload }) => payload);
-    expect(progress.length).toBeGreaterThan(0);
+    expect(progress[0]).toMatchObject({ done: 4, failed: 1 });
     // The manifest and the chunk count on top of the previews.
-    expect(progress[0]).toMatchObject({ done: 6, failed: 1 });
+    expect(progress.at(-1)).toMatchObject({ done: 6, failed: 1 });
+    task.cancel();
+});
+
+test('a cold build reports its total before any chunk arrives', async () => {
+    // Two previews shown; the manifests then poll through a cold build that answers nothing yet.
+    const mosaic = { ...MOSAIC_INITIAL_STATE, done: 2, total: 2 };
+    const { open, task, dispatched } = start(2, { mosaic });
+    const progress = () => dispatched.filter(mosaicProgress.match).map(({ payload }) => payload);
+    await tick();
+    expect(progress().at(-1)).toEqual({ done: 2, total: 4, failed: 0 });
+
+    answer(open('manifest')[0]);
+    await tick();
+    // Wanted now: the other manifest, this coadd's edges and its three coarse chunks.
+    expect(progress().at(-1)).toEqual({ done: 3, total: 8, failed: 0 });
     task.cancel();
 });

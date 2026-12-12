@@ -141,17 +141,20 @@ export function* streamLevelsSaga(initial: OverlayScene) {
     let scene = initial;
     let view = overlayHost.readView();
     let complete = false;
+    // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
+    // Fine chunks are not, as the spec's throttle asks; a cold build would otherwise show the previews' full bar.
+    let report = true;
     try {
         while (true) {
             const chunks = wantedChunks(scene, view);
             const wants = levelWants(scene, view, chunks, run);
             abortUnwanted(run, wants);
             run.total = run.done + wants.length;
-            if (wants.length === 0 && !complete) {
+            if (report || complete !== (wants.length === 0))
                 yield put(mosaicProgress(progressOf(run)));
-                yield put(mosaicReady());
-            }
+            if (wants.length === 0 && !complete) yield put(mosaicReady());
             complete = wants.length === 0;
+            report = false;
             for (const request of nextRequests(wants, run.inFlight)) {
                 const abort = new AbortController();
                 run.inFlight.set(requestId(request), abort);
@@ -168,7 +171,10 @@ export function* streamLevelsSaga(initial: OverlayScene) {
             const id = requestId(result.request);
             if (!run.inFlight.delete(id)) continue;
             run.done += 1;
-            if (result.kind !== 'chunk') run.finished.add(id);
+            if (result.kind !== 'chunk') {
+                run.finished.add(id);
+                report = true;
+            }
             if (result.kind === 'manifest')
                 scene = yield* manifestArrivedSaga(run, initial, result.manifest, overlay);
             else if (result.kind === 'chunk')
@@ -185,10 +191,7 @@ export function* streamLevelsSaga(initial: OverlayScene) {
                         edges: result.edges,
                     }),
                 );
-            else {
-                run.failed += 1;
-                yield put(mosaicProgress(progressOf(run)));
-            }
+            else run.failed += 1;
         }
     } finally {
         for (const abort of run.inFlight.values()) abort.abort();
