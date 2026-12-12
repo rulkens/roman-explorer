@@ -12,7 +12,6 @@ function row(filter: string, overrides: Partial<InventoryRow> = {}): InventoryRo
         program: 1,
         program_title: 'P1',
         productLevel: '3, 4',
-        optical_element: filter,
         exposure_time: 100,
         s_region: REGION,
         ...overrides,

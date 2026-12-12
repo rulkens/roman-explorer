@@ -118,9 +118,7 @@ declare module 'aladin-lite' {
         polyline(vertices: Vec2[], options?: ShapeOptions): AladinShape;
         catalog(options: {
             name: string;
-            shape?: string;
             sourceSize?: number;
-            color?: string;
             displayLabel?: boolean;
             labelColumn?: string;
             labelColor?: string;

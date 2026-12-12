@@ -11,8 +11,8 @@ test('rowsToSkycells groups coadds and programs under their skycell', () => {
     });
     const result = rowsToSkycells(
         [
-            { name: 'a', hp: 1, corners: '[[1,2],[3,4]]' },
-            { name: 'b', hp: 2, corners: '[[5,6]]' },
+            { name: 'a', corners: '[[1,2],[3,4]]' },
+            { name: 'b', corners: '[[5,6]]' },
         ],
         [coadd('a', 'F158'), coadd('a', 'F106'), coadd('b', 'F158')],
         [
