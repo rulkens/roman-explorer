@@ -13,7 +13,13 @@
     },
     "exports": {
         "./skycells/Skycell": "./src/@types/skycells/Skycell.ts",
-        "./skycells.constants": "./src/skycells.constants.ts"
+        "./skycells.constants": "./src/skycells.constants.ts",
+        "./geometry/makeTangentProjector": "./src/utils/geometry/makeTangentProjector.ts",
+        "./geometry/toUnitVector": "./src/utils/geometry/toUnitVector.ts",
+        "./geometry/pointInPolygon": "./src/utils/geometry/pointInPolygon.ts",
+        "./geometry/Vec3": "./src/@types/geometry/Vec3.ts",
+        "./geometry/PlanePoint": "./src/@types/geometry/PlanePoint.ts",
+        "./skycells/Moc": "./src/@types/skycells/Moc.ts"
     },
     "dependencies": {
         "@hscmap/healpix": "1.4.12"

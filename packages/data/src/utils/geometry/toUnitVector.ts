@@ -1,5 +1,5 @@
-import { DEG } from '@roman-explorer/data/skycells.constants';
-import type { Vec3 } from '../../@types/sky/Vec3';
+import { DEG } from '../../skycells.constants';
+import type { Vec3 } from '../../@types/geometry/Vec3';
 
 export function toUnitVector(ra: number, dec: number): Vec3 {
     const cosDec = Math.cos(dec * DEG);
