@@ -15,7 +15,7 @@ import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions'
 import { selectCurrentRecipe } from '../../store/recipe/selectors';
 import { layerColours } from '../../utils/color/layerColours';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
-import { mosaicDisplay } from '../../utils/recipe/mosaicDisplay';
+import { measuredRange } from '../../utils/recipe/measuredRange';
 import { stepOf } from '../../utils/recipe/stepOf';
 import { stepSummary } from '../../utils/recipe/stepSummary';
 import { withFilterOverride } from '../../utils/recipe/withFilterOverride';
@@ -33,11 +33,18 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const picked = useAppSelector(selectMix);
     const { stats, offsets } = useAppSelector(selectMosaic);
 
-    const { layers } = useMemo(
-        () => mosaicDisplay(recipe, mix, stats, offsets),
-        [recipe, mix, stats, offsets],
-    );
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
+    // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
+    const { low, high } = stepOf(recipe, 'normalise');
+    const measured = useMemo(
+        () =>
+            Object.fromEntries(
+                filters.flatMap((filter) =>
+                    stats[filter] ? [[filter, measuredRange(stats[filter], low, high)]] : [],
+                ),
+            ),
+        [filters, stats, low, high],
+    );
     const summaries = useMemo(() => {
         const out: Partial<Record<StepKind, string>> = Object.fromEntries(
             recipe.steps.map((step) => [step.kind, stepSummary(step)]),
@@ -95,7 +102,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
             steps={recipe.steps}
             summaries={summaries}
             filters={filters}
-            layers={layers}
+            measured={measured}
             onEnable={onEnable}
             onField={onField}
             onFilterNumber={onFilterNumber}

@@ -61,7 +61,7 @@
     outline-offset: 1px;
 }
 
-.inUse {
+.measured {
     display: block;
     padding-inline-start: var(--space-3);
     color: var(--color-fg-dim);

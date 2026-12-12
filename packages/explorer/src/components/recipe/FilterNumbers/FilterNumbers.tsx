@@ -1,14 +1,14 @@
 /**
  * FilterNumbers — per-filter overrides of the normalise step, one row per mixed filter and one
- * column per field. Under each box the value in use reads dim; a blank box means the measured
- * value, and "—" that the filter is not measured yet.
+ * column per field. Under each box the measured value reads dim, whatever is typed; a blank box
+ * uses it, and "—" means the filter is not measured yet.
  */
 
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
 import type { FieldSpec } from '../../../@types/recipe/FieldSpec';
-import type { LayerParams } from '../../../@types/overlay/LayerParams';
+import type { MeasuredRange } from '../../../@types/recipe/MeasuredRange';
 import { toThreeSignificant } from '../../../utils/recipe/toThreeSignificant';
 import {
     FILTER_HEADING,
@@ -22,7 +22,8 @@ export type FilterNumbersProps = {
     readonly specs: Extract<FieldSpec, { type: 'filterNumbers' }>[];
     readonly filters: FilterId[];
     readonly perFilter: Record<FilterId, FilterNormalise>;
-    readonly layers: LayerParams[];
+    /** Per filter with pooled stats; one without has not been measured yet. */
+    readonly measured: Record<FilterId, MeasuredRange>;
     readonly onChange: (filter: FilterId, field: keyof FilterNormalise, value?: number) => void;
 };
 
@@ -30,10 +31,12 @@ function FilterNumbers({
     specs,
     filters,
     perFilter,
-    layers,
+    measured,
     onChange,
 }: FilterNumbersProps): ReactNode {
     if (filters.length === 0) return null;
+    const readout = (value?: number) =>
+        value === undefined ? UNMEASURED : toThreeSignificant(value);
     return (
         <div className={styles.root}>
             <table className={styles.table}>
@@ -49,7 +52,8 @@ function FilterNumbers({
                 </thead>
                 <tbody>
                     {filters.map((filter) => {
-                        const layer = layers.find((l) => l.filter === filter);
+                        // Gain has no measured value, so its dim line reads "—" too.
+                        const range: FilterNormalise | undefined = measured[filter];
                         return (
                             <tr key={filter}>
                                 <th scope="row" className={styles.filter}>
@@ -70,10 +74,8 @@ function FilterNumbers({
                                                     onChange(filter, field, target.valueAsNumber);
                                             }}
                                         />
-                                        <span className={styles.inUse}>
-                                            {layer?.measured
-                                                ? toThreeSignificant(layer[field])
-                                                : UNMEASURED}
+                                        <span className={styles.measured}>
+                                            {readout(range?.[field])}
                                         </span>
                                     </td>
                                 ))}

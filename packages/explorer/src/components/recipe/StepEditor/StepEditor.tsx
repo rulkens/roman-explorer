@@ -13,7 +13,7 @@ import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { FieldSpec } from '../../../@types/recipe/FieldSpec';
-import type { LayerParams } from '../../../@types/overlay/LayerParams';
+import type { MeasuredRange } from '../../../@types/recipe/MeasuredRange';
 import { PREP_ROWS, STEP_KINDS, STEP_REGISTRY } from '../../../recipes/recipes.constants';
 import FilterColours from '../FilterColours/FilterColours';
 import FilterNumbers from '../FilterNumbers/FilterNumbers';
@@ -32,7 +32,7 @@ export type StepEditorProps = {
     /** Per step in the recipe; a step it lacks is switched off. */
     readonly summaries: Partial<Record<StepKind, string>>;
     readonly filters: FilterId[];
-    readonly layers: LayerParams[];
+    readonly measured: Record<FilterId, MeasuredRange>;
     readonly onEnable: (kind: StepKind, on: boolean) => void;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
@@ -48,7 +48,7 @@ function StepEditor({
     steps,
     summaries,
     filters,
-    layers,
+    measured,
     onEnable,
     onField,
     onFilterNumber,
@@ -89,7 +89,7 @@ function StepEditor({
                         specs={perFilter}
                         filters={filters}
                         perFilter={values[perFilter[0].key] as Record<FilterId, FilterNormalise>}
-                        layers={layers}
+                        measured={measured}
                         onChange={onFilterNumber}
                     />
                 )}
