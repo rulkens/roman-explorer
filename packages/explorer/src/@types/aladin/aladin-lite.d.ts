@@ -33,8 +33,8 @@ declare module 'aladin-lite' {
         getBaseImageLayer(): AladinImage;
         addMOC(moc: AladinMoc): void;
         setOverlayImageLayer(image: AladinImage, layer: string): void;
-        /** -1 when no such layer is registered yet (a layer registers only after it has loaded). */
-        removeImageLayer(layer: string): number;
+        /** Returns nothing, and does nothing for a layer that has not registered yet (it registers only after it has loaded). */
+        removeImageLayer(layer: string): void;
         getRaDec(): [number, number];
         gotoObject(
             name: string,
@@ -53,6 +53,7 @@ declare module 'aladin-lite' {
             callback: (e: { ra: number; dec: number; isDragging: boolean }) => void,
         ): void;
         fire(event: 'default'): void;
+        showReticle(show: boolean): void;
         select(shape: 'rect', callback: (selection: AladinSelection) => void): void;
         pix2world(x: number, y: number): [number, number] | undefined;
     };

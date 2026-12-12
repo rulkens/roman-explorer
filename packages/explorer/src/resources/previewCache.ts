@@ -1,7 +1,8 @@
 import { PREVIEW_CACHE_LIMIT } from '../utils/mosaic/mosaic.constants';
 
 // Holds the promise, not the blob, so channels that want the same preview at the same moment share one fetch.
-type Entry = { blob: Promise<Blob>; signal: AbortSignal };
+// `done` once the body is in: a later abort of that run's signal says nothing about a finished blob.
+type Entry = { blob: Promise<Blob>; signal: AbortSignal; done: boolean };
 const entries = new Map<string, Entry>();
 
 async function load(url: string, signal: AbortSignal): Promise<Blob> {
@@ -13,8 +14,12 @@ async function load(url: string, signal: AbortSignal): Promise<Blob> {
 /** A preview PNG, from memory when seen before or already on its way. An aborted or failed fetch is never kept. */
 export async function fetchPreview(url: string, signal: AbortSignal): Promise<Blob> {
     let entry = entries.get(url);
-    if (!entry || entry.signal.aborted) {
-        const started: Entry = { blob: load(url, signal), signal };
+    if (!entry || (entry.signal.aborted && !entry.done)) {
+        const started: Entry = { blob: load(url, signal), signal, done: false };
+        started.blob.then(
+            () => (started.done = true),
+            () => {},
+        );
         started.blob.catch(() => {
             if (entries.get(url) === started) entries.delete(url);
         });
@@ -26,7 +31,8 @@ export async function fetchPreview(url: string, signal: AbortSignal): Promise<Bl
         return await entry.blob;
     } catch (error) {
         // We joined a fetch that another run's cancel aborted; this run is still live, so go again.
-        if (entry.signal.aborted && !signal.aborted) return fetchPreview(url, signal);
+        if (entry.signal.aborted && !entry.done && !signal.aborted)
+            return fetchPreview(url, signal);
         throw error;
     }
 }

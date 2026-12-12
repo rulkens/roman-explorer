@@ -89,7 +89,10 @@ function* runMosaic(plan: OkPlan) {
         function* worker() {
             for (let tile = queue.shift(); tile; tile = queue.shift()) {
                 try {
-                    pending.push((yield call(buildTile, tile, abort.signal)) as MosaicTile);
+                    // Not `pending.push(yield ...)`: that reads `pending` before the await, and a flush
+                    // that swapped the array meanwhile would take a batch this tile never joins.
+                    const built = (yield call(buildTile, tile, abort.signal)) as MosaicTile;
+                    pending.push(built);
                 } catch (error) {
                     if (abort.signal.aborted) return;
                     failed += 1;

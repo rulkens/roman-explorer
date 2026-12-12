@@ -51,3 +51,14 @@ test('a live run that joined a fetch cancelled by another run fetches afresh', a
     expect(await first).toBe('gone');
     await expect(second).resolves.toBeInstanceOf(Blob);
 });
+
+test('a preview that finished before its run was cancelled is still served from memory', async () => {
+    const fetchMock = vi.fn(async () => ok());
+    vi.stubGlobal('fetch', fetchMock);
+    const u = url();
+    const run = new AbortController();
+    await fetchPreview(u, run.signal);
+    run.abort();
+    await fetchPreview(u, new AbortController().signal);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+});

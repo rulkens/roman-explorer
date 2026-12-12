@@ -13,13 +13,15 @@ const tile = { name: 't', wcs: {}, image: new Blob(['x']) } as unknown as Mosaic
 const later = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 // Mirrors Aladin 3.9: the success callback fires before the layer is registered, and
-// removeImageLayer finds nothing until then.
+// removeImageLayer finds nothing until then and, like the public method, returns undefined.
 function fakeAladin() {
     const images = new Map<string, Options>();
     const registered = new Set<string>();
     const aladin = {
         setOverlayImageLayer: (image: Options, layer: string) => images.set(layer, image),
-        removeImageLayer: (layer: string) => (registered.delete(layer) ? 0 : -1),
+        removeImageLayer: (layer: string) => {
+            registered.delete(layer);
+        },
     };
     return {
         aladin: aladin as unknown as AladinInstance,
