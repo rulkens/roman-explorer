@@ -19,7 +19,11 @@
         "./geometry/sphericalCap": "./src/utils/geometry/sphericalCap.ts",
         "./geometry/dot": "./src/utils/geometry/dot.ts",
         "./geometry/pointInPolygon": "./src/utils/geometry/pointInPolygon.ts",
-        "./skycells/MocsByCount": "./src/@types/skycells/MocsByCount.ts"
+        "./skycells/MocsByCount": "./src/@types/skycells/MocsByCount.ts",
+        "./@types/levels/*": "./src/@types/levels/*.ts",
+        "./@types/asdf/*": "./src/@types/asdf/*.ts",
+        "./utils/levels/*": "./src/utils/levels/*.ts",
+        "./utils/geometry/*": "./src/utils/geometry/*.ts"
     },
     "dependencies": {
         "@hscmap/healpix": "1.4.12",
