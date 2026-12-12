@@ -46,11 +46,11 @@ packages/api/                 wrangler.jsonc   migrations/0001_skycells.sql
 packages/explorer/src/
   @types/{skycells,sky,selection,color,mosaic,store}/   contract types, one per file
   store/{skycells,sky,selection,color,mosaic,search}/<name>Slice.ts   store.ts  hooks.ts
-  sagas/{rootSaga,fetchSkycellsSaga,skyEventsSaga,drawOutlinesSaga,mosaicSaga,searchSaga}.ts
+  sagas/{rootSaga,fetchSkycellsSaga,skyEventsSaga,drawOutlinesSaga,mosaicSaga,searchSaga}.ts   sagas/url/{initialViewSaga,writeViewHashSaga,hashChangeSaga,debugHashSaga}.ts
   api/fetchSkycells.ts   resources/{skycellCache,previewCache}.ts
-  resources/skyAdapter/createSkyAdapter.ts (composition only) + one module per concern: viewEvents, outlineLayer, areaSelect, coverageLayer, mosaicLayer
+  resources/skyAdapter/createSkyAdapter.ts (composition only) + one module per concern: viewEvents, pointerEvents, keepPanStart, areaSelect, gotoName, mosaicLayer, layers/ (background, coverage, outline, constellation)
   utils/{skycells,selection,sky,mosaic}/<fn>.ts
-  components/{SkyView,FilterCountLegend,HoverCard,SkycellsNotice,SelectToolButton,AreaPanel,SearchBox,shared}/   components/containers/
+  components/{SkyView,FilterCountLegend,HoverCard,SkycellsNotice,AreaPanel,DebugToolbar,SearchBox,shared}/   components/containers/
 packages/*/tests/<area>/<name>.test.ts
 ```
 
@@ -137,8 +137,10 @@ type SkyAdapter = {
   drawOutlines(skycells: Skycell[], colorOf: (s: Skycell) => string): void;  // 8 overlays, one per filter count
   setHighlight(skycells: Skycell[]): void;                                    // selected outlines, one extra overlay
   subscribe(listener: (e: SkyEvent) => void): () => void;
-  beginAreaSelect(): void;                                                    // aladin.select('rect', ...) then pix2world on sampled edges
-  showMosaic(tiles: MosaicTile[], opacity: number): void;                     // Task 6
+  getView(): ViewLink;  setView(view: ViewLink): void                         // centre, fov, rotation (Task 10)
+  setHover(skycell: Skycell | null): void;  setLayerVisible(id: LayerId, visible: boolean): void
+  setCoverageOpacity(opacity: number): void
+  showMosaic(tiles: MosaicTile[], opacity: number, onProgress): Promise<void>;  // Task 6; resolves when the build ends
   setMosaicOpacity(opacity: number): void;                                    // Task 6
   clearMosaic(): void;                                                        // Task 6
   gotoName(name: string): Promise<void>;                                      // rejects when Sesame cannot resolve
@@ -164,7 +166,7 @@ type SkyState = { ready: boolean; hovered: string | null }  // skyReady(), hover
 
 **review: yes**. Load `create-component` first only if a component file is touched (none expected).
 
-**Files:** `src/@types/sky/SkyPolygon.ts`, `src/@types/selection/Selection.ts`, `src/store/selection/selectionSlice.ts`, `src/utils/selection/{selectSkycellsInPolygon,resolveSelection}.ts`, `src/sagas/{skyEventsSaga,drawOutlinesSaga}.ts` (modify: route click/area, highlight), `src/resources/skyAdapter/createSkyAdapter.ts` (modify: `beginAreaSelect`), `src/App.tsx` (modify: a box-select toggle control and Esc clears), `src/components/SelectToolButton/` + container, `tests/selection/{selectSkycellsInPolygon,resolveSelection}.test.ts`.
+**Files:** `src/@types/sky/SkyPolygon.ts`, `src/@types/selection/Selection.ts`, `src/store/selection/selectionSlice.ts`, `src/utils/selection/{selectSkycellsInPolygon,resolveSelection}.ts`, `src/sagas/{skyEventsSaga,drawOutlinesSaga}.ts` (modify: route click/area, highlight), `src/resources/skyAdapter/createSkyAdapter.ts` (modify: Shift-drag box via `areaSelect`), `src/App.tsx` (modify: `ClearSelectionKeyContainer`, Esc clears), `tests/selection/{selectSkycellsInPolygon,resolveSelection}.test.ts`.
 
 **Interfaces:**
 
@@ -179,9 +181,9 @@ selectSkycellsInPolygon(skycells: Skycell[], polygon: SkyPolygon): Skycell[]
 resolveSelection(selection: Selection, index: SkycellIndex | null): Skycell[]     // [] for none, unknown name, no index
 ```
 
-**Algorithm (the one thing the signature does not determine):** project in a local tangent plane so RA wrap and high declination vanish. Centre = normalised mean of the polygon's unit vectors; gnomonic (xi, eta) about it for polygon and skycell corners; a vertex more than 80 degrees from the centre excludes that skycell, and a polygon with such a vertex returns `[]` (too large, the panel says so). Reject with bounding boxes first. A skycell is selected when any of its vertices lies in the polygon, any polygon vertex lies in the skycell, or any edges cross (works for non-convex sampled boxes). Aladin's rect is turned into a polygon by sampling 4 points per edge through `pix2world`; if any corner is off the projection the adapter ignores the drag and the select tool stays armed.
+**Algorithm (the one thing the signature does not determine):** project in a local tangent plane so RA wrap and high declination vanish. Centre = normalised mean of the polygon's unit vectors; gnomonic (xi, eta) about it for polygon and skycell corners; a vertex more than 80 degrees from the centre excludes that skycell, and a polygon with such a vertex returns `[]` (too large, the panel says so). Reject with bounding boxes first. A skycell is selected when any of its vertices lies in the polygon, any polygon vertex lies in the skycell, or any edges cross (works for non-convex sampled boxes). Aladin's rect is turned into a polygon by sampling 4 points per edge through `pix2world`; if any corner is off the projection the adapter ignores the drag and leaves the selector on.
 
-**Click rule:** `click` with a skycell name puts `selectionChanged({kind:'skycell', name})`; click on empty sky does nothing (selection persists; `Esc` or the panel close button dispatches `selectionCleared`). Box drag puts `kind: 'area'`; the select tool disarms after one drag.
+**Click rule:** `click` with a skycell name puts `selectionChanged({kind:'skycell', name})`; click on empty sky does nothing (selection persists; `Esc` or the panel close button dispatches `selectionCleared`). A Shift-drag box puts `kind: 'area'`; a plain drag pans.
 
 - [ ] Test `selects skycells whose outline overlaps the polygon`: polygon RA 10..11, Dec 0..1 selects the 0.1-degree skycell centred (10.5, 0.5), not the one at (12, 0.5).
 - [ ] Test `selects a skycell when the polygon sits wholly inside it`: polygon 0.01-degree square inside a 0.1-degree skycell selects it (no polygon-vertex-in-skycell shortcut missing).
@@ -415,7 +417,7 @@ toggleSkycell(names: string[], name: string): string[]   // utils/selection: add
 - Shift+click on empty sky: nothing.
 - Shift is read from the click's own DOM event in the adapter module that handles clicks (a pointer listener on the Aladin host), not from global key state.
 - `resolveSelection` resolves `skycells` by name from the cache (unknown names skipped). Highlight, area panel and mosaic follow from `resolveSelection`: no other change.
-- The select-tool button hint / any help copy mentions Shift-click.
+- Help copy (the hover card and area panel share one hint, `selectHint.constants.ts`) mentions Shift-drag and Shift-click.
 
 **Tests:**
 - `toggleSkycell adds an absent name and removes a present one, keeping order`: `(['a','b'],'c')` → `['a','b','c']`; `(['a','b','c'],'b')` → `['a','c']`.
@@ -427,30 +429,41 @@ toggleSkycell(names: string[], name: string): string[]   // utils/selection: add
 No code changes. **Files:** none (screenshots and the Playwright script stay in the scratchpad).
 
 - [ ] `npm run build-index && npm run migrate && npm run seed` against the finished crawl; start both dev servers (app with the `dev` skill, `npm run dev:api` in the background) and leave them running.
-- [ ] With `example-skills:webapp-testing` (Playwright): load the app at 1728 and 400 wide; search `NGC 2862`; drag a box over a field; click one skycell; change an R/G/B filter and the opacity; press Esc. Screenshot each state.
+- [ ] With `example-skills:webapp-testing` (Playwright): load the app at 1728 and 400 wide; search `NGC 2862`; Shift-drag a box over a field; click one skycell; Shift-click to add and remove; press Esc mid-drag; change an R/G/B filter and the opacity; press Esc. Screenshot each state.
 - [ ] Look at every screenshot against `ui-ux.md`, fix major findings, then put the screenshots and the Definition-of-Done behaviours below to the owner as dash `ask_user` checks (one per item).
 - [ ] No commit unless a fix was needed; then one commit per fix.
 
 ### Task 9: Debug toolbar with sky layers (owner request; done)
 
-**Files:** `src/@types/layers/*`, `src/store/{layers,debug}/*` (`LAYERS` in `layers.constants.ts`: background map, Roman coverage, constellations), `src/sagas/debug/{layersSaga,debugHashSaga}.ts`, `src/resources/skyAdapter/layers/{backgroundLayer,constellationLayer}.ts` (+ constants) and `SkyAdapter.setLayerVisible`, `src/components/DebugToolbar/*` + container, `src/utils/sky/{parseDebugHash,splitAtRaSeam}.ts`, `public/static/constellations/` (vendored lines and names, licence beside them), `tests/{sagas/layersSaga,sky/layersSlice,sky/parseDebugHash,sky/splitAtRaSeam}.test.ts`.
+**Files:** `src/@types/layers/*`, `src/store/{layers,debug}/*` (`LAYERS` in `layers.constants.ts`: background map, Roman coverage, constellations), `src/sagas/debug/layersSaga.ts`, `src/sagas/url/debugHashSaga.ts`, `src/resources/skyAdapter/layers/{backgroundLayer,constellationLayer}.ts` (+ constants) and `SkyAdapter.setLayerVisible`, `src/components/DebugToolbar/*` + container, `src/utils/sky/url/parseDebugHash.ts`, `src/utils/sky/splitAtRaSeam.ts`, `public/static/constellations/` (vendored lines and names, licence beside them), `tests/{sagas/layersSaga,sky/layersSlice,sky/url/parseDebugHash,sky/splitAtRaSeam}.test.ts`.
 
-**Interface:** the store owns which layers show (`state.layers[id]`, `layerToggled`); `layersSaga` pushes all once at start, then each toggle, through `SkyAdapter.setLayerVisible(id, visible)`. The toolbar is hidden until `debugToggled` (a key, or the page opening on `#debug`). A new layer is one `LAYERS` row plus its case in `setLayerVisible`. Constellation lines are split at the RA 0/360 seam.
+**Interface:** the store owns which layers show (`state.layers[id]`, `layerToggled`); `layersSaga` pushes all once at start, then each toggle, through `SkyAdapter.setLayerVisible(id, visible)`. The panel is open by default (offsets clear of the CDS logo and the legend); `#debug` dispatches `debugOpened`, a key toggles it. A new layer is one `LAYERS` row plus its case in `setLayerVisible`. Constellation lines are split at the RA 0/360 seam.
 
 - [x] Tests: toggling a layer, the hash parses, `splitAtRaSeam`. Open `#debug`, toggle each layer on and off. Commit.
 
+### Task 10: Later additions (contract only; done)
+
+- **View link.** `#ra=…&dec=…&fov=…[&rot=…]` (`VIEW_HASH_REQUIRED_KEYS`, `VIEW_HASH_ROTATION_KEY`; `rot` omitted when 0). `initialViewSaga` applies it on load, `writeViewHashSaga` writes it back with `replaceState` when the view settles, `hashChangeSaga` moves the view on `hashchange`. Parse is `parseViewHash(hash): ViewLink | null`; format keeps other params (`#debug`).
+- **Shift-drag box.** `areaSelect` turns Aladin's selector on at a Shift-press and off at release; Esc cancels the gesture; a plain drag pans, a plain click selects one skycell, Shift-click toggles. The selection survives Esc (`ClearSelectionKeyContainer` never sees it).
+- **`keepPanStart`.** Aladin keeps only the last `mousemove` per frame as its pan; the patch merges the pending pan start with the newest end (`next && pending ? {s1: pending.s1, s2: next.s2} : next`) so bursts of moves do not lose distance.
+- **Mosaic progress row.** `MosaicStatus` always lays out a counter line and a `role="progressbar"` bar (no jump when a build starts or ends); a separate `role="status"` note carries the cap message and failures ("n skycells could not be coloured · pick a filter again to retry"); the counter is `aria-hidden`.
+- **Reticle kept off.** Aladin's selection reticle stays hidden; the box is the only feedback.
+- **`ClearSelectionKeyContainer`.** Esc dispatches `selectionCleared`; mounted once in `App`.
+- **Hover.** The whole hovered cell fills (`setHover`), not only its outline. **Constellations** are drawn but inert (not hoverable or clickable).
+- **Shift hints** hide under `(hover: none), (pointer: coarse)` via `fineOnly` in `shared/floating.module.css`, around one shared string.
+
 ## Definition of Done
 
-**Deliverables:** `packages/data/src/buildIndex.ts` and its utils with tests; `build/seed.sql` and `coverage.moc.json` (generated, ignored); `packages/api` (Worker, migration, tests); store, sagas and resource holders under `packages/explorer/src/{store,sagas,resources}`; `SkyAdapter` over Aladin Lite with its module declaration; components `SkyView`, `FilterCountLegend`, `HoverCard`, `SkycellsNotice`, `SelectToolButton`, `AreaPanel` (+ `CoverageLine`, `ChannelPicker`, `OpacitySlider`, `MosaicStatus`), `SearchBox` and their containers; the pure selector `selectSkycellsInPolygon`.
+**Deliverables:** `packages/data/src/buildIndex.ts` and its utils with tests; `build/seed.sql` and `coverage.moc.json` (generated, ignored); `packages/api` (Worker, migration, tests); store, sagas and resource holders under `packages/explorer/src/{store,sagas,resources}`; `SkyAdapter` over Aladin Lite with its module declaration; components `SkyView`, `FilterCountLegend`, `HoverCard`, `SkycellsNotice`, `DebugToolbar`, `AreaPanel` (+ `CoverageLine`, `ChannelPicker`, `OpacitySlider`, `MosaicStatus`), `SearchBox` and their containers; the pure selector `selectSkycellsInPolygon`.
 
 **Observable behaviours (manual smoke):**
 - The sky opens full-bleed on DSS colour with Roman's coverage as a MOC layer; zoomed in (≤ 6° view), skycell outlines appear, brightness rising with filter count; the legend shows 1 to 8.
 - Hovering a skycell shows its name, program, filters and exposure in the hover card; leaving clears it.
-- Arming the select tool and dragging a box selects every skycell it touches (highlighted outlines); a click selects one skycell; Esc and the panel close button clear.
+- Shift-dragging a box selects every skycell it touches (highlighted outlines; a plain drag pans); a click selects one skycell, Shift-click adds or removes; Esc (also mid-drag) and the panel close button clear.
 - The area panel lists each filter with `·count` only where not all skycells have it, programs, and typical exposure (`1.6 ks/filter`); a box over empty sky shows "No Roman skycells here".
 - R/G/B defaults are F158/F129/F106 when present; changing a picker re-colours the mosaic; the opacity slider changes it live without refetching.
 - A selection of 64 or fewer skycells lays a colour mosaic on the sky with visible progress; 65 or more shows the cap message and no mosaic.
 - Searching `NGC 2862` flies to it; a nonsense name shows "not found" in the box.
 - With the API down or unseeded, the app names `npm run dev:api` and `npm run seed`.
 
-**Deferred (do not chase):** the MAST detail passthrough, D1/R2 deployment, cache eviction, ASDF reading, real composites and seam removal (per-skycell stretch seams are expected), pyramids, remix, deployment, the skymap integration, a backdrop switch (DSS only), mosaic ordering beyond the 64 cap, URL deep-linking of selections.
+**Deferred (do not chase):** the MAST detail passthrough, D1/R2 deployment, cache eviction, ASDF reading, real composites and seam removal (per-skycell stretch seams are expected), pyramids, remix, deployment, the skymap integration, a backdrop switch (DSS only), mosaic ordering beyond the 64 cap, URL deep-linking of selections, touch box select and multi-select (desktop-only in v0: they need Shift; touch selects one skycell by tap; a touch gesture is a follow-up).
