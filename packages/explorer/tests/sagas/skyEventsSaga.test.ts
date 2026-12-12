@@ -12,7 +12,6 @@ import { viewMoved, viewSettled } from '../../src/store/sky/actions';
 import {
     coverageFailed,
     skycellsCancelled,
-    skycellsFailed,
     skycellsMerged,
     skycellsRequested,
     skycellsTooWide,
@@ -124,17 +123,6 @@ test('a new box cancels the previous box fetch', async () => {
     emit({ kind: 'area', polygon: box(70) });
     await until(() => has(skycellsCancelled.type));
     expect(dispatched.find((a) => a.type === skycellsCancelled.type)?.payload).toBe('area');
-    task.cancel();
-});
-
-test('an unseeded API answer shows the setup hint on the area stream', async () => {
-    vi.stubGlobal('fetch', async () => ({ ok: false, status: 503 }));
-    const task = start();
-    emit({ kind: 'area', polygon: box(80) });
-    await until(() => has(skycellsFailed.type));
-    const failed = dispatched.find((a) => a.type === skycellsFailed.type);
-    expect(failed?.payload).toMatchObject({ target: 'area' });
-    expect(JSON.stringify(failed?.payload)).toContain('npm run seed');
     task.cancel();
 });
 

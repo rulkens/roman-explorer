@@ -82,6 +82,14 @@ describe('selectSkycellsInPolygon', () => {
         expect(names(selectSkycellsInPolygon(cells, polygon))).toEqual(['pole']);
     });
 
+    it('keeps a skycell near the edge of a box about 6 degrees in radius', () => {
+        // Regression: the cap prefilter once added degrees to radians, so near 2π degrees it shrank to ~2.5°.
+        const cells = [cell('edge', 104, 0)];
+        expect(names(selectSkycellsInPolygon(cells, box(95.6, 104.4, -4.4, 4.4)))).toEqual([
+            'edge',
+        ]);
+    });
+
     it('returns nothing for a polygon wider than 80 degrees from its centre', () => {
         const cells = [cell('a', 0, 0), cell('b', 120, 0)];
         expect(

@@ -9,7 +9,7 @@ import type { ViewLink } from './ViewLink';
 export type SkyAdapter = {
     /** One overlay per colour, so a filter count costs one overlay. Replaces earlier outlines. */
     drawOutlines(skycells: Skycell[], colorOf: (s: Skycell) => string): void;
-    /** Adds the Roman coverage MOC (a JSON MOC at `mocUrl`) as a layer under the outlines. */
+    /** Adds the Roman coverage (a MocsByCount JSON at `mocUrl`) as a layer under the outlines. */
     showCoverage(mocUrl: string): Promise<void>;
     /**
      * Fades the coverage layer: `opacity` 0 to 1 scales the layer's own full opacity. Safe before
@@ -20,7 +20,6 @@ export type SkyAdapter = {
     showMosaic(tiles: MosaicTile[], opacity: number): Promise<void>;
     setMosaicOpacity(opacity: number): void;
     clearMosaic(): void;
-    /** The live view, read from the widget on demand. */
     getView(): SkyView;
     /** Points the widget at `view`; it reports a `view` event like any move. */
     setView(view: ViewLink): void;

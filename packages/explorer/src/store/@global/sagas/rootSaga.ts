@@ -8,7 +8,6 @@ import { mosaicSaga } from '../../mosaic/mosaicSaga';
 import { searchSaga } from '../../search/searchSaga';
 import { debugHashSaga } from '../../debug/debugHashSaga';
 import { hashChangeSaga } from '../../sky/hashChangeSaga';
-import { initialViewSaga } from '../../sky/initialViewSaga';
 import { writeViewHashSaga } from '../../sky/writeViewHashSaga';
 import { skyEventsSaga } from './skyEventsSaga';
 
@@ -16,9 +15,8 @@ import { skyEventsSaga } from './skyEventsSaga';
 export function* rootSaga() {
     yield take(skyReady.type);
     yield fork(guardedSaga, skyEventsSaga);
-    yield fork(guardedSaga, initialViewSaga);
-    yield fork(guardedSaga, writeViewHashSaga);
     yield fork(guardedSaga, hashChangeSaga);
+    yield fork(guardedSaga, writeViewHashSaga);
     yield fork(guardedSaga, drawOutlinesSaga);
     yield fork(guardedSaga, coverageOpacitySaga);
     yield fork(guardedSaga, mosaicSaga);

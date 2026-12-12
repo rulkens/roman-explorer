@@ -1,10 +1,9 @@
 import { COVERAGE_GONE_RADIUS_DEG, OUTLINE_MAX_RADIUS_DEG } from './sky.constants';
 
 /**
- * How much of the coverage MOC's full opacity to show, 0 to 1. The MOC hides the sky under the
- * outlines, so once the view's skycells are loaded it fades linearly from full at
- * OUTLINE_MAX_RADIUS_DEG to nothing at COVERAGE_GONE_RADIUS_DEG. Until they load, or when
- * outlines are off, it stays full: the MOC is then all there is to see.
+ * Share of the coverage MOC's full opacity. The MOC hides the sky under the outlines, so once the
+ * view's skycells load it fades from full at OUTLINE_MAX_RADIUS_DEG to none at
+ * COVERAGE_GONE_RADIUS_DEG; until then it is all there is to see.
  */
 export function coverageOpacity(radiusDeg: number, viewLoaded: boolean): number {
     if (radiusDeg > OUTLINE_MAX_RADIUS_DEG || !viewLoaded) return 1;

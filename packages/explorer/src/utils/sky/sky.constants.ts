@@ -9,7 +9,7 @@ export const SKYCELL_RADIUS_DEG = 0.055;
  */
 export const OUTLINE_MAX_RADIUS_DEG = 2;
 export const VIEW_DEBOUNCE_MS = 250;
-/** Outlines and hit-tests reach this far past the view radius, so a skycell straddling the edge stays whole. */
+/** Pad on a first-corner distance test (view, hit-test, box): a corner is at most one diagonal (0.108 deg) from any point of its cell, so a skycell straddling the edge stays whole. */
 export const OUTLINE_VIEW_MARGIN_DEG = 2 * SKYCELL_RADIUS_DEG;
 /** Where the coverage MOC has faded out completely once the view's skycells are loaded. */
 export const COVERAGE_GONE_RADIUS_DEG = OUTLINE_MAX_RADIUS_DEG / 2;
@@ -17,13 +17,13 @@ export const COVERAGE_GONE_RADIUS_DEG = OUTLINE_MAX_RADIUS_DEG / 2;
 export const MIN_LINK_FOV_DEG = 1 / 3600;
 export const MAX_LINK_FOV_DEG = 360;
 
+/** Hash params that make a view link: all three of the first are required, rot is optional. */
+export const VIEW_HASH_REQUIRED_KEYS = ['ra', 'dec', 'fov'] as const;
+export const VIEW_HASH_ROTATION_KEY = 'rot';
 /**
  * Address-bar precision. 4 decimals of ra/dec is 0.36 arcsec, under the screen pixel even at the
  * deepest zoom; 3 significant figures of fov keeps the zoom within 0.5 percent and the link short.
  */
-/** Hash params that make a view link: all three of the first are required, rot is optional. */
-export const VIEW_HASH_REQUIRED_KEYS = ['ra', 'dec', 'fov'] as const;
-export const VIEW_HASH_ROTATION_KEY = 'rot';
 export const VIEW_HASH_COORD_DECIMALS = 4;
 export const VIEW_HASH_FOV_SIGNIFICANT_DIGITS = 3;
 /** 0.1 deg of rotation moves the edge of a 1200 px wide view by 1 px; finer is invisible. A rotation that rounds to 0 is left out of the link. */

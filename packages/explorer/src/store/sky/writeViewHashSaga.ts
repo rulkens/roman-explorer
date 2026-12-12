@@ -16,7 +16,7 @@ function writeViewHash(adapter: SkyAdapter) {
 
 /**
  * Keeps the address bar on the view once it settles, so the page URL is always a shareable link.
- * It only reacts to view events, so it must start after initialViewSaga: until the deep link has
+ * It only reacts to view events, so it must start after hashChangeSaga: until the deep link has
  * moved the sky, nothing is written and the incoming link is never clobbered.
  */
 export function* writeViewHashSaga() {

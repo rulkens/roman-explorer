@@ -1,4 +1,5 @@
-import { ang2vec, query_disc_inclusive_nest } from '@hscmap/healpix';
+import { query_disc_inclusive_nest } from '@hscmap/healpix';
+import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 import { MAX_RANGES } from '@roman-explorer/api/api.constants';
 import { DEG, HP_ORDER } from '@roman-explorer/data/skycells.constants';
 import { SKYCELL_RADIUS_DEG } from './sky.constants';
@@ -12,7 +13,7 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
  * answer may include cells beyond the disc.
  */
 export function viewCover(center: Vec2, radius: number): Vec2[] {
-    const v = ang2vec((90 - center[1]) * DEG, center[0] * DEG); // theta = colatitude
+    const v = toUnitVector(...center);
     const padded = (radius + SKYCELL_RADIUS_DEG) * DEG;
     let ranges: Vec2[] = [];
     for (let k = HP_ORDER; k >= 0; k--) {

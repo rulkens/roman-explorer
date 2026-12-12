@@ -4,7 +4,6 @@ export type InventoryRow = {
     program: number;
     program_title: string;
     productLevel: string;
-    optical_element: string;
     exposure_time: number;
     s_region: string;
 };

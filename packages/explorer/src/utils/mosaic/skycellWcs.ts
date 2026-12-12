@@ -1,4 +1,5 @@
 import { DEG } from '@roman-explorer/data/skycells.constants';
+import { sphericalCap } from '@roman-explorer/data/geometry/sphericalCap';
 import type { WcsHeader } from '../../@types/mosaic/WcsHeader';
 import { PREVIEW_CORNER_ORDER } from './mosaic.constants';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
@@ -10,14 +11,9 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
  * differences only, so a skycell straddling RA 0/360 needs no special case.
  */
 export function skycellWcs(corners: Vec2[], sizePx: number): WcsHeader {
-    const unit = corners.map(([ra, dec]) => [
-        Math.cos(dec * DEG) * Math.cos(ra * DEG),
-        Math.cos(dec * DEG) * Math.sin(ra * DEG),
-        Math.sin(dec * DEG),
-    ]);
-    const sum = [0, 1, 2].map((k) => unit.reduce((s, u) => s + u[k], 0));
-    const crval1 = (Math.atan2(sum[1], sum[0]) / DEG + 360) % 360;
-    const crval2 = Math.atan2(sum[2], Math.hypot(sum[0], sum[1])) / DEG;
+    const [x, y, z] = sphericalCap(corners)!.centre;
+    const crval1 = (Math.atan2(y, x) / DEG + 360) % 360;
+    const crval2 = Math.atan2(z, Math.hypot(x, y)) / DEG;
     const [a0, d0] = [crval1 * DEG, crval2 * DEG];
 
     const tangent = ([ra, dec]: Vec2) => {
