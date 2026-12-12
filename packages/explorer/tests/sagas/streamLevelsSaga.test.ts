@@ -5,8 +5,16 @@ import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
+import { mosaicProgress } from '../../src/store/mosaic/actions';
+import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { streamLevelsSaga } from '../../src/store/mosaic/mosaicSaga/streamLevelsSaga';
 import { viewSettled } from '../../src/store/sky/actions';
+
+// Three resident chunks fill the GPU, so one more arrival has to evict.
+vi.mock('../../src/store/mosaic/mosaicSaga.constants', async (importOriginal) => ({
+    ...(await importOriginal<object>()),
+    RESIDENT_CHUNK_LIMIT: 3,
+}));
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
@@ -21,17 +29,25 @@ type Call = {
 
 const PIXEL_DEG = 1e-4;
 const FILTERS = ['F062', 'F087', 'F106', 'F129'] as const;
+// A coadd 20° east of the others: never on screen with them.
+const FAR_FILTER = 'F184';
+const FAR_RA = 30;
 const coaddOf = (filter: string): CoaddRef => ({
     program: 1,
     fileSetName: `r00001_p_v1_cell_${filter.toLowerCase()}`,
 });
+const isFar = (coadd: CoaddRef) => coadd.fileSetName === coaddOf(FAR_FILTER).fileSetName;
 const manifestOf = (coadd: CoaddRef): LevelManifest =>
     ({
         coadd,
         corePx: 4800,
         chunkPx: 600,
         levels: 6,
-        wcs: { crval: [10, 20], crpix: [2399.5, 2399.5], cd: [-PIXEL_DEG, 0, 0, PIXEL_DEG] },
+        wcs: {
+            crval: [isFar(coadd) ? FAR_RA : 10, 20],
+            crpix: [2399.5, 2399.5],
+            cd: [-PIXEL_DEG, 0, 0, PIXEL_DEG],
+        },
     }) as unknown as LevelManifest;
 
 // fov 1° over 1000 px: a device pixel is 1e-3°, so levels 5…3 are wanted, one chunk each per coadd.
@@ -43,7 +59,13 @@ const centred: OverlayView = {
     dpr: 1,
 };
 
-function start(filterCount: number) {
+const onFar: OverlayView = { ...centred, centre: [FAR_RA, 20] };
+
+function start(
+    filterCount: number,
+    { far = false, initialView = centred, mosaic = MOSAIC_INITIAL_STATE } = {},
+) {
+    const dispatched: unknown[] = [];
     const calls: Call[] = [];
     const record =
         (kind: Call['kind']) =>
@@ -63,13 +85,15 @@ function start(filterCount: number) {
         edges: record('edges'),
         chunk: record('chunk'),
     };
-    const view = { current: centred };
+    const view = { current: initialView };
+    const filters = [...FILTERS.slice(0, filterCount), ...(far ? [FAR_FILTER] : [])];
+    const overlay = { setScene: vi.fn(), uploadLevel: vi.fn(), evict: vi.fn() };
     const scene: OverlayScene = {
         cells: [
             {
                 name: 'cell',
                 corners: [],
-                coadds: FILTERS.slice(0, filterCount).map((filter) => ({
+                coadds: filters.map((filter) => ({
                     filter,
                     ref: coaddOf(filter),
                     manifest: null,
@@ -81,11 +105,11 @@ function start(filterCount: number) {
     const task = runSaga(
         {
             channel,
-            dispatch: () => {},
-            getState: () => ({}),
+            dispatch: (action: unknown) => void dispatched.push(action),
+            getState: () => ({ mosaic }),
             context: {
                 levelSource,
-                mosaicOverlay: { setScene: vi.fn(), uploadLevel: vi.fn(), evict: vi.fn() },
+                mosaicOverlay: overlay,
                 skyAdapter: { overlayHost: { readView: () => view.current } },
             },
         },
@@ -94,7 +118,7 @@ function start(filterCount: number) {
     );
     const open = (kind: Call['kind']) =>
         calls.filter((c) => c.kind === kind && !c.settled && !c.signal.aborted);
-    return { calls, open, view, channel, task };
+    return { calls, open, view, channel, task, overlay, dispatched };
 }
 
 const answer = (call: Call) =>
@@ -153,5 +177,65 @@ test('a chunk scrolled out of view is aborted', async () => {
 
     expect(inFlight.every((c) => c.signal.aborted)).toBe(true);
     expect(open('chunk')).toEqual([]);
+    task.cancel();
+});
+
+test('a chunk arriving mid-pan never evicts one visible in the live view', async () => {
+    const { open, view, channel, task, overlay } = start(1, { far: true, initialView: onFar });
+    await tick();
+    open('manifest').forEach(answer);
+    await tick();
+    const farChunks = open('chunk');
+    expect(farChunks.every((c) => isFar(c.coadd))).toBe(true);
+    farChunks.forEach(answer);
+    await tick();
+
+    // Settle on the near coadd, then pan back to the far one without a settle.
+    view.current = centred;
+    channel.put(viewSettled());
+    await tick();
+    view.current = onFar;
+    answer(open('chunk')[0]);
+    await tick();
+
+    const evicted = overlay.evict.mock.calls.flatMap(([keys]) => keys as ChunkKey[]);
+    expect(evicted.filter((key) => key.fileSetName === coaddOf(FAR_FILTER).fileSetName)).toEqual(
+        [],
+    );
+    task.cancel();
+});
+
+test('an overlay that throws on upload counts a failure and the stream goes on', async () => {
+    const { open, task, overlay } = start(1);
+    overlay.uploadLevel.mockImplementationOnce(() => {
+        throw new Error('device lost');
+    });
+    await tick();
+    answer(open('manifest')[0]);
+    await tick();
+    const [first, ...rest] = open('chunk');
+    answer(first);
+    await tick();
+    expect(rest.every((c) => !c.signal.aborted)).toBe(true);
+    rest.forEach(answer);
+    await tick();
+    expect(overlay.uploadLevel).toHaveBeenCalledTimes(3);
+    task.cancel();
+});
+
+test("a preview failure survives the stream's first progress", async () => {
+    // showPreviewsSaga has finished 4 previews, one failed, before the stream starts.
+    const mosaic = { ...MOSAIC_INITIAL_STATE, done: 4, total: 4, failed: 1 };
+    const { open, task, dispatched } = start(1, { mosaic });
+    await tick();
+    answer(open('manifest')[0]);
+    await tick();
+    answer(open('chunk')[0]);
+    await tick();
+
+    const progress = dispatched.filter(mosaicProgress.match).map(({ payload }) => payload);
+    expect(progress.length).toBeGreaterThan(0);
+    // The manifest and the chunk count on top of the previews.
+    expect(progress[0]).toMatchObject({ done: 6, failed: 1 });
     task.cancel();
 });

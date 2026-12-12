@@ -3,19 +3,21 @@ import type { LevelChunk } from '@roman-explorer/data/@types/levels/LevelChunk';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import { buffers, channel } from 'redux-saga';
 import type { Channel } from 'redux-saga';
-import { call, fork, put, race, take } from 'redux-saga/effects';
+import { call, fork, put, race, select, take } from 'redux-saga/effects';
 import type { LevelRequest } from '../../../@types/levels/LevelRequest';
 import type { LevelResult } from '../../../@types/levels/LevelResult';
 import type { LevelSource } from '../../../@types/levels/LevelSource';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
+import type { MosaicState } from '../../../@types/store/MosaicState';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { contextSaga } from '../../@global/sagas/contextSaga';
 import { viewSettled } from '../../sky/actions';
 import { levelEdgesArrived, levelManifestArrived, mosaicProgress, mosaicReady } from '../actions';
 import { COARSE_PROGRESS_LEVEL, RESIDENT_CHUNK_LIMIT } from '../mosaicSaga.constants';
+import { selectMosaic } from '../selectors';
 import { levelWants } from './utils/levelWants';
 import { nextRequests } from './utils/nextRequests';
 import { progressOf } from './utils/progressOf';
@@ -83,18 +85,34 @@ function* manifestArrivedSaga(
     return scene;
 }
 
-/** Uploads the chunk and evicts the least recently used past the limit, never a chunk in `wanted`. */
+/**
+ * Uploads the chunk and evicts the least recently used past the limit, never one in `onScreen` (wanted for
+ * the live view: mid-pan it is ahead of the last settled one). A throwing overlay (a lost device) counts
+ * as a failure, and the chunk is not fetched again this run.
+ */
 function* chunkArrivedSaga(
     run: StreamRun,
     chunk: LevelChunk,
-    wanted: ChunkKey[],
+    onScreen: ChunkKey[],
     overlay: MosaicOverlay,
 ) {
-    yield call(overlay.uploadLevel, chunk);
-    const keep = new Set(wanted.map(chunkId));
-    const touched = touchResident(run.resident, chunkId(chunk.key), RESIDENT_CHUNK_LIMIT, keep);
-    run.resident = touched.resident;
-    if (touched.evicted.length > 0) yield call(overlay.evict, touched.evicted.map(chunkKeyOf));
+    const id = chunkId(chunk.key);
+    try {
+        yield call(overlay.uploadLevel, chunk);
+        const touched = touchResident(
+            run.resident,
+            id,
+            RESIDENT_CHUNK_LIMIT,
+            new Set(onScreen.map(chunkId)),
+        );
+        run.resident = touched.resident;
+        if (touched.evicted.length > 0) yield call(overlay.evict, touched.evicted.map(chunkKeyOf));
+    } catch {
+        run.failed += 1;
+        run.finished.add(id);
+        yield put(mosaicProgress(progressOf(run)));
+        return;
+    }
     if (chunk.key.level >= COARSE_PROGRESS_LEVEL) yield put(mosaicProgress(progressOf(run)));
 }
 
@@ -108,14 +126,16 @@ export function* streamLevelsSaga(initial: OverlayScene) {
     const overlay = yield* contextSaga('mosaicOverlay');
     const { overlayHost } = yield* contextSaga('skyAdapter');
     if (!source || !overlay) return;
+    // The previews' counts go on: a progress from zero would hide a failed preview from Retry.
+    const { done, failed }: MosaicState = yield select(selectMosaic);
     const run: StreamRun = {
         manifests: {},
         resident: [],
         inFlight: new Map(),
         finished: new Set(),
-        failed: 0,
-        done: 0,
-        total: 0,
+        failed,
+        done,
+        total: done,
     };
     const results = channel<LevelResult>(buffers.expanding());
     let scene = initial;
@@ -152,7 +172,12 @@ export function* streamLevelsSaga(initial: OverlayScene) {
             if (result.kind === 'manifest')
                 scene = yield* manifestArrivedSaga(run, initial, result.manifest, overlay);
             else if (result.kind === 'chunk')
-                yield* chunkArrivedSaga(run, result.chunk, chunks, overlay);
+                yield* chunkArrivedSaga(
+                    run,
+                    result.chunk,
+                    wantedChunks(scene, overlayHost.readView()),
+                    overlay,
+                );
             else if (result.kind === 'edges')
                 yield put(
                     levelEdgesArrived({
