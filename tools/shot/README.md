@@ -2,7 +2,8 @@
 
 `npm run shot` opens the app in headless Chromium on the real GPU, waits until the app has
 settled, writes a JPEG (or PNG) and prints its absolute path on stdout. Everything else goes to
-stderr; exit 1 if the page did not settle or the shot failed.
+stderr; exit 1 if the page did not settle, the coverage file failed to load, the server is not the
+explorer (the page title is checked) or the shot failed.
 
 ```bash
 npm run shot                                              # whole sky, from :5173

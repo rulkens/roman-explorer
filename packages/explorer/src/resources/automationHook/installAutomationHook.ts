@@ -6,5 +6,6 @@ import { selectSettled } from '../../store/sky/selectSettled';
 export function installAutomationHook(getState: () => RootState): void {
     (window as AutomationWindow).__romanExplorer = {
         isSettled: () => selectSettled(getState()),
+        coverageError: () => getState().skycells.coverageError,
     };
 }

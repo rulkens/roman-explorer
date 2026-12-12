@@ -3,14 +3,16 @@
  *
  * stdout carries the one absolute path written; everything else goes to stderr. It waits for
  * `window.__romanExplorer.isSettled()` (sky ready, view skycells in, coverage drawn), then a
- * short grace for Aladin's backdrop tiles. Exit 1 if it did not settle or errored.
+ * short grace for Aladin's backdrop tiles. Exit 1 if it did not settle, the coverage file failed
+ * to load, or the server on the port is not the explorer.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import type { AutomationWindow } from '../../packages/explorer/src/@types/automation/AutomationWindow';
-import { assertGpu, launchGpuChromium } from './launchGpuChromium';
+import { assertGpu } from './assertGpu';
+import { launchGpuChromium } from './launchGpuChromium';
 import { parseShotArgs } from './parseShotArgs';
-import { JPEG_QUALITY, TILE_GRACE_MS } from './shot.constants';
+import { APP_TITLE, JPEG_QUALITY, TILE_GRACE_MS } from './shot.constants';
 import { shotOutName } from './shotOutName';
 
 async function main(): Promise<void> {
@@ -25,15 +27,25 @@ async function main(): Promise<void> {
         page.on('console', (m) => m.type() === 'error' && console.error(`shot: page ${m.text()}`));
         await assertGpu(page);
         await page.goto(`${options.url}/${options.hash && `#${options.hash}`}`);
-        await page
+        // `localhost` can resolve to another project's server (IPv4 vs IPv6 listeners).
+        const title = await page.title();
+        if (title !== APP_TITLE) {
+            throw new Error(`${options.url} is '${title}', not ${APP_TITLE}: pass --url`);
+        }
+        const outcome = await page
             .waitForFunction(
-                () => (window as AutomationWindow).__romanExplorer?.isSettled() === true,
+                () => {
+                    const hook = (window as AutomationWindow).__romanExplorer;
+                    return hook?.coverageError() ?? hook?.isSettled() === true;
+                },
                 undefined,
                 { timeout: options.timeoutMs },
             )
+            .then((handle) => handle.jsonValue())
             .catch(() => {
                 throw new Error(`did not settle within ${options.timeoutMs / 1000} s`);
             });
+        if (typeof outcome === 'string') throw new Error(`coverage failed to load: ${outcome}`);
         await page.waitForTimeout(TILE_GRACE_MS);
         const image = await page.screenshot(
             options.format === 'png' ? { type: 'png' } : { type: 'jpeg', quality: JPEG_QUALITY },

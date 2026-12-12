@@ -11,3 +11,9 @@ export const TILE_GRACE_MS = 2000;
 export const SOFTWARE_RENDERER = /swiftshader|llvmpipe|software/i;
 /** Metal through ANGLE, so headless Chromium gets the real GPU as headed Chromium does. */
 export const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
+
+export const USAGE =
+    'usage: npm run shot -- [ra=141.18&dec=26.75&fov=0.5] [--url URL] [--out FILE] ' +
+    '[--size WxH] [--dpr N] [--png] [--timeout SECONDS]';
+/** The page title of the explorer: a shot of any other server on the port is refused. */
+export const APP_TITLE = 'Roman Explorer';
