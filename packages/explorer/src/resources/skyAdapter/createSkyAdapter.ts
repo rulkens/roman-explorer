@@ -17,6 +17,7 @@ import { createHoverLayer } from './layers/skycell/hoverLayer';
 import { createHighlightLayer } from './layers/skycell/highlightLayer';
 import { createMosaicLayer } from './layers/mosaicLayer';
 import { createOutlineLayer } from './layers/skycell/outlineLayer';
+import { keepPanStart } from './keepPanStart';
 import { watchPointer } from './pointerEvents';
 import { watchView } from './viewEvents';
 
@@ -55,6 +56,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         log: false,
         showReticle: false,
     });
+    keepPanStart(aladin);
 
     const listeners = new Set<(e: SkyEvent) => void>();
     const emit = (e: SkyEvent) => listeners.forEach((l) => l(e));

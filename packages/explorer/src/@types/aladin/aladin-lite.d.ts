@@ -27,7 +27,12 @@ declare module 'aladin-lite' {
 
     export type AladinSelection = { x: number; y: number; w: number; h: number };
 
+    /** A drag's pending move, from the last applied point to the newest; the next frame applies and clears it. */
+    export type AladinPan = { s1: unknown; s2: unknown };
+
     export type AladinInstance = {
+        /** Internal; touched only by keepPanStart. */
+        view: { pan: AladinPan | null };
         addOverlay(overlay: AladinOverlay): void;
         addCatalog(catalog: AladinCatalog): void;
         getBaseImageLayer(): AladinImage;
