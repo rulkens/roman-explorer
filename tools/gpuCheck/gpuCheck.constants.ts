@@ -26,9 +26,15 @@ export const CHECK_VIEW: OverlayView = {
     size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
     dpr: 1,
 };
-/** A preview draw (no gutter: the 2x2 texture is the whole image), so its sky and spread are the preview constants. */
-export const CHECK_DRAW: OverlayDraw = { anchor: [1, 0, 0], filter: 'F158', fileSetName: null };
-/** Lupton: the accumulate pass writes the normalised sample unstretched. */
+/** A preview draw (no gutter: the 2x2 texture is the whole image) without a histogram, so its sky and spread are the preview constants. */
+export const CHECK_DRAW: OverlayDraw = {
+    anchor: [1, 0, 0],
+    filter: 'F158',
+    fileSetName: 'check',
+    histogram: null,
+    preview: true,
+};
+/** Lupton: the accumulate pass writes the normalised sample unstretched, so add mode's per-layer stretch goes unexercised. */
 export const CHECK_DISPLAY: MosaicDisplay = {
     layers: [{ filter: 'F158', weight: [1, 1, 1], sky: 0, spread: 1, gain: 1, measured: true }],
     stretch: { curve: 'linear', black: 0, white: 1, softness: 1 },

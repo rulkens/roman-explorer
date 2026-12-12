@@ -18,7 +18,8 @@ export function planDraws(
     isResident: (id: string) => boolean,
 ): DrawSource[] {
     return scene.cells.flatMap((cell) =>
-        cell.coadds.flatMap(({ filter, manifest }): DrawSource[] => {
+        cell.coadds.flatMap((coadd): DrawSource[] => {
+            const { filter, manifest } = coadd;
             const layer = layers.find((l) => l.filter === filter);
             if (!layer) return [];
             if (layer.measured && manifest) {
@@ -29,13 +30,13 @@ export function planDraws(
                 if (level !== null)
                     return visible[level].map((key) => ({
                         id: chunkId(key),
-                        filter,
+                        coadd,
                         cell,
                         chunk: { key, manifest },
                     }));
             }
             const id = previewId(cell.name, filter);
-            return isResident(id) ? [{ id, filter, cell, chunk: null }] : [];
+            return isResident(id) ? [{ id, coadd, cell, chunk: null }] : [];
         }),
     );
 }

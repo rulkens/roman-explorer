@@ -9,14 +9,13 @@ import {
     LAYER_STRIDE_FLOATS,
     MIN_SPREAD,
     MIN_STRETCH_SPAN,
-    PREVIEW_SKY,
-    PREVIEW_SPREAD,
 } from '../mosaicOverlay.constants';
+import { previewLevels } from './previewLevels';
 
 /**
  * The display row both passes bind, and one Layer record per draw at the dynamic-offset stride (layouts:
- * overlayShaders.constants). A preview swaps its layer's sky and spread for the preview constants and takes no
- * tile offset. A draw whose filter has no layer stays zero (weight 0: it adds nothing).
+ * overlayShaders.constants). A preview carries its sky, spread and tile offset in preview units (`previewLevels`),
+ * from its coadd's histogram once the layer is measured. A draw whose filter has no layer stays zero (weight 0: it adds nothing).
  */
 export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
     const { curve, black, white, softness } = display.stretch;
@@ -32,17 +31,21 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     );
 
     const layers = new Float32Array(draws.length * LAYER_STRIDE_FLOATS);
-    draws.forEach(({ anchor, filter, fileSetName }, k) => {
+    draws.forEach(({ anchor, filter, fileSetName, histogram, preview }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
-        const preview = fileSetName === null;
+        const offset = display.offsets[fileSetName] ?? 0;
+        const spread = Math.max(layer.spread, MIN_SPREAD);
+        const [sky, scale] = preview
+            ? previewLevels(layer.sky + offset, spread, layer.measured ? histogram : null)
+            : [layer.sky, spread];
         layers.set(
             [
                 ...anchor,
-                preview ? 0 : (display.offsets[fileSetName] ?? 0),
+                preview ? 0 : offset,
                 ...layer.weight,
-                preview ? PREVIEW_SKY : layer.sky,
-                preview ? PREVIEW_SPREAD : Math.max(layer.spread, MIN_SPREAD),
+                sky,
+                scale,
                 layer.gain,
                 preview ? 1 : 0,
             ],

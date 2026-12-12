@@ -13,12 +13,14 @@ export const MESH_GRID = 8;
 /** A preview PNG shows the full 5000 px cell, of which the float levels keep only the core. */
 export const PREVIEW_CORE_INSET = CROP_PX / SOURCE_PX;
 
+/** A MAST preview is its own coadd stretched linearly from this percentile (0) to the next (1). */
+export const PREVIEW_LOW_PERCENT = 2;
+export const PREVIEW_HIGH_PERCENT = 98;
 /**
- * A preview value is MAST's linear p2 -> 0, p98 -> 1; a float layer's is p50 -> 0, p99.5 -> 1. These re-express the
- * float normalisation on MAST's scale, so a preview keeps its level and contrast when its floats replace it:
- * SKY = (p50 - p2) / (p98 - p2), SPREAD = (p99.5 - p50) / (p98 - p2). Measured once with `histogramPercentile` on
- * NGC 2862 F158's level-2 histogram (r01020_p_v04003001005001_142p27x59y40_f158), MJy/sr:
- * p2 0.33854, p50 0.35545, p98 0.56621, p99.5 1.95671.
+ * A preview's sky and spread until its coadd's manifest arrives (`previewLevels` then derives them per cell): the
+ * float normalisation p50 -> 0, p99.5 -> 1 on MAST's p2 -> 0, p98 -> 1 scale, SKY = (p50 - p2) / (p98 - p2),
+ * SPREAD = (p99.5 - p50) / (p98 - p2). Measured once with `histogramPercentile` on NGC 2862 F158's level-2
+ * histogram (r01020_p_v04003001005001_142p27x59y40_f158), MJy/sr: p2 0.33854, p50 0.35545, p98 0.56621, p99.5 1.95671.
  */
 export const PREVIEW_SKY = 0.07424;
 export const PREVIEW_SPREAD = 7.0332;

@@ -1,12 +1,12 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
-import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { SceneCell } from '../../../@types/overlay/SceneCell';
+import type { SceneCoadd } from '../../../@types/overlay/SceneCoadd';
 
-/** One resident texture drawn this frame (`id`, as the texture cache keys it): a float chunk, or the cell's preview when `chunk` is null. */
+/** One resident texture drawn this frame (`id`, as the texture cache keys it): a float chunk of `coadd`, or the cell's preview when `chunk` is null. */
 export type DrawSource = {
     id: string;
-    filter: FilterId;
+    coadd: SceneCoadd;
     cell: SceneCell;
     chunk: { key: ChunkKey; manifest: LevelManifest } | null;
 };
