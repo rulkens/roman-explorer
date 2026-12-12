@@ -42,6 +42,9 @@ declare module 'aladin-lite' {
         ): void;
         gotoRaDec(ra: number, dec: number): void;
         setFoV(fovDeg: number): void;
+        /** Degrees from the view's up to north; it drifts as the centre moves, even on a plain pan. */
+        getRotation(): number;
+        setRotation(deg: number): void;
         on(event: 'zoomChanged', callback: (fovDeg: number) => void): void;
         on(event: 'positionChanged', callback: () => void): void;
         on(

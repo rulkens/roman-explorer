@@ -85,9 +85,11 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     return {
         drawOutlines: outlines.draw,
         getView,
-        setView({ center, fovDeg }) {
+        setView({ center, fovDeg, rotationDeg }) {
             aladin.gotoRaDec(...center);
             aladin.setFoV(fovDeg);
+            // After the goto: moving the centre changes the rotation, so the angle is set last.
+            aladin.setRotation(rotationDeg);
         },
         showCoverage: coverage.show,
         setCoverageOpacity: coverage.setOpacity,

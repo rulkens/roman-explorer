@@ -25,3 +25,5 @@ export const POINT_PROBE_RADIUS_DEG = 1e-6;
  */
 export const VIEW_HASH_COORD_DECIMALS = 4;
 export const VIEW_HASH_FOV_SIGNIFICANT_DIGITS = 3;
+/** 0.1 deg of rotation moves the edge of a 1200 px wide view by 1 px; finer is invisible. A rotation that rounds to 0 is left out of the link. */
+export const VIEW_HASH_ROTATION_DECIMALS = 1;

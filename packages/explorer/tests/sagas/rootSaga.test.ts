@@ -14,7 +14,7 @@ test('an early tool toggle or Esc is ignored; after skyReady the sagas start and
     const adapter = {
         subscribe,
         showCoverage: async () => {},
-        getView: () => ({ center: [0, 0], radius: 1, fovDeg: 1 }),
+        getView: () => ({ center: [0, 0], radius: 1, fovDeg: 1, rotationDeg: 0 }),
         drawOutlines: () => {},
         setHighlight: () => {},
         setCoverageOpacity: () => {},

@@ -54,7 +54,7 @@ function start() {
             return () => {};
         },
         showCoverage: () => showCoverage(),
-        getView: () => ({ center: [10, 20], radius: 1, fovDeg: 1 }),
+        getView: () => ({ center: [10, 20], radius: 1, fovDeg: 1, rotationDeg: 0 }),
         setCoverageOpacity: () => {},
     } as unknown as SkyAdapter;
     setSkyAdapter(adapter);
@@ -172,6 +172,7 @@ const view = (radius: number): SkyEvent => ({
     center: [10, 20],
     radius,
     fovDeg: radius,
+    rotationDeg: 0,
 });
 
 test('a pan dispatches viewMoved once, on the settled to moving edge', async () => {

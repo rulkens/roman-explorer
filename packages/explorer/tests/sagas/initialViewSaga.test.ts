@@ -12,6 +12,6 @@ test('a link moves the sky and dispatches nothing itself: a move that emits no e
     setSkyAdapter({ setView } as unknown as SkyAdapter);
     const dispatched: unknown[] = [];
     await runSaga({ dispatch: (a) => dispatched.push(a) }, initialViewSaga).toPromise();
-    expect(setView).toHaveBeenCalledWith({ center: [10, 20], fovDeg: 360 });
+    expect(setView).toHaveBeenCalledWith({ center: [10, 20], fovDeg: 360, rotationDeg: 0 });
     expect(dispatched).toEqual([]);
 });

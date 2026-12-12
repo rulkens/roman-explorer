@@ -35,7 +35,7 @@ test('hovering a cached skycell paints it; a cleared or unknown name clears the 
     const cell = { name: 'c1', corners: [] } as unknown as Skycell;
     mergeSkycells([cell], []);
     setSkyAdapter({
-        getView: () => ({ center: [0, 0], radius: 50, fovDeg: 90 }),
+        getView: () => ({ center: [0, 0], radius: 50, fovDeg: 90, rotationDeg: 0 }),
         setHover,
     } as unknown as SkyAdapter);
     const channel = stdChannel();
