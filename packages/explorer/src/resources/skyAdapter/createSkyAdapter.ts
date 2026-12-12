@@ -66,6 +66,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     outlines.onHide(pointer.clearHover);
     watchAreaSelect(host, aladin, emit, {
         clearHover: pointer.clearHover,
+        swallowClick: pointer.swallowClick,
         onTap: (ra, dec) =>
             emit({ kind: 'click', skycell: outlines.cellAt(ra, dec), additive: true }),
     });

@@ -7,12 +7,16 @@ export function watchPointer(
     aladin: AladinInstance,
     cellAt: (ra: number | null, dec: number | null) => string | null,
     emit: (e: SkyEvent) => void,
-): { clearHover(): void } {
+): { clearHover(): void; swallowClick(): void } {
     const cursorTarget = host.querySelector<HTMLElement>('.aladin-catalogCanvas') ?? host;
     let hovered: string | null = null;
     let shift = false;
+    let pressed = false;
+    let clickSwallowed = false;
     // Aladin resets the cursor itself after drags and moves, so the cursor follows our state, not the other way round.
+    // A held button means a gesture owns the cursor; changing it mid-drag would disagree with what the drag does.
     const applyCursor = () => {
+        if (pressed) return;
         cursorTarget.style.cursor = shift ? 'crosshair' : hovered ? 'pointer' : '';
     };
     const setShift = (held: boolean) => {
@@ -28,6 +32,15 @@ export function watchPointer(
     };
     // Aladin's click callback carries no DOM event, so Shift is read off the host's own pointer events.
     // Shift also shows a crosshair, the sign that a drag draws a box; blur covers a keyup lost to another window.
+    host.addEventListener('pointerdown', () => {
+        pressed = true;
+        clickSwallowed = false;
+    });
+    // Aladin resets the cursor when a drag ends, after this event; a frame later ours wins.
+    window.addEventListener('pointerup', () => {
+        pressed = false;
+        requestAnimationFrame(applyCursor);
+    });
     for (const type of ['pointerdown', 'pointermove', 'pointerup', 'click'])
         host.addEventListener(type, (e) => setShift((e as MouseEvent).shiftKey), true);
     for (const type of ['keydown', 'keyup'])
@@ -43,7 +56,11 @@ export function watchPointer(
         });
     });
     aladin.on('click', ({ ra, dec, isDragging }) => {
-        if (!isDragging) emit({ kind: 'click', skycell: cellAt(ra, dec), additive: shift });
+        if (!isDragging && !clickSwallowed)
+            emit({ kind: 'click', skycell: cellAt(ra, dec), additive: shift });
     });
-    return { clearHover: () => setHovered(null) };
+    return {
+        clearHover: () => setHovered(null),
+        swallowClick: () => (clickSwallowed = true),
+    };
 }
