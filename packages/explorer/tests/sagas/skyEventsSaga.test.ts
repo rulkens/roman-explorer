@@ -54,7 +54,7 @@ function start() {
             return () => {};
         },
         showCoverage: () => showCoverage(),
-        getView: () => ({ center: [10, 20], radius: 1 }),
+        getView: () => ({ center: [10, 20], radius: 1, fovDeg: 1 }),
         setCoverageOpacity: () => {},
     } as unknown as SkyAdapter;
     setSkyAdapter(adapter);
@@ -167,7 +167,12 @@ test('a click selects one skycell; shift-click from an area adds to the area cel
     task.cancel();
 });
 
-const view = (radius: number): SkyEvent => ({ kind: 'view', center: [10, 20], radius });
+const view = (radius: number): SkyEvent => ({
+    kind: 'view',
+    center: [10, 20],
+    radius,
+    fovDeg: radius,
+});
 
 test('a pan dispatches viewMoved once, on the settled to moving edge', async () => {
     const task = start();

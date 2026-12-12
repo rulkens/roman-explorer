@@ -1,4 +1,4 @@
-import { parseViewHash } from '../../packages/explorer/src/utils/sky/parseViewHash';
+import { parseViewHash } from '../../packages/explorer/src/utils/sky/url/parseViewHash';
 import { DEFAULT_DPR, DEFAULT_SIZE, DEFAULT_TIMEOUT_S, DEFAULT_URL, USAGE } from './shot.constants';
 import type { ShotOptions } from './@types/ShotOptions';
 
