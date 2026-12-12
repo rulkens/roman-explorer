@@ -102,9 +102,9 @@ packages/docs/superpowers/conventions/intent.md                                 
 **Signature:** `coverageLabel(filter: string, count: number, skycellCount: number): string`
 **Behaviour:** `F146·4` when `count < skycellCount`. The bare id when the filter is on every skycell. This moves the logic out of `CoverageLine.tsx` lines 12–20 unchanged, doc comment included.
 
-- [ ] Test `coverageLabel carries the count only for a filter on some skycells`: `('F146', 4, 9)` → `'F146·4'`; `('F146', 9, 9)` → `'F146'`; `('F146', 8, 9)` → `'F146·8'`. `<` and `<=` give different results at the boundary, so the boundary case stays.
-- [ ] Make `CoverageLine` call it. No visible change.
-- [ ] Commit.
+- [x] Test `coverageLabel carries the count only for a filter on some skycells`: `('F146', 4, 9)` → `'F146·4'`; `('F146', 9, 9)` → `'F146'`; `('F146', 8, 9)` → `'F146·8'`. `<` and `<=` give different results at the boundary, so the boundary case stays.
+- [x] Make `CoverageLine` call it. No visible change.
+- [x] Commit.
 
 ### Task 2: Extract `spreadRgb` from `defaultRgb` (prep, own commit)
 
@@ -112,9 +112,9 @@ packages/docs/superpowers/conventions/intent.md                                 
 
 **Signature:** `spreadRgb(filters: string[]): Rgb`. The input is sorted (wavelength order) and non-empty. The result is `{ r: last, g: filters[Math.floor(n / 2)], b: first }`, the fallback branch of `defaultRgb` (lines 9–13) moved as it is.
 
-- [ ] Make `defaultRgb` call it for the fallback.
-- [ ] No new test: `defaultRgb.test.ts` "spreads across the present filters otherwise" and "gives one filter to every channel" already cover it, and `rgbAfterToggle` (Task 8) covers it through the bridge.
-- [ ] Commit.
+- [x] Make `defaultRgb` call it for the fallback.
+- [x] No new test: `defaultRgb.test.ts` "spreads across the present filters otherwise" and "gives one filter to every channel" already cover it, and `rgbAfterToggle` (Task 8) covers it through the bridge.
+- [x] Commit.
 
 ### Task 3: Rename `toggleSkycell` → `toggleMember` (prep, own commit)
 
@@ -122,8 +122,8 @@ packages/docs/superpowers/conventions/intent.md                                 
 
 **Signature:** `toggleMember(list: string[], member: string): string[]`. The behaviour does not change. Rename the parameters and the doc comment so they say "member", not "name".
 
-- [ ] `git mv` both files and rename every symbol. Grep `toggleSkycell` afterwards: no hits.
-- [ ] Commit.
+- [x] `git mv` both files and rename every symbol. Grep `toggleSkycell` afterwards: no hits.
+- [x] Commit.
 
 ### Task 4: The filter table and nearest-centre hit spans
 
@@ -167,13 +167,13 @@ filterHitSpans(filters: ImagingFilter[], minUm: number, maxUm: number): FilterHi
 
 **`filterHitSpans` behaviour:** the caller passes the narrow filters only. Each filter's centre is `(minUm + maxUm) / 2`. The spans are contiguous, in input order, and together cover `[minUm, maxUm]` of the chart. Each boundary sits at the midpoint between neighbouring centres, so a pointer always selects the band whose centre is nearest. Missing filters keep their spans; Task 7 renders those spans as inert. This keeps the targets stable whatever the coverage. F146 is left out: its target is a row of its own (Task 7).
 
-- [ ] Test (`imagingFilters.test.ts`) `filter ids sort lexically in band-centre order`: sort a copy by id, sort another by centre, assert the same id order. Code relies on this (Global constraints), and a filter whose name broke the rule would fail here.
-- [ ] Test `every filter has minUm below maxUm and a unique id` (structural invariant).
-- [ ] Test (`filterHitSpans.test.ts`) `the F087/F106 overlap splits at the midpoint of their centres`: F087's span ends and F106's begins at 0.964 µm (centres 0.8685 and 1.0595). Use `toBeCloseTo`.
-- [ ] Test `a point inside two bands belongs to the nearer centre`: 0.95 µm lies in both F087 and F106 and falls in F087's span. 1.70 µm lies in both F158 and F184 and falls in F158's span, because the boundary is 1.70925.
-- [ ] Test `the outer spans reach the chart edges`: the first `fromUm` is 0.45 and the last `toUm` is 2.35.
-- [ ] Test `every narrow span is at least the minimum target at the chart width`: `(toUm − fromUm) / (maxUm − minUm) × FILTER_CHART_GEOMETRY.width ≥ minTargetPx`. Hand check: the narrowest is F106 at about 0.212 µm, which is about 29.9 px at 268. This is a property test against the geometry, so it fails if anyone shrinks the axis, the width or a band.
-- [ ] Commit.
+- [x] Test (`imagingFilters.test.ts`) `filter ids sort lexically in band-centre order`: sort a copy by id, sort another by centre, assert the same id order. Code relies on this (Global constraints), and a filter whose name broke the rule would fail here.
+- [x] Test `every filter has minUm below maxUm and a unique id` (structural invariant).
+- [x] Test (`filterHitSpans.test.ts`) `the F087/F106 overlap splits at the midpoint of their centres`: F087's span ends and F106's begins at 0.964 µm (centres 0.8685 and 1.0595). Use `toBeCloseTo`.
+- [x] Test `a point inside two bands belongs to the nearer centre`: 0.95 µm lies in both F087 and F106 and falls in F087's span. 1.70 µm lies in both F158 and F184 and falls in F158's span, because the boundary is 1.70925.
+- [x] Test `the outer spans reach the chart edges`: the first `fromUm` is 0.45 and the last `toUm` is 2.35.
+- [x] Test `every narrow span is at least the minimum target at the chart width`: `(toUm − fromUm) / (maxUm − minUm) × FILTER_CHART_GEOMETRY.width ≥ minTargetPx`. Hand check: the narrowest is F106 at about 0.212 µm, which is about 29.9 px at 268. This is a property test against the geometry, so it fails if anyone shrinks the axis, the width or a band.
+- [x] Commit.
 
 ### Task 5: Chromatic colours
 
@@ -190,12 +190,12 @@ cssRgb(color: Vec3): string                          // 'rgb(R G B)', channels �
 
 **Behaviour:** for `n ≥ 2`, filter `i` gets hue `240° × (1 − i / (n − 1))`, with full saturation and value, converted HSV → RGB. The shortest is blue (240°) and the longest red (0°). One filter gets white `[1, 1, 1]`, so a one-filter mix reads as plain luminance. No filters gives `[]`.
 
-- [ ] Test `two filters are blue then red`: `['F106', 'F158']` → `[0,0,1]`, `[1,0,0]`.
-- [ ] Test `three filters are blue, green, red`: the colours of the default mix, matching today's R/G/B mosaic.
-- [ ] Test `five filters step through cyan and yellow`: hues 240/180/120/60/0 → `[0,0,1]`, `[0,1,1]`, `[0,1,0]`, `[1,1,0]`, `[1,0,0]`.
-- [ ] Test `one filter is white; none is empty`.
-- [ ] Test `cssRgb scales and rounds each channel`: `[1, 0.5, 0]` → `'rgb(255 128 0)'`.
-- [ ] Commit.
+- [x] Test `two filters are blue then red`: `['F106', 'F158']` → `[0,0,1]`, `[1,0,0]`.
+- [x] Test `three filters are blue, green, red`: the colours of the default mix, matching today's R/G/B mosaic.
+- [x] Test `five filters step through cyan and yellow`: hues 240/180/120/60/0 → `[0,0,1]`, `[0,1,1]`, `[0,1,0]`, `[1,1,0]`, `[1,0,0]`.
+- [x] Test `one filter is white; none is empty`.
+- [x] Test `cssRgb scales and rounds each channel`: `[1, 0.5, 0]` → `'rgb(255 128 0)'`.
+- [x] Commit.
 
 ### Task 6: `FilterChart`, display only, in the hover card
 
@@ -240,9 +240,9 @@ F146 is a dashed rounded outline behind the narrow bands, rising from the baseli
 
 **Hover card:** the chart replaces the `.filters` paragraph (`HoverCard.tsx` lines 20–24). It gets `coverage = coverageByFilter([skycell])`, `skycellCount = 1` and `selected = []` (the card shows availability only), and no `onToggle`. With no skycell the chart is not rendered, and the hint shows as it does today. Remove the `.filters` rule from the CSS.
 
-- [ ] No unit test for `layoutFilterChart` or `bandPath`: the screenshot shows a wrong path at once, and a golden path string would be a change-detector. `wavelengthToX` is covered through the Task 4 property test's arithmetic, so it needs no test of its own either.
-- [ ] Screenshot (Task 10 method) the hover card over a skycell at 1728, and look at it: labels don't overlap, F146 is behind, missing bands are dim.
-- [ ] Commit.
+- [x] No unit test for `layoutFilterChart` or `bandPath`: the screenshot shows a wrong path at once, and a golden path string would be a change-detector. `wavelengthToX` is covered through the Task 4 property test's arithmetic, so it needs no test of its own either.
+- [x] Screenshot (Task 10 method) the hover card over a skycell at 1728, and look at it: labels don't overlap, F146 is behind, missing bands are dim.
+- [x] Commit.
 
 ### Task 7: Interactive bands: toggle, check mark, hover and focus
 
@@ -257,8 +257,8 @@ F146 is a dashed rounded outline behind the narrow bands, rising from the baseli
 - **Group.** With `onToggle` the `<svg>` has `role="group"` and `aria-label="Filters"`. DOM order is F146 first, then narrow bands by wavelength. The tab order follows it.
 - **Clicking** calls `onToggle(filter)` and nothing else. The chart holds no state: what is selected comes back through `selected`.
 
-- [ ] No unit test: no DOM environment exists, and the logic that can fail (the spans) is tested in Task 4. Check it in the browser in Task 10.
-- [ ] Commit.
+- [x] No unit test: no DOM environment exists, and the logic that can fail (the spans) is tested in Task 4. Check it in the browser in Task 10.
+- [x] Commit.
 
 ### Task 8: The interim bridge from the R/G/B override to the chart's selection
 
@@ -275,12 +275,12 @@ rgbAfterToggle(rgb: Rgb, filter: string): Rgb | null      // spreadRgb(sorted(to
 
 The module headers say what these do: they map the three-channel override onto a set of filters, and they last only until the colour slice holds that set (the slice change is the float-tiles stream's job). No date and no plan name in the comments.
 
-- [ ] Test `adding a filter to the default mix spreads R/G/B over all four`: `{r:F158, g:F129, b:F106}` + `F213` → `{r:'F213', g:'F158', b:'F106'}`. F129 drops out; this is the known loss.
-- [ ] Test `removing the middle filter leaves two`: `{r:F158, g:F129, b:F106}` − `F129` → `{r:'F158', g:'F158', b:'F106'}`.
-- [ ] Test `removing the only filter returns null`: `{r:F106, g:F106, b:F106}` − `F106` → `null`.
-- [ ] Test `adding to a one-filter mix gives two filters`: `{r:F106, g:F106, b:F106}` + `F062` → `{r:'F106', g:'F106', b:'F062'}`.
-- [ ] No separate test for `selectedFromRgb`: the four cases above exercise it, including deduplication.
-- [ ] Commit.
+- [x] Test `adding a filter to the default mix spreads R/G/B over all four`: `{r:F158, g:F129, b:F106}` + `F213` → `{r:'F213', g:'F158', b:'F106'}`. F129 drops out; this is the known loss.
+- [x] Test `removing the middle filter leaves two`: `{r:F158, g:F129, b:F106}` − `F129` → `{r:'F158', g:'F158', b:'F106'}`.
+- [x] Test `removing the only filter returns null`: `{r:F106, g:F106, b:F106}` − `F106` → `null`.
+- [x] Test `adding to a one-filter mix gives two filters`: `{r:F106, g:F106, b:F106}` + `F062` → `{r:'F106', g:'F106', b:'F062'}`.
+- [x] No separate test for `selectedFromRgb`: the four cases above exercise it, including deduplication.
+- [x] Commit.
 
 ### Task 9: The area panel uses the chart; ChannelPicker and CoverageLine go
 
@@ -307,10 +307,10 @@ readonly onToggle: (filter: string) => void;
 - `onToggle(filter)`: `const next = rgbAfterToggle(rgb, filter)`. If `next` is null, do nothing. Otherwise dispatch `channelChosen` for each of `r`, `g`, `b` whose filter changed (the dispatch loop is orchestration, so it may stay in the container).
 - The `NO_RGB` import stays only if it is still read.
 
-- [ ] Grep afterwards for `ChannelPicker`, `CoverageLine`, `CHANNEL_LABELS`, `CHANNELS`, `color-channel` and `onChannel` across `packages/` (excluding `dist/`): no hits.
-- [ ] In the browser: the default selection shows F106 blue, F129 green and F158 red, matching the mosaic's colours. Toggling F213 on re-colours the mosaic and the chart (F213 red, F158 green, F106 blue). The mosaic settles once, without tile errors.
-- [ ] No new test: Task 8 covers the bridge, and the wiring is plumbing.
-- [ ] Commit.
+- [x] Grep afterwards for `ChannelPicker`, `CoverageLine`, `CHANNEL_LABELS`, `CHANNELS`, `color-channel` and `onChannel` across `packages/` (excluding `dist/`): no hits.
+- [x] In the browser: the default selection shows F106 blue, F129 green and F158 red, matching the mosaic's colours. Toggling F213 on re-colours the mosaic and the chart (F213 red, F158 green, F106 blue). The mosaic settles once, without tile errors.
+- [x] No new test: Task 8 covers the bridge, and the wiring is plumbing.
+- [x] Commit.
 
 ### Task 10: Screenshots, states and the UI self-check
 
@@ -330,10 +330,10 @@ readonly onToggle: (filter: string) => void;
 | Area panel | one-filter area (single band, white) | yes, if a field has one | yes |
 | Area panel | band hovered; band focused by keyboard | yes | yes |
 
-- [ ] Keyboard only: Tab reaches each lit band in order and the focus ring is visible on the shape. Enter and Space toggle. Escape still clears the selection as before. Missing bands are skipped.
-- [ ] At 400 px nothing overflows sideways. Every band's target is at least 24 px wide (check with the dash or devtools element boxes).
-- [ ] Do one pass of the `ui-ux.md` critique per section. Fix major and blocking findings. Remove one thing.
-- [ ] Report: the person-and-job line from the spec, the screenshots, and one line per self-check item.
+- [x] Keyboard only: Tab reaches each lit band in order and the focus ring is visible on the shape. Enter and Space toggle. Escape still clears the selection as before. Missing bands are skipped.
+- [x] At 400 px nothing overflows sideways. Every band's target is at least 24 px wide (check with the dash or devtools element boxes).
+- [x] Do one pass of the `ui-ux.md` critique per section. Fix major and blocking findings. Remove one thing.
+- [x] Report: the person-and-job line from the spec, the screenshots, and one line per self-check item.
 
 ### Ground note (Tasks 11–14)
 
@@ -353,17 +353,17 @@ Owner rulings, 2026-12-12: a colour menu on each band, a mix in the store, an N-
 
 **Precondition:** the fix wave is committed and `git status` is clean.
 
-- [ ] `git cherry-pick -x 290d743`. Expect one conflict, in `AreaPanelContainer.tsx`, because this branch changed it. Resolve it like this:
+- [x] `git cherry-pick -x 290d743`. Expect one conflict, in `AreaPanelContainer.tsx`, because this branch changed it. Resolve it like this:
   - Keep this branch's body: `FilterChart`, `selected = hasColour ? selectedFromRgb(rgb) : []`, and the `onToggle` loop over `channelChosen`.
   - Take the commit's reads: `opacity` from `selectOpacity`, and `rgb` from `selectResolvedRgb` through `useCallback` and `shallowEqual`.
   - Call every hook above the `if (selection.kind === 'none') return null` line.
   - Use `hasColour ? rgb : NO_RGB` as the one `rgb` that both `selected` and `onToggle` read.
   - Leave `HoverCardContainer` alone. It reads `selectOverride`, which the commit keeps, and Task 13 rewrites it.
   - Grep `selectColor` → no hits. Finish with `git cherry-pick --continue`, keeping the original message plus one line: `Conflict: AreaPanelContainer keeps the filter chart's toggle bridge.`
-- [ ] `git cherry-pick -x 1272406`, then `git cherry-pick -x 0c48fe3`. Expect both to apply cleanly: this branch has not touched those files.
-- [ ] After each pick, run `npm run typecheck` and `npm test`: all green. Don't add tests; the commits bring their own.
-- [ ] In the browser (`http://[::1]:5181`, NGC 2862, `ra=141.18&dec=26.75&fov=0.5`): select an area. The mosaic builds, the opacity slider fades it, and toggling F213 re-colours it.
-- [ ] `selectResolvedRgb` stays for now: the panel and `currentPlanSaga` read it. Task 13 deletes it.
+- [x] `git cherry-pick -x 1272406`, then `git cherry-pick -x 0c48fe3`. Expect both to apply cleanly: this branch has not touched those files.
+- [x] After each pick, run `npm run typecheck` and `npm test`: all green. Don't add tests; the commits bring their own.
+- [x] In the browser (`http://[::1]:5181`, NGC 2862, `ra=141.18&dec=26.75&fov=0.5`): select an area. The mosaic builds, the opacity slider fades it, and toggling F213 re-colours it.
+- [x] `selectResolvedRgb` stays for now: the panel and `currentPlanSaga` read it. Task 13 deletes it.
 
 ### Task 12: The mosaic composes N coloured layers
 
@@ -403,19 +403,19 @@ The denominator sums over **all the tile's layers**, not per pixel. It is 0 for 
 
 Test fixtures put 7 in G and 9 in B so that reading the wrong byte shows (the old `preview()` helper).
 
-- [ ] Test `two primaries each fill their own channel`: blue `[0,0,1]` at grey 100 and red `[1,0,0]` at grey 200, 1×1 → `[200, 0, 100, 255]`.
-- [ ] Test `equal greys under overlapping hues compose to the same grey`: blue `[0,0,1]`, cyan `[0,1,1]` and yellow `[1,1,0]`, all at 120 → `[120, 120, 120, 255]`. The weight sums are R 1, G 2, B 2.
-- [ ] Test `unequal greys average per channel by weight`: the same hues at 60, 120 and 180 → `[180, 150, 90, 255]`. R = 180/1, G = (120+180)/2, B = (60+120)/2.
-- [ ] Test `fractional weights scale and round`: `[0.5,0,0]` at 100 and `[1,0,0]` at 200 → R = 250/1.5 = 166.67, so `[167, 0, 0, 255]`.
-- [ ] Test `a white layer is plain luminance`: `[1,1,1]` at 77 → `[77, 77, 77, 255]`.
-- [ ] Test `a pixel with no data in any layer is transparent; one layer without data leaves its share dark`. Keep the MAST no-data comment. 2×1, blue layer `[255,255,255,255, 255,255,255,255]`, red layer `[12,0,0,0, 60,0,0,255]` → `[0,0,0,0, 60,0,0,255]`. Blue has no data at either pixel, and red's first pixel has alpha 0.
-- [ ] `planMosaic` test `a tile has one layer per mix filter the skycell has, in mix order, with its colour`: colors F062 `[0,0,1]`, F106 `[0,1,0]`, F158 `[1,0,0]`. A cell with F158 (program 1020) and F106 (program 7) → layers `[{ coadd: { program: 7, fileSetName: 'set_7_f106' }, color: [0,1,0] }, { coadd: { program: 1020, fileSetName: 'set_1020_f158' }, color: [1,0,0] }]`, and `corners` is the same reference.
-- [ ] `planMosaic` test `a skycell with none of the mix filters gets no tile; an empty mix plans none`: cells a (F106) and b (F213) under the colors above → tile names `['a']`. Any cells with `[]` → `{ status: 'ok', tiles: [] }`. Keep the capped test, passing colors.
-- [ ] `mosaicSignature`: move the helper to layers and add a case where the same coadd with colour `[1,0,0]` vs `[0,1,0]` gives a different signature.
-- [ ] `currentPlanSaga` test: override `{ r: 'F213' }` on a cell with F106/F129/F158/F213 → layers `fileSetName` `['set_f106','set_f129','set_f213']` with colours `[0,0,1]`, `[0,1,0]`, `[1,0,0]`.
-- [ ] Grep `composeChannels`, `channels`, `\.urls` in `packages/explorer/src` and `tests` → no hits.
-- [ ] Browser, before and after the task, on the same field (`ra=141.18&dec=26.75&fov=0.5`, one box at 1728): the default-mix mosaic looks the same, and there are no tile errors in the console.
-- [ ] Commit.
+- [x] Test `two primaries each fill their own channel`: blue `[0,0,1]` at grey 100 and red `[1,0,0]` at grey 200, 1×1 → `[200, 0, 100, 255]`.
+- [x] Test `equal greys under overlapping hues compose to the same grey`: blue `[0,0,1]`, cyan `[0,1,1]` and yellow `[1,1,0]`, all at 120 → `[120, 120, 120, 255]`. The weight sums are R 1, G 2, B 2.
+- [x] Test `unequal greys average per channel by weight`: the same hues at 60, 120 and 180 → `[180, 150, 90, 255]`. R = 180/1, G = (120+180)/2, B = (60+120)/2.
+- [x] Test `fractional weights scale and round`: `[0.5,0,0]` at 100 and `[1,0,0]` at 200 → R = 250/1.5 = 166.67, so `[167, 0, 0, 255]`.
+- [x] Test `a white layer is plain luminance`: `[1,1,1]` at 77 → `[77, 77, 77, 255]`.
+- [x] Test `a pixel with no data in any layer is transparent; one layer without data leaves its share dark`. Keep the MAST no-data comment. 2×1, blue layer `[255,255,255,255, 255,255,255,255]`, red layer `[12,0,0,0, 60,0,0,255]` → `[0,0,0,0, 60,0,0,255]`. Blue has no data at either pixel, and red's first pixel has alpha 0.
+- [x] `planMosaic` test `a tile has one layer per mix filter the skycell has, in mix order, with its colour`: colors F062 `[0,0,1]`, F106 `[0,1,0]`, F158 `[1,0,0]`. A cell with F158 (program 1020) and F106 (program 7) → layers `[{ coadd: { program: 7, fileSetName: 'set_7_f106' }, color: [0,1,0] }, { coadd: { program: 1020, fileSetName: 'set_1020_f158' }, color: [1,0,0] }]`, and `corners` is the same reference.
+- [x] `planMosaic` test `a skycell with none of the mix filters gets no tile; an empty mix plans none`: cells a (F106) and b (F213) under the colors above → tile names `['a']`. Any cells with `[]` → `{ status: 'ok', tiles: [] }`. Keep the capped test, passing colors.
+- [x] `mosaicSignature`: move the helper to layers and add a case where the same coadd with colour `[1,0,0]` vs `[0,1,0]` gives a different signature.
+- [x] `currentPlanSaga` test: override `{ r: 'F213' }` on a cell with F106/F129/F158/F213 → layers `fileSetName` `['set_f106','set_f129','set_f213']` with colours `[0,0,1]`, `[0,1,0]`, `[1,0,0]`.
+- [x] Grep `composeChannels`, `channels`, `\.urls` in `packages/explorer/src` and `tests` → no hits.
+- [x] Browser, before and after the task, on the same field (`ra=141.18&dec=26.75&fov=0.5`, one box at 1728): the default-mix mosaic looks the same, and there are no tile errors in the console.
+- [x] Commit.
 
 ### Task 13: The colour slice holds the mix; the R/G/B override and its bridge go
 
@@ -462,29 +462,29 @@ mixColors(mix: MixLayer[]): FilterColor[]                                       
   - `AreaPanelProps.selected` becomes `mix: MixLayer[]`.
 - `AreaPanel`: when `mix` is empty, show `MIX_EMPTY_HINT = 'Click a band to add its filter to the image'` (in `AreaPanel.constants.ts`) under the chart, in the existing `.message` style with `role="status"`.
 
-- [ ] `defaultMix` test `the preferred three when the area has all of them`: F062 F106 F129 F158 F213 → F106 F129 F158.
-- [ ] `defaultMix` test `otherwise the shortest, middle and longest present`: F062 F106 F158 F213 → F062 F158 F213, because `floor(4/2) = 2` picks F158.
-- [ ] `defaultMix` test `two give both, one gives one, none gives none`: F106 F158 → both; F106 → F106; `[]` → `[]`.
-- [ ] `mixFor` test `nothing picked shows the area's default`: (F106 F129 F158, `null`) → F106 F129 F158, no colours.
-- [ ] `mixFor` test `a picked mix keeps only the filters the area has, colours included`: `[F106 {color [1,0,1]}, F213]` on F106 F129 F158 → `[F106 {color [1,0,1]}]`.
-- [ ] `mixFor` test `a picked mix the area has none of is empty, never the default`: `[F213]` → `[]`, and `[]` → `[]`.
-- [ ] `mixAfterPick` test `auto adds a filter in wavelength order`: `[F106, F158]` + F129 auto → `[F106, F129, F158]`.
-- [ ] `mixAfterPick` test `a colour sets that filter's colour, or adds it with that colour`: `[F106, F129 {[1,0,0]}]` + F106 `[0,1,1]` → `[F106 {[0,1,1]}, F129 {[1,0,0]}]`. Then `[F106]` + F213 `[1,0,1]` → `[F106, F213 {[1,0,1]}]`.
-- [ ] `mixAfterPick` test `auto clears a colour`: `[F129 {[1,0,0]}]` + F129 auto → `[F129]` with no `color` key.
-- [ ] `mixAfterPick` test `off removes; removing the last leaves an empty mix`: `[F106, F158]` − F158 → `[F106]`; `[F106]` − F106 → `[]`; `[F106]` − F213 → `[F106]`.
-- [ ] `mixColors` test `auto layers take their spread hue; a pick keeps its colour and its slot`: `[F106, F129, F158]` → `[0,0,1]`, `[0,1,0]`, `[1,0,0]`. `[F106, F129 {[1,0,1]}, F158]` → `[0,0,1]`, `[1,0,1]`, `[1,0,0]`, where F158 stays red. `[]` → `[]`.
-- [ ] `currentPlanSaga` test, rewritten: state `color: { mix: [{ filter: 'F106', color: [1,0,1] }, { filter: 'F213' }], opacity: 1 }` on the F106/F129/F158/F213 cell → layers `[set_f106 @ [1,0,1], set_f213 @ [1,0,0]]`.
-- [ ] The other saga tests: change `color: { override: {}, … }` to `color: { mix: null, … }`.
-- [ ] No reducer test: `mixChanged` is a setter, and its cases live in `mixAfterPick`.
-- [ ] Grep across `packages/` (excluding `dist/` and `packages/docs/superpowers/{plans,specs}`) for `RgbOverride|\bRgb\b|channelChosen|resolveRgb|defaultRgb|spreadRgb|selectedFromRgb|rgbAfterToggle|selectResolvedRgb|selectOverride|NO_RGB|PREFERRED_RGB|rgb\.constants` → no hits.
-- [ ] Browser (`http://[::1]:5181`, headless GPU), saving screenshots as `t13-*.png`:
+- [x] `defaultMix` test `the preferred three when the area has all of them`: F062 F106 F129 F158 F213 → F106 F129 F158.
+- [x] `defaultMix` test `otherwise the shortest, middle and longest present`: F062 F106 F158 F213 → F062 F158 F213, because `floor(4/2) = 2` picks F158.
+- [x] `defaultMix` test `two give both, one gives one, none gives none`: F106 F158 → both; F106 → F106; `[]` → `[]`.
+- [x] `mixFor` test `nothing picked shows the area's default`: (F106 F129 F158, `null`) → F106 F129 F158, no colours.
+- [x] `mixFor` test `a picked mix keeps only the filters the area has, colours included`: `[F106 {color [1,0,1]}, F213]` on F106 F129 F158 → `[F106 {color [1,0,1]}]`.
+- [x] `mixFor` test `a picked mix the area has none of is empty, never the default`: `[F213]` → `[]`, and `[]` → `[]`.
+- [x] `mixAfterPick` test `auto adds a filter in wavelength order`: `[F106, F158]` + F129 auto → `[F106, F129, F158]`.
+- [x] `mixAfterPick` test `a colour sets that filter's colour, or adds it with that colour`: `[F106, F129 {[1,0,0]}]` + F106 `[0,1,1]` → `[F106 {[0,1,1]}, F129 {[1,0,0]}]`. Then `[F106]` + F213 `[1,0,1]` → `[F106, F213 {[1,0,1]}]`.
+- [x] `mixAfterPick` test `auto clears a colour`: `[F129 {[1,0,0]}]` + F129 auto → `[F129]` with no `color` key.
+- [x] `mixAfterPick` test `off removes; removing the last leaves an empty mix`: `[F106, F158]` − F158 → `[F106]`; `[F106]` − F106 → `[]`; `[F106]` − F213 → `[F106]`.
+- [x] `mixColors` test `auto layers take their spread hue; a pick keeps its colour and its slot`: `[F106, F129, F158]` → `[0,0,1]`, `[0,1,0]`, `[1,0,0]`. `[F106, F129 {[1,0,1]}, F158]` → `[0,0,1]`, `[1,0,1]`, `[1,0,0]`, where F158 stays red. `[]` → `[]`.
+- [x] `currentPlanSaga` test, rewritten: state `color: { mix: [{ filter: 'F106', color: [1,0,1] }, { filter: 'F213' }], opacity: 1 }` on the F106/F129/F158/F213 cell → layers `[set_f106 @ [1,0,1], set_f213 @ [1,0,0]]`.
+- [x] The other saga tests: change `color: { override: {}, … }` to `color: { mix: null, … }`.
+- [x] No reducer test: `mixChanged` is a setter, and its cases live in `mixAfterPick`.
+- [x] Grep across `packages/` (excluding `dist/` and `packages/docs/superpowers/{plans,specs}`) for `RgbOverride|\bRgb\b|channelChosen|resolveRgb|defaultRgb|spreadRgb|selectedFromRgb|rgbAfterToggle|selectResolvedRgb|selectOverride|NO_RGB|PREFERRED_RGB|rgb\.constants` → no hits.
+- [x] Browser (`http://[::1]:5181`, headless GPU), saving screenshots as `t13-*.png`:
   - NGC 2862 box: F106/F129/F158 are coloured and the other lit bands grey. The mosaic matches Task 12.
   - Toggle F213 on: four bands are in the mix, and the mosaic re-hues to four layers (**4+ filter mosaic**, 1728).
   - Toggle all three defaults off, then F213 off: the hint shows and the mosaic clears.
   - Field `ra=81.0129&dec=-69.8119&fov=0.5` (all eight filters): add all eight and get an 8-layer mosaic (1728 and 400).
   - Area change: pick F213 + F158 on NGC, then select a box on the five-filter field `ra=84.2555&dec=-5.5190&fov=0.5`. The panel shows the two-filter set restricted to what that field has, or the hint if it has neither.
   - Hover a skycell: its card colours only the bands in the current mix.
-- [ ] Commit.
+- [x] Commit.
 
 ### Task 14: Each band opens a colour menu; a legend shows the image colours
 
@@ -536,17 +536,17 @@ export type MixLegendProps = { readonly colors: FilterColor[] };
 
 **Container:** `onPick={(filter, pick) => dispatch(mixChanged(mixAfterPick(mix ?? shown, filter, pick)))}`. The toggle branch goes.
 
-- [ ] No new unit test. The pick logic is `mixAfterPick` (Task 13), and there is no DOM environment. The restored `cssRgb.test.ts` comes back with its caller.
-- [ ] Grep `onToggle|aria-pressed|inMix` in `packages/explorer/src` → no hits.
-- [ ] Browser, headless GPU only, `http://[::1]:5181`, screenshots `t14-*.png` at 1728 and 400:
+- [x] No new unit test. The pick logic is `mixAfterPick` (Task 13), and there is no DOM environment. The restored `cssRgb.test.ts` comes back with its caller.
+- [x] Grep `onToggle|aria-pressed|inMix` in `packages/explorer/src` → no hits.
+- [x] Browser, headless GPU only, `http://[::1]:5181`, screenshots `t14-*.png` at 1728 and 400:
   - **Dropdown open** on F158 (in the mix) and on F213 (Off).
   - **Grey and coloured bands** beside the legend.
   - Pick Magenta for F106: the legend swatch turns magenta, the band stays in its plot colour, and the mosaic re-colours.
   - F213 → Auto adds it, giving a **4+ filter mosaic** with its legend.
   - Off on the last filter shows the hint.
-- [ ] Keyboard only: Tab to a band, Enter opens it with focus on the selected option, the arrows move, Enter picks and focus is back on the band, Escape closes and focus is back on the band, Tab out closes. The next Tab reaches the next band. At 400 px the menu stays on screen and every option target is at least 24 px tall.
-- [ ] Do the `ui-ux.md` critique pass per section. Fix major and blocking findings. Remove one thing.
-- [ ] Commit.
+- [x] Keyboard only: Tab to a band, Enter opens it with focus on the selected option, the arrows move, Enter picks and focus is back on the band, Escape closes and focus is back on the band, Tab out closes. The next Tab reaches the next band. At 400 px the menu stays on screen and every option target is at least 24 px tall.
+- [x] Do the `ui-ux.md` critique pass per section. Fix major and blocking findings. Remove one thing.
+- [x] Commit.
 
 ## Definition of Done
 
