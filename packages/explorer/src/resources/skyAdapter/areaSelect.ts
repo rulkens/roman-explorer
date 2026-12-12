@@ -2,7 +2,7 @@ import type { AladinInstance, AladinSelection } from 'aladin-lite';
 import type { SkyEvent } from '../../@types/sky/SkyEvent';
 import { isClickSized } from '../../utils/sky/isClickSized';
 import { sampleRectEdges } from '../../utils/sky/sampleRectEdges';
-import { EDGE_SAMPLES_PER_SIDE, MIN_BOX_PX } from './areaSelect.constants';
+import { CANVAS_SELECTOR, EDGE_SAMPLES_PER_SIDE, MIN_BOX_PX } from './areaSelect.constants';
 
 // pix2world throws or returns nothing off the projection, depending on the path taken.
 function worldAt(aladin: AladinInstance, x: number, y: number): [number, number] | null {
@@ -24,7 +24,11 @@ export function watchAreaSelect(
     host: HTMLElement,
     aladin: AladinInstance,
     emit: (e: SkyEvent) => void,
-    { clearHover, onTap }: { clearHover(): void; onTap(ra: number, dec: number): void },
+    {
+        clearHover,
+        onTap,
+        swallowClick,
+    }: { clearHover(): void; onTap(ra: number, dec: number): void; swallowClick(): void },
 ): void {
     let selecting = false;
     let cancelled = false;
@@ -56,19 +60,31 @@ export function watchAreaSelect(
     host.addEventListener(
         'pointerdown',
         (e) => {
-            if (!e.shiftKey || e.button !== 0) return;
-            selecting = true;
+            // Each press starts a fresh gesture, so an Esc never outlives the drag it cancelled.
+            selecting = false;
             cancelled = false;
+            // Only the sky arms the selector: on the CDS logo it would be left waiting for a start point.
+            const target = e.target as Element;
+            if (!e.shiftKey || e.button !== 0 || !target.matches(CANVAS_SELECTOR)) return;
+            selecting = true;
+            // Aladin ends a box when the pointer leaves the canvas; capture keeps it on the canvas over the panels.
+            target.setPointerCapture(e.pointerId);
             // Aladin sends no mouse moves while selecting, so a hover would stay painted.
             clearHover();
             aladin.fire('selectstart', { mode: 'rect', callback: finish });
         },
         true,
     );
-    // After a drawn box Aladin leaves the selector itself; a press that never moved leaves it armed.
-    const release = () => setTimeout(() => selecting && leaveSelector());
+    // After a drawn box Aladin leaves the selector itself; a press that never moved leaves it on.
+    const release = () =>
+        setTimeout(() => {
+            if (selecting) leaveSelector();
+            cancelled = false;
+        });
     window.addEventListener('pointerup', release);
     window.addEventListener('pointercancel', release);
+    // A mouseup that never arrives would leave the box following the pointer until the next click.
+    window.addEventListener('blur', () => selecting && leaveSelector());
 
     // Capture phase on window runs before the Esc handler that clears the selection, which must not
     // fire for a keypress that only cancelled a drag.
@@ -78,6 +94,8 @@ export function watchAreaSelect(
             if (e.key !== 'Escape' || !selecting) return;
             e.stopPropagation();
             cancelled = true;
+            // The release that ends this drag is not a click on a skycell.
+            swallowClick();
             leaveSelector();
         },
         true,
