@@ -1,5 +1,5 @@
 .root {
-    composes: panel from '../shared/floating.module.css';
+    composes: panel padded from '../shared/floating.module.css';
     /* Below the select-tool button, which owns the top-right corner. */
     top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
     right: var(--corner-offset);
@@ -19,7 +19,6 @@
 
 .heading {
     composes: heading from '../shared/floating.module.css';
-    margin: 0;
 }
 
 .message {

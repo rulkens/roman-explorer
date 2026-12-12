@@ -1,11 +1,11 @@
 .root {
-    composes: panel passive bottomCenter from '../shared/floating.module.css';
+    composes: panel padded passive bottomCenter from '../shared/floating.module.css';
     max-width: min(480px, calc(100vw - 2 * var(--corner-offset)));
     margin: 0;
     text-align: center;
-    color: var(--color-fg-dim);
+    --panel-fg: var(--color-fg-dim);
 }
 
 .error {
-    color: var(--color-status-bad);
+    --panel-fg: var(--color-status-bad);
 }

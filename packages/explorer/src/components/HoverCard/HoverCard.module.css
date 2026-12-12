@@ -1,6 +1,7 @@
 .root {
-    composes: panel passive topLeft from '../shared/floating.module.css';
+    composes: panel padded passive from '../shared/floating.module.css';
     /* Sits under the search box, which occupies the same corner. */
+    left: var(--corner-offset);
     top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
     width: 260px;
     max-width: calc(100vw - 2 * var(--corner-offset));
@@ -8,6 +9,7 @@
 
 .heading {
     composes: heading from '../shared/floating.module.css';
+    margin-block-end: var(--space-4);
 }
 
 .name {

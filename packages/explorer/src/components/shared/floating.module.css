@@ -2,7 +2,6 @@
 .panel {
     position: absolute;
     box-sizing: border-box;
-    padding: var(--space-6) var(--space-8);
     background: var(--surface-panel);
     border: 1px solid var(--border-default);
     border-radius: var(--radius-xl);
@@ -12,7 +11,13 @@
     font-family: var(--font-family-mono);
     font-size: var(--font-size-lg);
     line-height: var(--line-height-base);
-    color: var(--color-fg);
+    /* A panel tints its text by setting --panel-fg, never by redeclaring color. */
+    color: var(--panel-fg, var(--color-fg));
+}
+
+/* The default inset; a panel that sizes itself (the search box) leaves it out rather than overriding. */
+.padded {
+    padding: var(--space-6) var(--space-8);
 }
 
 /* Informational panels let pointer events through to the sky. A separate class, never an
@@ -22,7 +27,7 @@
 }
 
 .heading {
-    margin: 0 0 var(--space-4);
+    margin: 0;
     font-size: var(--font-size-sm);
     font-weight: 600;
     letter-spacing: var(--letter-spacing-widest);

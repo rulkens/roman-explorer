@@ -1,5 +1,5 @@
 .root {
-    composes: panel topRight from '../shared/floating.module.css';
+    composes: panel padded topRight from '../shared/floating.module.css';
     display: flex;
     align-items: center;
     gap: var(--space-6);

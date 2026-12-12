@@ -1,9 +1,10 @@
 .root {
-    composes: panel passive bottomLeft from '../shared/floating.module.css';
+    composes: panel padded passive bottomLeft from '../shared/floating.module.css';
 }
 
 .heading {
     composes: heading from '../shared/floating.module.css';
+    margin-block-end: var(--space-4);
 }
 
 .ramp {
