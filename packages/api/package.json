@@ -1,0 +1,16 @@
+{
+  "name": "@roman-explorer/api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@roman-explorer/data": "*"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "5.20261207.1",
+    "wrangler": "4.172.1"
+  }
+}

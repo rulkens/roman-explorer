@@ -7,6 +7,13 @@
             "icon": "app",
             "match": { "cmd": ["vite"], "dir": "packages/explorer" },
             "start": "/dev"
+        },
+        {
+            "id": "api",
+            "label": "Roman API",
+            "icon": "server",
+            "match": { "cmd": ["wrangler"], "dir": "packages/api" },
+            "start": "npm run dev:api"
         }
     ]
 }
