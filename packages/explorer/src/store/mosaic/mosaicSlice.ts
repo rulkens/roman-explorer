@@ -1,24 +1,57 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
+import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
+import { mergeHistograms } from '@roman-explorer/data/utils/levels/mergeHistograms';
+import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { MosaicProgress } from '../../@types/mosaic/MosaicProgress';
+import type { GpuStatus } from '../../@types/overlay/GpuStatus';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import { MOSAIC_INITIAL_STATE } from './mosaic.constants';
+
+// A new selection restarts progress and offsets; session facts survive it (see MosaicState).
+function selectionReset(
+    { stats, pooled, gpu }: MosaicState,
+    status: MosaicState['status'],
+): MosaicState {
+    return { ...MOSAIC_INITIAL_STATE, status, stats, pooled, gpu };
+}
 
 export const mosaicSlice = createSlice({
     name: 'mosaic',
     initialState: MOSAIC_INITIAL_STATE,
     reducers: {
-        mosaicProgress(_state, action: PayloadAction<MosaicProgress>): MosaicState {
-            return { status: 'loading', ...action.payload };
+        mosaicProgress(state, action: PayloadAction<MosaicProgress>) {
+            Object.assign(state, action.payload);
+            state.status = 'loading';
         },
         mosaicReady(state) {
             state.status = 'ready';
         },
-        mosaicCapped(): MosaicState {
-            return { ...MOSAIC_INITIAL_STATE, status: 'capped' };
+        mosaicCapped(state): MosaicState {
+            return selectionReset(state, 'capped');
         },
-        mosaicCleared(): MosaicState {
-            return MOSAIC_INITIAL_STATE;
+        mosaicPreviewsOnly(state): MosaicState {
+            return selectionReset(state, 'previewsOnly');
+        },
+        mosaicCleared(state): MosaicState {
+            return selectionReset(state, 'idle');
+        },
+        // The pooled guard lives here, so a manifest fetched again is never counted twice.
+        statsMeasured(
+            state,
+            action: PayloadAction<{ fileSetName: string; filter: FilterId; histogram: Histogram }>,
+        ) {
+            const { fileSetName, filter, histogram } = action.payload;
+            if (state.pooled.includes(fileSetName)) return;
+            const pooled = state.stats[filter];
+            state.stats[filter] = pooled ? mergeHistograms(pooled, histogram) : histogram;
+            state.pooled.push(fileSetName);
+        },
+        offsetsMeasured(state, action: PayloadAction<Record<string, number>>) {
+            state.offsets = action.payload;
+        },
+        gpuStatusChanged(state, action: PayloadAction<GpuStatus>) {
+            state.gpu = action.payload;
         },
     },
 });

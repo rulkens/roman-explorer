@@ -1,4 +1,4 @@
-import type { CoaddRef } from '../../@types/mosaic/CoaddRef';
+import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
 import type { PlannedTile } from '../../@types/mosaic/PlannedTile';
 import type { MosaicTile } from '../../@types/mosaic/MosaicTile';
 import type { RgbaImage } from '../../@types/mosaic/RgbaImage';
