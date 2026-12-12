@@ -2,11 +2,11 @@ import { expect, test } from 'vitest';
 import { decodeChunk } from '../../src/utils/levels/decodeChunk';
 import { encodeChunk } from '../../src/utils/levels/encodeChunk';
 
-test('decodeChunk(encodeChunk(x)) round-trips NaN and -0, viewing the bytes without a copy', () => {
+test('decodeChunk(encodeChunk(x)) round-trips NaN, +Infinity and -0, viewing the bytes without a copy', () => {
     const data = new Float32Array([
         NaN,
         -0,
-        1e-30,
+        Infinity,
         600,
         0,
         1,

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { cropCore } from '../../src/utils/levels/cropCore';
+import { cropCore } from '../../src/utils/source/cropCore';
 
 test('cropCore keeps the centre', () => {
     const data = new Float32Array(36).map((_, i) => Math.floor(i / 6) * 10 + (i % 6));

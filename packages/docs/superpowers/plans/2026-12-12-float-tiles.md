@@ -786,7 +786,8 @@ packages/data/src/
   @types/levels/{TanWcs,ChunkKey,LevelChunk,LevelImage,Histogram,LevelManifest,CoaddRef}.ts   (T2–T4)
   @types/devServer/{RangeReader,LevelStore,BuildQueue,LevelRoute}.ts      (T5, T6)
   utils/asdf/{parseBlockIndex,parseBlockHeader,decodeLz4Block,decodeLz4Chunks,parseAsdfTree,asdf.constants}.ts
-  utils/levels/{cutEdges,cropCore,binLevel,chunkLevel,levelChunkSides,encodeChunk,decodeChunk,levelHistogram,mergeHistograms,histogramPercentile,levels.constants}.ts
+  utils/levels/{cutEdges,binLevel,finiteBlockMean,chunkLevel,levelChunkSides,encodeChunk,decodeChunk,levelHistogram,mergeHistograms,histogramPercentile,levels.constants}.ts
+  utils/source/{cropCore,saturatedPixels,source.constants}.ts           (T3, T21b: the 5000² source before the pyramid)
   utils/geometry/{tanPixelToSky,pixelScaleDeg}.ts
   devServer/levels/{buildCoaddLevels,levelStore,httpRangeReader,buildQueue,levelRoutes,levelsPlugin,levels.constants}.ts
   devServer/recipes/{recipesPlugin,recipeFileStore,recipes.constants}.ts
@@ -817,7 +818,7 @@ tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md,page/{nanBilinearChe
 
 **Deliverables:**
 
-- Pure decoder and pyramid in `packages/data/src/utils/asdf/` and `utils/levels/` (`parseBlockIndex`, `parseBlockHeader`, `decodeLz4Chunks`, `parseAsdfTree`, `cutEdges`, `cropCore`, `binLevel`, `chunkLevel`, `encodeChunk`, `decodeChunk`, `levelHistogram`, `mergeHistograms`, `histogramPercentile`).
+- Pure decoder and pyramid in `packages/data/src/utils/asdf/`, `utils/source/` and `utils/levels/` (`parseBlockIndex`, `parseBlockHeader`, `decodeLz4Chunks`, `parseAsdfTree`, `cropCore`, `saturatedPixels`, `cutEdges`, `binLevel`, `chunkLevel`, `encodeChunk`, `decodeChunk`, `levelHistogram`, `mergeHistograms`, `histogramPercentile`).
 - Dev plugins `levelsPlugin` (`/levels`, 202 + `Retry-After`, disk cache, `cache:clear`) and `recipesPlugin` (`/recipes`), both `apply: 'serve'`, wired in `vite.config.ts`.
 - Recipe format in `packages/shared/src/@types/recipe/`; `STEP_REGISTRY`, `PREP_ROWS`, `parseRecipe`; presets Spread hues (default), Fixed hues, NASA Carina, MAST-like as tracked JSON.
 - `services/gpu`, `services/mosaicOverlay`, `services/levelSource`, `services/recipeFiles`; `SagaContext` holds `mosaicOverlay`, `levelSource`, `recipeFiles`.
