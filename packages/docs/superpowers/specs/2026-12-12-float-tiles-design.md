@@ -1,0 +1,328 @@
+# Float tiles and colour recipes — design
+
+Status: draft 2026-12-12, revised with the owner's builder-check rulings · rulings: [design ledger](../../../../.superpowers/sdd/float-tiles/progress.md) (Owner rulings, ask Cx9A, Prjo, 2JbD, 9TLH) · research: [Roman preview image pipeline](../../research/reports/Roman%20preview%20image%20pipeline.md) · sibling: [filter chart](2026-12-12-filter-chart-design.md) (builds the mix slice this spec consumes) · measured: seam/decode spike and overlay spike (2026-12-12, scratchpad `spike/seams-report.md`, `overlay-spike/REPORT.md`; facts carried below)
+
+Calls the owner did not make are marked *controller's call* with a one-line reason; everything else is an owner ruling.
+
+## Intent
+
+**Person and job.** As a visitor looking at a Roman area, I need one seamless colour image of it that I can tune, so that I see what Roman saw rather than the patchwork MAST's per-file previews make.
+
+**Why.** v0 stacks MAST `_preview.png` files: each is stretched on its own 2–98 %, so neighbouring skycells disagree, and 8-bit afmhot loses the faint end. Seams go away when normalisation moves out of the data and into shared constants (research). So we serve the science array as floats, bin it into levels, and colour it on the GPU from one set of uniforms.
+
+**The whole pipeline is data.** A *recipe* is an ordered list of typed steps from the S3 file to the pixel. In this PR the prep steps are fixed and shown read-only, so the chain reads whole; the recipe's steps are render steps and change uniforms only. A *preset* is a named recipe. Store, localStorage and the dev server all hold the same versioned recipe JSON. The visitor tunes it with exposure controls; a step editor exposes every render step.
+
+**Reopens grill Q6 for dev only.** Q6 ruled 8-bit asinh baked tiles. This spec serves float32 levels from a Vite dev middleware; how production delivers tiles stays open, and Q6 stands for production until a production design replaces it.
+
+## Goals, non-goals, anti-goals
+
+- **Goals:** seam-free colour for a selection of up to 16 skycells, streamed coarse to fine, MAST previews standing in until the floats arrive; N filters per colour (NASA mixes several per hue); four presets (A spread hues, the default; B fixed hue per filter; C NASA Carina groups; MAST-like); render edits answer within a frame and upload nothing; one recipe format persisted three ways; a step editor.
+- **Non-goals:** editable prep (crop, a prep hash, rebuilds: deferred, the cache key is the coadd alone); reordering steps; production tile delivery and the browser worker + OPFS cache (designed so the decoder moves there, not built); seam matching across projection regions or visits beyond neighbour pairs; recipes in the URL; touch-specific editor gestures; a WebGPU-less fallback.
+- **Anti-goals:** per-tile stretch of any kind; a second renderer kept "just in case" (the Aladin PNG path and the chart's interim CPU compose are deleted); a shader generated from the recipe; knobs the data doesn't need.
+
+## Approaches considered
+
+| | Question | Picked | Rejected, and why |
+|---|---|---|---|
+| 1 | Where floats come from | **Vite dev middleware in TS**, range-reads S3, pure decoder, disk cache | Python prep step (a second language for one decoder); browser-only decode (no shared cache yet) |
+| 2 | Who draws | **WebGPU overlay above Aladin**, transparent premultiplied, overlay-only | Aladin FITS HiPS (no N-filter mix, no recipe); keeping the Aladin PNG path as fallback (two renderers) |
+| 3 | Colour model | **N layers of {coadd, colour}, from the chart's mix slice** | R/G/B triple (caps NASA's 7-filter mixes at 3) |
+| 4 | Default colour | **A: spread hues over the mix (`chromaticColors`)**, overridable per filter from the chart's dropdown | B fixed hues and C groups ship as presets |
+| 5 | Normalisation | **Auto per filter from stats pooled over every coadd seen this session, then one shared stretch, gain on top**; pooled from level 2 (1200 px) | Per-tile percentiles (seams); pooling over the current plan only (a skycell recolours when the box grows); one black point for all filters (colour casts) |
+| 6 | Pipeline shape | **Recipe = typed steps in a fixed order, toggled and tuned; presets = named recipes** | Hard-coded pipeline with a settings object; reorderable steps (needs a shader generator) |
+| 7 | Float sampling | **r32float + explicit `unfilterable-float` layout + `textureLoad` + NaN-skipping manual bilinear** | `float32-filterable` (≈ 59 % on Safari; still bleeds NaN) |
+| 8 | Seams | **Fixed crop to the 4800-px core + match neighbours**: per-tile offset from median(A−B) over the overlap strip, as a uniform (spike: offsets are measured, not zero) | Feathering overlaps (needs the weight block); per-tile sky subtraction (removes real diffuse light) |
+| 9 | Projection sync | **WGSL AIT in the vertex shader, drawn from a rAF loop registered after `A.aladin()`** (overlay spike: 0 stale frames, ≤ 0.32 device px from Aladin) | CPU `world2pix` + per-chunk homography (superseded); Aladin events + rAF (1 stale frame per drag start, once 164 px over ~8 frames); a rAF registered before Aladin's (1 frame late on wheel) |
+| 10 | Cold placeholder | **Each mixed filter's MAST preview, decoded to grey, as a low-res layer in the same GPU mix** | A per-cell CPU composite (a second colour path); a blank cell for minutes |
+
+## Ground preparation
+
+Checked with `refactor-ground` (owner signed off in ask Cx9A). **float-tiles builds on `feat/filter-chart`** and rebases onto it. That branch carries:
+
+1. **The three float prep commits**, cherry-picked from `feat/float-tiles` (`290d743`, `1272406`, `0c48fe3`): one selector resolves the area's colours, taking coverage as an argument; the plan names coadds (`CoaddRef = { program, fileSetName }`, `previewUrl(coadd)` in `services/buildTile/utils/`, `mosaicSignature` signs refs); display settings reach the sky as one row (`followDisplaySaga` + `DISPLAY_WRITERS` push `selectMosaicDisplay` → `MosaicDisplay`).
+2. **The mix slice**: the filters in the mix plus an optional per-filter colour override (`Vec3`; absent = auto via `chromaticColors`). `PlannedTile` carries N layers `{ coadd: CoaddRef; colour: Vec3 }`, drawn by an interim CPU weighted compose of the PNG previews; a per-band colour dropdown sits in the panel; the R/G/B override and its bridge are gone.
+
+This spec consumes that slice and does not redefine it. `chromaticColors` (sRGB weights) is the one colour function; the GPU linearises its output.
+
+**How the feature grows that ground** (phase 2; no half-rename survives the PR):
+- `PlannedTile.layers` drops `colour`: colour becomes a render uniform in `MosaicDisplay`, so a colour pick never restarts the plan (*controller's call*: colour in the plan was right only while the CPU compose baked it). `CoaddRef` moves to `packages/data/src/@types/levels/`, so the manifest and the plan share it. `previewUrl` moves to `services/previewCache/utils/` when `buildTile` goes, since `previewCache` is then the only preview fetcher.
+- `MosaicDisplay` grows into the full render row (contract below); `selectMosaicDisplay(state, mix)` moves to `store/@global/selectors/` because it reads recipe, mix and measured facts; `DISPLAY_WRITERS` gains the recipe's render actions, the mix's colour actions and the measured-fact actions; the adapter call becomes `overlay.setDisplay`.
+- The chart's dropdown shows the effective colour: the override, else the recipe's colour for that filter (`layerColours`), so under preset B or C "auto" means the preset's colour (*controller's call*: one answer to "what colour is this filter").
+- `SagaContext` gains `mosaicOverlay`, `levelSource` and `recipeFiles` (persistence).
+
+**Amendments since sign-off** (later rulings win): stretch lives in the recipe's `stretch` step, per-filter gain in `normalise.perFilter`, opacity in `display`, so the mix slice holds no stretch. "Offsets zero unless measured": the spike measured them, so `background` is a real step, on in every preset. "Pooled coarse-level stats": p99.5 drifts +35 % at 79 px but +2.5 % at 1250 px, and p99.9 does not survive binning, so stats pool from level 2 (1200 px) and `normalise.high` stops at 99.5.
+
+**Growth after prep:** pure ASDF decode + pyramid in `packages/data`; the levels and recipes dev plugins (`apply: 'serve'`); `services/gpu` (skymap `initGpu`); `services/mosaicOverlay` + WESL (the spike's AIT ported); `services/levelSource`; the recipe registry and slice; the editor components; the preview decode from `feat/v0-task8` (`b96c034` reads previews through MAST's afmhot, `previewValue`; `3db8927` masks no data as white joined to the edge, `noDataMask`), cherry-picked and reviewed on the way in, since neither has been reviewed.
+
+**Deleted in phase 2, so old and new never stand side by side:** `services/skyAdapter/layers/mosaicLayer.ts` (+ constants, test, `MosaicLayer`, `PlacedImage`), the chart's interim CPU compose (`composeChannels` or its successor, + tests), `services/buildTile/`, `utils/mosaic/skycellWcs.ts` (+ test) and `WcsHeader`, `MosaicTile`, `RgbaImage`, `NODATA_BYTE`, `MOSAIC_TILE_PX`, `SkyAdapter.showMosaic|setMosaicOpacity|clearMosaic`, `flushBatchSaga`, `tileWorkerSaga`, `buildMosaicSaga`, `opacityChanged`. Kept: `previewCache`, `previewUrl` (moved), `PREVIEW_CORNER_ORDER`, `MAX_MOSAIC_SKYCELLS` (64, previews); new `MAX_FLOAT_SKYCELLS` (16).
+
+## The recipe
+
+Steps run in a **fixed order**; they toggle and tune, never reorder. A recipe lists each kind at most once and may omit optional ones.
+
+**Prep is fixed** and is not part of the recipe: source (the coadd's science array, block 0) → mask (non-finite = no data; verified, no data is NaN) → crop (100-px border, 5000 → 4800 core) → bin (NaN-aware 2×2 mean, NaN only where all four are NaN). The editor shows these as a constant list of read-only rows, `PREP_ROWS` (*controller's call*: a step nobody can edit is a label, not data; when prep becomes editable its steps join `steps` with registry defaults, no version bump).
+
+| # | Kind | Required | Params | Default (preset A) |
+|---|---|---|---|---|
+| 1 | `background` | no | none: match neighbours (per-tile offset from the overlap strips) | on |
+| 2 | `normalise` | yes | `low`, `high` percentiles (high ≤ 99.5); `perFilter` overrides | 50, 99.5 |
+| 3 | `stretch` | yes | `curve`, `black`, `white`, `softness` (normalised units) | asinh, 0, 1, 0.05 |
+| 4 | `colour` | yes | `mode` + its params | spread |
+| 5 | `combine` | yes | `mode` | lupton |
+| 6 | `display` | yes | `gain`, `opacity` | 1, 0.8 |
+
+- **`background` matches neighbours** (spike facts: neighbours share `crval`, their `crpix` differ by exactly 4800, so they meet in a 200-px strip at integer offsets. Where they differ, A−B is one constant per pair, 0–0.03 MJy/sr: ≈ 1σ per pixel, 3–5σ at coarse levels). The build keeps each coadd's overlap strips before the crop, binned 8× (an *edges* file; 8 divides 4800, so binned strips stay aligned). The client takes median(A−B) per neighbour pair in the plan and solves one offset per tile, least squares with zero mean per connected group. Pure utils: `neighbourPairs(manifests)`, `pairOffset(edgesA, edgesB, side)`, `solveOffsets(pairs)`. It is a render step (*controller's call*: a per-tile scalar is a uniform, so toggling is instant, and each tile's cache stays a pure function of its source file).
+- **`normalise`** maps each filter's pooled `[p_low, p_high]` to `[0, 1]`; `perFilter[f].sky|spread` (MJy/sr) replace the measured values; `perFilter[f].gain` multiplies after.
+- **`colour`** gives each mixed filter an sRGB `Vec3`: `spread` is `chromaticColors` over the mix (one filter: white, so it draws grey to white); `fixed` names a colour per filter, and filters sharing a colour form a group (*controller's call*: C's groups are B's per-filter colours with repeats, so one mode serves both); a mixed filter `fixed` doesn't name draws nothing until the visitor picks a colour. The mix slice's per-filter override wins over the mode. `colormap` ignores colours and overrides.
+- **`combine: 'lupton'`** accumulates linear colour, stretches mean intensity and rescales by the same ratio, so stars keep colour (research, astropy `make_lupton_rgb`). **`'add'`** stretches each layer, then sums (NASA / Pixel Clarity style).
+- **Resolve** (*controller's call*: a missing filter must not draw a seam): one global set of layer weights, linearised and white-balanced over the mix (each RGB component sums to 1 over the mixed filters, so a flat spectrum reads white and adding a filter doesn't brighten). Per pixel, the accumulated colour is divided by the summed weight (mean of its RGB) of the layers with a finite sample, so a cell or saturated core missing a filter shifts hue but never darkens. No per-cell rebalance.
+- **`colormap`** is valid only with `combine: 'add'`; its input is the alpha-normalised mean of the stretched layers; the validator rejects colormap + lupton (*controller's call*: lupton's colour ratio has no meaning for a single-channel map).
+- Starting numbers are tuned by eye in phase 2; the presets carry them.
+
+**Presets** are recipe JSON files in `packages/explorer/src/recipes/presets/`, tracked in git, imported statically and parsed at load. All share `normalise` and `display`, `background` on:
+
+| Preset | `stretch` | `colour` | `combine` |
+|---|---|---|---|
+| A Spread hues (default) | asinh | `spread` | lupton |
+| B Fixed hues | asinh | `fixed`: one colour per filter by log wavelength, F062 hue 240° … F213 0° | lupton |
+| C NASA Carina | asinh | `fixed`: blue F062+F087, green F106+F129, red F158+F184+F213 | lupton |
+| MAST-like | linear; `normalise` 2 → 98 | `colormap` afmhot | add |
+
+MAST-like uses pooled stats, so it shows MAST's stretch character without MAST's seams.
+
+## Contracts
+
+`type` aliases only; one type per file under `@types/<area>/`; filenames = type names. Recipe types live in `packages/shared/src/@types/recipe/`, so the middleware and the explorer read one definition.
+
+```ts
+type FilterId = string;                         // 'F158'
+type Recipe = { version: 1; id: string; name: string; updatedAt: string; steps: Step[] };
+type Step = BackgroundStep | NormaliseStep | StretchStep | ColourStep | CombineStep | DisplayStep;
+type StepKind = Step['kind'];
+type BackgroundStep = { kind: 'background' };                  // match neighbours; offsets are measured, not authored
+type NormaliseStep = { kind: 'normalise'; low: number; high: number; perFilter: Record<FilterId, FilterNormalise> };
+type FilterNormalise = { sky?: number; spread?: number; gain?: number };
+type StretchStep = { kind: 'stretch'; curve: StretchCurve; black: number; white: number; softness: number };
+type StretchCurve = 'asinh' | 'linear' | 'log';
+type ColourStep = { kind: 'colour' } & ColourMode;
+type ColourMode =
+  | { mode: 'spread' }                                          // chromaticColors over the mix
+  | { mode: 'fixed'; colours: Record<FilterId, Vec3> }          // sRGB 0–1, the mix override's shape
+  | { mode: 'colormap'; map: 'afmhot' | 'grey' };
+type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' };
+type DisplayStep = { kind: 'display'; gain: number; opacity: number };
+```
+
+**Registry** (`STEP_REGISTRY: { [K in StepKind]: StepDef<K> }`): the editor and the validator read it, so adding a step is one entry plus its shader code.
+
+```ts
+type StepDef<K extends StepKind> = {
+  kind: K; order: number; required: boolean; label: string;
+  defaults: Extract<Step, { kind: K }>; fields: FieldSpec[];
+  summary: (step: Extract<Step, { kind: K }>) => string;      // the collapsed row's text
+};
+type FieldSpec =
+  | { type: 'number'; key: string; label: string; min: number; max: number; step: number; scale: 'linear' | 'log'; unit?: string }
+  | { type: 'choice'; key: string; label: string; options: { value: string; label: string }[] }
+  | { type: 'filterNumbers'; key: string; label: string; field: keyof FilterNormalise }
+  | { type: 'filterColours'; key: string; label: string };
+type RecipeIssue = { step: number | null; message: string };   // reader's words, shown beside the cause
+```
+
+Pure utils (one per file): `parseRecipe(json: unknown): Recipe | RecipeIssue[]` (unknown version or kind, or colormap + lupton → issues, the file untouched; a missing param → registry default, so adding params needs no version bump; a breaking change bumps `version` with one migration); `layerColours(colour, mix, overrides): Record<FilterId, Vec3>` (sRGB; `spread` delegates to `chromaticColors`; the chart's dropdown reads it too); `balanceWeights(colours): Record<FilterId, Vec3>` (linearise, white-balance); `mosaicDisplay(recipe, mix, stats, offsets): MosaicDisplay` (the body of `selectMosaicDisplay`).
+
+**Level wire format.** A coadd's core (4800 px after crop) is binned into levels 0–5 (4800 … 150 px, exact halvings) and cut into chunks of at most 600 px: 8×8 chunks at level 0, 4×4, 2×2, then one each for levels 3–5 (*controller's call*: 600 = 4800/8 keeps every chunk 1.4 MB and lets deep zoom fetch only what is on screen). Each chunk carries a 1-px gutter from its neighbours (NaN past the core) so the manual bilinear needs no cross-texture taps.
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | 4 × ASCII | magic `RXL1` |
+| 4 | u32 LE | width, gutter included |
+| 8 | u32 LE | height, gutter included |
+| 12 | u32 LE | gutter px per side (1) |
+| 16 | f32 LE × width × height | MJy/sr, row-major, row 0 = array row 0 (FITS y = 1, south); NaN = no data |
+
+Disk holds exactly these bytes; the middleware gzips on the wire when the browser asks (*controller's call*: the browser decodes `Content-Encoding` itself; float16 deferred until measured).
+
+```ts
+type CoaddRef = { program: number; fileSetName: string };      // as landed in prep 2, moved to packages/data
+type ChunkKey = { fileSetName: string; level: number; cx: number; cy: number };
+type TanWcs = { crval: Vec2; crpix: Vec2; cd: Mat2 };          // degrees; crpix 0-based on the cropped core
+type Histogram = { min: number; max: number; counts: number[] }; // fixed bins on asinh(v); mergeable by adding counts
+type LevelManifest = {
+  format: 'rx-levels'; version: 1; coadd: CoaddRef; filter: FilterId;
+  corePx: number; chunkPx: number; gutterPx: number; levels: number;
+  wcs: TanWcs; histogram: Histogram;                            // level 2 (1200 px): p99.5 within ~3 % of full res
+  edgeBin: number;                                              // 8: overlap strips binned 8x, see the edges file
+};
+type LevelChunk = { key: ChunkKey; width: number; height: number; gutter: number; data: Float32Array };
+type GreyImage = { width: number; height: number; data: Float32Array };   // a decoded preview, 0–1, NaN = no data
+```
+
+**Dev endpoints** (levels plugin, `/levels`; recipes plugin, `/recipes`; both `apply: 'serve'`, two plugins for two concerns):
+
+| Request | Answer |
+|---|---|
+| `GET /levels/:program/:fileSetName/manifest.json` | `LevelManifest` once built; otherwise starts the build and answers 202 + `Retry-After` |
+| `GET /levels/:program/:fileSetName/:level/:cx_:cy` | one chunk, `application/octet-stream`; 404 until the manifest exists |
+| `GET /levels/:program/:fileSetName/edges` | the four overlap strips, each 200 × 5000 px binned 8× to 25 × 625; `RXL1` layout, 625 wide × 100 tall, rows in order x-low, x-high (transposed), y-low, y-high |
+| `GET /recipes` · `PUT /recipes/:id` · `DELETE /recipes/:id` | user-saved recipes as `Recipe` JSON |
+
+- **Manifest protocol** (*controller's call*: a request held open for minutes would pin one of the browser's ~6 HTTP/1.1 connections per origin): the client polls a 202 with backoff from `Retry-After`. The manifest is written last, so its presence means the chunks and edges exist.
+- **Disk:** `packages/data/cache/levels/<fileSetName>/manifest.json`, `…/edges.f32`, `…/L<k>/<cx>_<cy>.f32`, gitignored. The cache is unbounded in dev; `npm run cache:clear -w @roman-explorer/data` empties it and the server logs its size at start (*controller's call*: eviction is middleware code and tests a dev cache doesn't need). User-saved recipes: `packages/data/recipes/saved/<id>.json`, gitignored.
+- **Build:** range-read the YAML head to the first `\xd3BLK`, parse the block header, range-read `used_size` bytes, decode `[u32 BE len][u32 LE raw size][lz4]` chunks (verified framing), cut the edge strips, crop, bin, chunk, histogram, write. In-flight builds dedupe per coadd; at most 3 run at once, in process (*controller's call*, spike-measured: the 65 MB fetch takes ~4.7 s at ~14 MB/s while decode takes 60 ms and the pyramid 109 ms, so a worker pool buys nothing yet). A client abort does not cancel a build (*controller's call*: the build warms the cache for the next look).
+- **Pure parts** (`packages/data/src/utils/asdf/`, `utils/levels/`): `findFirstBlock`, `parseBlockHeader`, `parseAsdfTree` (shape + TAN WCS from `roman.meta.wcs`), `decodeLz4Chunks`, `cutEdges`, `cropCore`, `binLevel`, `chunkLevel`, `levelHistogram`, `mergeHistograms`, `histogramPercentile`, `encodeChunk`, `decodeChunk`. The I/O (range reads, files) lives in the plugin folder. Left to the builder: own lz4 block decoder or `lz4js`; the `yaml` package for the tree.
+
+**Overlay API** (`services/mosaicOverlay/createMosaicOverlay.ts`):
+
+```ts
+type OverlayHost = { insertCanvas(canvas: HTMLCanvasElement): void; readView(): OverlayView };   // from the adapter
+type OverlayView = { centre: Vec2; fovDeg: number; rotationDeg: number; size: Vec2; dpr: number };  // size in CSS px
+type MosaicOverlay = {
+  setScene(scene: OverlayScene): void;              // what to draw; drops textures outside it
+  uploadLevel(chunk: LevelChunk): void;             // r32float, writeTexture
+  uploadPreview(cell: string, filter: FilterId, grey: GreyImage): void;   // the cold placeholder, r32float
+  evict(keys: ChunkKey[]): void;
+  setDisplay(display: MosaicDisplay): void;         // uniforms only, never an upload
+  clear(): void;
+  destroy(): void;
+};
+type OverlayScene = { cells: SceneCell[] };
+type SceneCell = { name: string; corners: Vec2[]; coadds: SceneCoadd[] };   // corners: full 5000 px, from the index
+type SceneCoadd = { filter: FilterId; ref: CoaddRef; wcs: TanWcs | null };  // null until its manifest arrives
+type MosaicDisplay = {                              // prep 3's one row, grown
+  layers: LayerParams[];                            // one per mixed filter, any number
+  stretch: Omit<StretchStep, 'kind'>; combine: CombineStep['mode']; colormap: 'afmhot' | 'grey' | null;
+  offsets: Record<string, number>; gain: number; opacity: number;   // fileSetName → MJy/sr; {} when background is off
+};
+type LayerParams = { filter: FilterId; weight: Vec3; sky: number; spread: number; gain: number };   // weight: linear, balanced
+type GpuStatus = 'pending' | 'ready' | 'unsupported' | 'lost';
+```
+
+`createMosaicOverlay(host): Promise<MosaicOverlay>` rejects when WebGPU is missing; `SkyViewContainer` creates it after the adapter has run `A.aladin()`, sets the context and dispatches `gpuStatusChanged`.
+
+**Store slices** (`@types/store/`; the mix slice is the chart's):
+
+```ts
+type RecipeState = { current: Recipe; sourceId: string; saved: Record<string, Recipe>; disk: DiskStatus; issues: RecipeIssue[] };
+type DiskStatus = 'unknown' | 'saving' | 'saved' | 'unreachable' | 'failed';
+type MosaicState = MosaicProgress & {
+  status: 'idle' | 'capped' | 'previewsOnly' | 'loading' | 'ready'; gpu: GpuStatus;
+  stats: Record<FilterId, Histogram>; pooled: string[];     // fileSetNames merged this session; grows only
+  offsets: Record<string, number>;                          // solved over the plan's edges
+};
+```
+
+- **Actions:** `recipeChosen(id)`, `stepPatched({ kind, patch })`, `stepEnabled({ kind, on })`, `stepReset(kind)`, `recipeSaved()`, `recipeSavedAs(name)`, `recipeDeleted(id)`, `recipeRestored(recipe)` (undo), `libraryLoaded`, `diskStatusChanged`; `statsMeasured`, `offsetsMeasured`, `gpuStatusChanged`, `mosaicProgress` (throttled to coarse-level arrivals).
+- **Saving** (*controller's call*: no name collisions, no surprise copies): Save overwrites the user-saved recipe `current` came from (same random id, new `updatedAt`); Save as… creates a new random id; presets are read-only, so from a preset only Save as… shows.
+
+## Store, sagas and services (intent.md)
+
+| Thing | Layer | Home | Single writer → reader |
+|---|---|---|---|
+| Current recipe, saved recipes (the mix and its overrides are the chart's) | Intent | `recipe` slice | actions → selectors |
+| Layer colours, render params, percentiles, "modified" | Derived | selectors (`selectMosaicDisplay`, `selectIsModified`) | nobody → overlay, panel, chart dropdown |
+| Pooled histograms, neighbour offsets, progress, GPU status, disk status | Measured facts (descriptors) | `mosaic`, `recipe` slices | one saga each → selectors |
+| Float chunks, GPU textures, preview images, live view | Resource | `levelSource`, `mosaicOverlay`, Aladin | services; sagas orchestrate |
+
+*Controller's call*: pooled histograms and solved offsets are dispatched as measured facts (≈ 2 KB per filter, one number per tile), so percentiles and the display row stay pure selectors over the store, and the chunks never enter it.
+
+- **`mosaicSaga`** (store/mosaic): writers = selection, cache merges, the mix's filters (not its colours). Signature = cells + mixed filters, so a render edit or colour pick never restarts it. On change: `setScene`, previews for every cell × mixed filter, then `streamLevelsSaga` when the plan has at most 16 cells (`previewsOnly` above that, `capped` above 64).
+- **Previews:** `previewCache` fetches each `_preview.png`; `previewValue` inverts afmhot and `noDataMask` marks white joined to the edge as NaN; `uploadPreview`. A preview draws in its cell × filter until that filter's float level is drawable there, with sky 0 and spread 1 (its file's own 2–98 % stretch), so placeholders keep MAST's per-file seams until the floats replace them. It covers the full 5000 px, so it is cropped to the core like the floats (UV inset 100/5000).
+- **`streamLevelsSaga`**: on scene or view events, `wantedChunks(scene, view)` (pure: cells in view, the coarsest level whose pixels are at least as fine as the screen's, coarse before fine, centre outwards) → fetch through `levelSource` → `uploadLevel`; LRU eviction by a chunk count. One prioritised queue: manifests and edges at most 2 in flight (polling 202s with backoff), chunks at most 4, a coadd's chunks only after its manifest; unwanted in-flight requests aborted (*controller's call*: 2 + 4 stays within the browser's 6 connections per origin, leaving none starved). Explicit run state object, as `MosaicRun` is today.
+- **`measureSaga`**: on each manifest whose coadd is not in `pooled`, merge its histogram into its filter's → `statsMeasured` (stats never shrink on a selection change); on each edges file, re-solve the plan's offsets → `offsetsMeasured` (both throttled). Floats for a filter draw once its stats exist; until then its preview stands in.
+- **`followDisplaySaga`** (prep 3, grown): on `DISPLAY_WRITERS`, `selectMosaicDisplay` → `overlay.setDisplay`. The only path from a render edit to the GPU.
+- **`recipePersistenceSaga`** (store/recipe): hydrate on start from localStorage and `GET /recipes`, newest `updatedAt` wins per id (*controller's call*: disk and browser both stay usable alone); write `current` to localStorage on change (debounced); save and delete go to both, then `diskStatusChanged`.
+- **Projection** (port of the spike's `overlay.wgsl`): each chunk or preview is a small vertex grid whose unit vectors are computed on the CPU in f64 (TAN pixel → sky; preview: the index corners) and stored as f32 offsets from the cell's anchor. Per frame the CPU builds, in f64, the rotation taking the view centre to +x with Aladin's roll applied to the sphere (a 2D screen rotation is 15 px off at fov 60°) and each anchor's view vector; the vertex shader adds the offset and projects with the algebraic AIT (Metal's f32 `atan2`/`asin` drifted 0.87 px at fov 0.25°). AIT only: the app's projection is fixed (`SKY_PROJECTION`).
+- **Drawing:** per chunk × layer, accumulated additively into an `rgba16float` target (`add`: stretched × weight; `lupton`: normalised × weight; plus the weight sum of finite samples for the resolve); a resolve pass divides by that sum, applies Lupton, colormap, gain, opacity, sRGB encode, premultiplied out. No-data stays transparent, so Aladin shows through. Per cell × filter only one level draws: the finest whose visible chunks are all resident, else the preview (`drawableLevel`, pure), so parents never double-count. Skymap patterns: `initGpu` drop-and-clamp, premultiplied canvas, WESL `?static`, dynamic-offset uniforms.
+- **Frame loop:** a `requestAnimationFrame` loop started after `A.aladin()` reads `host.readView()` each frame and draws only when the view, scene, textures or display changed (spike: 0 stale frames). The overlay never subscribes to Aladin events: `aladin.on` keeps one callback per event, and `watchView` holds them.
+- **Placement:** the canvas is inserted before `aladin.view.catalogCanvas` (no z-index), `pointer-events: none`, sized from `aladin.view.width/height` × `devicePixelRatio` (Aladin floors its div size). Outlines, hover and the selection box stay on top.
+
+## UI
+
+**Place.** Everything sits in the existing area panel: the filter chart (with its per-band colour dropdown) on top, then the recipe row, the exposure controls, status, and a collapsed **Steps** section. Without a selection there is no float image, so there is nothing to tune.
+
+**Layouts considered:** (a) a section in the area panel, steps as an accordion; (b) a second panel at the left edge, opened from the area panel; (c) a sheet over the sky. **Picked (a):** one panel for one job, with no second layout at 400 px. (b) puts two panels on one job and they collide at 400 px; (c) is a modal over the content without data at risk.
+
+```
+┌ Area · 12 skycells ──────────────── Close ┐
+│ [filter chart: click a band to mix it]    │
+│ Programs 1020 · 1.6 ks per filter         │
+│ Recipe [Spread hues ▾] Modified · Reset   │
+│        Save · Save as…                    │
+│ Black    ──●──────   White   ───────●──   │
+│ Softness ─●───────   Opacity ──────●───   │
+│ Building 5 of 36 tiles · previews shown   │
+│ ▸ Steps                                   │
+└───────────────────────────────────────────┘
+  ▾ Steps
+  Prepare · fixed
+     Source      science array
+     Mask        no data is transparent
+     Crop        100 px border · 4800 core
+     Bin         2×2 mean
+  Render · instant
+   ✓ Background  match neighbours · 4 offsets
+   ✓ Normalise   p50 → p99.5             ›
+   ✓ Stretch     asinh · soft 0.05       ›   ← one row open at a time
+     Curve [asinh|linear|log]  Black ─●─  White ─●─  Softness ─●─   Reset step
+   ✓ Colour      spread                  ›
+   ✓ Combine     shared intensity        ›
+   ✓ Display     gain 1 · 80 %           ›
+```
+
+- **Recipe row:** native `<select>` with groups "Presets" and "Saved". "Modified" shows (text, not only colour) when `current` differs from its source; "Reset" returns to the source. "Save" shows only for a modified user-saved recipe. "Save as…" opens an inline name field: Enter saves, Escape cancels, the typed name is kept on a click away. A saved recipe can be deleted from the row; the status line then shows "Deleted · Undo" (`recipeRestored`), with no confirmation dialog.
+- **Exposure controls** are not new state: a constant list of `(kind, key)` pairs (stretch black, white, softness; display opacity) rendered by the same field components as the editor.
+- **Step editor:** render rows from the registry, under the read-only `PREP_ROWS`. Optional steps have a checkbox; a required step shows a tick, no control. The open row shows its `FieldSpec` fields and "Reset step". `normalise` lists the mixed filters with measured sky/spread (dim, `tabular-nums`) and an override and gain per filter. `colour` switches mode; `fixed` shows a swatch per mixed filter. Escape collapses the open row, then the section.
+- **Save status** (`role="status"`, beside the recipe row): "Saved" · "Saving…" · "Saved in this browser only, dev server unreachable" · "Not saved: <reason>". Parse issues (`role="alert"`) name the step and the fix.
+- **States:**
+  - No selection: no panel.
+  - Empty mix: "Pick a filter in the chart".
+  - One filter: grey to white.
+  - Loading: progress in words; previews stand in, in the mix's colours, replaced per filter as floats arrive.
+  - Partial: a cell lacking a mixed filter draws without it (hue shifts, brightness holds).
+  - 17–64 skycells: previews only, "Float tiles cover up to 16 skycells · previews shown".
+  - Capped (over 64): as today.
+  - Failed tiles: "2 tiles failed · Retry".
+  - No WebGPU: "Colour previews need WebGPU. Open this page in Chrome or Edge." in place of the controls.
+  - GPU lost: "Colour previews stopped · Restart".
+  - Production build (no middleware): previews only, with a line saying float tiles need the dev server.
+  - Longest content: every step open in turn, 8 filters.
+- **Widths:** 1728 and 400. At 400 the panel reflows as today, sliders take the full width, and every target is ≥ 24 px. Screenshots of every state at both widths before commit (ui-ux "Before you commit").
+
+## Testing (testing.md: only what can break)
+
+- **Decoder, against fixtures:** `findFirstBlock` and `parseBlockHeader` on a synthetic ASDF head; `decodeLz4Chunks` on a small multi-chunk fixture with known floats (framing contract); `parseAsdfTree` WCS pinned to an astropy reference value for one real header (the reference's crpix-origin warning).
+- **Hand-computed:** `binLevel` (4×4 → 2×2 with NaN, an all-NaN block stays NaN); `cropCore`; `chunkLevel` gutter (equals the neighbour's edge, NaN past the core); `pairOffset` on two strips that differ by a known constant; `solveOffsets` on a 3-tile chain with hand-solved offsets; `histogramPercentile` on a small set. `previewValue` and `noDataMask` keep the tests their commits bring.
+- **Properties:** `decodeChunk(encodeChunk(x))` round-trips NaN; percentiles of `mergeHistograms(a, b)` equal those of one histogram over both sets; `solveOffsets` result has zero mean per group and leaves identical neighbours at 0; `balanceWeights` sums to white for any mix; an override beats every colour mode in `layerColours`; `drawableLevel` never yields two levels for one cell × filter; `wantedChunks` level choice at its `≤` boundary (a classifier), coarse first, nothing out of view.
+- **Persisted format:** every preset parses; an unknown version or kind, or colormap + lupton, returns issues; a missing param takes its default (keep-rule: on-disk contract).
+- **Sagas with fakes:** a render edit or colour pick calls `setDisplay` and fetches nothing; a re-seen coadd is not merged twice and a smaller selection keeps the stats; a corrupt localStorage entry leaves the presets and reports an issue; an unreachable server still saves locally and says so; Save keeps the id, Save as… makes a new one.
+- **Middleware with a fake range reader and a temp dir:** a cold manifest answers 202, then 200 once built; a second request is served from disk with no read; two concurrent requests build once; a fourth build waits; an aborted request still finishes its build.
+- **GPU:** one headless check on real WebGPU (GPU flags per project memory, renderer logged): a 2×2 texture with one NaN reads back the renormalised bilinear and transparency where all taps are NaN; projected skycell corners land within 0.5 device px of Aladin's `world2pix` across fov 2° → 0.01° and a rotation (the spike's check). Not in CI.
+- **Not tested:** registry entry lists, preset values, component layout, type shapes.
+
+## Phasing (one PR on top of `feat/filter-chart`)
+
+| Phase | Lands | Running thing |
+|---|---|---|
+| 0 | Rebase onto `feat/filter-chart` (prep commits + mix slice); cherry-pick `b96c034`, `3db8927` | the chart's app, suite green |
+| 1 | Pure decoder and pyramid, chunk codec, histograms; edges; levels plugin with disk cache, 202 protocol, `cache:clear` | `curl` a manifest (202, then 200) and a chunk for an NGC 2862 coadd; second call instant |
+| 2 | `services/gpu`, overlay with WGSL AIT and the frame loop, previews in the GPU mix, `streamLevelsSaga`, `measureSaga` (stats + neighbour offsets); preset A as the only recipe, already in its final JSON format; no-WebGPU notice; **Aladin PNG path and CPU compose deleted** | select NGC 2862: one seamless colour image streaming coarse to fine |
+| 3 | Registry, `parseRecipe`, presets B, C, MAST-like; `recipe` slice; persistence saga; recipes plugin | switch presets; a stretch edit is instant; reload keeps the recipe |
+| 4 | Recipe row, exposure controls, step editor, save, save as, delete, undo; every UI state | screenshots at 1728 and 400 |
+| 5 | `comment-audit`, `deletion-audit`, `feature-done`; ADRs for the overlay (spike facts) and recipe-as-data | — |
+
+Built per the v0 table: plan under `plan-style.md`, `entanglement-radar` over the plan, SDD execution, `create-component` for each component, `review: yes` on the decoder, sagas, projection and the cherry-picked preview decode.
+
+## Risks
+
+- **Cold cost.** Block 0 is ≈ 65 MB compressed (spike: 4.7 s at ~14 MB/s on one connection, ~99 % of build time). A 16-cell × 3-filter selection is ≈ 3 GB, about 4 minutes at that rate, on a cold cache. Mitigations: visible-first priority, 3 builds at a time, previews stand in.
+- **Disk.** ≈ 125 MB per coadd across all levels, unbounded; a full 16 × 3 selection is ≈ 6 GB. If it bites: cache levels 1–5 and rebuild level-0 chunks from a stored lz4 chunk index (chunks decode independently).
+- **Aladin internals.** Placement and sizing read private `aladin.view` fields (`catalogCanvas`, `width`, `height`); an Aladin upgrade can move them. The GPU check above catches a projection drift.
+- **Stats settle while loading:** pooled stats change as manifests arrive (never on a selection shrink). If it looks bad, freeze the stats once the visible cells are in.
+- **Seams across visits or regions:** the spike measured same-visit neighbours only (offsets 0–0.03 MJy/sr, constant per pair). Pairs from different visits may need more than one constant; tiles in different projection regions don't align and are not matched.
+- **Saturated cores** may be NaN in L3 (undocumented). They would draw as holes and can't be told from no data without the weight block.
+- **Lupton under N layers** may look flatter than NASA's hand-layered images (research). The `add` mode and presets let us compare.
+
+## Open questions
+
+None open. *Controller's call (owner AFK):* saving a recipe captures what the visitor sees: the mix's per-filter colour picks are baked into the recipe as `fixed` colours for those filters (one data format, reusable); loading a recipe clears the overrides.
