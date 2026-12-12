@@ -1,15 +1,15 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "roman-api",
-  "main": "src/worker.ts",
-  "compatibility_date": "2026-12-01",
-  "d1_databases": [
-    {
-      "binding": "INDEX_DB",
-      "database_name": "roman-index",
-      // Local-only for v0: this id is a placeholder, replace it when the database is created on Cloudflare.
-      "database_id": "00000000-0000-0000-0000-000000000000",
-      "migrations_dir": "migrations"
-    }
-  ]
+    "$schema": "./node_modules/wrangler/config-schema.json",
+    "name": "roman-api",
+    "main": "src/worker.ts",
+    "compatibility_date": "2026-12-01",
+    "d1_databases": [
+        {
+            "binding": "INDEX_DB",
+            "database_name": "roman-index",
+            // Local-only for v0: this id is a placeholder, replace it when the database is created on Cloudflare.
+            "database_id": "00000000-0000-0000-0000-000000000000",
+            "migrations_dir": "migrations",
+        },
+    ],
 }

@@ -1,3 +1,3 @@
-export const SELECT_LABEL = 'Box select'
-export const SELECT_ARMED_HINT = 'Drag on the sky. Esc cancels.'
-export const SELECT_KEY = 'b'
+export const SELECT_LABEL = 'Box select';
+export const SELECT_ARMED_HINT = 'Drag on the sky. Esc cancels.';
+export const SELECT_KEY = 'b';

@@ -1,1 +1,1 @@
-export type SkyState = { ready: boolean; hovered: string | null }
+export type SkyState = { ready: boolean; hovered: string | null };

@@ -1,11 +1,11 @@
-import type { SkyAdapter } from '../../@types/sky/SkyAdapter'
+import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 
-let current: SkyAdapter | null = null
+let current: SkyAdapter | null = null;
 
 export function getSkyAdapter(): SkyAdapter | null {
-  return current
+    return current;
 }
 
 export function setSkyAdapter(adapter: SkyAdapter | null): void {
-  current = adapter
+    current = adapter;
 }

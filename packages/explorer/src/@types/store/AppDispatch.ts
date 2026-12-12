@@ -1,3 +1,3 @@
-import type { store } from '../../store/store'
+import type { store } from '../../store/store';
 
-export type AppDispatch = typeof store.dispatch
+export type AppDispatch = typeof store.dispatch;
