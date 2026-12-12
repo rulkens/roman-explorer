@@ -1,4 +1,3 @@
-import type { RootState } from '../../@types/store/RootState';
 import { call, debounce, takeEvery } from 'redux-saga/effects';
 import {
     recipeChosen,
@@ -21,9 +20,7 @@ import { hydrateSaga } from './recipePersistenceSaga/hydrateSaga';
 import { rememberSaga } from './recipePersistenceSaga/rememberSaga';
 import { restoreSaga } from './recipePersistenceSaga/restoreSaga';
 import { saveSaga } from './recipePersistenceSaga/saveSaga';
-import { selectCurrentRecipe, selectRecipeState } from './selectors';
-
-const selectSaved = (state: RootState) => selectRecipeState(state).saved;
+import { selectCurrentRecipe, selectSaved } from './selectors';
 
 /**
  * Recipes live in localStorage and, in dev, as files on the server. The library loads before

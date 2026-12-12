@@ -18,7 +18,7 @@ export const skycellCache = createSkycellCache();
 
 // The adapter joins the context later: SkyViewContainer sets it before it dispatches skyReady.
 export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
-    context: { skycellCache, recipeFiles: createRecipeFiles() },
+    context: { skycellCache, recipeFiles: import.meta.env.DEV ? createRecipeFiles() : null },
 });
 
 export const store = configureStore({

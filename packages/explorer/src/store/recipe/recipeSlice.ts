@@ -4,7 +4,7 @@ import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import type { DiskStatusChange } from '../../@types/recipe/DiskStatusChange';
-import type { RecipeIssue } from '../../@types/recipe/RecipeIssue';
+import type { RecipeLibrary } from '../../@types/recipe/RecipeLibrary';
 import { STEP_REGISTRY } from '../../recipes/recipes.constants';
 import { PRESETS, RECIPE_INITIAL_STATE } from './recipe.constants';
 
@@ -19,7 +19,9 @@ export const recipeSlice = createSlice({
             const recipe = PRESETS[action.payload] ?? state.saved[action.payload];
             if (!recipe) return;
             state.current = recipe;
-            state.sourceId = action.payload;
+            // The last save's outcome belongs to the recipe it saved, not to this one.
+            state.disk = 'unknown';
+            state.diskReason = null;
         },
         stepPatched(
             state,
@@ -48,7 +50,6 @@ export const recipeSlice = createSlice({
         recipeStored(state, action: PayloadAction<Recipe>) {
             state.saved[action.payload.id] = action.payload;
             state.current = action.payload;
-            state.sourceId = action.payload.id;
             state.disk = 'saving';
             state.diskReason = null;
         },
@@ -59,20 +60,11 @@ export const recipeSlice = createSlice({
             state.saved[action.payload.id] = action.payload;
         },
         // A persisted current keeps its source's id: a preset's, or a saved recipe's.
-        libraryLoaded(
-            state,
-            action: PayloadAction<{
-                saved: Record<string, Recipe>;
-                current: Recipe | null;
-                issues: RecipeIssue[];
-            }>,
-        ) {
+        libraryLoaded(state, action: PayloadAction<RecipeLibrary>) {
             const { saved, current, issues } = action.payload;
             state.saved = saved;
             state.issues = issues;
-            if (!current) return;
-            state.current = current;
-            state.sourceId = current.id;
+            if (current) state.current = current;
         },
         diskStatusChanged(state, action: PayloadAction<DiskStatusChange>) {
             const { status, reason } = action.payload;

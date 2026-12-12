@@ -1,11 +1,12 @@
 /**
  * RecipeRow — pick, reset, save and delete a recipe, and say what became of the last save.
  * "Deleted · Undo" outranks the save status while it shows: it is the newer fact and the
- * only one the person can still act on. Save as… keeps a typed name on a click away.
+ * only one the person can still act on. The save status shows only while the recipe is
+ * unmodified: after an edit it would describe a version that is no longer on screen.
  */
 
-import { useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
+import type { ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { DiskStatus } from '../../../@types/recipe/DiskStatus';
 import type { RecipeIssue } from '../../../@types/recipe/RecipeIssue';
@@ -14,23 +15,23 @@ import {
     DELETE_LABEL,
     DELETED_TEXT,
     MODIFIED_TEXT,
-    NAME_LABEL,
-    NAME_PLACEHOLDER,
     PRESETS_GROUP,
     RECIPE_LABEL,
     RESET_LABEL,
     SAVED_GROUP,
-    SAVE_AS_LABEL,
     SAVE_LABEL,
     UNDO_LABEL,
     saveStatusText,
 } from './RecipeRow.constants';
+import SaveAs from './SaveAs/SaveAs';
 import styles from './RecipeRow.module.css';
 
 export type RecipeRowProps = {
     readonly presets: RecipeOption[];
     readonly saved: RecipeOption[];
-    readonly sourceId: string;
+    /** The current recipe when its source was deleted: no preset or saved option names it. */
+    readonly orphan: RecipeOption | null;
+    readonly currentId: string;
     readonly modified: boolean;
     readonly disk: DiskStatus;
     readonly diskReason: string | null;
@@ -49,7 +50,8 @@ export type RecipeRowProps = {
 function RecipeRow({
     presets,
     saved,
-    sourceId,
+    orphan,
+    currentId,
     modified,
     disk,
     diskReason,
@@ -63,25 +65,20 @@ function RecipeRow({
     onDelete,
     onUndo,
 }: RecipeRowProps): ReactNode {
-    const [naming, setNaming] = useState(false);
-    const [draft, setDraft] = useState('');
-    const status = saveStatusText(disk, diskReason);
+    const deleteButton = useRef<HTMLButtonElement>(null);
+    const undone = useRef(false);
 
-    const commitName = () => {
-        const name = draft.trim();
-        // A nameless recipe would fail to load next time, so an empty name stays open.
-        if (!name) return;
-        onSaveAs(name);
-        setNaming(false);
-        setDraft('');
-    };
-    const handleNameKey = (e: KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') commitName();
-        if (e.key === 'Escape') {
-            e.stopPropagation();
-            setNaming(false);
-        }
-    };
+    // Undo unmounts itself; Delete comes back once the store has the recipe again.
+    useEffect(() => {
+        if (!sourceIsSaved || !undone.current) return;
+        undone.current = false;
+        deleteButton.current?.focus();
+    }, [sourceIsSaved]);
+
+    function undo() {
+        undone.current = true;
+        onUndo();
+    }
 
     return (
         <div className={styles.root}>
@@ -90,9 +87,10 @@ function RecipeRow({
                     {RECIPE_LABEL}
                     <select
                         className={styles.select}
-                        value={sourceId}
+                        value={currentId}
                         onChange={(e) => onChoose(e.target.value)}
                     >
+                        {orphan && <option value={orphan.id}>{orphan.name}</option>}
                         <optgroup label={PRESETS_GROUP}>
                             {presets.map(({ id, name }) => (
                                 <option key={id} value={id}>
@@ -114,7 +112,7 @@ function RecipeRow({
             </div>
             <div className={styles.line}>
                 {modified && <span className={styles.modified}>{MODIFIED_TEXT}</span>}
-                {modified && (
+                {modified && !orphan && (
                     <Button variant="ghost" onClick={onReset}>
                         {RESET_LABEL}
                     </Button>
@@ -124,25 +122,9 @@ function RecipeRow({
                         {SAVE_LABEL}
                     </Button>
                 )}
-                {naming ? (
-                    <input
-                        className={styles.name}
-                        type="text"
-                        autoFocus
-                        autoComplete="off"
-                        aria-label={NAME_LABEL}
-                        placeholder={NAME_PLACEHOLDER}
-                        value={draft}
-                        onChange={(e) => setDraft(e.target.value)}
-                        onKeyDown={handleNameKey}
-                    />
-                ) : (
-                    <Button variant="ghost" onClick={() => setNaming(true)}>
-                        {SAVE_AS_LABEL}
-                    </Button>
-                )}
+                <SaveAs onSaveAs={onSaveAs} />
                 {sourceIsSaved && (
-                    <Button variant="ghost" onClick={onDelete}>
+                    <Button ref={deleteButton} variant="ghost" onClick={onDelete}>
                         {DELETE_LABEL}
                     </Button>
                 )}
@@ -150,19 +132,19 @@ function RecipeRow({
             {deleted ? (
                 <p className={styles.status} role="status">
                     {DELETED_TEXT}
-                    <Button variant="ghost" onClick={onUndo}>
+                    <Button variant="ghost" autoFocus onClick={undo}>
                         {UNDO_LABEL}
                     </Button>
                 </p>
             ) : (
                 <p className={styles.status} role="status">
-                    {status}
+                    {!modified && saveStatusText(disk, diskReason)}
                 </p>
             )}
             {issues.length > 0 && (
                 <ul className={styles.issues} role="alert">
-                    {issues.map(({ step, message }) => (
-                        <li key={`${step}:${message}`}>{message}</li>
+                    {issues.map(({ message }, i) => (
+                        <li key={i}>{message}</li>
                     ))}
                 </ul>
             )}

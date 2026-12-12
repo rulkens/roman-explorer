@@ -1,0 +1,24 @@
+.root {
+    display: grid;
+    row-gap: var(--space-1);
+}
+
+/* The open field takes the whole line, so the name has room at phone width. */
+.open {
+    flex-basis: 100%;
+}
+
+.label {
+    composes: label from '../fieldChrome.module.css';
+}
+
+/* 16px stops iOS zooming the page when the name field takes focus. */
+.name {
+    composes: field from '../fieldChrome.module.css';
+    --field-font-size: var(--font-size-input);
+}
+
+.keys {
+    justify-self: end;
+    color: var(--color-fg-dim);
+}

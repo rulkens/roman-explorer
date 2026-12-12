@@ -11,29 +11,12 @@
 }
 
 .label {
-    display: flex;
+    composes: label from './fieldChrome.module.css';
     flex: 1 1 auto;
-    align-items: center;
-    gap: var(--space-4);
-    color: var(--color-fg-dim);
 }
 
-.select,
-.name {
-    font: inherit;
-    min-width: 0;
-    flex: 1 1 0;
-    min-height: var(--control-height);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-control);
-    border-radius: var(--radius-md);
-    background: var(--surface-control);
-    color: var(--color-fg);
-}
-
-/* 16px stops iOS zooming the page when the name field takes focus. */
-.name {
-    font-size: var(--font-size-input);
+.select {
+    composes: field from './fieldChrome.module.css';
 }
 
 .modified {

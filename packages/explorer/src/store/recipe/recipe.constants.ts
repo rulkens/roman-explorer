@@ -13,7 +13,6 @@ export const PRESETS: Record<string, Recipe> = Object.fromEntries(
 
 export const RECIPE_INITIAL_STATE: RecipeState = {
     current: PRESETS[DEFAULT_RECIPE_ID],
-    sourceId: DEFAULT_RECIPE_ID,
     saved: {},
     disk: 'unknown',
     diskReason: null,

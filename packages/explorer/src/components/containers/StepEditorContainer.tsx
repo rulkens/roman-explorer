@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
@@ -54,48 +54,39 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
         return out;
     }, [recipe.steps, offsets]);
 
-    const onField = useCallback(
-        (kind: StepKind, key: string, value: unknown) => {
-            if (kind !== 'colour' || key !== 'mode') {
-                dispatch(stepPatched({ kind, patch: { [key]: value } }));
-                return;
-            }
-            // A patch merges, so the old mode's fields would linger: start the step afresh.
-            // Fixed starts from the spread hues, the colours on screen unless a map was.
-            const mode = value as ColourMode['mode'];
-            const colours = layerColours(COLOUR_MODES.spread, mix);
-            const patch =
-                mode === 'fixed' ? { ...COLOUR_MODES.fixed, colours } : COLOUR_MODES[mode];
-            dispatch(stepReset('colour'));
-            dispatch(stepPatched({ kind: 'colour', patch }));
-        },
-        [dispatch, mix],
-    );
-    const onFilterNumber = useCallback(
-        (filter: FilterId, field: keyof FilterNormalise, value?: number) => {
-            const { perFilter } = stepOf(recipe, 'normalise');
-            const next = withFilterOverride(perFilter, filter, field, value);
-            dispatch(stepPatched({ kind: 'normalise', patch: { perFilter: next } }));
-        },
-        [dispatch, recipe],
-    );
-    const onFilterColour = useCallback(
-        (filter: FilterId, colour: Vec3) => {
-            const step = stepOf(recipe, 'colour');
-            if (step.mode !== 'fixed') return;
-            const colours = { ...step.colours, [filter]: colour };
-            dispatch(stepPatched({ kind: 'colour', patch: { colours } }));
-            // A pick beats the recipe's colour, so while one stands the swatch would move nothing.
-            if (mix.some((layer) => layer.filter === filter && layer.color))
-                dispatch(mixChanged(mixAfterPick(picked ?? mix, filter, 'auto')));
-        },
-        [dispatch, recipe, mix, picked],
-    );
-    const onEnable = useCallback(
-        (kind: StepKind, on: boolean) => dispatch(stepEnabled({ kind, on })),
-        [dispatch],
-    );
-    const onReset = useCallback((kind: StepKind) => dispatch(stepReset(kind)), [dispatch]);
+    function onField(kind: StepKind, key: string, value: unknown) {
+        if (kind !== 'colour' || key !== 'mode') {
+            dispatch(stepPatched({ kind, patch: { [key]: value } }));
+            return;
+        }
+        // A patch merges, so the old mode's fields would linger: start the step afresh.
+        // Fixed starts from the spread hues, the colours on screen unless a map was.
+        const mode = value as ColourMode['mode'];
+        const colours = layerColours(COLOUR_MODES.spread, mix);
+        const patch = mode === 'fixed' ? { ...COLOUR_MODES.fixed, colours } : COLOUR_MODES[mode];
+        dispatch(stepReset('colour'));
+        dispatch(stepPatched({ kind: 'colour', patch }));
+    }
+    function onFilterNumber(filter: FilterId, field: keyof FilterNormalise, value?: number) {
+        const { perFilter } = stepOf(recipe, 'normalise');
+        const next = withFilterOverride(perFilter, filter, field, value);
+        dispatch(stepPatched({ kind: 'normalise', patch: { perFilter: next } }));
+    }
+    function onFilterColour(filter: FilterId, colour: Vec3) {
+        const step = stepOf(recipe, 'colour');
+        if (step.mode !== 'fixed') return;
+        const colours = { ...step.colours, [filter]: colour };
+        dispatch(stepPatched({ kind: 'colour', patch: { colours } }));
+        // A pick beats the recipe's colour, so while one stands the swatch would move nothing.
+        if (mix.some((layer) => layer.filter === filter && layer.color))
+            dispatch(mixChanged(mixAfterPick(picked ?? mix, filter, 'auto')));
+    }
+    function onEnable(kind: StepKind, on: boolean) {
+        dispatch(stepEnabled({ kind, on }));
+    }
+    function onReset(kind: StepKind) {
+        dispatch(stepReset(kind));
+    }
 
     return (
         <StepEditor

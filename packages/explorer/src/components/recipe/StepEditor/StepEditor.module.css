@@ -33,7 +33,3 @@
     color: var(--color-fg-dim);
     font-variant-numeric: tabular-nums;
 }
-
-.reset {
-    justify-self: start;
-}

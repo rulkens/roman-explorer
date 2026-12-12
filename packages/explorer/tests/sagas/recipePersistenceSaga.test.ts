@@ -43,8 +43,7 @@ function fakeStorage(entries: Record<string, string>) {
 }
 
 /** The real reducers, the real recipe files over a fake fetch, and a fake localStorage. */
-function start(local: Record<string, string>, fetch: Fetch) {
-    const storage = fakeStorage(local);
+function start(local: Record<string, string>, fetch: Fetch, storage = fakeStorage(local)) {
     const fetchSpy = vi.fn(fetch);
     vi.stubGlobal('localStorage', storage);
     vi.stubGlobal('fetch', fetchSpy);
@@ -111,6 +110,22 @@ describe('recipe persistence', () => {
         store.dispatch(recipeSavedAs('Mine'));
         await vi.waitFor(() => expect(recipe().disk).toBe('failed'));
         expect(recipe().diskReason).toBe('bad recipe id');
+        task.cancel();
+    });
+
+    it('storage that throws still lets a save reach the dev server', async () => {
+        const blocked = {
+            getItem: (): string | null => {
+                throw new DOMException('blocked', 'SecurityError');
+            },
+            setItem: () => {
+                throw new DOMException('full', 'QuotaExceededError');
+            },
+        };
+        const { store, recipe, loaded, task } = start({}, listsNothing, blocked);
+        await loaded();
+        store.dispatch(recipeSavedAs('Mine'));
+        await vi.waitFor(() => expect(recipe().disk).toBe('saved'));
         task.cancel();
     });
 
