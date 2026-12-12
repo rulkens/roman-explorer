@@ -267,7 +267,7 @@ type MosaicState = MosaicProgress & {
      Curve [asinh|linear|log]  Black ─●─  White ─●─  Softness ─●─   Reset step
    ✓ Colour      spread                  ›
    ✓ Combine     shared intensity        ›
-   ✓ Display     gain 1 · 80 %           ›
+   ✓ Display     gain 1 · opacity 0.80   ›
 ```
 
 - **Recipe row:** native `<select>` with groups "Presets" and "Saved". "Modified" shows (text, not only colour) when `current` differs from its source; "Reset" returns to the source. "Save" shows only for a modified user-saved recipe. "Save as…" opens an inline name field: Enter saves, Escape cancels, the typed name is kept on a click away. A saved recipe can be deleted from the row; the status line then shows "Deleted · Undo" (`recipeRestored`), with no confirmation dialog.
