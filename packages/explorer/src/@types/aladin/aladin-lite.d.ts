@@ -1,6 +1,10 @@
 // Aladin Lite 3.9.5 ships no types; this declares only the calls the sky adapter makes.
 declare module 'aladin-lite' {
-    export type AladinShape = { readonly __shape: unique symbol };
+    export type AladinShape = {
+        readonly __shape: unique symbol;
+        // Aladin's click and hover hit test; overriding it to false makes a shape inert.
+        isInStroke: (...args: unknown[]) => boolean;
+    };
 
     export type AladinOverlay = {
         addFootprints(shapes: AladinShape[]): void;
@@ -99,6 +103,7 @@ declare module 'aladin-lite' {
             labelColumn?: string;
             labelColor?: string;
             labelFont?: string;
+            readOnly?: boolean;
         }): AladinCatalog;
         source(ra: number, dec: number, data: Record<string, string>): AladinSource;
         polygon(vertices: [number, number][], options?: ShapeOptions): AladinShape;

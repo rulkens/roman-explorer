@@ -36,10 +36,14 @@ export function createConstellationLayer(aladin: AladinInstance): (visible: bool
                 .flat()
                 .flatMap(splitAtRaSeam)
                 .map((piece) =>
-                    A.polyline(piece, {
-                        color: CONSTELLATION_LINE_COLOR,
-                        lineWidth: CONSTELLATION_LINE_WIDTH,
-                    }),
+                    // Aladin selects and highlights any clicked shape; a reference layer must not react.
+                    Object.assign(
+                        A.polyline(piece, {
+                            color: CONSTELLATION_LINE_COLOR,
+                            lineWidth: CONSTELLATION_LINE_WIDTH,
+                        }),
+                        { isInStroke: () => false },
+                    ),
                 ),
         );
         // A catalog is the one Aladin object that draws text; its marker is 1 px, effectively none.
@@ -50,6 +54,7 @@ export function createConstellationLayer(aladin: AladinInstance): (visible: bool
             labelColumn: 'name',
             labelColor: CONSTELLATION_LABEL_COLOR,
             labelFont: CONSTELLATION_LABEL_FONT,
+            readOnly: true,
         });
         labels.addSources(
             Object.values(names).map(({ name, position: [ra, dec] }) =>
