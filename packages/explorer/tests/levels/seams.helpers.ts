@@ -10,6 +10,7 @@ export function manifestAt(
     return {
         coadd: { fileSetName: name },
         filter,
+        histogram: { min: 0, max: 1, counts: [1] },
         wcs: { crval: [crval, 20], crpix: [5000 + dx, 5000 + dy], cd: [-1e-5, 0, 0, 1e-5] },
     } as unknown as LevelManifest;
 }
