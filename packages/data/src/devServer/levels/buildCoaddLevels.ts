@@ -9,6 +9,7 @@ import type { Histogram } from '../../@types/levels/Histogram';
 import type { LevelChunk } from '../../@types/levels/LevelChunk';
 import type { LevelImage } from '../../@types/levels/LevelImage';
 import type { LevelManifest } from '../../@types/levels/LevelManifest';
+import type { SigmaGrid } from '../../@types/levels/SigmaGrid';
 import { BLOCK_PREAMBLE_BYTES } from '../../utils/asdf/asdf.constants';
 import { decodeLz4Chunks } from '../../utils/asdf/decodeLz4Chunks';
 import { parseAsdfTree } from '../../utils/asdf/parseAsdfTree';
@@ -27,9 +28,12 @@ import {
     GUTTER_PX,
     HISTOGRAM_LEVEL,
     LEVEL_COUNT,
+    LEVEL_MANIFEST_VERSION,
     OVERLAP_PX,
     SOURCE_PX,
 } from '../../utils/levels/levels.constants';
+import { SIGMA_GRID, SIGMA_MIN_COUNT, SIGMA_SAMPLE_MAX } from '../../utils/noise/noise.constants';
+import { sigmaGrid } from '../../utils/noise/sigmaGrid';
 import { parseFileSetName } from '../../utils/parseFileSetName';
 import { blockMd5 } from './blockMd5';
 import { COADD_BASE_URL, SOURCE_COMPRESSION, TAIL_BYTES } from './levels.constants';
@@ -90,17 +94,26 @@ async function readSource(
     return { core: cropCore(full, CROP_PX), edges: cutEdges(full, OVERLAP_PX, EDGE_BIN) };
 }
 
-/** Chunks each level as it is binned, keeping only the one the next `binLevel` reads. */
+/**
+ * Chunks and measures each level as it is binned, keeping only the one the next `binLevel` reads.
+ * Each level's σ is measured on its own pixels: drizzle correlates neighbours, so σ_0 / 2^k
+ * would come out too small.
+ */
 function pyramidOf(source: CoreAndEdges, fileSetName: string) {
     const chunks: LevelChunk[] = [];
+    const sigma: SigmaGrid = { cells: SIGMA_GRID, levels: [] };
+    let sigmaMs = 0;
     let histogram: Histogram | undefined;
     let level = source.core;
     for (let k = 0; k < LEVEL_COUNT; k++) {
         if (k > 0) level = binLevel(level);
         chunks.push(...chunkLevel(level, fileSetName, k, CHUNK_PX, GUTTER_PX));
         if (k === HISTOGRAM_LEVEL) histogram = levelHistogram(level);
+        const started = performance.now();
+        sigma.levels.push(sigmaGrid(level, SIGMA_GRID, SIGMA_SAMPLE_MAX, SIGMA_MIN_COUNT));
+        sigmaMs += performance.now() - started;
     }
-    return { edges: source.edges, chunks, histogram: histogram! };
+    return { edges: source.edges, chunks, histogram: histogram!, sigma, sigmaMs };
 }
 
 /**
@@ -141,13 +154,14 @@ export async function buildCoaddLevels(
         end: offsets[tree.source + 1] ?? size,
         shape: tree.shape,
     };
-    const { edges, chunks, histogram } = pyramidOf(
+    const { edges, chunks, histogram, sigma, sigmaMs } = pyramidOf(
         await readSource(reader, block, logger),
         fileSetName,
     );
+    logger.info(`levels: ${fileSetName} σ grids ${sigmaMs.toFixed(0)} ms`);
     const manifest: LevelManifest = {
         format: 'rx-levels',
-        version: 1,
+        version: LEVEL_MANIFEST_VERSION,
         coadd,
         filter: parseFileSetName(fileSetName).filter,
         corePx: CORE_PX,
@@ -157,6 +171,7 @@ export async function buildCoaddLevels(
         wcs: tree.wcs,
         histogram,
         edgeBin: EDGE_BIN,
+        sigma,
     };
     await store.write(manifest, chunks, edges);
     return manifest;

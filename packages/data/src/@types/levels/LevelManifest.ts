@@ -2,11 +2,12 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { TanWcs } from './TanWcs';
 import type { CoaddRef } from './CoaddRef';
 import type { Histogram } from './Histogram';
+import type { SigmaGrid } from './SigmaGrid';
 
-/** What a client needs before asking for chunks; `histogram` is of `HISTOGRAM_LEVEL`, `edgeBin` the edges file's binning. */
+/** What a client needs before asking for chunks; `histogram` is of `HISTOGRAM_LEVEL`, `edgeBin` the edges file's binning, `sigma` each level's sky noise. */
 export type LevelManifest = {
     format: 'rx-levels';
-    version: 1;
+    version: 2;
     coadd: CoaddRef;
     filter: FilterId;
     corePx: number;
@@ -16,4 +17,5 @@ export type LevelManifest = {
     wcs: TanWcs;
     histogram: Histogram;
     edgeBin: number;
+    sigma: SigmaGrid;
 };

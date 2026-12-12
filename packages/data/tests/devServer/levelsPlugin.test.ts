@@ -125,10 +125,21 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     const manifest = await fetch(`${origin}${base}/manifest.json`);
     expect(manifest.status).toBe(500);
     expect(await manifest.text()).toMatch(/json/i);
-    // The manifest exists but no chunk does, so the read fails with an fs error naming its path.
+    writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), JSON.stringify({ version: 2 }));
+    // A current manifest exists but no chunk does, so the read fails with an fs error naming its path.
     const chunk = await fetch(`${origin}${base}/0/0_0`);
     expect(chunk.status).toBe(500);
     const reason = await chunk.text();
     expect(reason).toMatch(/ENOENT/);
     expect(reason).not.toContain(root);
+});
+
+test('a version-1 manifest on disk counts as absent and rebuilds', async () => {
+    const { root, origin } = await serve(fakeReader(syntheticAsdf()));
+    mkdirSync(join(root, coadd.fileSetName));
+    writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), JSON.stringify({ version: 1 }));
+
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
+    await builtManifest(origin);
+    expect((await (await fetch(`${origin}${base}/manifest.json`)).json()).version).toBe(2);
 });

@@ -1,8 +1,9 @@
-import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import type { ChunkKey } from '../../@types/levels/ChunkKey';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
 import { encodeChunk } from '../../utils/levels/encodeChunk';
+import { LEVEL_MANIFEST_VERSION } from '../../utils/levels/levels.constants';
 import {
     CHUNK_EXTENSION,
     EDGES_FILE,
@@ -31,11 +32,15 @@ export function createLevelStore(root: string): LevelStore {
     const chunkPath = ({ fileSetName, level, cx, cy }: ChunkKey) =>
         join(dirOf(fileSetName), `${LEVEL_DIR_PREFIX}${level}`, `${cx}_${cy}${CHUNK_EXTENSION}`);
     return {
-        hasManifest: async (fileSetName) =>
-            access(join(dirOf(fileSetName), MANIFEST_FILE)).then(
-                () => true,
-                () => false,
-            ),
+        // Only a missing file is absent; a corrupt one throws so its reason reaches the client.
+        async hasManifest(fileSetName) {
+            const path = join(dirOf(fileSetName), MANIFEST_FILE);
+            const text = await readFile(path, 'utf8').catch((error) => {
+                if (error.code === 'ENOENT') return null;
+                throw error;
+            });
+            return text !== null && JSON.parse(text).version === LEVEL_MANIFEST_VERSION;
+        },
         readManifest: async (fileSetName) =>
             JSON.parse(await readFile(join(dirOf(fileSetName), MANIFEST_FILE), 'utf8')),
         readChunk: async (key) => readFile(chunkPath(key)),

@@ -10,7 +10,7 @@ import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
 const toBuffer = (bytes: Uint8Array) =>
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 
-const logger = { warn: () => {} };
+const logger = { info: () => {}, warn: () => {} };
 
 const roots: string[] = [];
 function tempRoot(): string {
@@ -57,6 +57,9 @@ test('a build writes every chunk, the edges and the manifest', async () => {
     expect([edges.width, edges.height]).toEqual([625, 100]);
 
     expect(manifest.levels).toBe(6);
+    expect(manifest.version).toBe(2);
+    expect(manifest.sigma.cells).toBe(6);
+    expect(manifest.sigma.levels.map((grid) => grid.length)).toEqual([36, 36, 36, 36, 36, 36]);
     expect(manifest.chunkPx).toBe(600);
     expect(manifest.filter).toBe('F158');
     expect(manifest.wcs.crpix).toEqual([-40800.5, 50399.5]);
