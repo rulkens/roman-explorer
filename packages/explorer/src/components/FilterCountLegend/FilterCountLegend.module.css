@@ -26,6 +26,7 @@
     width: 20px;
     height: 6px;
     border-radius: var(--radius-sm);
+    background: var(--swatch);
 }
 
 .count {

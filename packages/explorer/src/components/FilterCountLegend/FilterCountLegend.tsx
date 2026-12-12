@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { filterCountColor } from '../../utils/skycells/filterCountColor';
 import { LEGEND_COUNTS, LEGEND_TITLE } from './FilterCountLegend.constants';
 import styles from './FilterCountLegend.module.css';
@@ -12,7 +12,7 @@ function FilterCountLegend(): ReactNode {
                     <li key={count} className={styles.step}>
                         <span
                             className={styles.swatch}
-                            style={{ background: filterCountColor(count) }}
+                            style={{ '--swatch': filterCountColor(count) } as CSSProperties}
                         />
                         <span className={styles.count}>{count}</span>
                     </li>

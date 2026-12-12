@@ -14,6 +14,7 @@ import {
     useId,
     useRef,
     useState,
+    type CSSProperties,
     type KeyboardEvent,
     type MouseEvent,
     type PointerEvent,
@@ -175,7 +176,7 @@ function Slider({
                 disabled && styles.disabled,
             )}
             {...semantics}
-            style={edit.reason ? { anchorName } : undefined}
+            style={{ '--slider-anchor': anchorName } as CSSProperties}
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={endDrag}
@@ -183,7 +184,7 @@ function Slider({
             onKeyDown={handleKeyDown}
             onContextMenu={handleContextMenu}
         >
-            <div className={styles.fill} style={{ width: `${percent}%` }} />
+            <div className={styles.fill} style={{ '--fill': percent } as CSSProperties} />
             <span id={labelId} className={styles.label}>
                 {label}
             </span>
@@ -208,7 +209,7 @@ function Slider({
                     role="alert"
                     popover="manual"
                     className={styles.reason}
-                    style={{ positionAnchor: anchorName }}
+                    style={{ '--slider-anchor': anchorName } as CSSProperties}
                 >
                     {edit.reason}
                 </div>
