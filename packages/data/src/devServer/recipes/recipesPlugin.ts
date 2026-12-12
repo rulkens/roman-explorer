@@ -14,7 +14,7 @@ import {
 const reply = (res: ServerResponse, status: number, type = 'text/plain', body = '') =>
     void res.writeHead(status, { 'Content-Type': type }).end(body);
 
-/** The body as text, or null once it passes the cap (the rest is drained and dropped). */
+/** The body as text, or null once it passes the cap (returning ends the loop, which destroys the request stream). */
 async function readBody(req: IncomingMessage): Promise<string | null> {
     const chunks: Buffer[] = [];
     let size = 0;

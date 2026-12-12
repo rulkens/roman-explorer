@@ -1,8 +1,12 @@
 import type { RangeReader } from '../../@types/devServer/RangeReader';
+import { RANGE_READ_TIMEOUT_MS } from './levels.constants';
 
 /** Fails unless the server honoured the range: a 200 would be the whole multi-hundred-MB file. */
 async function fetchRange(url: string, start: number, endInclusive: number): Promise<Response> {
-    const response = await fetch(url, { headers: { Range: `bytes=${start}-${endInclusive}` } });
+    const response = await fetch(url, {
+        headers: { Range: `bytes=${start}-${endInclusive}` },
+        signal: AbortSignal.timeout(RANGE_READ_TIMEOUT_MS),
+    });
     if (response.status !== 206)
         throw new Error(`${url} bytes=${start}-${endInclusive}: HTTP ${response.status}`);
     return response;
