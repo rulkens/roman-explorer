@@ -7,3 +7,5 @@ node_modules/
 dist/
 .claude/rps/
 .idea/
+packages/data/nexus/
+.env*

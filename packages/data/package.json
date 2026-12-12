@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "crawl": "python3 -I scripts/mast_inventory.py"
+    "crawl": "python3 -I scripts/mast_inventory.py",
+    "nexus": "python3 -I scripts/nexus.py"
   }
 }
