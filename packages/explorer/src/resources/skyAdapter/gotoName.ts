@@ -17,7 +17,11 @@ export function makeGotoName(aladin: AladinInstance): (name: string) => Promise<
                         resolve();
                     } else if (newestAnswer) aladin.gotoRaDec(...newestAnswer);
                 },
-                error: () => reject(),
+                error: () => {
+                    // A newer miss leaves the view where it is; an older answer landing later returns here.
+                    if (id === latest) newestAnswer = aladin.getRaDec();
+                    reject();
+                },
             });
         });
 }
