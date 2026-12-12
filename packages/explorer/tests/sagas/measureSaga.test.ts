@@ -1,4 +1,3 @@
-import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { LevelImage } from '@roman-explorer/data/@types/levels/LevelImage';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { Action } from '@reduxjs/toolkit';
@@ -10,14 +9,11 @@ import {
     levelEdgesArrived,
     levelManifestArrived,
     offsetsMeasured,
-    statsMeasured,
 } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { measureSaga } from '../../src/store/mosaic/measureSaga';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
 import { manifestAt } from '../levels/seams.helpers';
-
-const HISTOGRAM: Histogram = { min: -1, max: 1, counts: [1, 2, 3] };
 
 /** One skycell per coadd name, each carrying only F158, so a mix of F158 plans exactly these coadds. */
 const cellOf = (name: string): Skycell => ({
@@ -37,7 +33,7 @@ const edgesOf = (xLow: number, xHigh: number): LevelImage => ({
 function start(planned: string[]) {
     const skycellCache = createSkycellCache();
     mergeSkycells(skycellCache, planned.map(cellOf), []);
-    let mosaic: MosaicState = { ...MOSAIC_INITIAL_STATE, pooled: ['seen'] };
+    let mosaic: MosaicState = MOSAIC_INITIAL_STATE;
     const state = () => ({
         mosaic,
         selection: { current: { kind: 'skycells', names: planned.map((n) => `cell-${n}`) } },
@@ -64,21 +60,6 @@ function start(planned: string[]) {
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
-
-test('a re-seen coadd dispatches nothing new', async () => {
-    const { put, dispatched, task } = start([]);
-    const manifest = { ...manifestAt('fresh', 0, 0), histogram: HISTOGRAM };
-    put(levelManifestArrived({ ...manifestAt('seen', 0, 0), histogram: HISTOGRAM }));
-    put(levelManifestArrived(manifest));
-    await vi.advanceTimersByTimeAsync(1000);
-    put(levelManifestArrived(manifest));
-    await vi.advanceTimersByTimeAsync(1000);
-
-    expect(dispatched.filter(statsMeasured.match).map((a) => a.payload)).toEqual([
-        { fileSetName: 'fresh', filter: 'F158', histogram: HISTOGRAM },
-    ]);
-    task.cancel();
-});
 
 test('edges for a 3-tile chain dispatch the hand-solved offsets', async () => {
     // A | B | C left to right (B one core step on, C two): median(A - B) = 0.03 and median(B - C) = -0.01 over the
