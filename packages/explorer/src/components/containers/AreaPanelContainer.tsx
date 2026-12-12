@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { channelChosen, opacityChanged } from '../../store/color/colorSlice';
-import { selectionCleared } from '../../store/selection/selectionSlice';
+import { channelChosen, opacityChanged } from '../../store/color/actions';
+import { selectionCleared } from '../../store/selection/actions';
 import { useAppDispatch, useAppSelector, useSkycellCache } from '../../store/hooks';
 import { coverageByFilter } from '../../utils/selection/coverageByFilter';
 import { formatExposure } from '../../utils/selection/formatExposure';
@@ -11,17 +11,21 @@ import { resolveSelection } from '../../utils/selection/resolveSelection';
 import { typicalExposure } from '../../utils/selection/typicalExposure';
 import { NO_RGB } from '../../utils/color/rgb.constants';
 import AreaPanel from '../AreaPanel/AreaPanel';
+import { selectColor } from '../../store/color/selectors';
+import { selectMosaic } from '../../store/mosaic/selectors';
+import { selectCurrentSelection } from '../../store/selection/selectors';
+import { selectAreaStatus, selectGeneration } from '../../store/skycells/selectors';
 
 function AreaPanelContainer(): ReactNode {
     const dispatch = useAppDispatch();
-    const selection = useAppSelector((state) => state.selection.current);
-    const areaStatus = useAppSelector((state) => state.skycells.area.status);
+    const selection = useAppSelector(selectCurrentSelection);
+    const areaStatus = useAppSelector(selectAreaStatus);
     const tooWide = areaStatus === 'tooWide';
-    const { override, opacity } = useAppSelector((state) => state.color);
-    const mosaic = useAppSelector((state) => state.mosaic);
+    const { override, opacity } = useAppSelector(selectColor);
+    const mosaic = useAppSelector(selectMosaic);
     const cache = useSkycellCache();
     // The cache is one mutable object: the generation it was read at is what tells memo to redo.
-    const generation = useAppSelector((state) => state.skycells.generation);
+    const generation = useAppSelector(selectGeneration);
 
     const skycells = useMemo(
         () => resolveSelection(selection, cache, tooWide),

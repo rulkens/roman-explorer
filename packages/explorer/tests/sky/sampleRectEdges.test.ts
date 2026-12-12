@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { sampleRectEdges } from '../../src/utils/sky/sampleRectEdges';
+import { sampleRectEdges } from '../../src/services/skyAdapter/utils/sampleRectEdges';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const identity = (x: number, y: number): Vec2 => [x, y];

@@ -1,14 +1,13 @@
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
-import { buildTile } from '../../src/resources/buildTile';
-import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
-import { mosaicSaga } from '../../src/sagas/mosaicSaga';
-import { selectionChanged } from '../../src/store/selection/selectionSlice';
-import { skycellsMerged } from '../../src/store/skycells/skycellsSlice';
+import { buildTile } from '../../src/services/buildTile/buildTile';
+import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
+import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
+import { selectionChanged } from '../../src/store/selection/actions';
+import { skycellsMerged } from '../../src/store/skycells/actions';
 
-vi.mock('../../src/resources/buildTile', () => ({ buildTile: vi.fn() }));
-vi.mock('../../src/resources/skycellCache', () => ({ getSkycellCache: () => ({}) }));
+vi.mock('../../src/services/buildTile/buildTile', () => ({ buildTile: vi.fn() }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
     resolveSelection: () => [
         {
@@ -23,18 +22,26 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 function start() {
     const showMosaic = vi.fn();
-    setSkyAdapter({
+    const skyAdapter = {
         showMosaic,
         clearMosaic: vi.fn(),
         setMosaicOpacity: vi.fn(),
-    } as unknown as SkyAdapter);
+    } as unknown as SkyAdapter;
     const state = {
         selection: { current: { kind: 'skycells', names: ['c1'] } },
         skycells: { area: { status: 'ready' } },
         color: { override: {}, opacity: 1 },
     };
     const channel = stdChannel();
-    const task = runSaga({ channel, dispatch: () => {}, getState: () => state }, mosaicSaga);
+    const task = runSaga(
+        {
+            channel,
+            dispatch: () => {},
+            getState: () => state,
+            context: { skyAdapter, skycellCache: createSkycellCache() },
+        },
+        mosaicSaga,
+    );
     return { channel, task, showMosaic };
 }
 

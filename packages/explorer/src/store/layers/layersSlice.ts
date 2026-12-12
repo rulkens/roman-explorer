@@ -3,7 +3,7 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 import type { LayerId } from '../../@types/layers/LayerId';
 import { LAYERS_INITIAL_STATE } from './layers.constants';
 
-const layersSlice = createSlice({
+export const layersSlice = createSlice({
     name: 'layers',
     initialState: LAYERS_INITIAL_STATE,
     reducers: {
@@ -12,6 +12,3 @@ const layersSlice = createSlice({
         },
     },
 });
-
-export const { layerToggled } = layersSlice.actions;
-export default layersSlice.reducer;

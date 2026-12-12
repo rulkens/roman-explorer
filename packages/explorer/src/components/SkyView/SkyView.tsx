@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
-import { createSkyAdapter } from '../../resources/skyAdapter/createSkyAdapter';
+import { createSkyAdapter } from '../../services/skyAdapter/createSkyAdapter';
 import styles from './SkyView.module.css';
 
 export type SkyViewProps = {

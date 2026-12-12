@@ -1,14 +1,15 @@
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
-import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
-import { guardedSaga } from '../../src/sagas/guardedSaga';
-import { rootSaga } from '../../src/sagas/rootSaga';
-import { selectionCleared } from '../../src/store/selection/selectionSlice';
-import { skyReady } from '../../src/store/sky/skySlice';
+import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
+import { guardedSaga } from '../../src/store/@global/sagas/guardedSaga';
+import { rootSaga } from '../../src/store/@global/sagas/rootSaga';
+import { selectionCleared } from '../../src/store/selection/actions';
+import { skyReady } from '../../src/store/sky/actions';
+
+const skycellCache = createSkycellCache();
 
 test('an early Esc is ignored; after skyReady the sagas start and use the adapter', () => {
-    setSkyAdapter(null as never); // reading it before skyReady would throw
     const channel = stdChannel();
     const subscribe = vi.fn(() => () => {});
     const adapter = {
@@ -25,13 +26,16 @@ test('an early Esc is ignored; after skyReady the sagas start and use the adapte
         selection: { current: { kind: 'none' } },
         skycells: { view: { status: 'idle' }, area: { status: 'idle' } },
     };
-    const task = runSaga({ channel, dispatch: () => {}, getState: () => state }, rootSaga);
+    const task = runSaga(
+        { channel, dispatch: () => {}, getState: () => state, context: { skycellCache } },
+        rootSaga,
+    );
 
     channel.put(selectionCleared());
     expect(task.isRunning()).toBe(true);
     expect(subscribe).not.toHaveBeenCalled();
 
-    setSkyAdapter(adapter);
+    task.setContext({ skyAdapter: adapter }); // as SkyViewContainer does, before skyReady
     channel.put(skyReady());
     expect(subscribe).toHaveBeenCalled();
     task.cancel();

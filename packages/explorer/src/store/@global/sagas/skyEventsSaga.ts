@@ -1,0 +1,87 @@
+import { eventChannel } from 'redux-saga';
+import type { EventChannel, Task } from 'redux-saga';
+import { call, cancel, delay, fork, put, select, take } from 'redux-saga/effects';
+import type { SkyEvent } from '../../../@types/sky/SkyEvent';
+import { selectionCleared, selectionChanged } from '../../selection/actions';
+import { coverageFailed } from '../../skycells/actions';
+import { coverageLoaded, hoverChanged, viewMoved, viewSettled } from '../../sky/actions';
+import { resolveSelection } from '../../../utils/selection/resolveSelection';
+import { selectionAfterClick } from '../../../utils/selection/click/selectionAfterClick';
+import { polygonCircle } from '../../../utils/selection/polygonCircle';
+import { OUTLINE_MAX_RADIUS_DEG, VIEW_DEBOUNCE_MS } from '../../../utils/sky/sky.constants';
+import { viewCover } from '../../../utils/sky/viewCover';
+import { fetchMissingSaga } from '../../skycells/fetchSkycellsSaga';
+import { syncCoverageOpacitySaga } from '../../skycells/coverageOpacitySaga';
+import { COVERAGE_HINT, COVERAGE_URL } from './sagas.constants';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import type { SelectedArea } from '../../../@types/selection/SelectedArea';
+import { selectViewSettled } from '../../sky/selectors';
+import { selectSelectedArea } from '../selectors/selectSelectedArea';
+import { contextSaga } from './contextSaga';
+
+function* fetchViewSaga(center: Vec2, radius: number) {
+    yield delay(VIEW_DEBOUNCE_MS);
+    yield* fetchMissingSaga(viewCover(center, radius), 'view');
+    yield put(viewSettled());
+}
+
+function* showCoverageSaga() {
+    const adapter = yield* contextSaga('skyAdapter');
+    try {
+        yield call(adapter.showCoverage, COVERAGE_URL);
+        yield put(coverageLoaded());
+    } catch {
+        yield put(coverageFailed(COVERAGE_HINT));
+    }
+}
+
+function* selectClickedSkycellSaga(name: string, additive: boolean) {
+    const { current, areaStatus }: SelectedArea = yield select(selectSelectedArea);
+    const cache = yield* contextSaga('skycellCache');
+    const areaNames = resolveSelection(current, cache, areaStatus === 'tooWide').map((c) => c.name);
+    const next = selectionAfterClick(current, name, additive, areaNames);
+    // Emptying the selection is the one way to `none`: the writer lists name selectionCleared for it.
+    yield put(next.kind === 'none' ? selectionCleared() : selectionChanged(next));
+}
+
+/** Bridges the adapter's events into the store and the fetch sagas; it starts once the sky is ready. */
+export function* skyEventsSaga() {
+    const adapter = yield* contextSaga('skyAdapter');
+    yield fork(showCoverageSaga);
+    const channel: EventChannel<SkyEvent> = eventChannel((emit) => adapter.subscribe(emit));
+    let pendingView: Task | null = null;
+    let pendingArea: Task | null = null;
+    while (true) {
+        const event: SkyEvent = yield take(channel);
+        if (event.kind === 'view') {
+            yield call(syncCoverageOpacitySaga);
+            if (pendingView) yield cancel(pendingView);
+            // Dispatch on the edge only: a pan is dozens of view events, and every selector re-runs on each dispatch.
+            const settled: boolean = yield select(selectViewSettled);
+            if (event.radius <= OUTLINE_MAX_RADIUS_DEG) {
+                if (settled) yield put(viewMoved());
+                pendingView = (yield fork(fetchViewSaga, event.center, event.radius)) as Task;
+            } else {
+                pendingView = null;
+                if (!settled) yield put(viewSettled());
+            }
+        } else if (event.kind === 'hover') yield put(hoverChanged(event.skycell));
+        else if (event.kind === 'area') {
+            yield put(selectionChanged({ kind: 'area', polygon: event.polygon }));
+            if (pendingArea) yield cancel(pendingArea);
+            const circle = polygonCircle(event.polygon);
+            pendingArea = circle
+                ? ((yield fork(
+                      fetchMissingSaga,
+                      viewCover(circle.centre, circle.radius),
+                      'area',
+                  )) as Task)
+                : null;
+        } else if (event.skycell) {
+            // A box fetch still in flight belongs to a selection this click replaces.
+            if (pendingArea) yield cancel(pendingArea);
+            pendingArea = null;
+            yield call(selectClickedSkycellSaga, event.skycell, event.additive);
+        }
+    }
+}

@@ -2,23 +2,26 @@ import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { FetchTarget } from '../../src/@types/skycells/FetchTarget';
 import { runSaga } from 'redux-saga';
 import { afterEach, expect, test, vi } from 'vitest';
-import { getSkycellCache } from '../../src/resources/skycellCache';
-import { fetchMissingSaga } from '../../src/sagas/fetchSkycellsSaga';
+import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
+import { fetchMissingSaga } from '../../src/store/skycells/fetchSkycellsSaga';
 import {
     skycellsCached,
     skycellsFailed,
     skycellsMerged,
     skycellsRequested,
     skycellsTooWide,
-} from '../../src/store/skycells/skycellsSlice';
+} from '../../src/store/skycells/actions';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const cell = (name: string): Skycell => ({ name, corners: [], programs: [], filters: [] });
 
+// One cache for the file: the "already fetched" test relies on the first test's merge.
+const skycellCache = createSkycellCache();
+
 async function run(ranges: Vec2[], target: FetchTarget = 'view') {
     const dispatched: unknown[] = [];
     await runSaga(
-        { dispatch: (a) => dispatched.push(a) },
+        { dispatch: (a) => dispatched.push(a), context: { skycellCache } },
         fetchMissingSaga,
         ranges,
         target,
@@ -37,15 +40,15 @@ test('fetchMissingSaga merges the answer', async () => {
     });
     expect(await run([[100, 103]])).toEqual([skycellsRequested('view'), skycellsMerged('view')]);
     expect(urls).toEqual(['/api/skycells?hp=100-103']);
-    expect(getSkycellCache().byName.get('a')).toBe(cells[0]);
-    expect(getSkycellCache().fetchedRanges).toContainEqual([100, 103]);
+    expect(skycellCache.byName.get('a')).toBe(cells[0]);
+    expect(skycellCache.fetchedRanges).toContainEqual([100, 103]);
 });
 
 test('fetchMissingSaga reports tooWide and merges nothing', async () => {
-    const before = getSkycellCache().fetchedRanges.length;
+    const before = skycellCache.fetchedRanges.length;
     vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ tooWide: true }) }));
     expect(await run([[200, 900]])).toEqual([skycellsRequested('view'), skycellsTooWide('view')]);
-    expect(getSkycellCache().fetchedRanges.length).toBe(before);
+    expect(skycellCache.fetchedRanges.length).toBe(before);
 });
 
 test('fetchMissingSaga settles ranges already fetched to ready without fetching', async () => {

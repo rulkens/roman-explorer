@@ -2,8 +2,7 @@ import { runSaga } from 'redux-saga';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../src/@types/sky/SkyEvent';
-import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
-import { writeViewHashSaga } from '../../src/sagas/url/writeViewHashSaga';
+import { writeViewHashSaga } from '../../src/store/sky/writeViewHashSaga';
 import { VIEW_DEBOUNCE_MS } from '../../src/utils/sky/sky.constants';
 
 afterEach(() => {
@@ -17,14 +16,14 @@ function setup(hash: string) {
     const replaceState = vi.fn((_s: null, _t: string, url: string) => (location.hash = url));
     vi.stubGlobal('window', { location, history: { replaceState } });
     let emit: (e: SkyEvent) => void = () => {};
-    setSkyAdapter({
+    const skyAdapter = {
         getView: () => ({ center: [141.18234, 26.75], radius: 1, fovDeg: 0.5123, rotationDeg: 0 }),
         subscribe: (listener: (e: SkyEvent) => void) => {
             emit = listener;
             return () => {};
         },
-    } as unknown as SkyAdapter);
-    const task = runSaga({}, writeViewHashSaga);
+    } as unknown as SkyAdapter;
+    const task = runSaga({ context: { skyAdapter } }, writeViewHashSaga);
     return { replaceState, emit: (e: SkyEvent) => emit(e), task };
 }
 

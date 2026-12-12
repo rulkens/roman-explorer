@@ -1,26 +1,34 @@
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
-import skycellsReducer from './skycells/skycellsSlice';
-import selectionReducer from './selection/selectionSlice';
-import searchReducer from './search/searchSlice';
-import colorReducer from './color/colorSlice';
-import mosaicReducer from './mosaic/mosaicSlice';
-import skyReducer from './sky/skySlice';
-import layersReducer from './layers/layersSlice';
-import debugReducer from './debug/debugSlice';
+import type { SagaContext } from '../@types/store/SagaContext';
+import { createSkycellCache } from '../services/skycellCache/skycellCache';
+import { skycellsSlice } from './skycells/skycellsSlice';
+import { selectionSlice } from './selection/selectionSlice';
+import { searchSlice } from './search/searchSlice';
+import { colorSlice } from './color/colorSlice';
+import { mosaicSlice } from './mosaic/mosaicSlice';
+import { skySlice } from './sky/skySlice';
+import { layersSlice } from './layers/layersSlice';
+import { debugSlice } from './debug/debugSlice';
 
-export const sagaMiddleware = createSagaMiddleware();
+/** The skycells fetched so far: outside the store, read by sagas through the saga context and by containers through useSkycellCache. */
+export const skycellCache = createSkycellCache();
+
+// The adapter joins the context later: SkyViewContainer sets it before it dispatches skyReady.
+export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
+    context: { skycellCache },
+});
 
 export const store = configureStore({
     reducer: {
-        skycells: skycellsReducer,
-        sky: skyReducer,
-        selection: selectionReducer,
-        search: searchReducer,
-        color: colorReducer,
-        mosaic: mosaicReducer,
-        layers: layersReducer,
-        debug: debugReducer,
+        skycells: skycellsSlice.reducer,
+        sky: skySlice.reducer,
+        selection: selectionSlice.reducer,
+        search: searchSlice.reducer,
+        color: colorSlice.reducer,
+        mosaic: mosaicSlice.reducer,
+        layers: layersSlice.reducer,
+        debug: debugSlice.reducer,
     },
     middleware: (getDefault) => getDefault().concat(sagaMiddleware),
 });

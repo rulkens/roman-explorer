@@ -2,7 +2,7 @@ import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { SKY_INITIAL_STATE } from './sky.constants';
 
-const skySlice = createSlice({
+export const skySlice = createSlice({
     name: 'sky',
     initialState: SKY_INITIAL_STATE,
     reducers: {
@@ -24,6 +24,3 @@ const skySlice = createSlice({
         },
     },
 });
-
-export const { skyReady, hoverChanged, viewMoved, viewSettled, coverageLoaded } = skySlice.actions;
-export default skySlice.reducer;

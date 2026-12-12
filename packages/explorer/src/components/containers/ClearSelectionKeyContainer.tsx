@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { selectionCleared } from '../../store/selection/selectionSlice';
+import { selectionCleared } from '../../store/selection/actions';
 import { useAppDispatch } from '../../store/hooks';
 import { isTyping } from '../../utils/dom/isTyping';
 

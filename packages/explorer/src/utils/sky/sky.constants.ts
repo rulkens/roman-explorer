@@ -16,8 +16,6 @@ export const COVERAGE_GONE_RADIUS_DEG = OUTLINE_MAX_RADIUS_DEG / 2;
 /** Field-of-view bounds a link may ask for: 1 arcsec to the whole sky (Aladin's own start). */
 export const MIN_LINK_FOV_DEG = 1 / 3600;
 export const MAX_LINK_FOV_DEG = 360;
-/** Hover and click ask "which skycell is under this point" as a polygon this small (degrees). */
-export const POINT_PROBE_RADIUS_DEG = 1e-6;
 
 /**
  * Address-bar precision. 4 decimals of ra/dec is 0.36 arcsec, under the screen pixel even at the
