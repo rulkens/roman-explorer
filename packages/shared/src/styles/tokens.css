@@ -107,6 +107,12 @@
     --color-status-warn: #e6c766;
     --color-status-bad: #e08a6a;
 
+    /* ── Channel hues (R/G/B pickers; green shares the status hue) ── */
+
+    --color-channel-r: #e0705f;
+    --color-channel-g: var(--color-status-good);
+    --color-channel-b: #6fa8ff;
+
     /* ── Focus + shadow ─────────────────────────────────────────────────── */
 
     --focus-ring: rgba(160, 200, 255, 0.5);
@@ -182,6 +188,7 @@
     /* ── Layout primitives ──────────────────────────────────────────────── */
 
     --panel-width: 300px;
+    --panel-width-narrow: 260px; /* search box, hover card */
 
     --card-min-width: 240px;
     --card-max-width: 320px;
@@ -190,6 +197,9 @@
 
     /** Minimum tap target on touch surfaces. */
     --touch-target: 44px;
+
+    /** Height of a compact form control inside a panel. */
+    --control-height: 32px;
 
     /* ── Glass blur ─────────────────────────────────────────────────────── */
     /* Cards blur harder than panels so text stays legible over a bright cluster. */
