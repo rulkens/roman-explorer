@@ -8,7 +8,7 @@ import { coverageMocs } from './utils/coverage/coverageMocs';
 import { pixelFilterCounts } from './utils/coverage/pixelFilterCounts';
 import { skycellPixels } from './utils/coverage/skycellPixels';
 import { groupSkycells } from './utils/groupSkycells';
-import { seedSql } from './utils/seedSql';
+import { seedSql } from './utils/seedSql/seedSql';
 
 const rows: InventoryRow[] = [];
 let skipped = 0;
