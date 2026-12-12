@@ -19,6 +19,7 @@
 | A | 1–12 | `feat/float-tiles` now (HEAD c4095f0) | no: new files, plus `vite.config.ts`, `package.json`s, `.gitignore`, `tsconfig`s |
 | Rebase point | 13 | rebase onto final `feat/filter-chart` | the chart's mix slice, N-layer `PlannedTile`, interim CPU compose, colour dropdown, the three prep commits |
 | B | 14–26 | client integration on the mix slice | yes |
+| C | 27–31 | noise from the data, checksums on download (after Task 25; Task 26 last) | yes |
 
 Phase A touches **no file the chart branch changes** (colour slice, mosaic sagas, `PlannedTile`, `planMosaic`, `mosaicSignature`, `AreaPanel`, containers, `composeChannels`, `buildTile`). That is why the explorer's `CoaddRef` is not moved until Task 14 (see Global constraints).
 
@@ -85,7 +86,7 @@ Phase B tasks name the chart's symbols by these placeholders. Task 13 replaces e
 2. **A selection change shrinks nothing it should keep.** `mosaicCleared`/`mosaicCapped` today return the initial state; after Task 14 they must keep `stats`, `pooled` and `gpu`, or every new box re-pools and the colours jump (Task 14 test).
 3. **Two-filter spread has no green.** `chromaticColors` gives blue and red; `balanceWeights` can only balance components with a non-zero total, so "a flat spectrum reads white" holds per lit component, not for every mix. Expected: no NaN, no divide by zero, the image is magenta-white, not black (Task 9 test).
 4. **Neighbours across filters or visits.** Only same-filter coadds with equal `crval` and `cd` and a crpix step of exactly ±4800 on one axis pair; anything else (other projection region, other visit with a different `crval`) is not a pair and gets offset 0 (Task 9 test).
-5. **Memory in the dev server.** Three concurrent builds hold ~65 MB compressed + 100 MB floats + the pyramid each; buffers must not outlive their build (no module-level retention of decoded arrays), or the Vite process grows per coadd (Task 5 review; Task 6 logs RSS at build end).
+5. **Memory in the dev server.** Three concurrent builds hold ~100 MB compressed + 100 MB floats + the pyramid each; buffers must not outlive their build (no module-level retention of decoded arrays), or the Vite process grows per coadd (Task 5 review; Task 6 logs RSS at build end).
 
 ---
 
@@ -751,6 +752,201 @@ Load `create-component` and `ui-ux.md` first. Design brief: person and job from 
 - [ ] Keyboard only: Tab through the recipe row, sliders and step rows; Enter/Escape on Save as…; Escape collapses the open row then the section; focus ring visible. At 400 nothing overflows; targets ≥ 24 px.
 - [ ] One `ui-ux.md` critique pass per section; fix major and blocking; remove one thing.
 - [ ] Report: person-and-job line, the layouts considered (spec: (a) picked), two screenshots per state, one line per self-check item.
+
+## Phase C — noise from the data, checksums on download
+
+Spec: "Phase C: noise from the data, checksums on download". Tasks 27–31 run after Task 25; Task 26 (close-out) runs last, so its audits and ADRs cover Phase C.
+
+- Ruling: the `PREP_ROWS` Verify row lands with Task 31, not Task 27 — Tasks 27–28 run as a server-side stream beside the recipe-UI stream, which edits `recipes.constants.ts`; the row only shows once Task 31 renders it — cost if wrong: none, one line moves.
+
+### Review focus additions
+
+6. **σ for the wrong level.** The σ texture a chunk binds must be the drawn chunk's level. A level-0 σ on a level-3 chunk makes the softness 2–8× off with no error. Check `planDraws` and the bind-group cache key (Task 30).
+7. **The MD5 covers exactly the used bytes.** The hash covers bytes `[6 + headerSize, 6 + headerSize + usedSize)` of the block: not the header, and not `allocatedSize`. A mismatch must leave no manifest (Task 27 test).
+8. **null in JSON, NaN on the GPU.** `JSON.stringify(NaN)` writes `null`. The build writes `null` explicitly, and the overlay maps `null` back to NaN when it fills the σ texture, never to 0: a σ of 0 divides by zero in the fade (Tasks 28, 30).
+9. **Byte layouts move in step.** The `overlayShaders.constants.ts` contract comment, `packDisplay`, `display.wgsl` and `accumulate.wgsl` change together. The `packDisplay` test pins the new offsets (Task 30).
+
+### Task 27: Block checksums are verified on download
+
+**review: yes**
+
+**Files:** `packages/data/src/@types/asdf/BlockHeader.ts`, `packages/data/src/utils/asdf/{parseBlockHeader,asdf.constants}.ts`, `packages/data/src/devServer/levels/buildCoaddLevels.ts` (modify), `packages/data/src/devServer/levels/blockMd5.ts` (create), `packages/data/tests/asdf/parseBlockHeader.test.ts`, `packages/data/tests/devServer/buildCoaddLevels.test.ts` (modify).
+
+**Contract:**
+
+```ts
+type BlockHeader = { headerSize; flags; compression; allocatedSize; usedSize; dataSize; checksum: Uint8Array | null };   // checksum: bytes 38–53; null when all 16 are 0
+blockMd5(used: Uint8Array): string                     // lowercase hex, node:crypto; lives in devServer (I/O layer), not utils
+```
+
+`BLOCK_CHECKSUM_OFFSET = 38` and `BLOCK_CHECKSUM_BYTES = 16` go in `asdf.constants.ts`. `decodeSource` in `buildCoaddLevels.ts` hashes `bytes.subarray(from, from + usedSize)` before `decodeLz4Chunks`.
+- **Mismatch:** throw `` `${fileSetName}: block ${source} MD5 mismatch (header ${expected}, read ${actual}); the download is corrupt` ``.
+- **No checksum:** log ``levels: `${fileSetName}` block `${source}` has no checksum`` and carry on.
+
+Real coadds carry checksums: NGC 2862 F158 block 0 is `17c7cd3d5dbcf5027026ca1a3345aa45`, measured 2026-12-12.
+
+- [ ] Test `parseBlockHeader reads the checksum and null for all zeros`: extend the synthetic 54-byte header with 16 bytes `0x01…0x10` → `checksum` equals them; with all zeros → `null`.
+- [ ] Test `a block whose bytes differ from its MD5 fails the build and writes no manifest`: the existing synthetic ASDF gets its header checksum set to the real MD5 of its used bytes (computed in the test with `node:crypto`), and the build passes. Flip one byte of the used data and the build rejects with `/MD5 mismatch/`, and `hasManifest` is false.
+- [ ] Commit.
+
+### Task 28: Measured σ grids in the manifest
+
+**review: yes**
+
+**Files:** `packages/data/src/utils/noise/{robustSigma,sigmaGrid,noise.constants}.ts`, `packages/data/src/@types/levels/SigmaGrid.ts`, `packages/data/tests/noise/{robustSigma,sigmaGrid}.test.ts` (all create). `packages/data/src/@types/levels/LevelManifest.ts`, `packages/data/src/devServer/levels/{buildCoaddLevels,levelStore}.ts`, `packages/data/src/utils/levels/levels.constants.ts` (`LEVEL_MANIFEST_VERSION = 2`), `packages/data/tests/devServer/{buildCoaddLevels,levelsPlugin}.test.ts` (modify). The `utils/noise/` folder is new because `utils/levels/` is at its 12-entry cap.
+
+**Contract:**
+
+```ts
+type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]: cells×cells, row-major, row 0 = array row 0; MJy/sr
+robustSigma(values: Float32Array, minCount: number): number | null
+  // iterate ≤ SIGMA_CLIP_ITERATIONS (5): m = median, σ = MAD_TO_SIGMA (1.4826) · MAD, keep |v − m| ≤ SIGMA_CLIP (3) · σ;
+  // stop when nothing is dropped; null when fewer than minCount values remain
+sigmaGrid(image: LevelImage, cells: number, sampleMax: number, minCount: number): (number | null)[]
+  // cell side = image side / cells (throws if not whole); finite pixels on a fixed stride so ≤ sampleMax per cell
+type LevelManifest = { …as today; version: 2; sigma: SigmaGrid }
+```
+
+`noise.constants.ts` holds `SIGMA_GRID = 6`, `SIGMA_SAMPLE_MAX = 40_000`, `SIGMA_MIN_COUNT = 100`, `SIGMA_CLIP = 3`, `SIGMA_CLIP_ITERATIONS = 5` and `MAD_TO_SIGMA = 1.4826`.
+- **In the build:** `pyramidOf` calls `sigmaGrid` on each level as it bins it. Each level stores its own measured σ, never σ_0/2^L: drizzle correlates neighbours, so the √n law gives too small a σ on real data.
+- **Speed:** sort each cell's sample once; clipping narrows a window over the sorted sample, and the median and MAD are read off that window. The build log adds `σ grids <ms>`, and the budget is ≤ 300 ms per coadd.
+- **The store:** `levelStore.hasManifest` reads the manifest and answers true only when `version === LEVEL_MANIFEST_VERSION`, so an old cache rebuilds in place. The atomic writes overwrite it.
+
+- [ ] Test `robustSigma clips an outlier by hand`: `[1, 2, 3, 4, 100]` with minCount 3 → 1.4826 (± 1e-6). The first pass gives median 3, MAD 1, and drops 100; the second gives median 2.5, MAD 1; the third drops nothing. Also `fewer than minCount finite values → null`.
+- [ ] Test `robustSigma finds the sky σ under sources`: 10 000 seeded Gaussian values, σ 0.1 (a Box–Muller over a fixed LCG in the test), plus 1 000 at +5 … +50 → within 3 % of 0.1.
+- [ ] Test `sigmaGrid lays cells row-major from array row 0 and nulls empty cells`: a 60×60 image with cells 6. Cell (r, c) alternates ±s with s = 0.01·(r·6 + c + 1), so median 0 and MAD s. Expect `grid[r·6 + c]` = 1.4826·s; cell (5, 5) is all NaN → `null`.
+- [ ] Test `σ halves per 2×2 bin on independent noise` (pins the estimator to the √n law): a 240×240 seeded Gaussian, σ 1 → the mean of `sigmaGrid(binLevel(img))` over the mean of `sigmaGrid(img)` is 0.5 ± 0.03.
+- [ ] Extend `a build writes every chunk, the edges and the manifest`: `manifest.version` 2, `sigma.cells` 6, `sigma.levels` holds 6 arrays of 36.
+- [ ] Test (levelsPlugin) `a version-1 manifest on disk counts as absent and rebuilds`: seed the temp dir with a v1 manifest → 202, then a v2 manifest.
+- [ ] Report, not a test: build NGC 2862 F158 for real and log the median σ per level, plus the ratio between neighbouring levels (the correlated-noise factor; independent noise would give 0.5).
+- [ ] Commit.
+
+### Task 29: The fade step and noise-aware softening in the recipe
+
+**review: yes**
+
+**Files:** `packages/shared/src/@types/recipe/FadeStep.ts` (create), `packages/shared/src/@types/recipe/{Step,StretchStep}.ts` (modify), `packages/shared/src/@types/recipe/StretchCurve.ts` (delete; the folder is at its 12-entry cap, and importers read `StretchStep['curve']` as they already read `CombineStep['mode']`), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (modify: `CURVE_CODES` key type), `packages/explorer/src/recipes/steps/fadeStep.constants.ts` (create), `packages/explorer/src/recipes/steps/{background,normalise,stretch,colour,combine,display}Step.constants.ts` (modify: `order`, stretch fields), `packages/explorer/src/recipes/recipes.constants.ts` (modify: registry entry, `EXPOSURE_FIELDS`), `packages/explorer/src/@types/recipe/FieldSpec.ts` (modify), `packages/explorer/src/recipes/presets/*.json` (modify), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/utils/recipe/mosaicDisplay.ts` (modify), `packages/explorer/tests/recipe/{parseRecipe,mosaicDisplay}.test.ts` (modify).
+
+**Contract:**
+
+```ts
+type FadeStep = { kind: 'fade'; k: number };                         // σ; pixels below kσ above sky fade to sky
+type StretchStep = { kind: 'stretch'; curve: 'asinh' | 'linear' | 'log'; black: number; white: number;
+                     softness: number; soften: 'fixed' | 'noise'; noiseSigmas: number };
+type Step = BackgroundStep | NormaliseStep | FadeStep | StretchStep | ColourStep | CombineStep | DisplayStep;
+type FieldSpec = …number variant gains `showWhen?: { key: string; equals: string }`;  // field hidden unless step[key] === equals
+type MosaicDisplay = { …as today; fade: number | null };            // k, null when the recipe has no fade step
+```
+
+- **Registry order:** background 1, normalise 2, fade 3 (optional, default `k` 2), stretch 4, colour 5, combine 6, display 7. Orders are not persisted, so renumbering is safe.
+- **Fade fields:** number `k`, 0.5–10, step 0.5, linear, unit `σ`. Summary: `` `below ${k}σ → sky` ``.
+- **Stretch defaults** gain `soften: 'fixed'` and `noiseSigmas: 3`. The registry default stays `'fixed'` so saved recipes keep their look; presets set `'noise'` explicitly.
+- **Stretch fields:** a choice `soften` ("Soften at", fixed | noise); `softness` gets `showWhen { key: 'soften', equals: 'fixed' }`; a number `noiseSigmas` ("Sigmas", 0.5–20, log, unit `σ`) gets `showWhen { key: 'soften', equals: 'noise' }`. Summary: `asinh · soft 0.05` or `asinh · soft 3σ`.
+- **`EXPOSURE_FIELDS`** adds `stretch.noiseSigmas` after `softness`; `showWhen` decides which of the two renders.
+- **Presets:** `spread-hues`, `fixed-hues` and `nasa-carina` get `"soften": "noise", "noiseSigmas": 3` (retuned at Task 30's 📸); `mast-like` gets `"soften": "fixed"`; none has `fade`.
+- **`mosaicDisplay`:** `fade = steps has fade ? fade.k : null`.
+
+- [ ] Test `a stretch without soften parses to fixed` (a saved v1 recipe keeps its look) and `a recipe with fade lists it between normalise and stretch`.
+- [ ] The existing `every preset parses` and `registry invariants` tests cover the rest. Add no preset-value test.
+- [ ] Test `mosaicDisplay carries fade k, null without the step`.
+- [ ] Commit.
+
+### Task 30: The GPU draws with σ
+
+**review: yes** · **📸 screenshot milestone** (noise-aware stretch and fade)
+
+**Files:** `packages/explorer/src/services/mosaicOverlay/shaders/{display,accumulate,resolve}.wgsl`, `packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants.ts` (layout comment), `packages/explorer/src/services/mosaicOverlay/gpu/{pipelines,textures}.ts`, `packages/explorer/src/services/mosaicOverlay/createMosaicOverlay.ts`, `packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw.ts`, `packages/explorer/src/services/mosaicOverlay/utils/{packDisplay,planDraws}.ts`, `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (byte sizes, codes) (modify). `packages/explorer/src/services/mosaicOverlay/utils/sigmaTexels.ts` (create). `packages/explorer/tests/overlay/packDisplay.test.ts` (modify). `tools/gpuCheck/{gpuCheck.ts,page/noiseCheck.ts}` (modify/create).
+
+**Contract:**
+
+```ts
+type OverlayDraw = { anchor: Vec3; filter: FilterId; fileSetName: string | null; level: number; coreRect: Vec4 };   // coreRect: chunk interior as (x0, y0, w, h) fractions of the core; preview: (0,0,1,1)
+sigmaTexels(grid: SigmaGrid, level: number): Float32Array          // cells×cells, null → NaN (never 0)
+```
+
+| Binding | Change |
+|---|---|
+| display (both passes) | 48 B: as today @0–28, then `soften: u32` @32 (0 fixed, 1 noise), `noiseSigmas: f32` @36, `fade: u32` @40 (0 off, 1 on), `fadeK: f32` @44 |
+| accumulate g1 b0 layer | 64 B: as today @0–40, then `coreRect: vec4f` @48 |
+| accumulate g1 b2 (new) | σ texture of this draw's coadd × level, r32float `unfilterable-float`, 6 × 6; previews bind a shared 1×1 NaN |
+| accumulate targets | `@location(0)` rgba16float as today; `@location(1)` r16float, blend one/one: Σ softness · mean(weight) |
+| resolve g0 b2 (new) | the r16float softness target |
+
+**Semantics:**
+- `σ = sampleFinite(sigmaTex, coreRect.xy + uv · coreRect.zw, 0)`; `hasσ = !preview && σ.y > 0`.
+- `n` is as today. With `fade` on and `hasσ`: `n *= smoothstep(0, fadeK, (v − tileOffset − sky) / σ.x)`.
+- `soft = soften == noise && hasσ ? noiseSigmas · σ.x / spread · filterGain : softness`.
+- `stretch(x, d, soft)` takes the softness as an argument. Add mode stretches each layer with its own `soft`; the second target receives `soft · mean(weight)`.
+- Resolve: `soft = softTarget / a`. Lupton stretches the intensity with it. Fixed mode writes `softness` everywhere, so one path serves both.
+
+**Bind groups and textures:**
+- The overlay fills the σ textures in `setScene` from each `SceneCoadd.manifest.sigma`, one per level. They are cached in `createCache` under `` `${fileSetName}|σ${level}` `` and dropped with the coadd.
+- A chunk's bind group key includes the level, so a chunk can never bind another level's σ (Review focus 6).
+
+- [ ] Test `packDisplay writes the 48-byte display row and coreRect at layer byte 48`: soften `noise` → u32 1 at float 8, noiseSigmas at 9, fade k at 11 with u32 1 at 10. A chunk draw's `coreRect` lands at record floats 12–15, and a preview's is `(0, 0, 1, 1)`.
+- [ ] Test `sigmaTexels maps null to NaN`: a grid with one null → that texel `Number.isNaN`, the rest copied row-major.
+- [ ] GPU check `noise` (`tools/gpuCheck/page/noiseCheck.ts`), a 2×2 r32float data texture with every value equal, and a 6×6 σ texture of 0.1:
+  - (1) Fade: v 1.0, sky 0.9, spread 1, fade k 2, linear 0→1, add → rgb 0.05 (`0.1 · smoothstep(0,2,1)` = 0.1 · 0.5), alpha 1 (± 1e-4).
+  - (2) Noise softness: v 1.9, sky 0.9, asinh, black 0, white 2, soften noise, noiseSigmas 2 → rgb `asinh(5)/asinh(10)` = 0.771267, and the softness target 0.2 (± 1e-3, r16float).
+  - `npm run gpu-check` → `nan-bilinear`, `projection`, `noise` PASS.
+- [ ] **📸 Capture**, at NGC 2862 with program 1020 selected and floats ready (headless GPU Chromium; toggles go through the store in the throwaway script until Task 31 has the controls):
+  - (a) Spread hues with soften fixed vs noise, cropped 1:1 across two neighbouring cells of unequal depth: with noise, their noise looks alike.
+  - (b) Fade off vs k 2 on the sky.
+  - (c) A zoom across one level swap (fov 0.12° → 0.08°), with noise on, as two frames either side: check for the jump in the spec's Risks.
+  - Retune `noiseSigmas` in the three presets from (a); the value goes into the preset JSON in this commit.
+- [ ] Commit.
+
+### Task 31: Fade and soften in the editor
+
+**📸 screenshot milestone** (editor)
+
+Load `create-component` and `ui-ux.md` first.
+
+**Files:** `packages/explorer/src/components/recipe/StepField/StepField.tsx`, `packages/explorer/src/components/AreaPanel/ExposureControls/ExposureControls.tsx`, `packages/explorer/src/components/recipe/StepEditor/StepEditor.tsx` (modify; the names are those Tasks 23–24 landed), `packages/explorer/src/recipes/recipes.constants.ts` (modify: `PREP_ROWS` gains `{ label: 'Verify', summary: 'MD5 of every block read' }` right after Source).
+
+**Behaviour:**
+- A number field whose `showWhen` fails is not rendered: it is absent, not disabled, in both the editor and the exposure controls.
+- The Fade row is an optional step with a checkbox between Normalise and Stretch.
+- The Prepare section shows the Verify row from `PREP_ROWS`.
+- With Soften at "noise", the exposure controls show "Sigmas 3 σ" where "Softness" was.
+
+- [ ] No unit test (layout; `showWhen` is one comparison).
+- [ ] **📸 Capture** at 1728 and 400: Steps open with Stretch open in fixed and then noise mode; Fade on; the exposure controls in noise mode.
+- [ ] Commit.
+
+### File map additions
+
+```
+packages/data/src/@types/levels/SigmaGrid.ts · utils/noise/{robustSigma,sigmaGrid,noise.constants}.ts · devServer/levels/blockMd5.ts
+packages/shared/src/@types/recipe/FadeStep.ts; StretchCurve.ts deleted
+packages/explorer/src/recipes/steps/fadeStep.constants.ts · services/mosaicOverlay/utils/sigmaTexels.ts
+tools/gpuCheck/page/noiseCheck.ts
+```
+
+### Definition of Done additions
+
+**Deliverables:**
+- `parseBlockHeader` reads the checksum, and the build verifies block MD5s.
+- `robustSigma`, `sigmaGrid`, `SigmaGrid`; `LevelManifest` v2 carries `sigma`.
+- `FadeStep`; `StretchStep.soften`/`noiseSigmas`; `FieldSpec.showWhen`.
+- The σ textures, the softness target and the 48/64-B layouts.
+- GPU check `noise`.
+
+**Observable behaviours:**
+- A corrupt download, simulated by patching one byte in a cached fake, answers 500 "MD5 mismatch" once; the retry rebuilds.
+- A v1 cache rebuilds on first look.
+- With Spread hues, two neighbouring cells of unequal depth show alike noise. Switching Soften to fixed shows the difference within a frame, with no request in the network log.
+- Fade k 2 turns the sky's noise flat while sources keep their edges, with no request.
+- Previews draw as before while the floats load.
+- MAST-like is unchanged.
+
+**Deferred (do not chase):**
+- err, weight, context and var arrays.
+- A weight-0 mask (no-coverage pixels are already NaN).
+- A depth or context view.
+- An MD5 toggle.
+- Combining layer σ in quadrature for Lupton.
+- A finer σ grid.
 
 ### Task 26: Close-out
 
