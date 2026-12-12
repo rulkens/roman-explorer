@@ -24,19 +24,20 @@
 
 ```
 packages/explorer/src/
-  @types/filters/{ImagingFilter,FilterHitSpan,FilterChartGeometry,BandLayout}.ts     (new)
+  @types/filters/{ImagingFilter,FilterHitSpan,FilterChartGeometry,BandLayout,PlotBox}.ts (new)
   @types/color/FilterColor.ts                                                         (new)
-  utils/filters/{filters.constants,filterHitSpans,wavelengthToX,bandPath,layoutFilterChart}.ts   (new)
+  utils/filters/{filters.constants,filterHitSpans,wavelengthToX,bandPath,layoutFilterChart,chartBaseline}.ts (new)
   utils/color/{chromaticColors,cssRgb,spreadRgb,selectedFromRgb,rgbAfterToggle}.ts    (new)
   utils/color/defaultRgb.ts                                                           (modify)
   utils/selection/coverageLabel.ts + utils/selection/selection.constants.ts           (new)
-  utils/selection/click/toggleSkycell.ts → toggleMember.ts                            (rename)
+  utils/selection/click/toggleSkycell.ts → toggleMember.ts, selectionAfterClick.ts    (rename)
   components/FilterChart/{FilterChart.tsx,FilterChart.module.css,FilterChart.constants.ts}
   components/FilterChart/FilterBand/{FilterBand.tsx,FilterBand.module.css}           (new)
   components/HoverCard/{HoverCard.tsx,HoverCard.module.css}                           (modify)
   components/AreaPanel/{AreaPanel.tsx,AreaPanel.constants.ts}                         (modify)
   components/AreaPanel/ChannelPicker/, components/AreaPanel/CoverageLine/            (delete)
-  components/containers/AreaPanelContainer.tsx                                        (modify)
+  components/containers/{AreaPanelContainer,HoverCardContainer}.tsx                   (modify)
+  components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts                         (modify: retry copy)
 packages/shared/src/styles/tokens.css                                                 (modify: drop --color-channel-*)
 packages/explorer/tests/
   filters/{filterHitSpans,imagingFilters}.test.ts                                     (new)
@@ -62,11 +63,19 @@ packages/explorer/src/
   components/AreaPanel/MixLegend/{MixLegend.tsx,.module.css,.constants.ts}            (new, Task 14)
   components/FilterChart/FilterChart.module.css                                       (anchor for the colour menu)
   components/FilterChart/FilterBand/FilterBand.module.css                             (menu button states)
+  @types/mosaic/PlannedTile.ts, @types/store/ColorState.ts                           (modify, Tasks 11–13)
+  utils/mosaic/{planMosaic,mosaicSignature,mosaic.constants}.ts, services/buildTile/buildTile.ts,
+  services/previewCache/previewCache.ts                                              (modify, Tasks 11–12)
+  store/color/{actions,colorSlice,selectors,color.constants}.ts                       (modify, Task 13)
+  store/mosaic/{mosaicSaga,mosaicSaga.constants}.ts, store/mosaic/mosaicSaga/{currentPlanSaga,flushBatchSaga}.ts (modify, Tasks 11–13)
+  store/mosaic/mosaicSaga/followOpacitySaga.ts                                        (delete, Task 11)
 packages/explorer/tests/
   mosaic/composeLayers.test.ts (new), mosaic/composeChannels.test.ts (delete)         (Task 12)
   color/{defaultMix,mixFor,mixAfterPick,mixColors}.test.ts (new),
   color/{defaultRgb,resolveRgb,rgbAfterToggle}.test.ts (delete)                       (Task 13)
   color/{cssRgb (restored),samePick,pickName}.test.ts                                 (Task 14)
+  mosaic/{planMosaic,mosaicSignature}.test.ts, sagas/{currentPlanSaga,followDisplaySaga,mosaicSaga,mosaicSagaBatches}.test.ts,
+  services/previewCache.test.ts, mosaic/previewUrl.test.ts → services/previewUrl.test.ts (modify, Tasks 11–13)
 tests/conventions/{cssComposes.test,conventions.constants}.ts                         (modify)
 packages/docs/superpowers/conventions/intent.md                                       (modify)
 ```
@@ -76,8 +85,8 @@ packages/docs/superpowers/conventions/intent.md                                 
 - **Nearest-centre hit-testing where bands overlap** (F087/F106, F158/F184, F184/F213). A pointer inside two trapezoids must toggle the band whose centre is nearer, never the one drawn on top (Task 4 tests, Task 7 browser check).
 - **F146 has a target of its own.** It must not take a column out of the narrow bands' nearest-centre spans: under pure nearest-centre, its span would be about 20 px, below the 24 px floor (Task 4, Task 7).
 - **Colour is never the only signal.** Bands in the mix differ from grey ones in lightness, and each target's accessible name carries its state (`aria-pressed` until Task 14, then `F158, Auto`). A missing band is an outline with no target (Task 7).
-- **The interim bridge is lossy, and on purpose.** Three channels can hold at most three filters. Selecting a fourth spreads R/G/B over the four, so the middle one drops out. Removing the last filter does nothing. Both are visible in the chart, which always draws what the store holds (Task 8 tests, Task 9).
-- **One toggle dispatches `channelChosen` three times.** `mosaicSaga` restarts on each one and the last one wins (its `take`/`cancel` loop). Check that the mosaic ends on the final mix and that no tile error appears (Task 9).
+- **(Tasks 8–9; the bridge is gone since Task 13.) The interim bridge was lossy, on purpose.** Three channels can hold at most three filters. Selecting a fourth spreads R/G/B over the four, so the middle one drops out. Removing the last filter does nothing. Both are visible in the chart, which always draws what the store holds (Task 8 tests, Task 9).
+- **(Task 9; gone since Task 13, one `mixChanged` per edit.) One toggle dispatched `channelChosen` three times.** `mosaicSaga` restarts on each one and the last one wins (its `take`/`cancel` loop). Check that the mosaic ends on the final mix and that no tile error appears (Task 9).
 - **The chart's viewBox width is tied to the panel's CSS width.** `FILTER_CHART_GEOMETRY.width` must equal the area panel's content width (`--panel-width` − 2 × `--space-8` = 268), or the 24 px target proof no longer holds (Task 4).
 - **The mosaic signature carries layer colours** (Task 12). Adding a filter re-hues every auto layer even on skycells that lack it, and a colour pick changes no coadd; without the colours in the signature neither rebuilds the mosaic.
 - **White balance divides by the tile's weight sums, per channel** (Task 12), not by the pixels that have data. Equal greys under any mix compose to the same grey.
@@ -565,7 +574,7 @@ export type MixLegendProps = { readonly colors: FilterColor[] };
 - Missing bands do not react.
 - Hover and keyboard focus each show on the band itself. At 400 px the chart fits the panel and each target is at least 24 px.
 
-**Amended by owner rulings during execution (2026-12-12):** bands wear muted per-filter colours (tokens `--color-filter-<id>`), but only when the filter is in the mix; other lit bands are grey. No check marks or mix chips, so `cssRgb` is dropped and the chart's `selected` is the list of filter ids in the mix. See the spec's Colour paragraph.
+**Amended by owner rulings during execution (2026-12-12):** bands wear muted per-filter colours (tokens `--color-filter-<id>`), but only when the filter is in the mix; other lit bands are grey. No check marks or mix chips on the bands, and the chart's `selected` became the list of filter ids in the mix (`cssRgb` was dropped then; Task 14 restores it for the menu swatches and legend). See the spec's Colour paragraph.
 
 **Amended by owner rulings (2026-12-12, second set; Tasks 11–14):** a colour menu per band replaces the toggle, the store holds the mix, and the mosaic composes N layers on the CPU (interim). `cssRgb` returns for the legend and the menu swatches.
 
