@@ -18,6 +18,7 @@
 - State per [`intent.md`](../conventions/intent.md): Intent in the store, derived in selectors/resolvers, effects in sagas, Aladin and caches as imperative resources. The live view (centre, zoom) is never dispatched.
 - Preview URL: `https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/<program>/L3/<fileSetName>_preview.png` (1080x1080 RGBA, CORS `*`).
 - Aladin Lite terms of use: leave its logo and link intact. LGPL-3.0: consumed unmodified from npm.
+- `createSkyAdapter` stays a thin composition (owner, 2026-12-12: no god file): it creates Aladin and wires one module per concern under `resources/skyAdapter/` (view events, outline layer + hit-testing, area select, coverage layer, mosaic layer, goto); pure geometry lives in `utils/sky/`. A new adapter capability is a new module, not more lines in `createSkyAdapter`.
 - Mosaic cap: 64 skycells. Outline colour = number of filters (1-8), dim to bright.
 - Generated data is never committed: `packages/explorer/public/data/`, `packages/data/build/`, `.wrangler/` are gitignored.
 - HEALPix: NESTED, `HP_ORDER = 9`, one constant in `packages/data/src/skycells.constants.ts`, imported by api and explorer. API row cap 5,000 (`tooWide` above it); outlines drawn only at view radius ≤ 3°.
@@ -46,7 +47,8 @@ packages/explorer/src/
   @types/{skycells,sky,selection,color,mosaic,store}/   contract types, one per file
   store/{skycells,sky,selection,color,mosaic,search}/<name>Slice.ts   store.ts  hooks.ts
   sagas/{rootSaga,fetchSkycellsSaga,skyEventsSaga,drawOutlinesSaga,mosaicSaga,searchSaga}.ts
-  api/fetchSkycells.ts   resources/{skycellCache,previewCache}.ts   resources/skyAdapter/createSkyAdapter.ts
+  api/fetchSkycells.ts   resources/{skycellCache,previewCache}.ts
+  resources/skyAdapter/createSkyAdapter.ts (composition only) + one module per concern: viewEvents, outlineLayer, areaSelect, coverageLayer, mosaicLayer
   utils/{skycells,selection,sky,mosaic}/<fn>.ts
   components/{SkyView,FilterCountLegend,HoverCard,IndexNotice,AreaPanel,SearchBox,shared}/   components/containers/
 packages/*/tests/<area>/<name>.test.ts
@@ -332,7 +334,7 @@ resolveRgb(coverage: FilterCoverage[], override: RgbOverride): Rgb
 
 **review: yes**. Load `create-component` first for the panel's mosaic status line (an addition to `AreaPanel`).
 
-**Files:** `src/@types/mosaic/{MosaicTile,MosaicPlan,RgbaImage}.ts`, `src/store/mosaic/mosaicSlice.ts`, `src/utils/mosaic/{previewUrl,planMosaic,skycellWcs,composeChannels}.ts`, `src/resources/previewCache.ts`, `src/sagas/mosaicSaga.ts` (+ `rootSaga.ts`), `src/resources/skyAdapter/createSkyAdapter.ts` (modify: `showMosaic`, `setMosaicOpacity`, `clearMosaic`), `src/components/AreaPanel/MosaicStatus/` (+ container wiring), `tests/mosaic/{previewUrl,planMosaic,skycellWcs,composeChannels}.test.ts`.
+**Files:** `src/@types/mosaic/{MosaicTile,MosaicPlan,RgbaImage}.ts`, `src/store/mosaic/mosaicSlice.ts`, `src/utils/mosaic/{previewUrl,planMosaic,skycellWcs,composeChannels}.ts`, `src/resources/previewCache.ts`, `src/sagas/mosaicSaga.ts` (+ `rootSaga.ts`), `src/resources/skyAdapter/mosaicLayer.ts` (create: `showMosaic`, `setMosaicOpacity`, `clearMosaic`; `createSkyAdapter` only wires it in), `src/components/AreaPanel/MosaicStatus/` (+ container wiring), `tests/mosaic/{previewUrl,planMosaic,skycellWcs,composeChannels}.test.ts`.
 
 **Interfaces:**
 
