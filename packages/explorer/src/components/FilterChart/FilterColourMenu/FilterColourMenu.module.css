@@ -1,0 +1,74 @@
+/*
+ * Under the chart, starting at its band's left edge (--band-start and --band-end are the band's
+ * edges as fractions of the chart's width, inherited from the band); where that runs off screen it
+ * ends at the band's right edge instead, and with no room below it opens above.
+ */
+.root {
+    composes: panel from '../../shared/floating.module.css';
+    margin: 0;
+    padding: var(--space-2);
+    /* The band's <g> passes pointer events through; the menu takes them back. */
+    pointer-events: auto;
+    position-anchor: --filter-chart;
+    inset: auto;
+    top: anchor(bottom);
+    left: calc(anchor(left) + var(--band-start) * anchor-size(width));
+    position-try-fallbacks:
+        --band-end,
+        flip-block,
+        flip-block --band-end;
+}
+
+@position-try --band-end {
+    left: auto;
+    right: calc(anchor(right) + (1 - var(--band-end)) * anchor-size(width));
+}
+
+/* Subgrid keeps mark, swatch and label in shared columns across the options. */
+.list {
+    display: grid;
+    grid-template-columns: auto auto auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.option {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: var(--space-3);
+    align-items: center;
+    min-block-size: var(--space-12);
+    padding-inline: var(--space-3) var(--space-6);
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    outline: none;
+}
+
+.mark {
+    color: var(--color-fg-tertiary);
+}
+
+.swatch {
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+    border-radius: var(--radius-sm);
+    background: var(--swatch);
+}
+
+/* Auto and Off have no swatch; their names still line up with the hues'. */
+.name {
+    grid-column: 3;
+}
+
+@media (hover: hover) {
+    .option:hover {
+        background: var(--surface-control-hover);
+    }
+}
+
+.option:focus-visible {
+    background: var(--surface-control-hover);
+    box-shadow: 0 0 0 1px var(--focus-ring) inset;
+}

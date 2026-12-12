@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixPick } from '../../@types/color/MixPick';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
+import { mixColors } from '../../utils/color/mixColors';
 import { areaMessageKind } from '../../utils/selection/areaMessageKind';
 import { SELECT_HINT } from '../shared/selectHint.constants';
 import FilterChart from '../FilterChart/FilterChart';
@@ -18,6 +20,7 @@ import {
     skycellsHeading,
 } from './AreaPanel.constants';
 import styles from './AreaPanel.module.css';
+import MixLegend from './MixLegend/MixLegend';
 import MosaicStatus from './MosaicStatus/MosaicStatus';
 import OpacitySlider from './OpacitySlider/OpacitySlider';
 
@@ -30,7 +33,7 @@ export type AreaPanelProps = {
     readonly mix: MixLayer[];
     readonly opacity: number;
     readonly mosaic: MosaicState;
-    readonly onToggle: (filter: string) => void;
+    readonly onPick: (filter: string, pick: MixPick) => void;
     readonly onOpacity: (opacity: number) => void;
     readonly onClose: () => void;
 };
@@ -44,7 +47,7 @@ function AreaPanel({
     mix,
     opacity,
     mosaic,
-    onToggle,
+    onPick,
     onOpacity,
     onClose,
 }: AreaPanelProps): ReactNode {
@@ -69,12 +72,14 @@ function AreaPanel({
                         coverage={coverage}
                         skycellCount={skycellCount}
                         mix={mix}
-                        onToggle={onToggle}
+                        onPick={onPick}
                     />
-                    {mix.length === 0 && (
+                    {mix.length === 0 ? (
                         <p className={styles.message} role="status">
                             {MIX_EMPTY_HINT}
                         </p>
+                    ) : (
+                        <MixLegend colors={mixColors(mix)} />
                     )}
                     <p className={styles.meta}>
                         {programs.length > 0 && programsText(programs)}

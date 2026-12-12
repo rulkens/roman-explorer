@@ -2,41 +2,50 @@
  * FilterBand — one filter's shape and label inside the FilterChart SVG.
  *
  * A band in the mix wears its own hue (`--color-filter-<id>`); any other lit band is grey, and a
- * band the skycell or selection lacks is a dim outline. With `onToggle` a lit band is a button
- * over its `hit` box, pressed while in the mix.
+ * band the skycell or selection lacks is a dim outline. With `onPick` a lit band is a button over
+ * its `hit` box that opens the filter's colour menu; the image colour shows there, never on the band.
  */
 
 import cx from 'classnames';
 import type { CSSProperties, ReactNode } from 'react';
+import { useId } from 'react';
+import type { MixPick } from '../../../@types/color/MixPick';
 import type { BandLayout } from '../../../@types/filters/BandLayout';
+import { FILTER_CHART_GEOMETRY } from '../FilterChart.constants';
+import FilterColourMenu from '../FilterColourMenu/FilterColourMenu';
+import { filterColourPickName } from '../FilterColourMenu/FilterColourMenu.constants';
 import styles from './FilterBand.module.css';
 
 export type FilterBandProps = {
     readonly layout: BandLayout;
     readonly label: string;
     readonly lit: boolean;
-    readonly inMix: boolean;
-    readonly onToggle?: () => void;
+    /** 'off' when the filter has no layer in the mix. */
+    readonly pick: MixPick;
+    readonly onPick?: (pick: MixPick) => void;
 };
 
-function FilterBand({ layout, label, lit, inMix, onToggle }: FilterBandProps): ReactNode {
+function FilterBand({ layout, label, lit, pick, onPick }: FilterBandProps): ReactNode {
     const { hit } = layout;
+    const menuId = useId();
     return (
         <g
             className={cx(
                 styles.root,
                 layout.wide && styles.wide,
                 !lit && styles.missing,
-                inMix && styles.inMix,
+                pick !== 'off' && styles.mixed,
             )}
             style={
                 {
                     '--band-hue': `var(--color-filter-${layout.filter.toLowerCase()})`,
+                    '--band-start': hit.x / FILTER_CHART_GEOMETRY.width,
+                    '--band-end': (hit.x + hit.width) / FILTER_CHART_GEOMETRY.width,
                 } as CSSProperties
             }
         >
             <path className={styles.shape} d={layout.path} />
-            {/* The button's aria-label and aria-pressed carry name and state; read once. */}
+            {/* The button's name carries the label and the pick; read once. */}
             <text
                 className={styles.label}
                 x={layout.label.x}
@@ -46,14 +55,20 @@ function FilterBand({ layout, label, lit, inMix, onToggle }: FilterBandProps): R
             >
                 {label}
             </text>
-            {lit && onToggle && (
+            {lit && onPick && (
                 <foreignObject x={hit.x} y={hit.y} width={hit.width} height={hit.height}>
                     <button
                         type="button"
                         className={styles.hit}
-                        aria-pressed={inMix}
-                        aria-label={label}
-                        onClick={onToggle}
+                        popoverTarget={menuId}
+                        aria-haspopup="listbox"
+                        aria-label={`${label}, ${filterColourPickName(pick)}`}
+                    />
+                    <FilterColourMenu
+                        id={menuId}
+                        filter={layout.filter}
+                        pick={pick}
+                        onPick={onPick}
                     />
                 </foreignObject>
             )}

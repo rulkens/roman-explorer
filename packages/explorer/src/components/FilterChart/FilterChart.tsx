@@ -7,6 +7,7 @@
 import cx from 'classnames';
 import type { ReactNode } from 'react';
 import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixPick } from '../../@types/color/MixPick';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { chartBaseline } from '../../utils/filters/chartBaseline';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
@@ -31,10 +32,10 @@ export type FilterChartProps = {
     /** The colour mix; only bands with a layer wear their own colour. */
     readonly mix: MixLayer[];
     /** Absent: display only. */
-    readonly onToggle?: (filter: string) => void;
+    readonly onPick?: (filter: string, pick: MixPick) => void;
 };
 
-function FilterChart({ coverage, skycellCount, mix, onToggle }: FilterChartProps): ReactNode {
+function FilterChart({ coverage, skycellCount, mix, onPick }: FilterChartProps): ReactNode {
     const geometry = FILTER_CHART_GEOMETRY;
     const baseline = chartBaseline(geometry);
     const height = baseline + geometry.tickRowHeight;
@@ -48,10 +49,11 @@ function FilterChart({ coverage, skycellCount, mix, onToggle }: FilterChartProps
         <svg
             className={styles.root}
             viewBox={`0 0 ${geometry.width} ${height}`}
-            {...(onToggle ? asGroup : asImage)}
+            {...(onPick ? asGroup : asImage)}
         >
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
                 const covered = coverage.find((c) => c.filter === layout.filter);
+                const layer = mix.find((l) => l.filter === layout.filter);
                 return (
                     <FilterBand
                         key={layout.filter}
@@ -62,8 +64,8 @@ function FilterChart({ coverage, skycellCount, mix, onToggle }: FilterChartProps
                                 : layout.filter
                         }
                         lit={covered !== undefined}
-                        inMix={mix.some((layer) => layer.filter === layout.filter)}
-                        onToggle={onToggle && (() => onToggle(layout.filter))}
+                        pick={layer ? (layer.color ?? 'auto') : 'off'}
+                        onPick={onPick && ((pick) => onPick(layout.filter, pick))}
                     />
                 );
             })}

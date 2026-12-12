@@ -7,7 +7,7 @@
     pointer-events: none;
 }
 
-.inMix {
+.mixed {
     --band-colour: var(--band-hue);
     --band-fill: 34%;
 }
@@ -34,7 +34,7 @@
     --band-fill: 6%;
 }
 
-.wide.inMix {
+.wide.mixed {
     --band-fill: 14%;
 }
 

@@ -6,6 +6,9 @@
     overflow: visible;
     /* SVG text inherits it in viewBox units, shrinking with the chart; a narrower host sets a larger size. */
     font-size: var(--filter-chart-font-size, var(--font-size-sm));
+    /* The colour menus' anchor: nothing inside a foreignObject can anchor a popover. */
+    anchor-name: --filter-chart;
+    anchor-scope: --filter-chart;
 }
 
 .baseline {

@@ -40,11 +40,6 @@ function AreaPanelContainer(): ReactNode {
     );
     if (selection.kind === 'none') return null;
 
-    // An edit applies to the person's mix, so picked filters this area lacks survive it.
-    const onToggle = (filter: string) => {
-        const inShown = shown.some((layer) => layer.filter === filter);
-        dispatch(mixChanged(mixAfterPick(mix ?? shown, filter, inShown ? 'off' : 'auto')));
-    };
     return (
         <AreaPanel
             areaStatus={areaStatus}
@@ -55,7 +50,10 @@ function AreaPanelContainer(): ReactNode {
             mix={shown}
             opacity={opacity}
             mosaic={mosaic}
-            onToggle={onToggle}
+            // A pick edits the person's mix, so picked filters this area lacks survive it.
+            onPick={(filter, pick) =>
+                dispatch(mixChanged(mixAfterPick(mix ?? shown, filter, pick)))
+            }
             onOpacity={(value) => dispatch(opacityChanged(value))}
             onClose={() => dispatch(selectionCleared())}
         />
