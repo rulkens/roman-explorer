@@ -16,7 +16,6 @@ import { makeGotoName } from './aladin/gotoName';
 import { makeOverlayHost } from './aladin/overlayHost';
 import { createHoverLayer } from './layers/skycell/hoverLayer';
 import { createHighlightLayer } from './layers/skycell/highlightLayer';
-import { createMosaicLayer } from './layers/mosaicLayer';
 import { createOutlineLayer } from './layers/skycell/outlineLayer';
 import { keepPanStart } from './aladin/keepPanStart';
 import { watchPointer } from './events/pointerEvents';
@@ -74,7 +73,6 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const hover = createHoverLayer(aladin);
     const highlight = createHighlightLayer(aladin);
     const coverage = createCoverageLayer(aladin);
-    const mosaic = createMosaicLayer(aladin);
     // Typed by LayerId, so a new registry row will not compile until it is routed here.
     const layerSetters: Record<LayerId, (visible: boolean) => void> = {
         background: createBackgroundLayer(aladin),
@@ -101,9 +99,6 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         },
         showCoverage: coverage.show,
         setCoverageOpacity: coverage.setOpacity,
-        showMosaic: mosaic.show,
-        setMosaicOpacity: mosaic.setOpacity,
-        clearMosaic: mosaic.clear,
         setHighlight: highlight.set,
         setHover: hover.set,
         setLayerVisible: (id, visible) => layerSetters[id](visible),
