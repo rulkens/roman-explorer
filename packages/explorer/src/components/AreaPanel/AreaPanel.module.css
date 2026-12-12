@@ -10,7 +10,7 @@
     overflow-y: auto;
 }
 
-/* Narrow screens: the search box spans the top row, so the panel starts below it. */
+/* Narrow screens: the panel starts below the search box instead of beside it. */
 @media (max-width: 640px) {
     .root {
         top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));

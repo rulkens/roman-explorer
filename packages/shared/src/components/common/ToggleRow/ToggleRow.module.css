@@ -9,7 +9,7 @@
 }
 
 /* Phones: a full touch-height row, so neighbouring switches' hit areas never overlap. */
-@media (max-width: 768px) {
+@media (max-width: 640px) {
     .root {
         min-height: var(--touch-target);
         padding-block: 0;

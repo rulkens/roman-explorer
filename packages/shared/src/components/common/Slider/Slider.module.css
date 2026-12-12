@@ -84,8 +84,7 @@
 }
 
 /*
- * Edit mode: the same box becomes a text field in the house form-control chrome
- * (shared.module.css). A darker well, the
+ * Edit mode: the same box becomes a text field. A darker well, the
  * fill gone and a caret say "type here" without changing a single dimension.
  */
 .root.editing {

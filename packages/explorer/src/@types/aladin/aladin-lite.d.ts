@@ -90,7 +90,7 @@ declare module 'aladin-lite' {
         errorCallback: (error: unknown) => void;
     };
 
-    type ShapeOptions = { color?: string; lineWidth?: number; fillColor?: string };
+    type ShapeOptions = { color?: string; lineWidth?: number; fillColor?: string; fill?: boolean };
 
     const A: {
         init: Promise<void>;

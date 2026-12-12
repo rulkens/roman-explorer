@@ -97,7 +97,11 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         setHighlight: highlight.set,
         setHover: hover.set,
         setLayerVisible: (id, visible) => layerSetters[id](visible),
-        beginAreaSelect: area.begin,
+        beginAreaSelect() {
+            // Aladin sends no mouse moves while the box tool is armed, so a hover would stay painted.
+            pointer.clearHover();
+            area.begin();
+        },
         endAreaSelect: area.end,
         gotoName: makeGotoName(aladin),
         subscribe(listener) {

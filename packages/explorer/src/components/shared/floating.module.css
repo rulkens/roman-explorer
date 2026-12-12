@@ -52,13 +52,3 @@
     left: 50%;
     translate: -50% 0;
 }
-
-.topRight {
-    top: var(--corner-offset);
-    right: var(--corner-offset);
-}
-
-.bottomRight {
-    bottom: var(--corner-offset);
-    right: var(--corner-offset);
-}

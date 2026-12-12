@@ -79,6 +79,11 @@ export function* skyEventsSaga() {
                       'area',
                   )) as Task)
                 : null;
-        } else if (event.skycell) yield call(selectClickedSkycell, event.skycell, event.additive);
+        } else if (event.skycell) {
+            // A box fetch still in flight belongs to a selection this click replaces.
+            if (pendingArea) yield cancel(pendingArea);
+            pendingArea = null;
+            yield call(selectClickedSkycell, event.skycell, event.additive);
+        }
     }
 }

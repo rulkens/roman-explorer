@@ -13,12 +13,16 @@ export function watchPointer(
     const setHovered = (name: string | null) => {
         if (name === hovered) return;
         hovered = name;
+        // Aladin resets the cursor itself after drags, so the cursor follows the hover, not the other way round.
+        cursorTarget.style.cursor = name ? 'pointer' : '';
         emit({ kind: 'hover', skycell: name });
     };
     // Aladin's click callback carries no DOM event, so Shift is read off the host's own pointer events.
     let shift = false;
     for (const type of ['pointerdown', 'pointerup', 'click'])
         host.addEventListener(type, (e) => (shift = (e as MouseEvent).shiftKey), true);
+    // The panels are siblings of the host, so moving onto one ends the hover; Aladin sends no event for it.
+    host.addEventListener('pointerleave', () => setHovered(null));
     // Aladin resets its top canvas's cursor on every move, after this callback; a frame later ours wins.
     aladin.on('mouseMove', ({ ra, dec }) => {
         setHovered(cellAt(ra, dec));

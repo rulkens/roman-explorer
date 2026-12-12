@@ -31,6 +31,7 @@ export function createHoverLayer(aladin: AladinInstance): HoverLayer {
                         color: HOVER_COLOR,
                         lineWidth: HOVER_LINE_WIDTH,
                         fillColor: HOVER_FILL_COLOR,
+                        fill: true, // Aladin draws fillColor only when fill is set
                     }),
                 ),
             ]);

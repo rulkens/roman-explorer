@@ -199,3 +199,17 @@ test('zoomed out, view events dispatch nothing while the view is already settled
     await until(() => has(viewSettled.type));
     task.cancel();
 });
+
+test('a click while a box fetch is in flight cancels it, so its late verdict cannot reach the click', async () => {
+    vi.stubGlobal(
+        'fetch',
+        (_url: string, init: { signal: AbortSignal }) => new Promise(() => init.signal),
+    );
+    const task = start();
+    emit({ kind: 'area', polygon: box(60) });
+    await until(() => has(skycellsRequested.type));
+    emit({ kind: 'click', skycell: 'x', additive: false });
+    await until(() => has(skycellsCancelled.type));
+    expect(dispatched.find((a) => a.type === skycellsCancelled.type)?.payload).toBe('area');
+    task.cancel();
+});
