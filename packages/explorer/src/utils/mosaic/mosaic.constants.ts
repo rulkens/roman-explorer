@@ -22,3 +22,5 @@ export const MOSAIC_CONCURRENCY = 6;
 export const MOSAIC_BATCH = 8;
 // Blobs kept per preview URL (64 tiles x 3 channels) so a channel swap refetches only what is new.
 export const PREVIEW_CACHE_LIMIT = 192;
+// MAST paints pixels with no data flat opaque white. Saturated star cores are white too, so they turn into tiny holes.
+export const NODATA_BYTE = 255;

@@ -34,4 +34,31 @@ describe('composeChannels', () => {
         );
         for (let i = 3; i < out.data.length; i += 4) expect(out.data[i]).toBe(0);
     });
+
+    // MAST paints "no data" as flat opaque white; real signal, even a saturated star, is on the ramp below it.
+    it('makes pixels that are white in every preview transparent', () => {
+        const out = composeChannels(
+            {
+                width: 2,
+                height: 1,
+                data: Uint8ClampedArray.from([255, 255, 255, 255, 10, 0, 0, 255]),
+            },
+            {
+                width: 2,
+                height: 1,
+                data: Uint8ClampedArray.from([255, 255, 255, 255, 20, 0, 0, 255]),
+            },
+            null,
+        );
+        expect([...out.data]).toEqual([0, 0, 0, 0, 10, 20, 0, 255]);
+    });
+
+    it('lets a channel with no data at a pixel go black instead of white', () => {
+        const out = composeChannels(
+            { width: 1, height: 1, data: Uint8ClampedArray.from([255, 255, 255, 255]) },
+            { width: 1, height: 1, data: Uint8ClampedArray.from([60, 0, 0, 255]) },
+            null,
+        );
+        expect([...out.data]).toEqual([0, 60, 0, 255]);
+    });
 });
