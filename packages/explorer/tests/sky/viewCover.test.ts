@@ -1,9 +1,10 @@
 import { ang2vec, vec2pix_nest } from '@hscmap/healpix';
+import { MAX_RANGES } from '@roman-explorer/api/api.constants';
 import { HP_ORDER } from '@roman-explorer/data/skycells.constants';
 import { expect, test } from 'vitest';
+import { DEG } from '../../src/utils/sky/sky.constants';
 import { viewCover } from '../../src/utils/sky/viewCover';
 
-const DEG = Math.PI / 180;
 const pixelOf = (ra: number, dec: number) =>
     vec2pix_nest(2 ** HP_ORDER, ang2vec((90 - dec) * DEG, ra * DEG));
 const covers = (ranges: [number, number][], ra: number, dec: number) => {
@@ -28,12 +29,20 @@ test('viewCover pads by a skycell radius', () => {
     expect(covers(viewCover([10, 20], 1), 10, 21.05)).toBe(true);
 });
 
-test('viewCover stays at or under 32 sorted, non-overlapping ranges', () => {
+test('viewCover stays at or under MAX_RANGES sorted, non-overlapping ranges', () => {
     const ranges = viewCover([52.4, -52.5], 3);
     expect(ranges.length).toBeGreaterThan(0);
-    expect(ranges.length).toBeLessThanOrEqual(32);
+    expect(ranges.length).toBeLessThanOrEqual(MAX_RANGES);
     ranges.forEach(([a, b], i) => {
         expect(a).toBeLessThanOrEqual(b);
         if (i > 0) expect(a).toBeGreaterThan(ranges[i - 1][1] + 1); // adjacent ranges are merged
     });
+});
+
+test('viewCover coarsens on merged ranges, so a 3 deg disc keeps its fine order', () => {
+    // 2413 order-9 pixels merge into 81 ranges; counting pixels would have coarsened to order 5.
+    const ranges = viewCover([292.35, 44.59], 3);
+    const cells = ranges.reduce((sum, [a, b]) => sum + b - a + 1, 0);
+    expect(ranges.length).toBeLessThanOrEqual(MAX_RANGES);
+    expect(cells).toBeLessThan(2600);
 });

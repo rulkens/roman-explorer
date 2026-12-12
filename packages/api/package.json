@@ -14,6 +14,7 @@
         "wrangler": "4.172.1"
     },
     "exports": {
-        "./@types/SkycellsResponse": "./src/@types/SkycellsResponse.ts"
+        "./@types/SkycellsResponse": "./src/@types/SkycellsResponse.ts",
+        "./api.constants": "./src/api.constants.ts"
     }
 }

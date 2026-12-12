@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { MAX_RANGES } from '../../src/api.constants';
 import { parseHpRanges } from '../../src/utils/parseHpRanges';
 
 test('parseHpRanges accepts ranges', () => {
@@ -13,7 +14,9 @@ test.each([
     'a-b',
     '-1-2',
     String(12 * 4 ** 9) + '-' + String(12 * 4 ** 9),
-    Array(33).fill('0-1').join(','),
+    Array(MAX_RANGES + 1)
+        .fill('0-1')
+        .join(','),
     '',
 ])('parseHpRanges rejects %s', (param) => expect(parseHpRanges(param)).toBeNull());
 
