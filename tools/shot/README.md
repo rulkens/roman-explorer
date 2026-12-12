@@ -12,7 +12,7 @@ npm run shot -- --url http://localhost:5176 --out /tmp/a.png
 ```
 
 The optional link is a view hash (`ra`, `dec`, `fov` in degrees, `#` optional); the same
-`#ra=…&dec=…&fov=…` works in the browser, applied once at startup by `initialViewSaga`.
+`#ra=…&dec=…&fov=…` works in the browser, applied at startup by `initialViewSaga`, and kept current as the view settles by `writeViewHashSaga`.
 
 | flag        | default                 | meaning                                  |
 | ----------- | ----------------------- | ---------------------------------------- |
