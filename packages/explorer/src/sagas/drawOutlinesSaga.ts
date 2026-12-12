@@ -6,6 +6,7 @@ import { selectionChanged, selectionCleared } from '../store/selection/selection
 import { viewSettled } from '../store/sky/skySlice';
 import type { RootState } from '../@types/store/RootState';
 import { cellsInView } from '../utils/sky/cellsInView';
+import { OUTLINE_MAX_RADIUS_DEG } from '../utils/sky/sky.constants';
 import { filterCountColor } from '../utils/skycells/filterCountColor';
 import { resolveSelection } from '../utils/selection/resolveSelection';
 
@@ -33,10 +34,14 @@ function* highlightSelection() {
     yield call(getSkyAdapter()!.setHighlight, cells);
 }
 
-/** Only cached skycells inside the view are drawn and hit-tested, so browsing cannot grow the polygon count. */
+/**
+ * Only cached skycells inside the view are drawn and hit-tested, so browsing cannot grow the polygon count.
+ * Zoomed out the outlines are hidden, so nothing is drawn; zooming in settles at radius <= max and draws.
+ */
 function* redraw() {
     const adapter = getSkyAdapter()!;
     const { center, radius } = adapter.getView();
+    if (radius > OUTLINE_MAX_RADIUS_DEG) return;
     const cells = cellsInView([...getSkycellCache().byName.values()], center, radius);
     yield call(adapter.drawOutlines, cells, (cell) => filterCountColor(cell.filters.length));
 }
