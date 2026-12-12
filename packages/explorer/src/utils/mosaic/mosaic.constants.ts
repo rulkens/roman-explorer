@@ -20,7 +20,8 @@ export const PREVIEW_CORNER_ORDER: [number, number][] = [
 export const MOSAIC_CONCURRENCY = 6;
 // Tiles handed to Aladin per call: each image layer costs a texture upload, so the UI breathes between batches.
 export const MOSAIC_BATCH = 8;
-// Blobs kept per preview URL (64 tiles x 3 channels) so a channel swap refetches only what is new.
+// Previews kept (64 tiles x 3 channels) so a channel swap refetches only what is new. A count, not
+// bytes: full, each is ~2.2 MB of PNG, so ~420 MB held for the session. Eviction is oldest-first; a hit does not refresh.
 export const PREVIEW_CACHE_LIMIT = 192;
 // MAST paints pixels with no data flat opaque white. Saturated star cores are white too, so they turn into tiny holes.
 export const NODATA_BYTE = 255;
