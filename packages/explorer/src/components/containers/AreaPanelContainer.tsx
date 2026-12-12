@@ -19,6 +19,7 @@ function AreaPanelContainer(): ReactNode {
     const selection = useAppSelector((state) => state.selection.current);
     const tooWide = useAppSelector((state) => state.skycells.area.status === 'tooWide');
     const { override, opacity } = useAppSelector((state) => state.color);
+    const mosaic = useAppSelector((state) => state.mosaic);
     const cache = useSkycellCache();
     // The cache is one mutable object: the generation it was read at is what tells memo to redo.
     const generation = useAppSelector((state) => state.skycells.generation);
@@ -40,6 +41,7 @@ function AreaPanelContainer(): ReactNode {
             exposure={formatExposure(typicalExposure(skycells))}
             rgb={hasColour ? resolveRgb(coverage, override) : NO_RGB}
             opacity={opacity}
+            mosaic={mosaic}
             onChannel={(channel, filter) => dispatch(channelChosen({ channel, filter }))}
             onOpacity={(value) => dispatch(opacityChanged(value))}
             onClose={() => dispatch(selectionCleared())}

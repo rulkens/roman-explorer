@@ -1,0 +1,6 @@
+.root {
+    margin: 0;
+    font-size: var(--font-size-md);
+    color: var(--color-fg-dim);
+    font-variant-numeric: tabular-nums;
+}

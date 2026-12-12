@@ -6,6 +6,7 @@ import { createCoverageLayer } from './layers/coverageLayer';
 import { BACKDROP_SURVEY, INITIAL_FOV_DEG, SKY_PROJECTION } from './createSkyAdapter.constants';
 import { makeGotoName } from './gotoName';
 import { createHighlightLayer } from './layers/highlightLayer';
+import { createMosaicLayer } from './layers/mosaicLayer';
 import { createOutlineLayer } from './layers/outlineLayer';
 import { watchPointer } from './pointerEvents';
 import { watchView } from './viewEvents';
@@ -52,6 +53,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const area = createAreaSelect(aladin, emit);
     const setHighlight = createHighlightLayer(aladin);
     const coverage = createCoverageLayer(aladin);
+    const mosaic = createMosaicLayer(aladin);
     const getView = watchView(aladin, host, INITIAL_FOV_DEG, (view) => {
         outlines.setViewRadius(view.radius);
         emit({ kind: 'view', ...view });
@@ -66,6 +68,9 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         },
         showCoverage: coverage.show,
         setCoverageOpacity: coverage.setOpacity,
+        showMosaic: mosaic.show,
+        setMosaicOpacity: mosaic.setOpacity,
+        clearMosaic: mosaic.clear,
         setHighlight,
         beginAreaSelect: area.begin,
         endAreaSelect: area.end,

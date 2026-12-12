@@ -1,4 +1,5 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
+import type { MosaicTile } from '../mosaic/MosaicTile';
 import type { SkyEvent } from './SkyEvent';
 import type { SkyView } from './SkyView';
 import type { ViewLink } from './ViewLink';
@@ -14,6 +15,10 @@ export type SkyAdapter = {
      * the layer has loaded; it then applies on arrival.
      */
     setCoverageOpacity(opacity: number): void;
+    /** Adds tiles over the sky; resolves once Aladin has loaded them. Earlier tiles stay until `clearMosaic`. */
+    showMosaic(tiles: MosaicTile[], opacity: number): Promise<void>;
+    setMosaicOpacity(opacity: number): void;
+    clearMosaic(): void;
     /** The live view, read from the widget on demand. */
     getView(): SkyView;
     /** Points the widget at `view`; it reports a `view` event like any move. */

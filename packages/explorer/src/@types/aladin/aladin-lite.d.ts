@@ -11,11 +11,15 @@ declare module 'aladin-lite' {
 
     export type AladinMoc = { readonly __moc: unique symbol; opacity: number };
 
+    export type AladinImage = { setOpacity(opacity: number): void };
+
     export type AladinSelection = { x: number; y: number; w: number; h: number };
 
     export type AladinInstance = {
         addOverlay(overlay: AladinOverlay): void;
         addMOC(moc: AladinMoc): void;
+        setOverlayImageLayer(image: AladinImage, layer: string): void;
+        removeImageLayer(layer: string): void;
         getRaDec(): [number, number];
         gotoObject(name: string, callbacks: { success: () => void; error: () => void }): void;
         gotoRaDec(ra: number, dec: number): void;
@@ -55,6 +59,15 @@ declare module 'aladin-lite' {
         showReticle?: boolean;
     };
 
+    type ImageOptions = {
+        name: string;
+        imgFormat: 'png';
+        wcs: Record<string, number | string>;
+        opacity: number;
+        successCallback: () => void;
+        errorCallback: (error: unknown) => void;
+    };
+
     type ShapeOptions = { color?: string; lineWidth?: number };
 
     const A: {
@@ -65,6 +78,7 @@ declare module 'aladin-lite' {
             moc: Record<string, number[]>,
             options: { name?: string; color?: string; opacity?: number; fill?: boolean },
         ): AladinMoc;
+        image(url: string, options: ImageOptions): AladinImage;
         polygon(vertices: [number, number][], options?: ShapeOptions): AladinShape;
     };
     export default A;
