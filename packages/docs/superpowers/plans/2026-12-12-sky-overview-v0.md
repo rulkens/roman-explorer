@@ -386,6 +386,34 @@ searchSubmitted(p: { name: string }): Action;  searchResolved(): Action;  search
 - [ ] Implement, wire into `rootSaga`, `npm run typecheck`.
 - [ ] Commit.
 
+### Task 7b: Shift-click selects several skycells (owner request, 2026-12-12)
+
+**Owner:** "can you make it so we can select multiple cells with shift + click".
+
+**Interfaces (replace the single-skycell variant; no second path beside it):**
+
+```ts
+type Selection =
+  | { kind: 'none' }
+  | { kind: 'skycells'; names: string[] }        // was { kind: 'skycell'; name }; a plain click gives names: [name]
+  | { kind: 'area'; polygon: SkyPolygon }
+type SkyEvent = … | { kind: 'click'; skycell: string | null; additive: boolean }   // additive = Shift held
+toggleSkycell(names: string[], name: string): string[]   // utils/selection: adds if absent, removes if present, keeps order
+```
+
+**Rules:**
+- Click (no Shift) on a skycell: `selectionChanged({kind:'skycells', names:[name]})`. Click on empty sky: nothing (unchanged).
+- Shift+click on a skycell: toggles it. From `none`: `[name]`. From `skycells`: `toggleSkycell`. From `area`: start from the area's resolved skycell names (the saga resolves them from the cache), then toggle. Toggling the last one off gives `{kind:'none'}`.
+- Shift+click on empty sky: nothing.
+- Shift is read from the click's own DOM event in the adapter module that handles clicks (a pointer listener on the Aladin host), not from global key state.
+- `resolveSelection` resolves `skycells` by name from the cache (unknown names skipped). Highlight, area panel and mosaic follow from `resolveSelection`: no other change.
+- The select-tool button hint / any help copy mentions Shift-click.
+
+**Tests:**
+- `toggleSkycell adds an absent name and removes a present one, keeping order`: `(['a','b'],'c')` → `['a','b','c']`; `(['a','b','c'],'b')` → `['a','c']`.
+- `resolveSelection resolves several names and skips unknown ones`.
+- Saga test: shift-click from an area selection gives `skycells` with the area's names plus the clicked one; shift-click on the only selected skycell gives `none`.
+
 ### Task 8: Run and see (owner check)
 
 No code changes. **Files:** none (screenshots and the Playwright script stay in the scratchpad).
