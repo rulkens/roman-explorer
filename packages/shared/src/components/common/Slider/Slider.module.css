@@ -1,6 +1,6 @@
 /*
  * Slider.module.css — the compact label+value pill. `.root` is a flex row, label
- * start and value end, painted over the fill (`inset: 0`, inline `%` width); the
+ * start and value end, painted over the fill (`inset: 0`, `--fill` % width); the
  * fill edge is the only progress cue. Tokens mirror the house range slider
  * (`--surface-control`, `--border-control`, `--border-hover` on hover) and the
  * fill stays a muted wash so a board of these doesn't shout. Its transition
@@ -21,6 +21,7 @@
     border-radius: var(--radius-lg);
     background: var(--surface-control);
     cursor: pointer;
+    anchor-name: var(--slider-anchor, none);
     user-select: none;
     touch-action: none;
     transition:
@@ -40,6 +41,8 @@
 .fill {
     position: absolute;
     inset: 0;
+    right: auto;
+    width: calc(var(--fill) * 1%);
     background: var(--surface-control-hover);
     pointer-events: none;
     transition:
@@ -159,6 +162,7 @@
         bottom: anchor(top);
         right: anchor(right);
         margin-block-end: var(--space-2);
+        position-anchor: var(--slider-anchor);
         position-try-fallbacks: flip-block;
     }
 }

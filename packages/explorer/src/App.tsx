@@ -6,10 +6,11 @@ import SkycellsNoticeContainer from './components/containers/SkycellsNoticeConta
 import SearchBoxContainer from './components/containers/SearchBoxContainer';
 import ClearSelectionKeyContainer from './components/containers/ClearSelectionKeyContainer';
 import SkyViewContainer from './components/containers/SkyViewContainer';
+import styles from './App.module.css';
 
 export function App() {
     return (
-        <div style={{ position: 'fixed', inset: 0, overflow: 'hidden' }}>
+        <div className={styles.root}>
             <SkyViewContainer />
             <HoverCardContainer />
             <SearchBoxContainer />

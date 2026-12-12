@@ -171,6 +171,10 @@ then `.invalid { --panel-border: … }`), or through an opt-in class (`.passive`
 element composes only when it wants it. `:hover` / `:focus-within` rules win on specificity and are
 fine. `tests/conventions/cssComposes.test.ts` enforces both cases.
 
+### 5b-3. No inline styles
+
+A JSX `style` prop may only set `--*` custom properties carrying runtime values (`style={{ '--fill': percent } as CSSProperties}`); the CSS module reads them with `var()`. `tests/conventions/noInlineStyles.test.ts` enforces it.
+
 ### 5c. Compose `className` with `cx`, never string templates
 
 Any `className` that joins more than one class — or applies one conditionally —
