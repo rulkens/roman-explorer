@@ -33,16 +33,15 @@ export function createLevelStore(root: string): LevelStore {
         join(dirOf(fileSetName), `${LEVEL_DIR_PREFIX}${level}`, `${cx}_${cy}${CHUNK_EXTENSION}`);
     return {
         // Only a missing file is absent; a corrupt one throws so its reason reaches the client.
-        async hasManifest(fileSetName) {
+        async readManifest(fileSetName) {
             const path = join(dirOf(fileSetName), MANIFEST_FILE);
             const text = await readFile(path, 'utf8').catch((error) => {
                 if (error.code === 'ENOENT') return null;
                 throw error;
             });
-            return text !== null && JSON.parse(text).version === LEVEL_MANIFEST_VERSION;
+            const manifest = text === null ? null : JSON.parse(text);
+            return manifest?.version === LEVEL_MANIFEST_VERSION ? manifest : null;
         },
-        readManifest: async (fileSetName) =>
-            JSON.parse(await readFile(join(dirOf(fileSetName), MANIFEST_FILE), 'utf8')),
         readChunk: async (key) => readFile(chunkPath(key)),
         readEdges: async (fileSetName) => readFile(join(dirOf(fileSetName), EDGES_FILE)),
         async write(manifest, chunks, edges) {

@@ -23,6 +23,6 @@ test('a fileSetName outside the root is refused and writes nothing', async () =>
     const edges = { width: 1, height: 1, data: new Float32Array(1) };
 
     await expect(store.write(manifest, [chunk], edges)).rejects.toThrow(/outside/);
-    await expect(store.hasManifest('..')).rejects.toThrow(/outside/);
+    await expect(store.readManifest('..')).rejects.toThrow(/outside/);
     expect(readdirSync(parent)).toEqual([]);
 });

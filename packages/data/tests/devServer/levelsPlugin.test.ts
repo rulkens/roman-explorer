@@ -108,7 +108,7 @@ test('an aborted request still finishes its build', async () => {
     release();
 
     const store = createLevelStore(root);
-    await until(() => store.hasManifest(coadd.fileSetName));
+    await until(async () => (await store.readManifest(coadd.fileSetName)) !== null);
 });
 
 test('a path outside the patterns answers 400', async () => {

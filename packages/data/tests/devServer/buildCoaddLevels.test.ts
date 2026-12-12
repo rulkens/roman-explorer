@@ -75,7 +75,7 @@ test('an interrupted build leaves no manifest', async () => {
     await expect(
         buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), store, logger),
     ).rejects.toThrow();
-    expect(await store.hasManifest(coadd.fileSetName)).toBe(false);
+    expect(await store.readManifest(coadd.fileSetName)).toBeNull();
 });
 
 // The first literal float sits past the chunk's 8 framing bytes and its 2 token bytes.
@@ -89,5 +89,5 @@ test('a block whose bytes differ from its MD5 fails the build and writes no mani
     await expect(buildCoaddLevels(coadd, fakeReader(file), store, logger)).rejects.toThrow(
         /MD5 mismatch/,
     );
-    expect(await store.hasManifest(coadd.fileSetName)).toBe(false);
+    expect(await store.readManifest(coadd.fileSetName)).toBeNull();
 });
