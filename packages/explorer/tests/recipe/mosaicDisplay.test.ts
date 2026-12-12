@@ -40,6 +40,15 @@ describe('mosaicDisplay', () => {
         expect(mosaicDisplay(off, [], {}, offsets).offsets).toEqual({});
     });
 
+    it('mosaicDisplay carries fade k, null without the step', () => {
+        const withFade = {
+            ...spreadHues,
+            steps: [...spreadHues.steps, { kind: 'fade' as const, k: 2.5 }],
+        };
+        expect(mosaicDisplay(withFade, [], {}, {}).fade).toBe(2.5);
+        expect(mosaicDisplay(spreadHues, [], {}, {}).fade).toBeNull();
+    });
+
     it('a filter without stats is not measured', () => {
         const mix = [{ filter: 'F106' }, { filter: 'F158' }];
         const { layers } = mosaicDisplay(spreadHues, mix, { F158: histogram }, {});

@@ -3,7 +3,7 @@ import {
     HISTOGRAM_ASINH_MAX,
     SOURCE_PX,
 } from '@roman-explorer/data/utils/levels/levels.constants';
-import type { StretchCurve } from '@roman-explorer/shared/@types/recipe/StretchCurve';
+import type { StretchStep } from '@roman-explorer/shared/@types/recipe/StretchStep';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { OverlayScene } from '../../@types/overlay/OverlayScene';
 
@@ -35,7 +35,7 @@ export const MIN_FILTER_GAIN = 1e-3;
 export const MIN_STRETCH_SPAN = 1e-6;
 
 /** The u32 words of the display row (overlayShaders.constants holds the layout). */
-export const CURVE_CODES: Record<StretchCurve, number> = { asinh: 0, linear: 1, log: 2 };
+export const CURVE_CODES: Record<StretchStep['curve'], number> = { asinh: 0, linear: 1, log: 2 };
 export const COMBINE_CODES: Record<MosaicDisplay['combine'], number> = { lupton: 0, add: 1 };
 export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'none', number> = {
     none: 0,

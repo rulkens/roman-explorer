@@ -22,7 +22,7 @@ export function mosaicDisplay(
 ): MosaicDisplay {
     const normalise = stepOf(recipe, 'normalise');
     const colour = stepOf(recipe, 'colour');
-    const { curve, black, white, softness } = stepOf(recipe, 'stretch');
+    const { kind: _kind, ...stretch } = stepOf(recipe, 'stretch');
     const { gain, opacity } = stepOf(recipe, 'display');
     const weights = balanceWeights(layerColours(colour, mix));
 
@@ -45,10 +45,11 @@ export function mosaicDisplay(
 
     return {
         layers,
-        stretch: { curve, black, white, softness },
+        stretch,
         combine: stepOf(recipe, 'combine').mode,
         colormap: colour.mode === 'colormap' ? colour.map : null,
         offsets: recipe.steps.some((step) => step.kind === 'background') ? offsets : {},
+        fade: recipe.steps.find((step) => step.kind === 'fade')?.k ?? null,
         gain,
         opacity,
     };

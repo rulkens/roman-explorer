@@ -12,6 +12,8 @@ export type MosaicDisplay = {
     combine: CombineStep['mode'];
     colormap: 'afmhot' | 'grey' | null;
     offsets: Record<string, number>;
+    /** Fade k in σ; null when the recipe has no fade step. */
+    fade: number | null;
     gain: number;
     opacity: number;
 };

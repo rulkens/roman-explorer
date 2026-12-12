@@ -2,10 +2,18 @@ import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const STRETCH_STEP: StepDef<'stretch'> = {
     kind: 'stretch',
-    order: 3,
+    order: 4,
     required: true,
     label: 'Stretch',
-    defaults: { kind: 'stretch', curve: 'asinh', black: 0, white: 1, softness: 0.05 },
+    defaults: {
+        kind: 'stretch',
+        curve: 'asinh',
+        black: 0,
+        white: 1,
+        softness: 0.05,
+        soften: 'fixed',
+        noiseSigmas: 3,
+    },
     fields: [
         {
             type: 'choice',
@@ -36,6 +44,15 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
             scale: 'linear',
         },
         {
+            type: 'choice',
+            key: 'soften',
+            label: 'Soften at',
+            options: [
+                { value: 'fixed', label: 'fixed' },
+                { value: 'noise', label: 'noise' },
+            ],
+        },
+        {
             type: 'number',
             key: 'softness',
             label: 'Softness',
@@ -43,7 +60,22 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
             max: 1,
             step: 0.001,
             scale: 'log',
+            showWhen: { key: 'soften', equals: 'fixed' },
+        },
+        {
+            type: 'number',
+            key: 'noiseSigmas',
+            label: 'Sigmas',
+            min: 0.5,
+            max: 20,
+            step: 0.5,
+            scale: 'log',
+            unit: 'σ',
+            showWhen: { key: 'soften', equals: 'noise' },
         },
     ],
-    summary: (s) => (s.curve === 'linear' ? 'linear' : `${s.curve} · soft ${s.softness}`),
+    summary: (s) => {
+        if (s.curve === 'linear') return 'linear';
+        return `${s.curve} · soft ${s.soften === 'noise' ? `${s.noiseSigmas}σ` : s.softness}`;
+    },
 };

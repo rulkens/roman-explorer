@@ -41,10 +41,11 @@ export const CHECK_DRAW: OverlayDraw = {
 /** Lupton: the accumulate pass writes the normalised sample unstretched, so add mode's per-layer stretch goes unexercised. */
 export const CHECK_DISPLAY: MosaicDisplay = {
     layers: [{ filter: 'F158', weight: [1, 1, 1], sky: 0, spread: 1, gain: 1, measured: true }],
-    stretch: { curve: 'linear', black: 0, white: 1, softness: 1 },
+    stretch: { curve: 'linear', black: 0, white: 1, softness: 1, soften: 'fixed', noiseSigmas: 3 },
     combine: 'lupton',
     colormap: null,
     offsets: {},
+    fade: null,
     gain: 1,
     opacity: 1,
 };

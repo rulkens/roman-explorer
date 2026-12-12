@@ -11,6 +11,8 @@ export type FieldSpec =
           step: number;
           scale: 'linear' | 'log';
           unit?: string;
+          /** Hidden unless the step's `key` field equals `equals`. */
+          showWhen?: { key: string; equals: string };
       }
     | { type: 'choice'; key: string; label: string; options: ChoiceOption[] }
     | { type: 'filterNumbers'; key: string; label: string; field: keyof FilterNormalise }
