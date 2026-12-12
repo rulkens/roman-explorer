@@ -17,6 +17,7 @@ import {
     BUILD_LIMIT,
     BYTES_PER_GB,
     BYTES_PER_MB,
+    CACHE_LABEL,
     CACHE_ROOT_URL,
     LEVELS_ROUTE_PREFIX,
     RETRY_AFTER_S,
@@ -30,6 +31,16 @@ async function cacheBytes(root: string): Promise<number> {
     const files = entries.filter((entry) => entry.isFile());
     const sizes = await Promise.all(files.map((f) => stat(join(f.parentPath, f.name))));
     return sizes.reduce((sum, { size }) => sum + size, 0);
+}
+
+/**
+ * macOS RSS keeps freed malloc pages, so RSS alone reads like a leak; the heap and the
+ * ArrayBuffer total show what is still alive.
+ */
+function memoryLine(): string {
+    const { rss, heapUsed, arrayBuffers } = process.memoryUsage();
+    const mb = (bytes: number) => (bytes / BYTES_PER_MB).toFixed(0);
+    return `rss ${mb(rss)} MB, heap ${mb(heapUsed)} MB, arrayBuffers ${mb(arrayBuffers)} MB`;
 }
 
 async function send(
@@ -63,19 +74,21 @@ function levelsMiddleware(
 ): Connect.NextHandleFunction {
     const store = createLevelStore(root);
     const failures = new Map<string, string>();
-    // A request that saw no manifest just before a build landed it must not start a second one.
+    // A 500 body or a log line names the cache folder, never its absolute path.
+    const reasonOf = (error: unknown) =>
+        (error instanceof Error ? error.message : String(error)).replaceAll(root, CACHE_LABEL);
     async function build(coadd: CoaddRef) {
         const { fileSetName } = coadd;
-        if (await store.hasManifest(fileSetName)) return store.readManifest(fileSetName);
         const started = performance.now();
         try {
+            // A request that saw no manifest just before a build landed it must not start a second one.
+            if (await store.hasManifest(fileSetName)) return await store.readManifest(fileSetName);
             const manifest = await buildCoaddLevels(coadd, reader, store);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);
-            const rss = (process.memoryUsage.rss() / BYTES_PER_MB).toFixed(0);
-            logger.info(`levels: built ${fileSetName} in ${seconds} s, rss ${rss} MB`);
+            logger.info(`levels: built ${fileSetName} in ${seconds} s, ${memoryLine()}`);
             return manifest;
         } catch (error) {
-            const reason = error instanceof Error ? error.message : String(error);
+            const reason = reasonOf(error);
             failures.set(fileSetName, reason);
             logger.error(`levels: ${fileSetName} failed: ${reason}`);
             throw error;
@@ -112,8 +125,15 @@ function levelsMiddleware(
         const ours = pathname.startsWith(`/${LEVELS_ROUTE_PREFIX}/`);
         if (!ours || (req.method !== 'GET' && req.method !== 'HEAD')) return next();
         const route = parseLevelRoute(pathname);
-        if (!route) return void send(req, res, 400, 'text/plain', `not a levels path: ${pathname}`);
-        answer(route, req, res).catch((error) => send(req, res, 500, 'text/plain', String(error)));
+        if (!route) return void send(req, res, 400, 'text/plain', 'not a levels path');
+        answer(route, req, res)
+            // Once headers are out a 500 cannot follow; a failing 500 itself just drops the socket.
+            .catch((error) =>
+                res.headersSent
+                    ? void res.destroy()
+                    : send(req, res, 500, 'text/plain', reasonOf(error)),
+            )
+            .catch(() => void res.destroy());
     };
 }
 
@@ -127,10 +147,14 @@ export function levelsPlugin({
         apply: 'serve',
         configureServer(server) {
             const { logger } = server.config;
-            cacheBytes(root).then((bytes) => {
-                const size = (bytes / BYTES_PER_GB).toFixed(1);
-                logger.info(`levels cache: ${size} GB in ${relative(process.cwd(), root)}`);
-            });
+            const where = relative(process.cwd(), root);
+            cacheBytes(root).then(
+                (bytes) =>
+                    logger.info(
+                        `levels cache: ${(bytes / BYTES_PER_GB).toFixed(1)} GB in ${where}`,
+                    ),
+                (error) => logger.warn(`levels cache: size of ${where} unknown (${error})`),
+            );
             server.middlewares.use(levelsMiddleware(root, reader, logger));
         },
     };

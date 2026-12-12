@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -115,4 +115,20 @@ test('an aborted request still finishes its build', async () => {
 test('a path outside the patterns answers 400', async () => {
     const { origin } = await serve(fakeReader(syntheticAsdf()));
     expect((await fetch(`${origin}/levels/1020/..%2F..%2Fetc/manifest.json`)).status).toBe(400);
+});
+
+test('a corrupt cache answers 500 with a reason that names no cache path', async () => {
+    const { root, origin } = await serve(fakeReader(syntheticAsdf()));
+    mkdirSync(join(root, coadd.fileSetName));
+    writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), '{ not json');
+
+    const manifest = await fetch(`${origin}${base}/manifest.json`);
+    expect(manifest.status).toBe(500);
+    expect(await manifest.text()).toMatch(/json/i);
+    // The manifest exists but no chunk does, so the read fails with an fs error naming its path.
+    const chunk = await fetch(`${origin}${base}/0/0_0`);
+    expect(chunk.status).toBe(500);
+    const reason = await chunk.text();
+    expect(reason).toMatch(/ENOENT/);
+    expect(reason).not.toContain(root);
 });

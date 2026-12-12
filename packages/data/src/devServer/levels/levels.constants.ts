@@ -24,5 +24,7 @@ export const BUILD_LIMIT = 3;
 export const RETRY_AFTER_S = 2;
 /** Relative to this folder: `packages/data/cache/levels`, gitignored; `npm run cache:clear` removes it. */
 export const CACHE_ROOT_URL = '../../../cache/levels';
+/** Stands in for the cache's absolute path in 500 bodies and logs. */
+export const CACHE_LABEL = '<levels cache>';
 export const BYTES_PER_GB = 1e9;
 export const BYTES_PER_MB = 1e6;

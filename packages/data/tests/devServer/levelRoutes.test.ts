@@ -7,6 +7,9 @@ const coadd = { program: 1020, fileSetName };
 
 test('traversal and malformed segments are rejected', () => {
     expect(parseLevelRoute('/levels/1020/..%2F..%2Fetc/manifest.json')).toBeNull();
+    expect(parseLevelRoute('/levels/1020/%2e%2e/manifest.json')).toBeNull();
+    expect(parseLevelRoute('/levels/1020/..%252F..%252Fetc/manifest.json')).toBeNull();
+    expect(parseLevelRoute(`/levels/1020/%2e%2e/${fileSetName}/manifest.json`)).toBeNull();
     expect(parseLevelRoute('/levels/1020/r01020_x/0/0_0')).toBeNull();
     expect(parseLevelRoute(`${base}/6/0_0`)).toBeNull();
     // Level 1 is a 4 × 4 grid, so column 8 lies outside it.
