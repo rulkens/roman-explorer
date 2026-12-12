@@ -1,25 +1,28 @@
 {
-  "name": "roman-explorer",
-  "private": true,
-  "type": "module",
-  "engines": {
-    "node": ">=24"
-  },
-  "workspaces": [
-    "packages/*"
-  ],
-  "scripts": {
-    "dev": "npm run dev -w @roman-explorer/explorer",
-    "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
-    "test": "vitest run",
-    "build-index": "npm run build-index -w @roman-explorer/data",
-    "dev:api": "npm run dev -w @roman-explorer/api",
-    "migrate": "cd packages/api && wrangler d1 migrations apply roman-index --local",
-    "seed": "cd packages/api && wrangler d1 execute roman-index --local --file=../data/build/seed.sql"
-  },
-  "devDependencies": {
-    "tsx": "4.23.15",
-    "vitest": "4.1.12"
-  }
+    "name": "roman-explorer",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": ">=24"
+    },
+    "workspaces": [
+        "packages/*"
+    ],
+    "scripts": {
+        "dev": "npm run dev -w @roman-explorer/explorer",
+        "build": "npm run build --workspaces --if-present",
+        "typecheck": "npm run typecheck --workspaces --if-present",
+        "test": "vitest run",
+        "build-index": "npm run build-index -w @roman-explorer/data",
+        "dev:api": "npm run dev -w @roman-explorer/api",
+        "migrate": "cd packages/api && wrangler d1 migrations apply roman-index --local",
+        "seed": "cd packages/api && wrangler d1 execute roman-index --local --file=../data/build/seed.sql",
+        "format": "prettier --write .",
+        "format:check": "prettier --check ."
+    },
+    "devDependencies": {
+        "prettier": "3.10.2",
+        "tsx": "4.23.15",
+        "vitest": "4.1.12"
+    }
 }

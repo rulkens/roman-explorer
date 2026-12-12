@@ -1,0 +1,20 @@
+node_modules
+dist
+.vite
+.wrangler
+package-lock.json
+
+# Claude Code worktrees: formatting across them rewrites files outside the active worktree's index.
+.claude/worktrees
+
+# Prose, plans and agent config gain nothing from prettier.
+packages/docs
+.claude
+.superpowers
+*.md
+
+# Generated or raw data.
+packages/explorer/public/data
+packages/data/mast
+packages/data/build
+packages/data/nexus
