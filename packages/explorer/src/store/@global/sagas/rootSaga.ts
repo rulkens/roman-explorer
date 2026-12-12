@@ -4,7 +4,7 @@ import { coverageOpacitySaga } from '../../skycells/coverageOpacitySaga';
 import { drawOutlinesSaga } from './drawOutlinesSaga';
 import { guardedSaga } from './guardedSaga';
 import { layersSaga } from '../../layers/layersSaga';
-import { mosaicSaga } from './mosaicSaga';
+import { mosaicSaga } from '../../mosaic/mosaicSaga';
 import { searchSaga } from '../../search/searchSaga';
 import { debugHashSaga } from '../../debug/debugHashSaga';
 import { hashChangeSaga } from '../../sky/hashChangeSaga';
