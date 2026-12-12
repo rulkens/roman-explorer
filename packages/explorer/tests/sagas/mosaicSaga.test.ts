@@ -3,9 +3,9 @@ import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import { buildTile } from '../../src/resources/buildTile';
 import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
-import { mosaicSaga } from '../../src/sagas/mosaicSaga';
-import { selectionChanged } from '../../src/store/selection/selectionSlice';
-import { skycellsMerged } from '../../src/store/skycells/skycellsSlice';
+import { mosaicSaga } from '../../src/store/@global/mosaicSaga';
+import { selectionChanged } from '../../src/store/selection/actions';
+import { skycellsMerged } from '../../src/store/skycells/actions';
 
 vi.mock('../../src/resources/buildTile', () => ({ buildTile: vi.fn() }));
 vi.mock('../../src/resources/skycellCache', () => ({ getSkycellCache: () => ({}) }));

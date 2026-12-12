@@ -1,12 +1,12 @@
 import { call, select, takeEvery } from 'redux-saga/effects';
-import type { RootState } from '../@types/store/RootState';
-import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
-import { coverageOpacity } from '../utils/sky/coverageOpacity';
-import { COVERAGE_OPACITY_WRITERS } from './sagas.constants';
+import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
+import { coverageOpacity } from '../../utils/sky/coverageOpacity';
+import { COVERAGE_OPACITY_WRITERS } from './coverageOpacitySaga.constants';
+import { selectViewStatus } from './selectors';
 
 /** Also called on every view event: the fade follows the zoom. */
 export function* syncCoverageOpacitySaga() {
-    const viewStatus: string = yield select((state: RootState) => state.skycells.view.status);
+    const viewStatus: string = yield select(selectViewStatus);
     const adapter = getSkyAdapter()!;
     yield call(
         adapter.setCoverageOpacity,

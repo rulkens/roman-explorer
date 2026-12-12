@@ -10,36 +10,30 @@ import {
     takeEvery,
 } from 'redux-saga/effects';
 import type { Task } from 'redux-saga';
-import type { MosaicPlan } from '../@types/mosaic/MosaicPlan';
-import type { MosaicTile } from '../@types/mosaic/MosaicTile';
-import type { RootState } from '../@types/store/RootState';
-import { buildTile } from '../resources/buildTile';
-import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
-import { getSkycellCache } from '../resources/skycellCache';
-import { opacityChanged } from '../store/color/colorSlice';
-import {
-    mosaicCapped,
-    mosaicCleared,
-    mosaicProgress,
-    mosaicReady,
-} from '../store/mosaic/mosaicSlice';
-import { resolveRgb } from '../utils/color/resolveRgb';
-import { MOSAIC_BATCH, MOSAIC_CONCURRENCY } from '../utils/mosaic/mosaic.constants';
-import { mosaicSignature } from '../utils/mosaic/mosaicSignature';
-import { planMosaic } from '../utils/mosaic/planMosaic';
-import { coverageByFilter } from '../utils/selection/coverageByFilter';
-import { resolveSelection } from '../utils/selection/resolveSelection';
-import { MOSAIC_WRITERS, RETRY_WRITERS } from './sagas.constants';
+import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
+import type { MosaicTile } from '../../@types/mosaic/MosaicTile';
+import { buildTile } from '../../resources/buildTile';
+import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
+import { getSkycellCache } from '../../resources/skycellCache';
+import { opacityChanged } from '../color/actions';
+import { mosaicCapped, mosaicCleared, mosaicProgress, mosaicReady } from '../mosaic/actions';
+import { resolveRgb } from '../../utils/color/resolveRgb';
+import { MOSAIC_BATCH, MOSAIC_CONCURRENCY } from '../../utils/mosaic/mosaic.constants';
+import { mosaicSignature } from '../../utils/mosaic/mosaicSignature';
+import { planMosaic } from '../../utils/mosaic/planMosaic';
+import { coverageByFilter } from '../../utils/selection/coverageByFilter';
+import { resolveSelection } from '../../utils/selection/resolveSelection';
+import { MOSAIC_WRITERS, RETRY_WRITERS } from './global.constants';
 import type { Action } from '@reduxjs/toolkit';
-import type { MosaicInputs } from '../@types/mosaic/MosaicInputs';
-import type { OkMosaicPlan } from '../@types/mosaic/OkMosaicPlan';
+import type { OkMosaicPlan } from '../../@types/mosaic/OkMosaicPlan';
+import type { RgbOverride } from '../../@types/color/RgbOverride';
+import type { SelectedArea } from '../../@types/selection/SelectedArea';
+import { selectOpacity, selectOverride } from '../color/selectors';
+import { selectSelectedArea } from './selectors';
 
 function* currentPlanSaga() {
-    const { current, areaStatus, override }: MosaicInputs = yield select((state: RootState) => ({
-        current: state.selection.current,
-        areaStatus: state.skycells.area.status,
-        override: state.color.override,
-    }));
+    const { current, areaStatus }: SelectedArea = yield select(selectSelectedArea);
+    const override: RgbOverride = yield select(selectOverride);
     const skycells = resolveSelection(current, getSkycellCache(), areaStatus === 'tooWide');
     return planMosaic(skycells, resolveRgb(coverageByFilter(skycells), override));
 }
@@ -57,7 +51,7 @@ function* runMosaicSaga(plan: OkMosaicPlan) {
     try {
         function* flushSaga() {
             // Read per batch: the slider may have moved while tiles were building.
-            const opacity: number = yield select((state: RootState) => state.color.opacity);
+            const opacity: number = yield select(selectOpacity);
             const batch = pending;
             pending = [];
             if (!replaced) {

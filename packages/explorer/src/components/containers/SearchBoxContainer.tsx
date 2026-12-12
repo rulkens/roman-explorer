@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { searchEdited, searchSubmitted } from '../../store/search/searchSlice';
+import { searchEdited, searchSubmitted } from '../../store/search/actions';
 import SearchBox from '../SearchBox/SearchBox';
+import { selectSearchStatus } from '../../store/search/selectors';
 
 function SearchBoxContainer(): ReactNode {
     const dispatch = useAppDispatch();
-    const status = useAppSelector((state) => state.search.status);
+    const status = useAppSelector(selectSearchStatus);
     return (
         <SearchBox
             status={status}

@@ -1,15 +1,15 @@
 import { fork, take } from 'redux-saga/effects';
-import { skyReady } from '../store/sky/skySlice';
-import { coverageOpacitySaga } from './coverageOpacitySaga';
+import { skyReady } from '../sky/actions';
+import { coverageOpacitySaga } from '../skycells/coverageOpacitySaga';
 import { drawOutlinesSaga } from './drawOutlinesSaga';
 import { guardedSaga } from './guardedSaga';
-import { layersSaga } from './debug/layersSaga';
+import { layersSaga } from '../layers/layersSaga';
 import { mosaicSaga } from './mosaicSaga';
-import { searchSaga } from './searchSaga';
-import { debugHashSaga } from './url/debugHashSaga';
-import { hashChangeSaga } from './url/hashChangeSaga';
-import { initialViewSaga } from './url/initialViewSaga';
-import { writeViewHashSaga } from './url/writeViewHashSaga';
+import { searchSaga } from '../search/searchSaga';
+import { debugHashSaga } from '../debug/debugHashSaga';
+import { hashChangeSaga } from '../sky/hashChangeSaga';
+import { initialViewSaga } from '../sky/initialViewSaga';
+import { writeViewHashSaga } from '../sky/writeViewHashSaga';
 import { skyEventsSaga } from './skyEventsSaga';
 
 /** Every saga below drives the sky adapter, so none starts before `skyReady`; early keys and clicks are ignored. */

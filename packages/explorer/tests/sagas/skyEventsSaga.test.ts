@@ -7,9 +7,9 @@ import type { SkyEvent } from '../../src/@types/sky/SkyEvent';
 import type { SkyPolygon } from '../../src/@types/sky/SkyPolygon';
 import { getSkycellCache } from '../../src/resources/skycellCache';
 import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
-import { skyEventsSaga } from '../../src/sagas/skyEventsSaga';
-import { selectionChanged, selectionCleared } from '../../src/store/selection/selectionSlice';
-import { viewMoved, viewSettled } from '../../src/store/sky/skySlice';
+import { skyEventsSaga } from '../../src/store/@global/skyEventsSaga';
+import { selectionChanged, selectionCleared } from '../../src/store/selection/actions';
+import { viewMoved, viewSettled } from '../../src/store/sky/actions';
 import {
     coverageFailed,
     skycellsCancelled,
@@ -17,7 +17,7 @@ import {
     skycellsMerged,
     skycellsRequested,
     skycellsTooWide,
-} from '../../src/store/skycells/skycellsSlice';
+} from '../../src/store/skycells/actions';
 import { resolveSelection } from '../../src/utils/selection/resolveSelection';
 
 const cell: Skycell = {

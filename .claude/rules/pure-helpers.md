@@ -1,6 +1,6 @@
 ---
 paths:
-  - "packages/**/src/sagas/**"
+  - "packages/**/src/store/**"
   - "packages/**/src/resources/**"
   - "packages/**/src/components/**"
   - "packages/**/src/utils/**"

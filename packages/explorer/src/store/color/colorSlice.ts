@@ -3,7 +3,7 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 import type { Rgb } from '../../@types/color/Rgb';
 import { COLOR_INITIAL_STATE } from './color.constants';
 
-const colorSlice = createSlice({
+export const colorSlice = createSlice({
     name: 'color',
     initialState: COLOR_INITIAL_STATE,
     reducers: {
@@ -15,6 +15,3 @@ const colorSlice = createSlice({
         },
     },
 });
-
-export const { channelChosen, opacityChanged } = colorSlice.actions;
-export default colorSlice.reducer;

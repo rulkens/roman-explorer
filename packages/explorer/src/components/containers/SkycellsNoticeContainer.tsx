@@ -2,9 +2,10 @@ import type { ReactNode } from 'react';
 import { useAppSelector } from '../../store/hooks';
 import { noticeFor } from '../../utils/skycells/noticeFor';
 import SkycellsNotice from '../SkycellsNotice/SkycellsNotice';
+import { selectSkycells } from '../../store/skycells/selectors';
 
 function SkycellsNoticeContainer(): ReactNode {
-    const { status, error } = noticeFor(useAppSelector((state) => state.skycells));
+    const { status, error } = noticeFor(useAppSelector(selectSkycells));
     return <SkycellsNotice status={status} error={error} />;
 }
 

@@ -2,8 +2,8 @@ import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
-import { layersSaga } from '../../src/sagas/debug/layersSaga';
-import { layerToggled } from '../../src/store/layers/layersSlice';
+import { layersSaga } from '../../src/store/layers/layersSaga';
+import { layerToggled } from '../../src/store/layers/actions';
 
 test('applies every layer once at start, then one call per toggle with the store value', () => {
     const setLayerVisible = vi.fn();

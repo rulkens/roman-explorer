@@ -8,3 +8,6 @@ export const SKYCELLS_INITIAL_STATE: SkycellsState = {
     generation: 0,
     coverageError: null,
 };
+
+export const FAILED_HINT =
+    'Set up the index with `npm run build-index`, `npm run migrate` and `npm run seed`, then start the API with `npm run dev:api`.';

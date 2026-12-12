@@ -3,14 +3,14 @@ import type { FetchTarget } from '../../src/@types/skycells/FetchTarget';
 import { runSaga } from 'redux-saga';
 import { afterEach, expect, test, vi } from 'vitest';
 import { getSkycellCache } from '../../src/resources/skycellCache';
-import { fetchMissingSaga } from '../../src/sagas/fetchSkycellsSaga';
+import { fetchMissingSaga } from '../../src/store/skycells/fetchSkycellsSaga';
 import {
     skycellsCached,
     skycellsFailed,
     skycellsMerged,
     skycellsRequested,
     skycellsTooWide,
-} from '../../src/store/skycells/skycellsSlice';
+} from '../../src/store/skycells/actions';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const cell = (name: string): Skycell => ({ name, corners: [], programs: [], filters: [] });

@@ -1,17 +1,19 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { debugToggled } from '../../store/debug/debugSlice';
+import { debugToggled } from '../../store/debug/actions';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { layerToggled } from '../../store/layers/layersSlice';
+import { layerToggled } from '../../store/layers/actions';
 import { LAYERS } from '../../store/layers/layers.constants';
 import { isTyping } from '../../utils/dom/isTyping';
 import DebugToolbar from '../DebugToolbar/DebugToolbar';
 import { DEBUG_KEYS } from '../DebugToolbar/DebugToolbar.constants';
+import { selectDebugOpen } from '../../store/debug/selectors';
+import { selectLayers } from '../../store/layers/selectors';
 
 function DebugToolbarContainer(): ReactNode {
     const dispatch = useAppDispatch();
-    const open = useAppSelector((state) => state.debug.open);
-    const layers = useAppSelector((state) => state.layers);
+    const open = useAppSelector(selectDebugOpen);
+    const layers = useAppSelector(selectLayers);
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {

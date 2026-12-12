@@ -2,9 +2,9 @@ import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { FetchTarget } from '../../@types/skycells/FetchTarget';
 import { SKYCELLS_IDLE_FETCH, SKYCELLS_INITIAL_STATE } from './skycells.constants';
-import { selectionChanged, selectionCleared } from '../selection/selectionSlice';
+import { selectionChanged, selectionCleared } from '../selection/actions';
 
-const skycellsSlice = createSlice({
+export const skycellsSlice = createSlice({
     name: 'skycells',
     initialState: SKYCELLS_INITIAL_STATE,
     reducers: {
@@ -44,14 +44,3 @@ const skycellsSlice = createSlice({
         });
     },
 });
-
-export const {
-    skycellsRequested,
-    skycellsCached,
-    skycellsMerged,
-    skycellsTooWide,
-    skycellsFailed,
-    skycellsCancelled,
-    coverageFailed,
-} = skycellsSlice.actions;
-export default skycellsSlice.reducer;

@@ -1,20 +1,11 @@
-import { channelChosen } from '../store/color/colorSlice';
-import { selectionChanged, selectionCleared } from '../store/selection/selectionSlice';
-import { viewSettled } from '../store/sky/skySlice';
-import {
-    skycellsCached,
-    skycellsCancelled,
-    skycellsFailed,
-    skycellsMerged,
-    skycellsRequested,
-    skycellsTooWide,
-} from '../store/skycells/skycellsSlice';
+import { channelChosen } from '../color/actions';
+import { selectionChanged, selectionCleared } from '../selection/actions';
+import { viewSettled } from '../sky/actions';
+import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
 
 /** Where `npm run build-index` writes the coverage MOC (see MOC in packages/data buildIndex.constants.ts), as Vite serves it. */
 export const COVERAGE_URL = '/data/coverage.moc.json';
 export const COVERAGE_HINT = 'The coverage map is missing. Run `npm run build-index`.';
-export const FAILED_HINT =
-    'Set up the index with `npm run build-index`, `npm run migrate` and `npm run seed`, then start the API with `npm run dev:api`.';
 
 /** What the mosaic is computed from: the selection, its cache, the area's verdict and the channel picks. */
 export const MOSAIC_WRITERS = [
@@ -38,13 +29,3 @@ export const HIGHLIGHT_WRITERS = [
 
 /** What the drawn outlines are computed from: the cache and the view. */
 export const OUTLINE_WRITERS = [skycellsMerged.type, viewSettled.type];
-
-/** What the coverage fade is computed from besides the view: the view fetch's status. */
-export const COVERAGE_OPACITY_WRITERS = [
-    skycellsRequested.type,
-    skycellsCached.type,
-    skycellsMerged.type,
-    skycellsTooWide.type,
-    skycellsFailed.type,
-    skycellsCancelled.type,
-];

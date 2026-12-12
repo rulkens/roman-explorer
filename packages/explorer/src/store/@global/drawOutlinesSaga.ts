@@ -1,21 +1,18 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { call, select, takeEvery } from 'redux-saga/effects';
-import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
-import { getSkycellCache } from '../resources/skycellCache';
-import { hoverChanged } from '../store/sky/skySlice';
-import type { RootState } from '../@types/store/RootState';
-import { cellsInView } from '../utils/sky/cellsInView';
-import { OUTLINE_MAX_RADIUS_DEG } from '../utils/sky/sky.constants';
-import { filterCountColor } from '../utils/skycells/filterCountColor';
-import { resolveSelection } from '../utils/selection/resolveSelection';
-import { HIGHLIGHT_WRITERS, OUTLINE_WRITERS } from './sagas.constants';
-import type { SelectedArea } from '../@types/selection/SelectedArea';
+import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
+import { getSkycellCache } from '../../resources/skycellCache';
+import { hoverChanged } from '../sky/actions';
+import { cellsInView } from '../../utils/sky/cellsInView';
+import { OUTLINE_MAX_RADIUS_DEG } from '../../utils/sky/sky.constants';
+import { filterCountColor } from '../../utils/skycells/filterCountColor';
+import { resolveSelection } from '../../utils/selection/resolveSelection';
+import { HIGHLIGHT_WRITERS, OUTLINE_WRITERS } from './global.constants';
+import type { SelectedArea } from '../../@types/selection/SelectedArea';
+import { selectSelectedArea } from './selectors';
 
 function* highlightSelectionSaga() {
-    const { current, areaStatus }: SelectedArea = yield select((state: RootState) => ({
-        current: state.selection.current,
-        areaStatus: state.skycells.area.status,
-    }));
+    const { current, areaStatus }: SelectedArea = yield select(selectSelectedArea);
     const cells = resolveSelection(current, getSkycellCache(), areaStatus === 'tooWide');
     yield call(getSkyAdapter()!.setHighlight, cells);
 }

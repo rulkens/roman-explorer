@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../src/@types/sky/SkyEvent';
 import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
-import { writeViewHashSaga } from '../../src/sagas/url/writeViewHashSaga';
+import { writeViewHashSaga } from '../../src/store/sky/writeViewHashSaga';
 import { VIEW_DEBOUNCE_MS } from '../../src/utils/sky/sky.constants';
 
 afterEach(() => {

@@ -4,3 +4,11 @@ import type { RootState } from '../../@types/store/RootState';
 export function selectSettled({ sky }: RootState): boolean {
     return sky.ready && sky.viewSettled && sky.coverageLoaded;
 }
+
+export function selectViewSettled({ sky }: RootState): boolean {
+    return sky.viewSettled;
+}
+
+export function selectHovered({ sky }: RootState): string | null {
+    return sky.hovered;
+}

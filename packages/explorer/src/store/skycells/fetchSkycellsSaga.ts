@@ -1,8 +1,8 @@
 import { call, cancelled, put } from 'redux-saga/effects';
 import type { SkycellsResponse } from '@roman-explorer/api/@types/SkycellsResponse';
-import type { FetchTarget } from '../@types/skycells/FetchTarget';
-import { fetchSkycells } from '../api/fetchSkycells';
-import { getSkycellCache, mergeSkycells } from '../resources/skycellCache';
+import type { FetchTarget } from '../../@types/skycells/FetchTarget';
+import { fetchSkycells } from '../../api/fetchSkycells';
+import { getSkycellCache, mergeSkycells } from '../../resources/skycellCache';
 import {
     skycellsCached,
     skycellsCancelled,
@@ -10,9 +10,9 @@ import {
     skycellsMerged,
     skycellsRequested,
     skycellsTooWide,
-} from '../store/skycells/skycellsSlice';
-import { missingRanges } from '../utils/sky/missingRanges';
-import { FAILED_HINT } from './sagas.constants';
+} from './actions';
+import { missingRanges } from '../../utils/sky/missingRanges';
+import { FAILED_HINT } from './skycells.constants';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /**

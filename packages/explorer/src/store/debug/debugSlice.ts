@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import { DEBUG_INITIAL_STATE } from './debug.constants';
 
-const debugSlice = createSlice({
+export const debugSlice = createSlice({
     name: 'debug',
     initialState: DEBUG_INITIAL_STATE,
     reducers: {
@@ -13,6 +13,3 @@ const debugSlice = createSlice({
         },
     },
 });
-
-export const { debugToggled, debugOpened } = debugSlice.actions;
-export default debugSlice.reducer;

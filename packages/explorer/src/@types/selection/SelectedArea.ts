@@ -1,7 +1,4 @@
-import type { RootState } from '../store/RootState';
+import type { FetchStatus } from '../skycells/FetchStatus';
+import type { Selection } from './Selection';
 
-/** What the sagas resolve skycells from: the selection and the area fetch's verdict. */
-export type SelectedArea = {
-    current: RootState['selection']['current'];
-    areaStatus: string;
-};
+export type SelectedArea = { current: Selection; areaStatus: FetchStatus };
