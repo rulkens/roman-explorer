@@ -54,4 +54,13 @@ describe('composeLayers', () => {
         expect([...out.data]).toEqual([0, 0, 0, 0, 60, 0, 0, 255]);
         expect([out.width, out.height]).toEqual([2, 1]);
     });
+
+    it('a layer without data still counts in the weight sums', () => {
+        // G = 100 / (cyan 1 + yellow 1); a per-pixel sum would give 100.
+        const noData: DecodedLayer = {
+            image: { width: 1, height: 1, data: Uint8ClampedArray.from([40, 0, 0, 0]) },
+            color: cyan,
+        };
+        expect(pixels([noData, grey(100, yellow)])).toEqual([100, 50, 0, 255]);
+    });
 });
