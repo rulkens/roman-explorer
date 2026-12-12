@@ -1,4 +1,4 @@
-import { channelChosen } from '../color/actions';
+import { channelChosen, opacityChanged } from '../color/actions';
 import { selectionChanged, selectionCleared } from '../selection/actions';
 import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
 
@@ -14,3 +14,6 @@ export const MOSAIC_WRITERS = [
 
 // Only a person's own pick re-runs an unchanged plan that left tiles failed; a cache merge must not.
 export const RETRY_WRITERS: string[] = [selectionChanged.type, channelChosen.type];
+
+/** What restyles the mosaic without rebuilding it; each reaches the sky through selectMosaicDisplay. */
+export const DISPLAY_WRITERS: string[] = [opacityChanged.type];

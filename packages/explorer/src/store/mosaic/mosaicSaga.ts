@@ -5,7 +5,7 @@ import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
 import { mosaicSignature } from '../../utils/mosaic/mosaicSignature';
 import { currentPlanSaga } from './mosaicSaga/currentPlanSaga';
 import { failedTiles } from './mosaicSaga/failedTiles';
-import { followOpacitySaga } from './mosaicSaga/followOpacitySaga';
+import { followDisplaySaga } from './mosaicSaga/followDisplaySaga';
 import { showPlanSaga } from './mosaicSaga/showPlanSaga';
 import { MOSAIC_WRITERS, RETRY_WRITERS } from './mosaicSaga.constants';
 
@@ -15,7 +15,7 @@ import { MOSAIC_WRITERS, RETRY_WRITERS } from './mosaicSaga.constants';
  * own pick asks again after tiles failed.
  */
 export function* mosaicSaga() {
-    yield fork(followOpacitySaga);
+    yield fork(followDisplaySaga);
     let shown = '';
     let run: Task | null = null;
     while (true) {
