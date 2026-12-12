@@ -54,33 +54,34 @@ area (read off the published plot) so heights differ slightly as they do in the 
 narrow filter is a filled rounded trapezoid with its id above it. F146 sits behind the others as a
 dashed outline with its label at its top right, as in the original plot.
 
-**Each band wears its own colour; the mix colour rides on its check mark** (owner rulings: mode A,
-then per-band colours, 2026-12-12). Every band has a fixed colour read off Roman's effective-area plot:
-a solid outline in that colour and a translucent fill of it (tokens `--color-filter-<id>`; F062 blue,
-F087 green, F106 yellow, F129 orange, F158 red-orange, F184 violet, F213 red, F146 grey with a dashed
-outline and a light grey fill), muted for the dark UI: desaturated lines, low-opacity fills, nothing
-neon, the plot's hue order kept. Labels take the band colour, adjusted where needed to keep contrast
-against the panel. A band the skycell or selection lacks is a dim outline with no fill. In the
-selection panel an unselected lit band has a faint fill, a selected one a stronger fill plus a check
-mark, so colour is never the only signal. The check-mark chip carries the filter's colour *in the
-mix*: selected filters get hues by chromatic order, the shortest selected blue, the longest red, the
-rest evenly between. A pure util (`chromaticColors`) maps the sorted selection to one mix colour per
-filter; the GPU mix uses the same function. *Alternatives considered:* neutral unselected bands with
-the mix hue as the fill (the first cut; it hid where each filter sits in colour), and grouping filters
-into R/G/B (NASA Carina style; only three hues), which stays possible later as a recipe preset.
+**Colour means "in the mix"** (owner rulings, 2026-12-12). A band wears its own colour only when its
+filter is used in the output image; every other lit band is grey (grey line, faint grey fill), and a
+band the skycell or selection lacks is a dim outline with no fill. The own colours are read off Roman's
+effective-area plot and muted for the dark UI (tokens `--color-filter-<id>`; F062 blue, F087 green,
+F106 yellow, F129 orange, F158 red-orange, F184 violet, F213 red, F146 grey with a dashed outline):
+desaturated lines, low-opacity fills, nothing neon, the plot's hue order kept. Labels follow their
+band (own colour or grey), adjusted where needed to keep contrast against the panel. Colour is never
+the only signal: coloured and grey bands differ in lightness, and the panel's targets carry
+`aria-pressed`. There are no check marks. The colour each filter gets in the output image comes from a
+pure util (`chromaticColors`: the shortest selected blue, the longest red, the rest evenly between),
+which the GPU mix will use; the chart does not show it. *Alternatives considered:* neutral bands with
+the mix hue as the fill (the first cut; it hid where each filter sits in colour), own colours on every
+lit band with a check-mark chip in the mix hue (the second cut; too busy), and grouping filters into
+R/G/B (NASA Carina style; only three hues), which stays possible later as a recipe preset.
 
-**Hover card (display only).** Lit bands = the hovered skycell's filters; no pointer interaction.
+**Hover card (display only).** Lit bands = the hovered skycell's filters, coloured where the mix
+this cell is coloured with uses them; no pointer interaction.
 Fits `--panel-width-narrow`.
 
 **Selection panel (picker).** Replaces ChannelPicker and CoverageLine. Lit bands = filters any
 selected skycell has; a filter on only some skycells keeps its count in the label (`F146·4`), as the
 coverage line does today. Clicking (or Enter/Space on) a lit band toggles it in or out of the mix;
-hues re-spread at once. Each band shows its state on hover and focus. The way back is clicking again.
-The chart is presentational (available filters and counts, selected filters, colour per selected
-filter, `onToggle`); the store shape for the selection belongs to the float-tiles design.
+bands colour or grey at once. Each band shows its state on hover and focus. The way back is clicking again.
+The chart is presentational (available filters and counts, selected filters,
+`onToggle`); the store shape for the selection belongs to the float-tiles design.
 
 **States.** Hover card: no skycell → chart hidden, hint as today; one filter … eight filters. Selection
-panel: one filter selected (its chip white, no hue); none selected (hint to pick one); all eight;
+panel: one filter selected (one coloured band); none selected (hint to pick one; arrives with float-tiles, the interim bridge cannot reach it); all eight;
 many skycells with partial coverage (counts shown).
 
 **Widths.** 1728 and 400 px; bands are at least 24 px wide as targets at the panel's narrowest. The

@@ -302,7 +302,7 @@ readonly onToggle: (filter: string) => void;
 
 - `IMAGING_FILTERS` in `utils/filters/filters.constants.ts`.
 - `filterHitSpans`, `layoutFilterChart`, `bandPath`, `wavelengthToX` in `utils/filters/`.
-- `chromaticColors`, `cssRgb`, `spreadRgb`, `selectedFromRgb`, `rgbAfterToggle` in `utils/color/`.
+- `chromaticColors`, `spreadRgb`, `selectedFromRgb`, `rgbAfterToggle` in `utils/color/`.
 - `coverageLabel` in `utils/selection/`. `toggleMember` replaces `toggleSkycell`.
 - Types `ImagingFilter`, `FilterHitSpan`, `FilterChartGeometry`, `BandLayout`, `FilterColor`.
 - Components `FilterChart` and `FilterBand`, used by `HoverCard` (display only) and `AreaPanel` (toggle).
@@ -310,13 +310,15 @@ readonly onToggle: (filter: string) => void;
 
 **Observable behaviours (manual smoke):**
 
-- Hovering a skycell shows the chart in the hover card, with its filters lit and the rest dim outlines. There are no checks and no colours. Leaving the skycell shows the hint again.
-- Selecting an area shows the chart in the panel, with the default F106/F129/F158 selected in blue, green and red, each with ✓.
+- Hovering a skycell shows the chart in the hover card, with its filters lit (in their own colour where the cell's mix uses them, grey otherwise) and the rest dim outlines. There are no check marks. Leaving the skycell shows the hint again.
+- Selecting an area shows the chart in the panel, with the default F106/F129/F158 in the mix: those three bands wear their own colours, the other lit bands are grey, and their buttons carry `aria-pressed`.
 - A filter on only some of the skycells reads `F146·4`.
-- Clicking a lit band toggles it, and the mosaic re-colours. Enter and Space do the same. Where trapezoids overlap, the nearer centre wins.
+- Clicking a lit band toggles it: the band turns coloured or grey, and the mosaic re-colours. Enter and Space do the same. Where trapezoids overlap, the nearer centre wins.
 - F146 toggles from its own top row.
 - Missing bands do not react.
 - Hover and keyboard focus each show on the band itself. At 400 px the chart fits the panel and each target is at least 24 px.
+
+**Amended by owner rulings during execution (2026-12-12):** bands wear muted per-filter colours (tokens `--color-filter-<id>`), but only when the filter is in the mix; other lit bands are grey. No check marks or mix chips, so `cssRgb` is dropped and the chart's `selected` is the list of filter ids in the mix. See the spec's Colour paragraph.
 
 **Deferred (do not chase):**
 
