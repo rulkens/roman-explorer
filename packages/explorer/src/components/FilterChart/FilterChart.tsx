@@ -4,7 +4,9 @@
  * selection and its colours arrive in `selected`.
  */
 
+import cx from 'classnames';
 import type { ReactNode } from 'react';
+import { cssRgb } from '../../utils/color/cssRgb';
 import type { FilterColor } from '../../@types/color/FilterColor';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { chartBaseline } from '../../utils/filters/chartBaseline';
@@ -15,8 +17,10 @@ import { coverageLabel } from '../../utils/selection/coverageLabel';
 import FilterBand from './FilterBand/FilterBand';
 import {
     FILTER_CHART_GEOMETRY,
+    FILTER_CHART_GROUP_LABEL,
     FILTER_CHART_IMG_LABEL,
     FILTER_CHART_TICK_UNIT,
+    FILTER_CHART_TICK_UNIT_GAP,
 } from './FilterChart.constants';
 import styles from './FilterChart.module.css';
 
@@ -31,7 +35,7 @@ export type FilterChartProps = {
     readonly onToggle?: (filter: string) => void;
 };
 
-function FilterChart({ coverage, skycellCount }: FilterChartProps): ReactNode {
+function FilterChart({ coverage, skycellCount, selected, onToggle }: FilterChartProps): ReactNode {
     const geometry = FILTER_CHART_GEOMETRY;
     const baseline = chartBaseline(geometry);
     const height = baseline + geometry.tickRowHeight;
@@ -40,11 +44,18 @@ function FilterChart({ coverage, skycellCount }: FilterChartProps): ReactNode {
         <svg
             className={styles.root}
             viewBox={`0 0 ${geometry.width} ${height}`}
-            role="img"
-            aria-label={[FILTER_CHART_IMG_LABEL, ...coverage.map((c) => c.filter)].join(' ')}
+            {...(onToggle
+                ? { role: 'group', 'aria-label': FILTER_CHART_GROUP_LABEL }
+                : {
+                      role: 'img',
+                      'aria-label': [FILTER_CHART_IMG_LABEL, ...coverage.map((c) => c.filter)].join(
+                          ' ',
+                      ),
+                  })}
         >
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
                 const lit = coverage.find((c) => c.filter === layout.filter);
+                const picked = selected.find((s) => s.filter === layout.filter);
                 return (
                     <FilterBand
                         key={layout.filter}
@@ -53,6 +64,8 @@ function FilterChart({ coverage, skycellCount }: FilterChartProps): ReactNode {
                             lit ? coverageLabel(lit.filter, lit.count, skycellCount) : layout.filter
                         }
                         lit={lit !== undefined}
+                        color={picked && cssRgb(picked.color)}
+                        onToggle={onToggle && (() => onToggle(layout.filter))}
                     />
                 );
             })}
@@ -63,16 +76,25 @@ function FilterChart({ coverage, skycellCount }: FilterChartProps): ReactNode {
                 y1={baseline}
                 y2={baseline}
             />
-            {geometry.ticksUm.map((um, i) => (
+            {geometry.ticksUm.map((um) => (
                 <text
                     key={um}
                     className={styles.tick}
                     x={wavelengthToX(um, geometry)}
                     y={baseline + geometry.tickRowHeight / 2}
                 >
-                    {i === lastTick ? `${um.toFixed(1)} ${FILTER_CHART_TICK_UNIT}` : um.toFixed(1)}
+                    {um.toFixed(1)}
                 </text>
             ))}
+            {/* Its own text, so the last number stays centred on its tick. */}
+            <text
+                className={cx(styles.tick, styles.unit)}
+                x={wavelengthToX(geometry.ticksUm[lastTick], geometry)}
+                y={baseline + geometry.tickRowHeight / 2}
+                dx={FILTER_CHART_TICK_UNIT_GAP}
+            >
+                {FILTER_CHART_TICK_UNIT}
+            </text>
         </svg>
     );
 }

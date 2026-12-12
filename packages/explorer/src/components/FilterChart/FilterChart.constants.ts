@@ -19,3 +19,7 @@ export const FILTER_CHART_GEOMETRY: FilterChartGeometry = {
 
 export const FILTER_CHART_IMG_LABEL = 'Filters:';
 export const FILTER_CHART_TICK_UNIT = 'µm';
+export const FILTER_CHART_GROUP_LABEL = 'Filters';
+export const FILTER_CHART_CHECK = '✓';
+// Clears the half-width of the centred "2.0" before the unit starts.
+export const FILTER_CHART_TICK_UNIT_GAP = '1.1em';

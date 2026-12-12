@@ -8,6 +8,7 @@
 
 .baseline {
     stroke: var(--border-default);
+    /* One viewBox unit, not a CSS length: tokens.css has no stroke-width token. */
     stroke-width: 1;
 }
 
@@ -18,4 +19,8 @@
     font-variant-numeric: tabular-nums;
     text-anchor: middle;
     dominant-baseline: central;
+}
+
+.unit {
+    text-anchor: start;
 }
