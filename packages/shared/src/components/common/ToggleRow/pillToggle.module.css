@@ -15,8 +15,8 @@
     cursor: pointer;
     flex-shrink: 0;
     transition:
-        background 0.18s ease,
-        border-color 0.18s ease;
+        background var(--duration-base) ease,
+        border-color var(--duration-base) ease;
 }
 
 .pillToggle::before {
@@ -28,7 +28,7 @@
     height: 12px;
     border-radius: 50%;
     background: var(--color-fg-muted);
-    transition: transform 0.18s ease;
+    transition: transform var(--duration-base) ease;
 }
 
 @media (hover: hover) {
