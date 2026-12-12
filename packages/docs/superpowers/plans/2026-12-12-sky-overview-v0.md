@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
 
-**Goal:** A full-bleed Aladin Lite sky with every Roman L3 skycell outlined by filter count; drag a box or click to select; an area panel with filter coverage and a quick-colour mosaic laid on the sky; name search.
+**Goal:** A full-bleed Aladin Lite sky with every Roman L3 skycell outlined by filter count; Shift-drag a box or click to select (Shift-click adds or removes); an area panel with filter coverage and a quick-colour mosaic laid on the sky; name search.
 
 **Architecture:** `packages/data` turns the crawl into a D1 seed (`build/seed.sql`) and a coverage MOC; `packages/api` (Cloudflare Worker + D1, local `wrangler dev`) answers skycells by HEALPix range. The explorer shows the MOC zoomed out and fetches the skycells in view into a resource cache (they stay out of the store). Tasks 1–4 first built a static `skycells.json` path; Tasks 4a–4d replace it (amendment 2026-12-12, spec "Data backend"). The store holds Intent only (selection, R/G/B override, opacity, search status); selectors and resolvers derive; sagas drive the sky adapter and fetch previews. Aladin Lite sits behind one adapter (`SkyAdapter`) so nothing else touches it.
 
