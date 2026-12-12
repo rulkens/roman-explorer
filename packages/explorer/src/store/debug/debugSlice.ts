@@ -10,8 +10,11 @@ const debugSlice = createSlice({
         debugToggled(state) {
             state.open = !state.open;
         },
+        debugOpened(state) {
+            state.open = true;
+        },
     },
 });
 
-export const { debugToggled } = debugSlice.actions;
+export const { debugToggled, debugOpened } = debugSlice.actions;
 export default debugSlice.reducer;
