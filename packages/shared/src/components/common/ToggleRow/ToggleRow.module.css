@@ -1,0 +1,12 @@
+.root {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-8);
+    min-height: var(--touch-target);
+    cursor: pointer;
+}
+
+.switch {
+    composes: pillToggle from './pillToggle.module.css';
+}
