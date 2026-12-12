@@ -9,3 +9,4 @@ dist/
 .idea/
 packages/data/nexus/
 .env*
+.claude/worktrees/
