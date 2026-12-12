@@ -1,0 +1,28 @@
+import A from 'aladin-lite';
+import type { AladinInstance } from 'aladin-lite';
+import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
+import {
+    HIGHLIGHT_COLOR,
+    HIGHLIGHT_LINE_WIDTH,
+    HIGHLIGHT_OVERLAY_NAME,
+} from './highlightLayer.constants';
+
+export function createHighlightLayer(aladin: AladinInstance): (skycells: Skycell[]) => void {
+    const overlay = A.graphicOverlay({
+        color: HIGHLIGHT_COLOR,
+        lineWidth: HIGHLIGHT_LINE_WIDTH,
+        name: HIGHLIGHT_OVERLAY_NAME,
+    });
+    aladin.addOverlay(overlay);
+    return (skycells) => {
+        overlay.removeAll();
+        overlay.addFootprints(
+            skycells.map((cell) =>
+                A.polygon(cell.corners, {
+                    color: HIGHLIGHT_COLOR,
+                    lineWidth: HIGHLIGHT_LINE_WIDTH,
+                }),
+            ),
+        );
+    };
+}
