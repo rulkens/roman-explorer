@@ -58,7 +58,8 @@ dashed outline with its label at its top right, as in the original plot.
 then per-band colours, 2026-12-12). Every band has a fixed colour read off Roman's effective-area plot:
 a solid outline in that colour and a translucent fill of it (tokens `--color-filter-<id>`; F062 blue,
 F087 green, F106 yellow, F129 orange, F158 red-orange, F184 violet, F213 red, F146 grey with a dashed
-outline and a light grey fill). Labels take the band colour, adjusted where needed to keep contrast
+outline and a light grey fill), muted for the dark UI: desaturated lines, low-opacity fills, nothing
+neon, the plot's hue order kept. Labels take the band colour, adjusted where needed to keep contrast
 against the panel. A band the skycell or selection lacks is a dim outline with no fill. In the
 selection panel an unselected lit band has a faint fill, a selected one a stronger fill plus a check
 mark, so colour is never the only signal. The check-mark chip carries the filter's colour *in the
