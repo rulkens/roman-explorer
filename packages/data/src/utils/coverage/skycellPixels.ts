@@ -2,7 +2,7 @@ import { order2nside, pix2vec_nest, query_disc_inclusive_nest } from '@hscmap/he
 import { makeTangentProjector } from '../geometry/makeTangentProjector';
 import { pointInPolygon } from '../geometry/pointInPolygon';
 import { toUnitVector } from '../geometry/toUnitVector';
-import type { Vec3 } from '../../@types/geometry/Vec3';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 
