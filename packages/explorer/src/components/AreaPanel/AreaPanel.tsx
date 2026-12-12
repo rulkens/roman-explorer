@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
-import type { MosaicState } from '../../@types/mosaic/MosaicState';
+import type { MosaicState } from '../../@types/store/MosaicState';
 import type { Rgb } from '../../@types/color/Rgb';
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';

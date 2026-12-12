@@ -1,4 +1,4 @@
-import type { SkycellsState } from '../../@types/skycells/SkycellsState';
+import type { SkycellsState } from '../../@types/store/SkycellsState';
 
 export const SKYCELLS_IDLE_FETCH = { status: 'idle', error: null } as const;
 

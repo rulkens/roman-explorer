@@ -1,4 +1,4 @@
-import type { SkyState } from '../../@types/sky/SkyState';
+import type { SkyState } from '../../@types/store/SkyState';
 
 // viewSettled starts true: the adapter reports no view until the first move, and the first view event of a move dispatches viewMoved.
 export const SKY_INITIAL_STATE: SkyState = {
