@@ -45,6 +45,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         showSimbadPointerControl: false,
         showCooLocation: false,
         showFov: false,
+        log: false,
         showReticle: false,
     });
 
