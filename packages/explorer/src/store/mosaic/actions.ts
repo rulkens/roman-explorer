@@ -17,3 +17,6 @@ export const {
 // What the stream hands the measuring saga; no reducer keeps them.
 export const levelManifestArrived = createAction<LevelManifest>('mosaic/levelManifestArrived');
 export const levelEdgesArrived = createAction<LevelEdges>('mosaic/levelEdgesArrived');
+
+/** The person asked to rebuild the tiles that failed. */
+export const mosaicRetried = createAction('mosaic/mosaicRetried');

@@ -3,7 +3,13 @@ import type { RootState } from '../../src/@types/store/RootState';
 import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
 import { mixChanged } from '../../src/store/color/actions';
 import { colorSlice } from '../../src/store/color/colorSlice';
-import { recipeChosen, stepEnabled, stepPatched, stepReset } from '../../src/store/recipe/actions';
+import {
+    diskStatusChanged,
+    recipeChosen,
+    stepEnabled,
+    stepPatched,
+    stepReset,
+} from '../../src/store/recipe/actions';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 import { selectIsModified } from '../../src/store/recipe/selectors';
 
@@ -42,6 +48,12 @@ describe('recipe slice', () => {
         expect(modified(there)).toBe(true);
         const back = reducer(there, stepPatched({ kind: 'display', patch: { opacity: 0.8 } }));
         expect(modified(back)).toBe(false);
+    });
+
+    it("choosing another recipe clears the last save's outcome", () => {
+        const failed = reducer(undefined, diskStatusChanged({ status: 'failed', reason: 'no' }));
+        const chosen = reducer(failed, recipeChosen('fixed-hues'));
+        expect([chosen.disk, chosen.diskReason]).toEqual(['unknown', null]);
     });
 });
 

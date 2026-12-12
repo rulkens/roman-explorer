@@ -1,0 +1,6 @@
+/* Two columns where the panel is wide enough for a slider each, one at 400 px. */
+.root {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--space-4);
+}

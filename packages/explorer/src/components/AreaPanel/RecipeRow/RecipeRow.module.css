@@ -1,0 +1,39 @@
+.root {
+    display: grid;
+    gap: var(--space-3);
+}
+
+.line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+}
+
+.label {
+    composes: label from './fieldChrome.module.css';
+    flex: 1 1 auto;
+}
+
+.select {
+    composes: field from './fieldChrome.module.css';
+}
+
+.modified {
+    color: var(--color-status-warn);
+}
+
+.status {
+    margin: 0;
+    min-height: 1lh;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    color: var(--color-fg-dim);
+}
+
+.issues {
+    margin: 0;
+    padding-left: var(--space-8);
+    color: var(--color-status-bad);
+}

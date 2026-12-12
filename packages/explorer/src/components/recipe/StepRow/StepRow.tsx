@@ -1,0 +1,91 @@
+/**
+ * StepRow — one render step in the step editor: on/off (or a tick for a required step), its
+ * label and summary, and its fields when open. Escape closes an open row before the section
+ * around it sees the key, and focus returns to the row's toggle so the next key still works.
+ */
+
+import { useRef } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
+import cx from 'classnames';
+import { REQUIRED_LABEL } from './StepRow.constants';
+import styles from './StepRow.module.css';
+
+export type StepRowProps = {
+    readonly label: string;
+    readonly summary: string;
+    readonly required: boolean;
+    readonly enabled: boolean;
+    readonly open: boolean;
+    /** Absent when there is nothing to edit: a step with no fields, or one switched off. */
+    readonly onToggle?: () => void;
+    readonly onEnable: (on: boolean) => void;
+    readonly children?: ReactNode;
+};
+
+function StepRow({
+    label,
+    summary,
+    required,
+    enabled,
+    open,
+    onToggle,
+    onEnable,
+    children,
+}: StepRowProps): ReactNode {
+    const toggle = useRef<HTMLButtonElement>(null);
+
+    function onKeyDown(event: KeyboardEvent) {
+        if (event.key !== 'Escape' || event.repeat || !open) return;
+        event.stopPropagation();
+        onToggle?.();
+        toggle.current?.focus();
+    }
+
+    const text = (
+        <>
+            <span className={styles.label}>{label}</span>
+            <span className={cx(styles.summary, !enabled && styles.off)}>{summary}</span>
+        </>
+    );
+    return (
+        <div className={styles.root} onKeyDown={onKeyDown}>
+            {required ? (
+                <span className={styles.mark} role="img" aria-label={REQUIRED_LABEL}>
+                    ✓
+                </span>
+            ) : (
+                <label className={styles.mark}>
+                    <input
+                        type="checkbox"
+                        className={styles.check}
+                        checked={enabled}
+                        aria-label={label}
+                        onChange={(event) => onEnable(event.target.checked)}
+                    />
+                </label>
+            )}
+            {onToggle ? (
+                <button
+                    ref={toggle}
+                    type="button"
+                    className={styles.toggle}
+                    aria-expanded={open}
+                    onClick={onToggle}
+                >
+                    {text}
+                    <span
+                        className={cx(styles.chevron, open && styles.chevronOpen)}
+                        aria-hidden="true"
+                    >
+                        ›
+                    </span>
+                </button>
+            ) : (
+                <span className={styles.fixed}>{text}</span>
+            )}
+            {open && <div className={styles.body}>{children}</div>}
+        </div>
+    );
+}
+
+export default StepRow;
