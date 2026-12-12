@@ -1,9 +1,5 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import type { CoaddRef } from './CoaddRef';
+import type { MosaicLayer } from './MosaicLayer';
 
-/** One skycell of a plan: `channels` are its R, G, B coadds, `null` where it lacks that channel's filter. */
-export type PlannedTile = {
-    name: string;
-    corners: Vec2[];
-    channels: [CoaddRef | null, CoaddRef | null, CoaddRef | null];
-};
+/** One skycell of a plan: a layer per mix filter the skycell has, in mix order. */
+export type PlannedTile = { name: string; corners: Vec2[]; layers: MosaicLayer[] };

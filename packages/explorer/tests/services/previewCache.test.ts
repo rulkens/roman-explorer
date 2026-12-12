@@ -7,7 +7,7 @@ const url = () => `https://example.test/preview-${n++}.png`;
 
 afterEach(() => vi.unstubAllGlobals());
 
-test('channels that share a preview share one fetch', async () => {
+test('layers that share a preview share one fetch', async () => {
     const fetchMock = vi.fn(async () => ok());
     vi.stubGlobal('fetch', fetchMock);
     const u = url();

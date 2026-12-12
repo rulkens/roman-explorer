@@ -18,7 +18,7 @@ const cell: Skycell = {
     filters: ['F106', 'F129', 'F158', 'F213'].map(entry),
 };
 
-test("a channel picked by hand reaches the plan; the area's default fills the rest", async () => {
+test("a filter picked by hand reaches the plan's layers in wavelength order, with the mix's colours", async () => {
     const skycellCache = createSkycellCache();
     mergeSkycells(skycellCache, [cell], []);
     const state = {
@@ -32,9 +32,14 @@ test("a channel picked by hand reaches the plan; the area's default fills the re
     ).toPromise();
 
     if (plan.status !== 'ok') throw new Error('expected ok');
-    expect(plan.tiles[0].channels.map((coadd) => coadd?.fileSetName)).toEqual([
-        'set_f213',
-        'set_f129',
+    expect(plan.tiles[0].layers.map((layer) => layer.coadd.fileSetName)).toEqual([
         'set_f106',
+        'set_f129',
+        'set_f213',
+    ]);
+    expect(plan.tiles[0].layers.map((layer) => layer.color)).toEqual([
+        [0, 0, 1],
+        [0, 1, 0],
+        [1, 0, 0],
     ]);
 });
