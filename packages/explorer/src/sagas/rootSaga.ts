@@ -1,6 +1,5 @@
 import { fork, take } from 'redux-saga/effects';
 import { skyReady } from '../store/sky/skySlice';
-import { areaSelectSaga } from './areaSelectSaga';
 import { coverageOpacitySaga } from './coverageOpacitySaga';
 import { drawOutlinesSaga } from './drawOutlinesSaga';
 import { guarded } from './guarded';
@@ -21,7 +20,6 @@ export function* rootSaga() {
     yield fork(guarded, writeViewHashSaga);
     yield fork(guarded, hashChangeSaga);
     yield fork(guarded, drawOutlinesSaga);
-    yield fork(guarded, areaSelectSaga);
     yield fork(guarded, coverageOpacitySaga);
     yield fork(guarded, mosaicSaga);
     yield fork(guarded, searchSaga);

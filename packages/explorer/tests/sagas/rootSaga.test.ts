@@ -4,10 +4,10 @@ import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
 import { guarded } from '../../src/sagas/guarded';
 import { rootSaga } from '../../src/sagas/rootSaga';
-import { selectionCleared, selectToolToggled } from '../../src/store/selection/selectionSlice';
+import { selectionCleared } from '../../src/store/selection/selectionSlice';
 import { skyReady } from '../../src/store/sky/skySlice';
 
-test('an early tool toggle or Esc is ignored; after skyReady the sagas start and use the adapter', () => {
+test('an early Esc is ignored; after skyReady the sagas start and use the adapter', () => {
     setSkyAdapter(null as never); // reading it before skyReady would throw
     const channel = stdChannel();
     const subscribe = vi.fn(() => () => {});
@@ -18,18 +18,15 @@ test('an early tool toggle or Esc is ignored; after skyReady the sagas start and
         drawOutlines: () => {},
         setHighlight: () => {},
         setCoverageOpacity: () => {},
-        beginAreaSelect: () => {},
-        endAreaSelect: () => {},
         setLayerVisible: () => {},
     } as unknown as SkyAdapter;
     const state = {
         layers: { background: true, coverage: true, constellations: false },
-        selection: { armed: false, current: { kind: 'none' } },
+        selection: { current: { kind: 'none' } },
         skycells: { view: { status: 'idle' }, area: { status: 'idle' } },
     };
     const task = runSaga({ channel, dispatch: () => {}, getState: () => state }, rootSaga);
 
-    channel.put(selectToolToggled());
     channel.put(selectionCleared());
     expect(task.isRunning()).toBe(true);
     expect(subscribe).not.toHaveBeenCalled();

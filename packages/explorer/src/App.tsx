@@ -4,7 +4,7 @@ import DebugToolbarContainer from './components/containers/DebugToolbarContainer
 import HoverCardContainer from './components/containers/HoverCardContainer';
 import SkycellsNoticeContainer from './components/containers/SkycellsNoticeContainer';
 import SearchBoxContainer from './components/containers/SearchBoxContainer';
-import SelectToolKeysContainer from './components/containers/SelectToolKeysContainer';
+import ClearSelectionKeyContainer from './components/containers/ClearSelectionKeyContainer';
 import SkyViewContainer from './components/containers/SkyViewContainer';
 
 export function App() {
@@ -14,7 +14,7 @@ export function App() {
             <HoverCardContainer />
             <SearchBoxContainer />
             <FilterCountLegend />
-            <SelectToolKeysContainer />
+            <ClearSelectionKeyContainer />
             <AreaPanelContainer />
             <SkycellsNoticeContainer />
             <DebugToolbarContainer />

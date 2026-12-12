@@ -2,7 +2,7 @@ import A from 'aladin-lite';
 import type { LayerId } from '../../@types/layers/LayerId';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../@types/sky/SkyEvent';
-import { createAreaSelect } from './areaSelect';
+import { watchAreaSelect } from './areaSelect';
 import { createBackgroundLayer } from './layers/backgroundLayer';
 import { createConstellationLayer } from './layers/constellationLayer';
 import { createCoverageLayer } from './layers/coverageLayer';
@@ -64,7 +64,11 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const outlines = createOutlineLayer(aladin);
     const pointer = watchPointer(host, aladin, outlines.cellAt, emit);
     outlines.onHide(pointer.clearHover);
-    const area = createAreaSelect(aladin, emit);
+    watchAreaSelect(host, aladin, emit, {
+        clearHover: pointer.clearHover,
+        onTap: (ra, dec) =>
+            emit({ kind: 'click', skycell: outlines.cellAt(ra, dec), additive: true }),
+    });
     const hover = createHoverLayer(aladin);
     const highlight = createHighlightLayer(aladin);
     const coverage = createCoverageLayer(aladin);
@@ -101,12 +105,6 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         setHighlight: highlight.set,
         setHover: hover.set,
         setLayerVisible: (id, visible) => layerSetters[id](visible),
-        beginAreaSelect() {
-            // Aladin sends no mouse moves while the box tool is armed, so a hover would stay painted.
-            pointer.clearHover();
-            area.begin();
-        },
-        endAreaSelect: area.end,
         gotoName: makeGotoName(aladin),
         subscribe(listener) {
             listeners.add(listener);
