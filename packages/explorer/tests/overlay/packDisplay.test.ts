@@ -56,10 +56,10 @@ describe('packDisplay', () => {
         expect(Array.from(row.subarray(3))).toEqual(f32([0.1, 0.9, 0.05, 1.5, 0.75]));
     });
 
-    it('keeps a zero spread and black == white from dividing by zero', () => {
+    it('keeps a zero spread, a zero filter gain and black == white from dividing by zero', () => {
         const flat: MosaicDisplay = {
             ...display,
-            layers: [{ ...display.layers[0], spread: 0 }],
+            layers: [{ ...display.layers[0], spread: 0, gain: 0 }],
             stretch: { ...display.stretch, black: 0.4, white: 0.4 },
         };
         const { display: row, layers } = packDisplay(flat, [
@@ -79,6 +79,7 @@ describe('packDisplay', () => {
             },
         ]);
         expect(layers[64 + 8]).toBeGreaterThan(0);
+        expect(layers[64 + 9]).toBeGreaterThan(0);
         expect(row[4]).toBeGreaterThan(row[3]);
     });
 

@@ -7,6 +7,7 @@ import {
     CURVE_CODES,
     DISPLAY_BYTES,
     LAYER_STRIDE_FLOATS,
+    MIN_FILTER_GAIN,
     MIN_SPREAD,
     MIN_STRETCH_SPAN,
 } from '../mosaicOverlay.constants';
@@ -52,7 +53,7 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
                 ...layer.weight,
                 sky,
                 scale,
-                layer.gain,
+                Math.max(layer.gain, MIN_FILTER_GAIN),
                 preview ? 1 : 0,
             ],
             k * LAYER_STRIDE_FLOATS,
