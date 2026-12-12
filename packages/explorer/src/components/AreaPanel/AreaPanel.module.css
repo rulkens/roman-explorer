@@ -9,7 +9,6 @@
     width: min(var(--panel-width), calc(100vw - 2 * var(--corner-offset)));
     max-height: calc(100vh - 2 * var(--corner-offset) - var(--touch-target) - var(--space-4));
     overflow-y: auto;
-    pointer-events: auto;
 }
 
 .header {

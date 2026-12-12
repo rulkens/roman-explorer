@@ -1,5 +1,5 @@
 .root {
-    composes: panel bottomLeft from '../shared/floating.module.css';
+    composes: panel passive bottomLeft from '../shared/floating.module.css';
 }
 
 .heading {

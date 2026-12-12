@@ -1,5 +1,5 @@
 .root {
-    composes: panel bottomCenter from '../shared/floating.module.css';
+    composes: panel passive bottomCenter from '../shared/floating.module.css';
     max-width: min(480px, calc(100vw - 2 * var(--corner-offset)));
     margin: 0;
     text-align: center;
