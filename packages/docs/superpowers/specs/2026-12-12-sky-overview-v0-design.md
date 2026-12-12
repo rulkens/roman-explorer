@@ -81,7 +81,20 @@ type Skycell = {
 
 ## Conventions
 
-Skymap's code conventions: `type` aliases, no barrels, comments explain why. Not its enforcement machinery.
+[`packages/docs/superpowers/conventions/`](../conventions/) (imported from skymap) and the rules in `.claude/rules/`: `type` aliases, no barrels, one symbol per file, comment budget. State follows [`intent.md`](../conventions/intent.md): intent in the store, derived values in selectors, effects in sagas.
+
+## How it gets built
+
+| Phase | Skill / convention |
+|---|---|
+| Plan | `superpowers:writing-plans`, overridden by [`plan-style.md`](../conventions/plan-style.md) (contract code yes, implementation code no) |
+| Plan review | `entanglement-radar` over the plan, for any section teaching a special case or a "must remember to" |
+| Execute | `superpowers:subagent-driven-development` under [`sdd-execution.md`](../conventions/sdd-execution.md): Sonnet implementers in a worktree (`wt`) |
+| Components | `create-component` before creating or changing any `packages/explorer/src/components/**` file |
+| Look | `frontend-design` for the floating panels, legend and area panel |
+| Tests | `superpowers:test-driven-development` only where things can break, per [`testing.md`](../conventions/testing.md): `s_region` parsing, the skycell index, box → skycell selection |
+| Run and see | `dev`, then `example-skills:webapp-testing` (Playwright screenshot → a dash check for the owner) |
+| Before PR | `comment-audit`, `deletion-audit`, then `feature-done` |
 
 ## Non-goals
 
