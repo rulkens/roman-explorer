@@ -7,7 +7,7 @@ export const AREA_MESSAGES: Record<AreaMessageKind, string> = {
 };
 export const PANEL_LABEL = 'Selected area';
 export const NO_SELECTION_HEADING = 'Selection';
-export const SHIFT_CLICK_HINT = 'Shift-click skycells to add or remove them';
+export const SHIFT_HINT = 'Shift-drag selects a new area · Shift-click adds or removes a skycell';
 export const programsText = (ids: number[]) => `Program ${ids.join(', ')} · `;
 export const EXPOSURE_UNIT = '/filter';
 export const skycellsHeading = (count: number) =>

@@ -61,8 +61,12 @@ declare module 'aladin-lite' {
             callback: (e: { ra: number; dec: number; isDragging: boolean }) => void,
         ): void;
         fire(event: 'default'): void;
+        /** Enters the box selector; unlike `select` it is synchronous, so a mousedown right behind it starts the box. */
+        fire(
+            event: 'selectstart',
+            options: { mode: 'rect'; callback: (selection: AladinSelection) => void },
+        ): void;
         showReticle(show: boolean): void;
-        select(shape: 'rect', callback: (selection: AladinSelection) => void): void;
         pix2world(x: number, y: number): [number, number] | undefined;
     };
 

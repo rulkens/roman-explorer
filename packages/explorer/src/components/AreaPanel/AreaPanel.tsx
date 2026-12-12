@@ -11,7 +11,7 @@ import {
     EXPOSURE_UNIT,
     NO_SELECTION_HEADING,
     PANEL_LABEL,
-    SHIFT_CLICK_HINT,
+    SHIFT_HINT,
     programsText,
     skycellsHeading,
 } from './AreaPanel.constants';
@@ -74,7 +74,7 @@ function AreaPanel({
                     <ChannelPicker rgb={rgb} coverage={coverage} onChannel={onChannel} />
                     <MosaicStatus mosaic={mosaic} skycellCount={skycellCount} />
                     <OpacitySlider opacity={opacity} onChange={onOpacity} />
-                    <p className={styles.hint}>{SHIFT_CLICK_HINT}</p>
+                    <p className={styles.hint}>{SHIFT_HINT}</p>
                 </>
             )}
         </section>
