@@ -2,10 +2,12 @@
  * Every service has its own folder in `services/`, and that folder is a module (.claude/rules/service-modules.md): one entry file at its top
  * level (plus that file's constants), every other part in a subfolder by role (`layers/`,
  * `events/`, `utils/`, ...), and code outside the module imports the entry only. tsc lets any
- * file import any other. Tests may reach inside to test a part.
+ * file import any other. Tests may reach inside to test a part. A service's cache is a `Cache`
+ * from `createCache`, never a module-level Map of its own.
  */
 import { readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { Node } from 'ts-morph';
 import { describe, expect, it } from 'vitest';
 import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 import { walkFiles } from '../helpers/conventions/walkFiles';
@@ -62,6 +64,24 @@ describe('service modules', () => {
                     return dirname(target) === resolve(module) ? [] : [`${file} -> ${target}`];
                 }),
         );
+        expect(found).toEqual([]);
+    });
+
+    it('module-level caches are built with createCache', () => {
+        const found = walkFiles(SERVICES, ['.ts'])
+            .filter((file) => !file.startsWith(`${SERVICES}/cache/`))
+            .flatMap((file) =>
+                parseOnlyProject
+                    .addSourceFileAtPath(file)
+                    .getVariableDeclarations()
+                    .filter((d) => {
+                        const init = d.getInitializer();
+                        return (
+                            Node.isNewExpression(init) && init.getExpression().getText() === 'Map'
+                        );
+                    })
+                    .map((d) => `${file}: ${d.getName()}`),
+            );
         expect(found).toEqual([]);
     });
 });

@@ -1,7 +1,8 @@
 import { PREVIEW_CACHE_LIMIT } from '../../utils/mosaic/mosaic.constants';
 import type { PreviewCacheEntry } from '../../@types/mosaic/PreviewCacheEntry';
+import { createCache } from '../cache/createCache';
 
-const entries = new Map<string, PreviewCacheEntry>();
+const entries = createCache<string, PreviewCacheEntry>(PREVIEW_CACHE_LIMIT);
 
 async function load(url: string, signal: AbortSignal): Promise<Blob> {
     const response = await fetch(url, { signal });
@@ -22,7 +23,6 @@ export async function fetchPreview(url: string, signal: AbortSignal): Promise<Bl
             if (entries.get(url) === started) entries.delete(url);
         });
         entries.set(url, started);
-        if (entries.size > PREVIEW_CACHE_LIMIT) entries.delete(entries.keys().next().value!);
         entry = started;
     }
     try {
