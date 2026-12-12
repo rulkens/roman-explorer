@@ -1,6 +1,6 @@
 import A from 'aladin-lite';
 import type { AladinInstance } from 'aladin-lite';
-import { inertShape } from '../../inertShape';
+import { inertShape } from '../../aladin/inertShape';
 import {
     HIGHLIGHT_COLOR,
     HIGHLIGHT_LINE_WIDTH,

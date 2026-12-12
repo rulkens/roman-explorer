@@ -1,6 +1,6 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { expect, test } from 'vitest';
-import { getSkycellCache, mergeSkycells } from '../../src/resources/skycellCache';
+import { getSkycellCache, mergeSkycells } from '../../src/services/skycellCache/skycellCache';
 
 const cell = (name: string, corners: Skycell['corners'] = []): Skycell => ({
     name,

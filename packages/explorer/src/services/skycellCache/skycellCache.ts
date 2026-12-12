@@ -1,5 +1,5 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
-import type { SkycellCache } from '../@types/skycells/SkycellCache';
+import type { SkycellCache } from '../../@types/skycells/SkycellCache';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const cache: SkycellCache = { byName: new Map(), fetchedRanges: [] };

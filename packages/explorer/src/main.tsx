@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { App } from './App';
 import '@roman-explorer/shared/styles/global.css';
-import { installAutomationHook } from './resources/automationHook/installAutomationHook';
+import { installAutomationHook } from './services/automationHook/installAutomationHook';
 import { rootSaga } from './store/@global/rootSaga';
 import { sagaMiddleware, store } from './store/store';
 

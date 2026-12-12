@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 import type { AladinInstance } from 'aladin-lite';
 import type { MosaicTile } from '../../src/@types/mosaic/MosaicTile';
-import { createMosaicLayer } from '../../src/resources/skyAdapter/layers/mosaicLayer';
+import { createMosaicLayer } from '../../src/services/skyAdapter/layers/mosaicLayer';
 
 type Options = { successCallback: () => void; errorCallback: () => void };
 

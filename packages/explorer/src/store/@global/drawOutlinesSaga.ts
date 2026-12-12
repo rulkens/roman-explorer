@@ -1,7 +1,7 @@
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { call, select, takeEvery } from 'redux-saga/effects';
-import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
-import { getSkycellCache } from '../../resources/skycellCache';
+import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
+import { getSkycellCache } from '../../services/skycellCache/skycellCache';
 import { hoverChanged } from '../sky/actions';
 import { cellsInView } from '../../utils/sky/cellsInView';
 import { OUTLINE_MAX_RADIUS_DEG } from '../../utils/sky/sky.constants';

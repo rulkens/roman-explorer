@@ -1,6 +1,6 @@
 import { call, put, takeLatest } from 'redux-saga/effects';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
+import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
 import { searchFailed, searchResolved, searchSubmitted } from './actions';
 
 function* gotoSaga(action: PayloadAction<{ name: string }>) {

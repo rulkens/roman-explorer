@@ -2,7 +2,7 @@ import { runSaga } from 'redux-saga';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../src/@types/sky/SkyEvent';
-import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
+import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
 import { writeViewHashSaga } from '../../src/store/sky/writeViewHashSaga';
 import { VIEW_DEBOUNCE_MS } from '../../src/utils/sky/sky.constants';
 

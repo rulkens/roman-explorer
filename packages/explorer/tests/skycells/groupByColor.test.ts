@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
-import { groupByColor } from '../../src/utils/skycells/groupByColor';
+import { groupByColor } from '../../src/services/skyAdapter/utils/groupByColor';
 
 const cell = (name: string): Skycell => ({ name, corners: [], programs: [], filters: [] });
 

@@ -12,9 +12,9 @@ import {
 import type { Task } from 'redux-saga';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
 import type { MosaicTile } from '../../@types/mosaic/MosaicTile';
-import { buildTile } from '../../resources/buildTile';
-import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
-import { getSkycellCache } from '../../resources/skycellCache';
+import { buildTile } from '../../services/buildTile/buildTile';
+import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
+import { getSkycellCache } from '../../services/skycellCache/skycellCache';
 import { opacityChanged } from '../color/actions';
 import { mosaicCapped, mosaicCleared, mosaicProgress, mosaicReady } from '../mosaic/actions';
 import { resolveRgb } from '../../utils/color/resolveRgb';

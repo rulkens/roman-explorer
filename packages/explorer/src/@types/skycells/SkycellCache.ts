@@ -1,4 +1,4 @@
-/** The skycells fetched so far: a Resource held in `resources/skycellCache`, never in the store. */
+/** The skycells fetched so far: a Resource held in `services/skycellCache/`, never in the store. */
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 

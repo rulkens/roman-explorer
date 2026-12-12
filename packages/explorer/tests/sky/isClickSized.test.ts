@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isClickSized } from '../../src/utils/sky/isClickSized';
+import { isClickSized } from '../../src/services/skyAdapter/utils/isClickSized';
 
 test('a box is a click only when both sides are under the minimum', () => {
     expect(isClickSized({ x: 0, y: 0, w: 3, h: 2 }, 4)).toBe(true);

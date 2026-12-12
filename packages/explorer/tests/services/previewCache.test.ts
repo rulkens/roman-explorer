@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { fetchPreview } from '../../src/resources/previewCache';
+import { fetchPreview } from '../../src/services/previewCache/previewCache';
 
 const ok = () => new Response(new Blob(['png']));
 let n = 0;

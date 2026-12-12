@@ -1,6 +1,6 @@
 import type { AladinInstance } from 'aladin-lite';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { watchAreaSelect } from '../../src/resources/skyAdapter/areaSelect';
+import { watchAreaSelect } from '../../src/services/skyAdapter/events/areaSelect';
 
 function fakeHost(isCanvas = true) {
     return Object.assign(new EventTarget(), {

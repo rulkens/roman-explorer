@@ -1,5 +1,5 @@
-import type { PixelRect } from '../../@types/sky/PixelRect';
-import type { SkyPolygon } from '../../@types/sky/SkyPolygon';
+import type { PixelRect } from '../../../@types/sky/PixelRect';
+import type { SkyPolygon } from '../../../@types/sky/SkyPolygon';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /**

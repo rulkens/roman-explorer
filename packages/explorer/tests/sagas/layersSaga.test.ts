@@ -1,7 +1,7 @@
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
-import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
+import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
 import { layersSaga } from '../../src/store/layers/layersSaga';
 import { layerToggled } from '../../src/store/layers/actions';
 

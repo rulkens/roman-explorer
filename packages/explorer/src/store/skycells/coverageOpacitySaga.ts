@@ -1,5 +1,5 @@
 import { call, select, takeEvery } from 'redux-saga/effects';
-import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
+import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
 import { coverageOpacity } from '../../utils/sky/coverageOpacity';
 import { COVERAGE_OPACITY_WRITERS } from './coverageOpacitySaga.constants';
 import { selectViewStatus } from './selectors';

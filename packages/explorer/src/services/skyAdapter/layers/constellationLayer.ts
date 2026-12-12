@@ -1,6 +1,6 @@
 import A from 'aladin-lite';
-import { splitAtRaSeam } from '../../../utils/sky/splitAtRaSeam';
-import { inertShape } from '../inertShape';
+import { splitAtRaSeam } from '../utils/splitAtRaSeam';
+import { inertShape } from '../aladin/inertShape';
 import {
     CONSTELLATION_LABEL_COLOR,
     CONSTELLATION_LABEL_FONT,

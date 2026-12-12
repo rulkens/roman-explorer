@@ -5,7 +5,7 @@ export const MAX_FOLDER_ENTRIES = 12;
 export const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.css', '.py'];
 
 /** Relative-import folders a `utils/` file must not reach into: I/O, state and UI live there. */
-export const UTILS_FORBIDDEN_FOLDERS = ['resources', 'store', 'components', 'api'];
+export const UTILS_FORBIDDEN_FOLDERS = ['services', 'store', 'components', 'api'];
 /** Packages a `utils/` file must not import. */
 export const UTILS_FORBIDDEN_PACKAGES = [
     'aladin-lite',

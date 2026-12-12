@@ -1,10 +1,10 @@
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
-import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
+import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
 import { drawOutlinesSaga } from '../../src/store/@global/drawOutlinesSaga';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
-import { mergeSkycells } from '../../src/resources/skycellCache';
+import { mergeSkycells } from '../../src/services/skycellCache/skycellCache';
 import { hoverChanged, viewSettled } from '../../src/store/sky/actions';
 
 test('zoomed out, a view event redraws nothing; zoomed in, it does', () => {

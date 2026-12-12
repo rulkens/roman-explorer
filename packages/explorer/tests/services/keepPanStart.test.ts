@@ -1,6 +1,6 @@
 import type { AladinInstance } from 'aladin-lite';
 import { expect, test } from 'vitest';
-import { keepPanStart } from '../../src/resources/skyAdapter/keepPanStart';
+import { keepPanStart } from '../../src/services/skyAdapter/aladin/keepPanStart';
 
 test('pans set within one frame keep the first start and take the last end; clearing resets', () => {
     const view: { pan: unknown } = { pan: null };

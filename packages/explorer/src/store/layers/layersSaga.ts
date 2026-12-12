@@ -2,7 +2,7 @@ import { call, select, takeEvery } from 'redux-saga/effects';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { LayerId } from '../../@types/layers/LayerId';
 import type { LayersState } from '../../@types/store/LayersState';
-import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
+import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
 import { layerToggled } from './actions';
 import { LAYERS } from './layers.constants';
 import { selectLayers, selectLayerVisible } from './selectors';

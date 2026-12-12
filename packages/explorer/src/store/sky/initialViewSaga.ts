@@ -1,5 +1,5 @@
 import { call } from 'redux-saga/effects';
-import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
+import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
 import { parseViewHash } from '../../utils/sky/url/parseViewHash';
 
 /**

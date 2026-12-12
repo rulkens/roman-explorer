@@ -1,6 +1,6 @@
 import type { AladinInstance } from 'aladin-lite';
 import { expect, test, vi } from 'vitest';
-import { makeGotoName } from '../../src/resources/skyAdapter/gotoName';
+import { makeGotoName } from '../../src/services/skyAdapter/aladin/gotoName';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 type Callbacks = { success: (raDec: Vec2) => void; error: () => void };

@@ -2,7 +2,7 @@ import A from 'aladin-lite';
 import type { LayerId } from '../../@types/layers/LayerId';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../@types/sky/SkyEvent';
-import { watchAreaSelect } from './areaSelect';
+import { watchAreaSelect } from './events/areaSelect';
 import { createBackgroundLayer } from './layers/backgroundLayer';
 import { createConstellationLayer } from './layers/constellationLayer';
 import { createCoverageLayer } from './layers/coverageLayer';
@@ -12,14 +12,14 @@ import {
     SKY_BACKGROUND_COLOR,
     SKY_PROJECTION,
 } from './createSkyAdapter.constants';
-import { makeGotoName } from './gotoName';
+import { makeGotoName } from './aladin/gotoName';
 import { createHoverLayer } from './layers/skycell/hoverLayer';
 import { createHighlightLayer } from './layers/skycell/highlightLayer';
 import { createMosaicLayer } from './layers/mosaicLayer';
 import { createOutlineLayer } from './layers/skycell/outlineLayer';
-import { keepPanStart } from './keepPanStart';
-import { watchPointer } from './pointerEvents';
-import { watchView } from './viewEvents';
+import { keepPanStart } from './aladin/keepPanStart';
+import { watchPointer } from './events/pointerEvents';
+import { watchView } from './events/viewEvents';
 
 // StrictMode mounts an effect twice on the same element; Aladin must be built into it once.
 const adapters = new WeakMap<HTMLElement, Promise<SkyAdapter>>();

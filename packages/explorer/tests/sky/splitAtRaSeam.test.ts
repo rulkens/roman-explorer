@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { splitAtRaSeam } from '../../src/utils/sky/splitAtRaSeam';
+import { splitAtRaSeam } from '../../src/services/skyAdapter/utils/splitAtRaSeam';
 
 test('a line away from the seam is one piece, RA mapped to 0..360', () => {
     expect(

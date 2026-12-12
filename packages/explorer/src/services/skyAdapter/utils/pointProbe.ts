@@ -1,5 +1,5 @@
-import type { SkyPolygon } from '../../@types/sky/SkyPolygon';
-import { POINT_PROBE_RADIUS_DEG } from './sky.constants';
+import type { SkyPolygon } from '../../../@types/sky/SkyPolygon';
+import { POINT_PROBE_RADIUS_DEG } from './pointProbe.constants';
 
 /** A triangle around one sky point, small enough that overlapping it means containing the point. */
 export function pointProbe(ra: number, dec: number): SkyPolygon {

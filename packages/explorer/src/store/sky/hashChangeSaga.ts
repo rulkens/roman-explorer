@@ -1,7 +1,7 @@
 import { eventChannel } from 'redux-saga';
 import type { EventChannel } from 'redux-saga';
 import { call, takeEvery } from 'redux-saga/effects';
-import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
+import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
 import { parseViewHash } from '../../utils/sky/url/parseViewHash';
 
 function moveToHashView() {

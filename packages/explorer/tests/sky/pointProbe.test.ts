@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { selectSkycellsInPolygon } from '../../src/utils/selection/selectSkycellsInPolygon';
-import { pointProbe } from '../../src/utils/sky/pointProbe';
+import { pointProbe } from '../../src/services/skyAdapter/utils/pointProbe';
 
 const cell: Skycell = {
     name: 'c',

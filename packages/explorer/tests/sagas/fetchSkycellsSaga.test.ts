@@ -2,7 +2,7 @@ import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { FetchTarget } from '../../src/@types/skycells/FetchTarget';
 import { runSaga } from 'redux-saga';
 import { afterEach, expect, test, vi } from 'vitest';
-import { getSkycellCache } from '../../src/resources/skycellCache';
+import { getSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { fetchMissingSaga } from '../../src/store/skycells/fetchSkycellsSaga';
 import {
     skycellsCached,

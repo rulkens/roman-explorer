@@ -2,7 +2,7 @@ import { call, cancelled, put } from 'redux-saga/effects';
 import type { SkycellsResponse } from '@roman-explorer/api/@types/SkycellsResponse';
 import type { FetchTarget } from '../../@types/skycells/FetchTarget';
 import { fetchSkycells } from '../../api/fetchSkycells';
-import { getSkycellCache, mergeSkycells } from '../../resources/skycellCache';
+import { getSkycellCache, mergeSkycells } from '../../services/skycellCache/skycellCache';
 import {
     skycellsCached,
     skycellsCancelled,

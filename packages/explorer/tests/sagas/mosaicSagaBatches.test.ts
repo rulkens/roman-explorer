@@ -1,13 +1,13 @@
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
-import { buildTile } from '../../src/resources/buildTile';
-import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
+import { buildTile } from '../../src/services/buildTile/buildTile';
+import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
 import { mosaicSaga } from '../../src/store/@global/mosaicSaga';
 import { selectionChanged } from '../../src/store/selection/actions';
 
-vi.mock('../../src/resources/buildTile', () => ({ buildTile: vi.fn() }));
-vi.mock('../../src/resources/skycellCache', () => ({ getSkycellCache: () => ({}) }));
+vi.mock('../../src/services/buildTile/buildTile', () => ({ buildTile: vi.fn() }));
+vi.mock('../../src/services/skycellCache/skycellCache', () => ({ getSkycellCache: () => ({}) }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
     resolveSelection: () =>
         Array.from({ length: 25 }, (_, i) => ({

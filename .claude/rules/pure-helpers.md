@@ -1,7 +1,7 @@
 ---
 paths:
   - "packages/**/src/store/**"
-  - "packages/**/src/resources/**"
+  - "packages/**/src/services/**"
   - "packages/**/src/components/**"
   - "packages/**/src/utils/**"
   - "packages/api/src/**"

@@ -1,6 +1,6 @@
 import type { AladinInstance } from 'aladin-lite';
-import type { SkyView } from '../../@types/sky/SkyView';
-import { viewRadius } from '../../utils/sky/viewRadius';
+import type { SkyView } from '../../../@types/sky/SkyView';
+import { viewRadius } from '../utils/viewRadius';
 
 /** Reports the live view on every zoom or pan; the returned function reads it on demand. */
 export function watchView(

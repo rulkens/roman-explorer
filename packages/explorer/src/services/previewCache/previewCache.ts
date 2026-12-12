@@ -1,5 +1,5 @@
-import { PREVIEW_CACHE_LIMIT } from '../utils/mosaic/mosaic.constants';
-import type { PreviewCacheEntry } from '../@types/mosaic/PreviewCacheEntry';
+import { PREVIEW_CACHE_LIMIT } from '../../utils/mosaic/mosaic.constants';
+import type { PreviewCacheEntry } from '../../@types/mosaic/PreviewCacheEntry';
 
 const entries = new Map<string, PreviewCacheEntry>();
 

@@ -1,7 +1,7 @@
 import { runSaga } from 'redux-saga';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
-import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
+import { setSkyAdapter } from '../../src/services/skyAdapter/skyAdapterHolder';
 import { initialViewSaga } from '../../src/store/sky/initialViewSaga';
 
 afterEach(() => vi.unstubAllGlobals());

@@ -2,7 +2,7 @@ import { eventChannel } from 'redux-saga';
 import type { EventChannel } from 'redux-saga';
 import { call, delay, takeLatest } from 'redux-saga/effects';
 import type { SkyEvent } from '../../@types/sky/SkyEvent';
-import { getSkyAdapter } from '../../resources/skyAdapter/skyAdapterHolder';
+import { getSkyAdapter } from '../../services/skyAdapter/skyAdapterHolder';
 import { formatViewHash } from '../../utils/sky/url/formatViewHash';
 import { VIEW_DEBOUNCE_MS } from '../../utils/sky/sky.constants';
 
