@@ -9,7 +9,7 @@ export const SKYCELL_RADIUS_DEG = 0.055;
  */
 export const OUTLINE_MAX_RADIUS_DEG = 2;
 export const VIEW_DEBOUNCE_MS = 250;
-/** Outlines and hit-tests reach this far past the view radius, so a skycell straddling the edge stays whole. */
+/** Pad on a first-corner distance test (view, hit-test, box): a corner is at most one diagonal (0.108 deg) from any point of its cell, so a skycell straddling the edge stays whole. */
 export const OUTLINE_VIEW_MARGIN_DEG = 2 * SKYCELL_RADIUS_DEG;
 /** Where the coverage MOC has faded out completely once the view's skycells are loaded. */
 export const COVERAGE_GONE_RADIUS_DEG = OUTLINE_MAX_RADIUS_DEG / 2;
