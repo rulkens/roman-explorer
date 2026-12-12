@@ -63,6 +63,11 @@ Phase B tasks name the chart's symbols by these placeholders. Task 13 replaces e
 - Ruling: `statsMeasured({ fileSetName, filter, histogram })` merges in the reducer and ignores a coadd already in `pooled` — the "never merged twice" guard then lives in one pure place — cost: none.
 - Ruling: saving bakes the mix's overrides in the saga (`bakeColours`), which then dispatches `recipeStored(recipe)`; the mix clears its overrides on `recipeStored` and `recipeChosen` — the recipe reducer cannot see the mix — cost: one action beyond the spec's list.
 - Ruling: the recipes plugin validates only `id` (`/^[a-z0-9-]{1,64}$/`, equal to the path segment) and that the body is a JSON object with a numeric `version`; full validation is `parseRecipe` on the client when the library loads — the plugin must never write outside `saved/` and must not import explorer code — cost if wrong: a junk file shows as a parse issue in the panel.
+- Ruling (pre-flight radar): one display uniform buffer is bound in both GPU passes; the per-draw record holds only per-layer facts (`combine` left it) — `add` stretches in the accumulate pass, which had no stretch parameters, and two partial copies of the display row would drift — cost: none.
+- Ruling (pre-flight radar): `SceneCoadd` carries its `manifest` (not a copied `wcs`) and `wantedChunks(scene, view)` takes no separate manifest map, as the spec signs it; fetch and draw share `visibleChunks` — one fact, one home — cost: none.
+- Ruling (pre-flight radar): `filter` is not a parameter of `buildCoaddLevels` / `BuildQueue.ensure`; the build derives it from the file set name, its only source — cost: none. `program` stays beside `fileSetName` in `CoaddRef` (landed shape, the chart uses it); a mismatched program only makes the S3 read fail with a reason.
+- Ruling (pre-flight radar): `EDGE_SIDES` and `EdgeSide` live in `packages/data` beside `cutEdges`, and derived pixel constants are expressions over `SOURCE_PX`/`CROP_PX`; the explorer reads them rather than restating `100 / 5000` — cost: none.
+- Ruling (pre-flight radar, kept): colormap + lupton stays a validator rejection, not an unrepresentable type — the persisted format is the approved spec's — cost if wrong: one rejected combination users can still assemble by hand.
 - Ruling: a failed build answers the next manifest request `500` with the reason, then forgets the failure so a retry rebuilds — "Retry" in the panel must mean something — cost: none.
 
 ## Review focus
@@ -155,9 +160,9 @@ binLevel(image: LevelImage): LevelImage                                      // 
 chunkLevel(image: LevelImage, fileSetName: string, level: number, chunkPx: number, gutter: number): LevelChunk[]
 ```
 
-`LEVELS_CONSTANTS` in `levels.constants.ts`: `SOURCE_PX = 5000`, `CROP_PX = 100`, `CORE_PX = 4800`, `LEVEL_COUNT = 6`, `CHUNK_PX = 600`, `GUTTER_PX = 1`, `EDGE_BIN = 8`, `OVERLAP_PX = 200`, `HISTOGRAM_LEVEL = 2`.
+`LEVELS_CONSTANTS` in `levels.constants.ts`: `SOURCE_PX = 5000`, `CROP_PX = 100`, `CORE_PX = SOURCE_PX − 2·CROP_PX` (4800), `LEVEL_COUNT = 6`, `CHUNK_PX = 600`, `GUTTER_PX = 1`, `EDGE_BIN = 8`, `OVERLAP_PX = 2·CROP_PX` (200: a neighbour's border covers the edge of this core), `HISTOGRAM_LEVEL = 2`, `EDGE_SIDES = ['xLow', 'xHigh', 'yLow', 'yHigh']` (the edges file's row-block order; `EdgeSide` type in `packages/data/src/@types/levels/EdgeSide.ts`, created here). Derived values are written as expressions, not literals; every later `100`/`4800` in code reads these.
 
-**Binning:** each output pixel is the mean of the finite values among its 2×2 (or `bin`×`bin`) block; NaN only when all are NaN. **Edges layout:** four strips of the full 5000 array, before the crop: x-low = columns 0–199, x-high = columns 4800–4999, y-low = rows 0–199, y-high = rows 4800–4999. Each binned 8× → 25 × 625 (x strips) or 625 × 25 (y strips). The x strips are transposed (strip column → output row, strip row → output column) so all four are 625 wide; output rows 0–24 x-low, 25–49 x-high, 50–74 y-low, 75–99 y-high. **Chunks:** chunk `(cx, cy)` covers core columns `cx·600 … cx·600 + w − 1`, rows likewise (`w = min(600, side)`); the gutter ring holds the neighbouring core pixels, NaN past the core edge.
+**Binning:** each output pixel is the mean of the finite values among its 2×2 (or `bin`×`bin`) block; NaN only when all are NaN. **Edges layout:** four strips of the full 5000 array, before the crop: x-low = columns 0–199, x-high = columns 4800–4999, y-low = rows 0–199, y-high = rows 4800–4999. Each binned 8× → 25 × 625 (x strips) or 625 × 25 (y strips). The x strips are transposed (strip column → output row, strip row → output column) so all four are 625 wide; output rows 0–24 x-low, 25–49 x-high, 50–74 y-low, 75–99 y-high (row block k = `EDGE_SIDES[k]`; `cutEdges` and Task 9's `pairOffset` both index by it). **Chunks:** chunk `(cx, cy)` covers core columns `cx·600 … cx·600 + w − 1`, rows likewise (`w = min(600, side)`); the gutter ring holds the neighbouring core pixels, NaN past the core edge.
 
 - [ ] Test `binLevel averages finite values and keeps NaN only for an all-NaN block`: 4×4 input rows `[1,3,NaN,NaN]`, `[5,7,NaN,NaN]`, `[2,NaN,8,8]`, `[NaN,NaN,8,NaN]` → 2×2 `[4, NaN, 2, 8]`.
 - [ ] Test `cropCore keeps the centre`: 6×6 ramp `v = row·10 + col`, border 1 → 4×4 starting at 11, row 0 `[11,12,13,14]`.
@@ -229,10 +234,10 @@ type LevelStore = {                                     // rooted at packages/da
 };
 createLevelStore(root: string): LevelStore
 createHttpRangeReader(): RangeReader                    // global fetch with a Range header; size from Content-Range of bytes=0-0
-buildCoaddLevels(coadd: CoaddRef, filter: FilterId, reader: RangeReader, store: LevelStore): Promise<LevelManifest>
+buildCoaddLevels(coadd: CoaddRef, reader: RangeReader, store: LevelStore): Promise<LevelManifest>   // filter derived from coadd.fileSetName
 ```
 
-**Build steps:** size → read the last 16 384 bytes → `parseBlockIndex` → read `[0, offsets[0])` → `parseAsdfTree(…, 100)` → read the science block `[offsets[source], offsets[source+1])` (to the tail start when it is the last block) → `parseBlockHeader` → `decodeLz4Chunks(data, rows·cols·4)` → `cutEdges` → `cropCore` → five `binLevel`s → `chunkLevel` each → `levelHistogram(level 2)` → `store.write`. **Disk:** `<root>/<fileSetName>/manifest.json`, `…/edges.f32`, `…/L<k>/<cx>_<cy>.f32`; files are written to a temp name and renamed, the manifest last, so its presence means everything exists. `filter` comes from the request (upper-cased from the file set name's `_f158` suffix by the plugin via the existing `parseFileSetName`).
+**Build steps:** size → read the last 16 384 bytes → `parseBlockIndex` → read `[0, offsets[0])` → `parseAsdfTree(…, 100)` → read the science block `[offsets[source], offsets[source+1])` (to the tail start when it is the last block) → `parseBlockHeader` → `decodeLz4Chunks(data, rows·cols·4)` → `cutEdges` → `cropCore` → five `binLevel`s → `chunkLevel` each → `levelHistogram(level 2)` → `store.write`. **Disk:** `<root>/<fileSetName>/manifest.json`, `…/edges.f32`, `…/L<k>/<cx>_<cy>.f32`; files are written to a temp name and renamed, the manifest last, so its presence means everything exists. The manifest's `filter` comes from `parseFileSetName(coadd.fileSetName)` (existing, `packages/data/src/utils/`) inside the build: the file set name is its one source, so no caller passes it.
 
 - [ ] Test `a build writes every chunk, the edges and the manifest`: a fake `RangeReader` serving a synthetic ASDF in memory (a YAML head carrying the fixture's `data:` and `fitswcs_imaging` lines with `shape: [5000, 5000]`, one lz4 block whose chunks are a 16-byte literal plus one long match, so the 100 MB array is a repeating 4-float pattern and the fixture stays small, and a block index tail), a temp dir. Assert: 64 + 16 + 4 + 1 + 1 + 1 chunk files; `decodeChunk` of `L5/0_0` is 152 × 152 with gutter NaN; manifest `levels 6`, `chunkPx 600`, core crpix shifted by 100.
 - [ ] Test `an interrupted build leaves no manifest`: a store whose chunk write throws on the 10th file → `hasManifest` false.
@@ -252,8 +257,8 @@ type LevelRoute =
   | { kind: 'chunk'; coadd: CoaddRef; key: ChunkKey }
   | { kind: 'edges'; coadd: CoaddRef };
 parseLevelRoute(pathname: string): LevelRoute | null     // pure; null → 400
-type BuildQueue = { ensure(coadd: CoaddRef, filter: FilterId): Promise<LevelManifest>; inFlight(): number; waiting(): number };
-createBuildQueue(build: (coadd: CoaddRef, filter: FilterId) => Promise<LevelManifest>, limit: number): BuildQueue   // dedupes per fileSetName
+type BuildQueue = { ensure(coadd: CoaddRef): Promise<LevelManifest>; inFlight(): number; waiting(): number };
+createBuildQueue(build: (coadd: CoaddRef) => Promise<LevelManifest>, limit: number): BuildQueue   // dedupes per fileSetName
 levelsPlugin(options?: { root?: string; reader?: RangeReader }): Plugin   // name 'roman:levels', apply: 'serve'
 ```
 
@@ -351,12 +356,12 @@ parseRecipe(json: unknown): Recipe | RecipeIssue[]
 
 **review: yes**
 
-**Files:** `packages/explorer/src/utils/seams/{neighbourPairs,pairOffset,solveOffsets}.ts`, `packages/explorer/src/@types/seams/{NeighbourPair,EdgeSide,PairOffset}.ts`, `packages/explorer/src/utils/color/{linearise,balanceWeights}.ts`, `packages/explorer/tests/seams/{neighbourPairs,pairOffset,solveOffsets}.test.ts`, `packages/explorer/tests/color/balanceWeights.test.ts` (all create).
+**Files:** `packages/explorer/src/utils/seams/{neighbourPairs,pairOffset,solveOffsets}.ts`, `packages/explorer/src/@types/seams/{NeighbourPair,PairOffset}.ts`, `packages/explorer/src/utils/color/{linearise,balanceWeights}.ts`, `packages/explorer/tests/seams/{neighbourPairs,pairOffset,solveOffsets}.test.ts`, `packages/explorer/tests/color/balanceWeights.test.ts` (all create).
 
 **Contract:**
 
 ```ts
-type EdgeSide = 'xLow' | 'xHigh' | 'yLow' | 'yHigh';
+type EdgeSide = 'xLow' | 'xHigh' | 'yLow' | 'yHigh';             // packages/data (Task 3), with EDGE_SIDES
 type NeighbourPair = { a: string; b: string; side: EdgeSide };        // fileSetNames; side = the side of A that B covers
 type PairOffset = { a: string; b: string; offset: number };           // median(A − B) over the overlap, MJy/sr
 neighbourPairs(manifests: LevelManifest[]): NeighbourPair[]
@@ -366,7 +371,7 @@ linearise(srgb: Vec3): Vec3
 balanceWeights(colours: Record<FilterId, Vec3>): Record<FilterId, Vec3>
 ```
 
-**Rules:** a pair needs the same `filter`, equal `crval` and `cd` (exact), and `crpixB − crpixA` of exactly `(−4800, 0)` → side `xHigh`, `(+4800, 0)` → `xLow`, `(0, −4800)` → `yHigh`, `(0, +4800)` → `yLow` (spike: B = x+1 neighbour has crpix.x 4800 smaller; `pc = diag(−1, 1)`). A's strip on `side` faces B's opposite strip in the edges layout of Task 3; `pairOffset` is the median of `A − B` over positions finite in both. The shader subtracts `o` from each tile. `linearise` is the sRGB transfer (`c ≤ 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4`). `balanceWeights` linearises, then scales each RGB component so it sums to 1 over the filters; a component whose total is 0 stays 0.
+**Rules:** a pair needs the same `filter`, equal `crval` and `cd` (exact), and `crpixB − crpixA` of exactly `(−4800, 0)` → side `xHigh`, `(+4800, 0)` → `xLow`, `(0, −4800)` → `yHigh`, `(0, +4800)` → `yLow` (spike: B = x+1 neighbour has crpix.x 4800 smaller; `pc = diag(−1, 1)`). A's strip on `side` faces B's opposite strip, both located through `EDGE_SIDES` (Task 3), never a hand-written row offset; `pairOffset` is the median of `A − B` over positions finite in both. The shader subtracts `o` from each tile. `linearise` is the sRGB transfer (`c ≤ 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4`). `balanceWeights` linearises, then scales each RGB component so it sums to 1 over the filters; a component whose total is 0 stays 0.
 
 - [ ] Test `neighbourPairs finds x and y neighbours and skips other filters and regions`: four manifests (A; B at crpix.x − 4800; C at crpix.y − 4800; D like B but `filter` F087; E like B but another `crval`) → `[{A,B,'xHigh'}, {A,C,'yHigh'}]`.
 - [ ] Test `pairOffset recovers a known constant`: edges where B's facing strip = A's strip − 0.03 with some NaN → `0.03` (± 1e-6).
@@ -380,7 +385,7 @@ balanceWeights(colours: Record<FilterId, Vec3>): Record<FilterId, Vec3>
 
 **review: yes**
 
-**Files:** `packages/explorer/src/@types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/utils/wantedChunks.ts`, `packages/explorer/src/services/mosaicOverlay/utils/drawableLevel.ts`, `packages/explorer/src/utils/sky/viewRadiusOf.ts`, `packages/explorer/tests/levels/{wantedChunks,drawableLevel}.test.ts` (all create).
+**Files:** `packages/explorer/src/@types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/utils/wantedChunks.ts`, `packages/explorer/src/utils/levels/{visibleChunks,targetLevel}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/drawableLevel.ts`, `packages/explorer/src/utils/sky/viewRadiusOf.ts`, `packages/explorer/tests/levels/{wantedChunks,drawableLevel}.test.ts` (all create).
 
 **Contract:**
 
@@ -388,12 +393,14 @@ balanceWeights(colours: Record<FilterId, Vec3>): Record<FilterId, Vec3>
 type OverlayView = { centre: Vec2; fovDeg: number; rotationDeg: number; size: Vec2; dpr: number };   // size in CSS px; fovDeg across the width
 type OverlayScene = { cells: SceneCell[] };
 type SceneCell = { name: string; corners: Vec2[]; coadds: SceneCoadd[] };   // corners: full 5000 px, from the index
-type SceneCoadd = { filter: FilterId; ref: CoaddRef; wcs: TanWcs | null };  // null until its manifest arrives
-wantedChunks(scene: OverlayScene, manifests: Record<string, LevelManifest>, view: OverlayView): ChunkKey[]
+type SceneCoadd = { filter: FilterId; ref: CoaddRef; manifest: LevelManifest | null };  // null until it arrives; wcs and chunk geometry live in it
+targetLevel(manifest: LevelManifest, view: OverlayView): number          // the ≤ classifier below, clamped 0 … levels − 1
+visibleChunks(manifest: LevelManifest, view: OverlayView, level: number): ChunkKey[]   // centre outwards
+wantedChunks(scene: OverlayScene, view: OverlayView): ChunkKey[]
 drawableLevel(visibleByLevel: ChunkKey[][], isResident: (key: ChunkKey) => boolean): number | null   // null → draw the preview
 ```
 
-**`wantedChunks`:** for each coadd with a manifest whose cell is in view: target level = the coarsest `L` whose pixel (`|cd| · 2^L`, degrees) is ≤ the screen's device pixel (`fovDeg / (size.x · dpr)`); clamp to 0–5. Emit every level from 5 down to the target (coarse first); within a level, chunks whose centre is within `viewRadius + chunkRadius` of the view centre, ordered by distance (centre outwards). Nothing out of view. `viewRadiusOf(view)` = half the view diagonal in degrees.
+One home for "what is on screen": the fetch side (`wantedChunks`) and the draw side (the overlay builds `visibleByLevel` for `drawableLevel`, Task 16) both call `visibleChunks`, so they cannot disagree. **`wantedChunks`:** for each coadd with a manifest whose cell is in view: target level (`targetLevel`) = the coarsest `L` whose pixel (`|cd| · 2^L`, degrees) is ≤ the screen's device pixel (`fovDeg / (size.x · dpr)`); clamp to 0–5. Emit every level from 5 down to the target (coarse first); within a level (`visibleChunks`), chunks whose centre is within `viewRadius + chunkRadius` of the view centre, ordered by distance (centre outwards). Nothing out of view. `viewRadiusOf(view)` = half the view diagonal in degrees.
 **`drawableLevel`:** the finest level whose visible list is non-empty and fully resident; else null. One answer per cell × filter, so parents never double-count.
 
 - [ ] Test `the level choice is a ≤ classifier`: a view whose device pixel equals level 2's pixel exactly picks 2; a hair coarser still 2; a hair finer picks 1 (boundary distinguishes `<` from `≤`).
@@ -406,7 +413,7 @@ drawableLevel(visibleByLevel: ChunkKey[][], isResident: (key: ChunkKey) => boole
 
 **review: yes**
 
-**Files:** `packages/explorer/src/services/mosaicOverlay/utils/{chunkMesh,previewMesh,viewBasis}.ts`, `packages/explorer/src/@types/overlay/SkyMesh.ts`, `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`MESH_GRID = 8`, `PREVIEW_CORE_INSET = 100 / 5000`), `packages/explorer/tests/overlay/{chunkMesh,previewMesh,viewBasis}.test.ts` (all create).
+**Files:** `packages/explorer/src/services/mosaicOverlay/utils/{chunkMesh,previewMesh,viewBasis}.ts`, `packages/explorer/src/@types/overlay/SkyMesh.ts`, `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`MESH_GRID = 8`, `PREVIEW_CORE_INSET = CROP_PX / SOURCE_PX` read from `LEVELS_CONSTANTS`), `packages/explorer/tests/overlay/{chunkMesh,previewMesh,viewBasis}.test.ts` (all create).
 
 **Contract:**
 
@@ -445,12 +452,12 @@ ACCUMULATE_WGSL = [projection, sampling, accumulate].join('\n');  RESOLVE_WGSL =
 | Binding | Contents (WGSL, std140-style padding) |
 |---|---|
 | accumulate `@group(0) @binding(0)` view uniform | `m: mat3x3f` (= `viewBasis`), `p: vec4f` (fov rad, 0, width CSS px, height CSS px) |
-| accumulate `@group(1) @binding(0)` per-draw uniform, dynamic offset, 256-byte stride | `anchor: vec3f` (= m · mesh anchor, from the CPU in f64), `tileOffset: f32`; `weight: vec3f` (linear, balanced), `sky: f32`; `spread: f32`, `gain: f32`, `preview: f32` (1 = already 0–1, sky 0 spread 1), `combine: f32` (0 lupton, 1 add) |
+| accumulate `@group(0) @binding(1)` = resolve `@group(0) @binding(0)` | the **display** uniform, one buffer bound in both passes: `curve: u32` (0 asinh, 1 linear, 2 log), `combine: u32` (0 lupton, 1 add), `colormap: u32` (0 none, 1 afmhot, 2 grey), `black`, `white`, `softness`, `gain`, `opacity: f32` |
+| accumulate `@group(1) @binding(0)` per-draw uniform, dynamic offset, 256-byte stride | `anchor: vec3f` (= m · mesh anchor, from the CPU in f64), `tileOffset: f32`; `weight: vec3f` (linear, balanced), `sky: f32`; `spread: f32`, `filterGain: f32` (normalise step's per-filter gain), `preview: f32` (1 = already 0–1, sky 0 spread 1) |
 | accumulate `@group(1) @binding(1)` | `texture_2d<f32>`, r32float, layout `sampleType: 'unfilterable-float'` |
-| resolve `@group(0) @binding(0)` | `curve: u32` (0 asinh, 1 linear, 2 log), `combine: u32`, `colormap: u32` (0 none, 1 afmhot, 2 grey), `black`, `white`, `softness`, `gain`, `opacity: f32` |
 | resolve `@group(0) @binding(1)` | the accumulate target |
 
-**Semantics:** `projection.wgsl` = the spike's algebraic AIT only (no TAN branch; `SKY_PROJECTION` is AIT), clip = `(-x, y · width / height)` after dividing by the reference at `fov/2`. `sampling.wgsl`: `sampleFinite(tex, uv, gutter) -> vec2f` = manual bilinear over the four `textureLoad` taps at `uv · interior + gutter − 0.5`, NaN taps skipped and the rest renormalised; `.y` = 0 when all four are NaN (fragment discards). Accumulate: `n = (v − tileOffset − sky) / spread · gain`; `add`: out `(weight · stretch(n), mean(weight))`; `lupton`: out `(weight · n, mean(weight))`. Resolve: `a == 0` → transparent; `c = rgb / a`; lupton: `I = mean(c)`, `c *= stretch(I) / I` (0 when I ≤ 0); colormap (add only): input `mean(c)` → afmhot (`r = 2t, g = 2t − 0.5, b = 2t − 1`, clipped) or grey; then `c · gain`, clamp 0–1, sRGB encode, out `(c · opacity, opacity)`. Stretch: asinh `asinh((x−black)/softness) / asinh((white−black)/softness)`; linear `(x−black)/(white−black)`; log `log(1 + (x−black)/softness) / log(1 + (white−black)/softness)`; clamped 0–1.
+**Semantics:** `projection.wgsl` = the spike's algebraic AIT only (no TAN branch; `SKY_PROJECTION` is AIT), clip = `(-x, y · width / height)` after dividing by the reference at `fov/2`. `sampling.wgsl`: `sampleFinite(tex, uv, gutter) -> vec2f` = manual bilinear over the four `textureLoad` taps at `uv · interior + gutter − 0.5`, NaN taps skipped and the rest renormalised; `.y` = 0 when all four are NaN (fragment discards). Accumulate: `n = (v − tileOffset − sky) / spread · filterGain`; `add` and `lupton` read `combine` and the stretch from the display uniform; `add`: out `(weight · stretch(n), mean(weight))`; `lupton`: out `(weight · n, mean(weight))`. Resolve: `a == 0` → transparent; `c = rgb / a`; lupton: `I = mean(c)`, `c *= stretch(I) / I` (0 when I ≤ 0); colormap (add only): input `mean(c)` → afmhot (`r = 2t, g = 2t − 0.5, b = 2t − 1`, clipped) or grey; then `c · gain` (display gain), clamp 0–1, sRGB encode, out `(c · opacity, opacity)`. Stretch: asinh `asinh((x−black)/softness) / asinh((white−black)/softness)`; linear `(x−black)/(white−black)`; log `log(1 + (x−black)/softness) / log(1 + (white−black)/softness)`; clamped 0–1.
 
 **GPU check** (`npm run gpu-check -- --url http://[::1]:<port>`, needs the dev server; not in CI): launches `launchGpuChromium`, fails on a software adapter, loads the app origin, imports `tools/gpuCheck/page/nanBilinearCheck.ts` in page context through Vite (`/@fs/<abs path>`), which builds the accumulate pipeline from `ACCUMULATE_WGSL` over a 2×2 r32float texture `[1, NaN, 3, 5]` drawn to a 4×4 `rgba32float` target with weight `[1,1,1]`, sky 0, spread 1, add, linear identity, and reads it back. Pass: a texel between taps 1, 3, 5 equals their weight-renormalised mean within 1e-4; a texture of four NaN leaves alpha 0. Prints PASS/FAIL per check and exits non-zero on a failure.
 
@@ -569,12 +576,12 @@ type MosaicOverlay = {
   readonly lost: Promise<void>;
 };
 createMosaicOverlay(host: OverlayHost): Promise<MosaicOverlay>   // rejects when WebGPU is missing
-packDisplay(display: MosaicDisplay, tileOrder: string[]): { resolve: Float32Array; layers: Float32Array }   // per-draw records at 256-byte stride
+packDisplay(display: MosaicDisplay, tileOrder: string[]): { display: Float32Array; layers: Float32Array }   // display: the one buffer both passes bind   // per-draw records at 256-byte stride
 ```
 
-**Behaviour:** a canvas inserted through `host.insertCanvas`, `pointer-events: none`, sized `view.size × dpr` each frame it changes. A `requestAnimationFrame` loop (started on creation, which happens after `A.aladin()`) reads `host.readView()` and draws only when the view, scene, textures or display changed. Per cell × filter one source draws: `drawableLevel` over the visible chunks when the layer is `measured`, else the cell's preview for that filter (sky 0, spread 1, `preview` 1). Textures live in a `createCache` keyed by `chunkId(key)` / `cell|filter`. Never subscribes to Aladin events.
+**Behaviour:** a canvas inserted through `host.insertCanvas`, `pointer-events: none`, sized `view.size × dpr` each frame it changes. A `requestAnimationFrame` loop (started on creation, which happens after `A.aladin()`) reads `host.readView()` and draws only when the view, scene, textures or display changed. Per cell × filter one source draws: `drawableLevel` over `visibleChunks` per level (Task 10) when the layer is `measured`, else the cell's preview for that filter (sky 0, spread 1, `preview` 1). Textures live in a `createCache` keyed by `chunkId(key)` / `cell|filter`. Never subscribes to Aladin events.
 
-- [ ] Test `packDisplay lays each layer at a 256-byte stride with weight, sky, spread, gain` (offsets in floats: record k starts at `k·64`; values at the WGSL table's positions).
+- [ ] Test `packDisplay lays each layer at a 256-byte stride with weight, sky, spread, filterGain` (offsets in floats: record k starts at `k·64`; values at the WGSL table's positions).
 - [ ] No other unit test: the device code is checked by the GPU check (Task 17) and the milestone (Task 19).
 - [ ] Commit.
 
@@ -610,7 +617,7 @@ touchResident(resident: string[], id: string, limit: number): { resident: string
 streamLevelsSaga(scene: OverlayScene): Generator           // forked by mosaicSaga; one run per scene
 ```
 
-**Behaviour:** one prioritised queue per run: manifests and edges for every scene coadd (visible cells first), ≤ 2 in flight; chunks from `wantedChunks`, ≤ 4 in flight, a coadd's chunks only after its manifest. On each view event (`skyEventsSaga`'s view action) and each manifest arrival: recompute wants; abort in-flight requests no longer wanted. Chunk → `overlay.uploadLevel`; `touchResident` with `RESIDENT_CHUNK_LIMIT = 256` (≈ 370 MB of r32float) → `overlay.evict`. Manifest → `SceneCoadd.wcs` filled, `overlay.setScene`; manifests and edges are also handed to `measureSaga` (Task 21) via a `levelManifestArrived` / `levelEdgesArrived` action (mosaic slice, no reducer state). `mosaicProgress` throttled to coarse-level (level ≥ 3) arrivals; a failed manifest or chunk counts in `failed`.
+**Behaviour:** one prioritised queue per run: manifests and edges for every scene coadd (visible cells first), ≤ 2 in flight; chunks from `wantedChunks`, ≤ 4 in flight, a coadd's chunks only after its manifest. On each view event (`skyEventsSaga`'s view action) and each manifest arrival: recompute wants; abort in-flight requests no longer wanted. Chunk → `overlay.uploadLevel`; `touchResident` with `RESIDENT_CHUNK_LIMIT = 256` (≈ 370 MB of r32float) → `overlay.evict`. Manifest → `SceneCoadd.manifest` filled, `overlay.setScene`; manifests and edges are also handed to `measureSaga` (Task 21) via a `levelManifestArrived` / `levelEdgesArrived` action (mosaic slice, no reducer state). `mosaicProgress` throttled to coarse-level (level ≥ 3) arrivals; a failed manifest or chunk counts in `failed`.
 
 - [ ] Test (`levelSource`, fake fetch) `a 202 is polled with Retry-After then resolves`; `an abort stops the polling`.
 - [ ] Test `touchResident evicts the least recently used past the limit`.
@@ -755,7 +762,7 @@ packages/shared/src/@types/{filters/FilterId,recipe/*}.ts                 (T4, T
 packages/explorer/src/
   @types/recipe/{StepDef,FieldSpec,RecipeIssue,PrepRow,RecipeFiles}.ts
   @types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd,SkyMesh,OverlayHost,MosaicOverlay,GreyImage,LayerParams,GpuStatus}.ts
-  @types/seams/{NeighbourPair,EdgeSide,PairOffset}.ts · @types/gpu/GpuContext.ts · @types/levels/LevelSource.ts
+  @types/seams/{NeighbourPair,PairOffset}.ts · @types/gpu/GpuContext.ts · @types/levels/LevelSource.ts
   @types/mosaic/{MosaicDisplay (grown),PlannedTile (colour dropped),StreamRun}.ts; {CoaddRef,WcsHeader,MosaicTile,RgbaImage,MosaicRun}.ts deleted
   @types/store/{MosaicState (grown),RecipeState,DiskStatus,SagaContext (grown)}.ts
   recipes/{recipes.constants.ts, steps/*Step.constants.ts, presets/*.json, presets/presets.constants.ts}
