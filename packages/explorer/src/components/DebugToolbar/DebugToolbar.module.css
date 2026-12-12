@@ -1,6 +1,7 @@
 .root {
     composes: panel padded bottomRight from '../shared/floating.module.css';
     min-width: 220px;
+    --heading-gap: var(--space-4);
 }
 
 .heading {

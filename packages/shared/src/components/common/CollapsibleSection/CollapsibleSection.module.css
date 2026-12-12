@@ -68,6 +68,7 @@
 }
 
 .bodyWrapperOpen > .body {
+    padding-block: var(--space-1);
     opacity: 1;
 }
 
