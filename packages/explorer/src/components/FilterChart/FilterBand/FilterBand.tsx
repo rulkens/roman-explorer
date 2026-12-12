@@ -13,7 +13,11 @@ import type { MixPick } from '../../../@types/color/MixPick';
 import type { BandLayout } from '../../../@types/filters/BandLayout';
 import { FILTER_CHART_GEOMETRY } from '../FilterChart.constants';
 import FilterColourMenu from '../FilterColourMenu/FilterColourMenu';
-import { filterColourPickName } from '../FilterColourMenu/FilterColourMenu.constants';
+import {
+    FILTER_COLOUR_AUTO,
+    FILTER_COLOUR_OFF,
+} from '../FilterColourMenu/FilterColourMenu.constants';
+import { pickName } from '../../../utils/color/pickName';
 import styles from './FilterBand.module.css';
 
 export type FilterBandProps = {
@@ -62,7 +66,7 @@ function FilterBand({ layout, label, lit, pick, onPick }: FilterBandProps): Reac
                         className={styles.hit}
                         popoverTarget={menuId}
                         aria-haspopup="listbox"
-                        aria-label={`${label}, ${filterColourPickName(pick)}`}
+                        aria-label={`${label}, ${pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}`}
                     />
                     <FilterColourMenu
                         id={menuId}

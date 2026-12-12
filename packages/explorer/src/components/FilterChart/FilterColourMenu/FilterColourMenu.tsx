@@ -8,12 +8,14 @@ import type { CSSProperties, KeyboardEvent, ReactNode, ToggleEvent } from 'react
 import { useRef } from 'react';
 import type { MixPick } from '../../../@types/color/MixPick';
 import { cssRgb } from '../../../utils/color/cssRgb';
+import { pickName } from '../../../utils/color/pickName';
 import { samePick } from '../../../utils/color/samePick';
 import {
+    FILTER_COLOUR_AUTO,
+    FILTER_COLOUR_OFF,
     FILTER_COLOUR_PICKS,
     FILTER_COLOUR_SELECTED_MARK,
     filterColourMenuLabel,
-    filterColourPickName,
 } from './FilterColourMenu.constants';
 import styles from './FilterColourMenu.module.css';
 
@@ -42,17 +44,20 @@ function FilterColourMenu({ id, filter, pick, onPick }: FilterColourMenuProps): 
     const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
         // The popover closes itself on Escape; the panel's own Escape (clear the selection) must not fire.
         if (event.key === 'Escape') return event.stopPropagation();
+        // -1 when the menu root itself holds focus (a click on its padding): keys then start from the selection.
         const at = items.current.indexOf(event.target as HTMLLIElement);
+        const from = at < 0 ? selected : at;
         const last = FILTER_COLOUR_PICKS.length - 1;
         const moves: Record<string, number> = {
-            ArrowDown: Math.min(at + 1, last),
-            ArrowUp: Math.max(at - 1, 0),
+            ArrowDown: Math.min(from + 1, last),
+            ArrowUp: Math.max(from - 1, 0),
             Home: 0,
             End: last,
         };
         if (event.key in moves) items.current[moves[event.key]].focus();
-        else if (event.key === 'Enter' || event.key === ' ') choose(FILTER_COLOUR_PICKS[at]);
-        else return;
+        else if (event.key === 'Enter' || event.key === ' ') {
+            if (at >= 0) choose(FILTER_COLOUR_PICKS[at]);
+        } else return;
         event.preventDefault();
     };
 
@@ -61,6 +66,7 @@ function FilterColourMenu({ id, filter, pick, onPick }: FilterColourMenuProps): 
             ref={root}
             id={id}
             popover="auto"
+            tabIndex={-1}
             className={styles.root}
             onToggle={focusOnOpen}
             onKeyDown={onKeyDown}
@@ -70,7 +76,7 @@ function FilterColourMenu({ id, filter, pick, onPick }: FilterColourMenuProps): 
             <ul className={styles.list} role="listbox" aria-label={filterColourMenuLabel(filter)}>
                 {FILTER_COLOUR_PICKS.map((option, i) => (
                     <li
-                        key={filterColourPickName(option)}
+                        key={pickName(option, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}
                         ref={(item) => {
                             if (item) items.current[i] = item;
                         }}
@@ -89,7 +95,9 @@ function FilterColourMenu({ id, filter, pick, onPick }: FilterColourMenuProps): 
                                 style={{ '--swatch': cssRgb(option) } as CSSProperties}
                             />
                         )}
-                        <span className={styles.name}>{filterColourPickName(option)}</span>
+                        <span className={styles.name}>
+                            {pickName(option, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}
+                        </span>
                     </li>
                 ))}
             </ul>
