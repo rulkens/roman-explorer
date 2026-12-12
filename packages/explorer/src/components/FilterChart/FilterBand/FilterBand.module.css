@@ -1,0 +1,31 @@
+.root {
+    pointer-events: none;
+}
+
+.shape {
+    fill: var(--surface-control-active);
+    stroke: var(--border-control);
+    stroke-width: 1;
+}
+
+.label {
+    fill: var(--color-fg);
+    font-size: var(--filter-chart-font-size, var(--font-size-sm));
+    dominant-baseline: central;
+}
+
+/* F146 spans six narrow bands; filling it would hide their overlaps. */
+.wide .shape {
+    fill: none;
+    stroke: var(--color-fg-tertiary);
+    stroke-dasharray: var(--space-2) var(--space-1);
+}
+
+.missing .shape {
+    fill: none;
+    stroke: var(--color-fg-ghost);
+}
+
+.missing .label {
+    fill: var(--color-fg-dim);
+}

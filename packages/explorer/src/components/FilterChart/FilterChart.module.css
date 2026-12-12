@@ -1,0 +1,21 @@
+.root {
+    display: block;
+    width: 100%;
+    height: auto;
+    /* The outermost tick and label sit a few units past the edges, inside the panel's padding. */
+    overflow: visible;
+}
+
+.baseline {
+    stroke: var(--border-default);
+    stroke-width: 1;
+}
+
+.tick {
+    fill: var(--color-fg-dim);
+    /* Text is in viewBox units and shrinks with the chart; a narrower host sets a larger size. */
+    font-size: var(--filter-chart-font-size, var(--font-size-sm));
+    font-variant-numeric: tabular-nums;
+    text-anchor: middle;
+    dominant-baseline: central;
+}
