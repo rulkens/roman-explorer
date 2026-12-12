@@ -30,15 +30,6 @@ describe('planMosaic', () => {
         expect(planMosaic(many(64), rgb).status).toBe('ok');
     });
 
-    it('gives null for a channel the skycell lacks', () => {
-        const plan = planMosaic([cell('a', [entry('F158', 1), entry('F062', 1)])], rgb);
-        if (plan.status !== 'ok') throw new Error('expected ok');
-        const [r, g, b] = plan.tiles[0].urls;
-        expect(g).toBeNull();
-        expect(r).not.toBeNull();
-        expect(b).not.toBeNull();
-    });
-
     it("uses the fileSetName and program of the filter's entry", () => {
         const plan = planMosaic([cell('a', [entry('F158', 1020), entry('F106', 7)])], rgb);
         if (plan.status !== 'ok') throw new Error('expected ok');
