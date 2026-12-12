@@ -54,13 +54,19 @@ area (read off the published plot) so heights differ slightly as they do in the 
 narrow filter is a filled rounded trapezoid with its id above it. F146 sits behind the others as a
 dashed outline with its label at its top right, as in the original plot.
 
-**Colour means "in the mix", spread over the selection** (owner ruling, mode A). Selected filters get
-hues by chromatic order: the shortest selected is blue, the longest red, the rest evenly between. A pure
-util maps the sorted selection to one colour per filter; the GPU mix uses the same function. Unselected
-lit bands are neutral; selected bands also carry a check mark, so colour is never the only signal. A band
-the skycell or selection lacks is a dim outline. *Alternatives considered:* a fixed hue per filter
-(stable, but an all-infrared pick turns all red) and grouping filters into R/G/B (NASA Carina style; only
-three hues). Both stay possible later as recipe presets.
+**Each band wears its own colour; the mix colour rides on its check mark** (owner rulings: mode A,
+then per-band colours, 2026-12-12). Every band has a fixed colour read off Roman's effective-area plot:
+a solid outline in that colour and a translucent fill of it (tokens `--color-filter-<id>`; F062 blue,
+F087 green, F106 yellow, F129 orange, F158 red-orange, F184 violet, F213 red, F146 grey with a dashed
+outline and a light grey fill). Labels take the band colour, adjusted where needed to keep contrast
+against the panel. A band the skycell or selection lacks is a dim outline with no fill. In the
+selection panel an unselected lit band has a faint fill, a selected one a stronger fill plus a check
+mark, so colour is never the only signal. The check-mark chip carries the filter's colour *in the
+mix*: selected filters get hues by chromatic order, the shortest selected blue, the longest red, the
+rest evenly between. A pure util (`chromaticColors`) maps the sorted selection to one mix colour per
+filter; the GPU mix uses the same function. *Alternatives considered:* neutral unselected bands with
+the mix hue as the fill (the first cut; it hid where each filter sits in colour), and grouping filters
+into R/G/B (NASA Carina style; only three hues), which stays possible later as a recipe preset.
 
 **Hover card (display only).** Lit bands = the hovered skycell's filters; no pointer interaction.
 Fits `--panel-width-narrow`.
@@ -73,7 +79,7 @@ The chart is presentational (available filters and counts, selected filters, col
 filter, `onToggle`); the store shape for the selection belongs to the float-tiles design.
 
 **States.** Hover card: no skycell → chart hidden, hint as today; one filter … eight filters. Selection
-panel: one filter selected (shown grey-to-white, no hue); none selected (hint to pick one); all eight;
+panel: one filter selected (its chip white, no hue); none selected (hint to pick one); all eight;
 many skycells with partial coverage (counts shown).
 
 **Widths.** 1728 and 400 px; bands are at least 24 px wide as targets at the panel's narrowest. The
