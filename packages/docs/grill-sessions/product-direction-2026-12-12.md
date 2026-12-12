@@ -39,6 +39,8 @@ What roman-explorer is and what it builds first. The owner stopped the session a
 
 **Decision (owner, in their own words):** an overview tool showing the whole sky and which parts Roman imaged. From there, select areas, grab their data and build our own multi-filter composites, explorable and high quality, like NASA's [Roman first images](https://science.nasa.gov/mission/roman-space-telescope/first-images/). So: pixels only for chosen areas, not the whole sky.
 
+**Later answer (owner):** precomputed tile pyramid on R2, as recommended, but a lot smaller for now: **1–2 GB max** in total, not ~75 GB. The pyramid covers chosen areas only.
+
 ## Q4: Who builds the composites?
 
 **The question:** Owner-curated only, any visitor in their browser, or both?
