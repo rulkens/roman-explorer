@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { FilterCoverage } from '../../../@types/selection/FilterCoverage';
+import { coverageLabel } from '../../../utils/selection/coverageLabel';
 import styles from './CoverageLine.module.css';
 
 export type CoverageLineProps = {
@@ -7,13 +8,12 @@ export type CoverageLineProps = {
     readonly skycellCount: number;
 };
 
-/** A filter on only some of the skycells carries its count (`F146·4`); one on all stays bare. */
 function CoverageLine({ coverage, skycellCount }: CoverageLineProps): ReactNode {
     return (
         <ul className={styles.root} aria-label="Filters observed">
             {coverage.map(({ filter, count }) => (
                 <li key={filter} className={styles.filter}>
-                    {count < skycellCount ? `${filter}·${count}` : filter}
+                    {coverageLabel(filter, count, skycellCount)}
                 </li>
             ))}
         </ul>
