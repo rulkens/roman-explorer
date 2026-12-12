@@ -35,12 +35,17 @@
     margin: 0;
     font-size: var(--font-size-md);
     color: var(--color-fg-dim);
+}
+
+/* Program titles can be long; the hints are fixed copy and must read in full. */
+.program {
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
 }
 
-.hint + .hint {
+.selectHint {
+    composes: fineOnly from '../shared/floating.module.css';
     margin-top: var(--space-2);
 }

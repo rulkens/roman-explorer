@@ -11,8 +11,8 @@ npm run shot -- 'ra=141.18&dec=26.75&fov=0.5'             # NGC 2862, 0.5 deg ac
 npm run shot -- --url http://localhost:5176 --out /tmp/a.png
 ```
 
-The optional link is a view hash (`ra`, `dec`, `fov` in degrees, `#` optional); the same
-`#ra=…&dec=…&fov=…` works in the browser, applied at startup by `initialViewSaga`, and kept current as the view settles by `writeViewHashSaga`.
+The optional link is a view hash (`ra`, `dec`, `fov` in degrees, optional `rot` for the view rotation, `#` optional); the same
+`#ra=…&dec=…&fov=…` works in the browser, applied at startup by `initialViewSaga`, kept current as the view settles by `writeViewHashSaga`, and followed on `hashchange` by `hashChangeSaga`.
 
 | flag        | default                 | meaning                                  |
 | ----------- | ----------------------- | ---------------------------------------- |

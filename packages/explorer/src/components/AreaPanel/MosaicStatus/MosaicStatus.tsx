@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { MosaicState } from '../../../@types/mosaic/MosaicState';
 import { MAX_MOSAIC_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
-import { cappedText, failedText, loadingText } from './MosaicStatus.constants';
+import { PROGRESS_LABEL, cappedText, failedText, loadingText } from './MosaicStatus.constants';
 import styles from './MosaicStatus.module.css';
 
 export type MosaicStatusProps = {
@@ -12,21 +12,37 @@ export type MosaicStatusProps = {
 function MosaicStatus({ mosaic, skycellCount }: MosaicStatusProps): ReactNode {
     const { status, done, total, failed } = mosaic;
     const loading = status === 'loading';
-    const parts = [
-        status === 'capped' && cappedText(MAX_MOSAIC_SKYCELLS, skycellCount),
-        loading && loadingText(done, total),
-        failed > 0 && failedText(failed),
-    ].filter(Boolean);
     const fraction = loading && total > 0 ? done / total : 0;
-    // The row is always laid out, so the panel does not jump when a build starts or ends.
+    const note = [
+        status === 'capped' && cappedText(MAX_MOSAIC_SKYCELLS, skycellCount),
+        failed > 0 && failedText(failed),
+    ]
+        .filter(Boolean)
+        .join(' · ');
+    // Counter and bar are always laid out, so the panel does not jump when a build starts or ends;
+    // the note (capped, failures) is its own line and stays once shown. The counter changes up to
+    // 64 times a build, so it is not a live region: the bar carries progress, status speaks the note.
     return (
         <div className={styles.root}>
-            <p className={styles.text} role="status">
-                {parts.join(' · ')}
+            <p className={styles.text} aria-hidden="true">
+                {loading && loadingText(done, total)}
             </p>
-            <div className={styles.track} data-active={loading} aria-hidden="true">
+            <div
+                className={styles.track}
+                data-active={loading}
+                role="progressbar"
+                aria-label={PROGRESS_LABEL}
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={done}
+            >
                 <div className={styles.fill} style={{ '--progress': fraction } as CSSProperties} />
             </div>
+            {note && (
+                <p className={styles.text} role="status">
+                    {note}
+                </p>
+            )}
         </div>
     );
 }

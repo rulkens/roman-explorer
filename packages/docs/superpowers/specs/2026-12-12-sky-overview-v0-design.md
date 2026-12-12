@@ -8,7 +8,7 @@ The smallest thing worth looking at: the whole sky, with every Roman skycell out
 
 ## What you see
 
-UI rulings (owner, 2026-12-12): **full-bleed sky with floating panels** · **drag a box to select an area; click = one skycell** · **area shows a quick-colour mosaic on the sky + compact filter coverage** · **outline colour = filter count**.
+UI rulings (owner, 2026-12-12): **full-bleed sky with floating panels** · **Shift-drag a box to select an area (a plain drag pans); click = one skycell, Shift-click adds or removes** · **area shows a quick-colour mosaic on the sky + compact filter coverage** · **outline colour = filter count**.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
@@ -25,7 +25,7 @@ UI rulings (owner, 2026-12-12): **full-bleed sky with floating panels** · **dra
 ```
 
 - Sky fills the screen. Search, legend and the area panel float over it; the panel appears once something is selected.
-- Drag a box: every skycell it touches is selected. Click: just that skycell.
+- Shift-drag a box: every skycell it touches is selected. Click: just that skycell; Shift-click adds or removes one. Esc clears.
 - Coverage line: each filter present, with how many selected skycells have it (`F146·4` = only 4 of 12), plus programs and typical exposure.
 - Quick colour: for each selected skycell, MAST's preview PNGs for the R/G/B filters are stacked into one colour image and laid on the sky at the skycell's corners. Opacity slider. Default R/G/B: three spread filters the area has (prefer F158/F129/F106). *My call.*
 - Expect seams between skycells: each MAST preview has its own stretch. Fine for v0; fixing them is what real composites are for.
@@ -96,6 +96,10 @@ Checked with `refactor-ground` (greenfield cross-check by a fresh agent; owner s
 - **Growth after it:** `packages/api` (Worker, D1 migration, one endpoint) · seed + MOC writers in `packages/data` · a `view` variant on `SkyEvent` and `showCoverage` on `SkyAdapter` · the viewport saga · Vite `/api` proxy · a second entry in `.claude/dev-servers.json`.
 - **Rejected:** RA/Dec bounding-box columns (seam and pole special cases; the MOC needs HEALPix anyway); a slim list row plus a detail endpoint (a second type and request for ≤ 8 coadd rows); skycells in the Redux store.
 
+## Added after approval
+
+The view lives in the URL hash (`ra`, `dec`, `fov`, optional `rot`), read on load, written when the view settles and followed on `hashchange`. The mosaic shows a progress row and says when tiles fail and how to retry. The debug panel (layers: background, coverage, constellations) is open by default. Hover fills the whole cell. Details are in plan Task 10.
+
 ## Conventions
 
 [`packages/docs/superpowers/conventions/`](../conventions/) (imported from skymap) and the rules in `.claude/rules/`: `type` aliases, no barrels, one symbol per file, comment budget. State follows [`intent.md`](../conventions/intent.md): intent in the store, derived values in selectors, effects in sagas.
@@ -115,13 +119,13 @@ Checked with `refactor-ground` (greenfield cross-check by a fresh agent; owner s
 
 ## Non-goals
 
-ASDF reading, mosaics, pyramids, remix, deployment (D1 runs locally under `wrangler dev`), the MAST detail passthrough, the skymap integration. They come after we've looked at v0. Recon for them is parked in [2026-12-12-browser-galaxy-cutouts-design.md](2026-12-12-browser-galaxy-cutouts-design.md).
+Box select and multi-select are desktop-only in v0 (they need Shift); touch selects one skycell by tap. A touch gesture is a follow-up (owner ruling, 2026-12-12). Also: ASDF reading, mosaics, pyramids, remix, deployment (D1 runs locally under `wrangler dev`), the MAST detail passthrough, the skymap integration. They come after we've looked at v0. Recon for them is parked in [2026-12-12-browser-galaxy-cutouts-design.md](2026-12-12-browser-galaxy-cutouts-design.md).
 
 ## Left to the builder
 
 - The field-of-view threshold for drawing outlines and the API row cap: start at 6° and 5,000, tune by eye.
 - Laying preview images on the sky: Aladin Lite's image overlay with a WCS built from the skycell corners. If the API can't, fall back to showing the mosaic in the panel.
-- Box selection: Aladin Lite has a selection mode; use it if it returns the sky box, else draw our own.
+- Box selection: Aladin Lite's selector, switched on while Shift is held (built that way; no own box).
 - Cap on mosaic size (e.g. 64 skycells) so a huge box doesn't fetch hundreds of 2 MB PNGs.
 - The filter-count colour ramp: legible on the DSS and 2MASS backdrops.
 - Which sky backdrop is the default.
