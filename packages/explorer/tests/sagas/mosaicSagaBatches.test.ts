@@ -5,6 +5,8 @@ import { buildTile } from '../../src/services/buildTile/buildTile';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { selectionChanged } from '../../src/store/selection/actions';
+import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
+import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 
 vi.mock('../../src/services/buildTile/buildTile', () => ({ buildTile: vi.fn() }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
@@ -38,7 +40,9 @@ test('every built tile reaches Aladin even when tiles finish during a batch hand
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
-        color: { mix: null, opacity: 1 },
+        color: { mix: null },
+        recipe: RECIPE_INITIAL_STATE,
+        mosaic: MOSAIC_INITIAL_STATE,
     };
     const channel = stdChannel();
     const task = runSaga(

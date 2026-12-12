@@ -1,3 +1,3 @@
 import { colorSlice } from './colorSlice';
 
-export const { mixChanged, opacityChanged } = colorSlice.actions;
+export const { mixChanged } = colorSlice.actions;

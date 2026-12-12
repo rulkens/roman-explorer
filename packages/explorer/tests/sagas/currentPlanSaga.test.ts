@@ -24,7 +24,7 @@ test("the person's mix reaches the plan's layers, restricted to the area, with p
     const state = {
         selection: { current: { kind: 'skycells', names: ['c1'] } },
         skycells: { area: { status: 'ready' } },
-        color: { mix: [{ filter: 'F106', color: [1, 0, 1] }, { filter: 'F213' }], opacity: 1 },
+        color: { mix: [{ filter: 'F106', color: [1, 0, 1] }, { filter: 'F213' }] },
     };
     const plan: MosaicPlan = await runSaga(
         { getState: () => state, context: { skycellCache } },

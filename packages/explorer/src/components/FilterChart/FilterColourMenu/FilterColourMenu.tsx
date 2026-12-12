@@ -6,6 +6,7 @@
 
 import type { CSSProperties, KeyboardEvent, ReactNode, ToggleEvent } from 'react';
 import { useRef } from 'react';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { MixPick } from '../../../@types/color/MixPick';
 import { cssRgb } from '../../../utils/color/cssRgb';
 import { pickName } from '../../../utils/color/pickName';
@@ -25,10 +26,18 @@ export type FilterColourMenuProps = {
     readonly filter: string;
     /** The selected option. */
     readonly pick: MixPick;
+    /** What Auto draws under the recipe (a preset may fix it), shown as Auto's swatch. */
+    readonly autoColour?: Vec3;
     readonly onPick: (pick: MixPick) => void;
 };
 
-function FilterColourMenu({ id, filter, pick, onPick }: FilterColourMenuProps): ReactNode {
+function FilterColourMenu({
+    id,
+    filter,
+    pick,
+    autoColour,
+    onPick,
+}: FilterColourMenuProps): ReactNode {
     const root = useRef<HTMLDivElement>(null);
     const items = useRef<HTMLLIElement[]>([]);
     const selected = FILTER_COLOUR_PICKS.findIndex((option) => samePick(option, pick));
@@ -74,32 +83,36 @@ function FilterColourMenu({ id, filter, pick, onPick }: FilterColourMenuProps): 
             onBlur={(event) => !root.current?.contains(event.relatedTarget) && close()}
         >
             <ul className={styles.list} role="listbox" aria-label={filterColourMenuLabel(filter)}>
-                {FILTER_COLOUR_PICKS.map((option, i) => (
-                    <li
-                        key={pickName(option, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}
-                        ref={(item) => {
-                            if (item) items.current[i] = item;
-                        }}
-                        className={styles.option}
-                        role="option"
-                        aria-selected={i === selected}
-                        tabIndex={-1}
-                        onClick={() => choose(option)}
-                    >
-                        <span className={styles.mark} aria-hidden="true">
-                            {i === selected && FILTER_COLOUR_SELECTED_MARK}
-                        </span>
-                        {typeof option !== 'string' && (
-                            <span
-                                className={styles.swatch}
-                                style={{ '--swatch': cssRgb(option) } as CSSProperties}
-                            />
-                        )}
-                        <span className={styles.name}>
-                            {pickName(option, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}
-                        </span>
-                    </li>
-                ))}
+                {FILTER_COLOUR_PICKS.map((option, i) => {
+                    const swatch =
+                        option === 'auto' ? autoColour : option === 'off' ? undefined : option;
+                    return (
+                        <li
+                            key={pickName(option, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}
+                            ref={(item) => {
+                                if (item) items.current[i] = item;
+                            }}
+                            className={styles.option}
+                            role="option"
+                            aria-selected={i === selected}
+                            tabIndex={-1}
+                            onClick={() => choose(option)}
+                        >
+                            <span className={styles.mark} aria-hidden="true">
+                                {i === selected && FILTER_COLOUR_SELECTED_MARK}
+                            </span>
+                            {swatch && (
+                                <span
+                                    className={styles.swatch}
+                                    style={{ '--swatch': cssRgb(swatch) } as CSSProperties}
+                                />
+                            )}
+                            <span className={styles.name}>
+                                {pickName(option, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}
+                            </span>
+                        </li>
+                    );
+                })}
             </ul>
         </div>
     );

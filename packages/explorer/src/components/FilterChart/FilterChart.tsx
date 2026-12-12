@@ -6,6 +6,8 @@
 
 import cx from 'classnames';
 import type { ReactNode } from 'react';
+import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { MixLayer } from '../../@types/color/MixLayer';
 import type { MixPick } from '../../@types/color/MixPick';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
@@ -31,11 +33,19 @@ export type FilterChartProps = {
     readonly skycellCount: number;
     /** The colour mix; only bands with a layer wear their own colour. */
     readonly mix: MixLayer[];
+    /** What each mixed filter draws as; the colour menu shows it beside Auto while Auto is the pick. */
+    readonly colours?: Record<FilterId, Vec3>;
     /** Absent: display only. */
     readonly onPick?: (filter: string, pick: MixPick) => void;
 };
 
-function FilterChart({ coverage, skycellCount, mix, onPick }: FilterChartProps): ReactNode {
+function FilterChart({
+    coverage,
+    skycellCount,
+    mix,
+    colours,
+    onPick,
+}: FilterChartProps): ReactNode {
     const geometry = FILTER_CHART_GEOMETRY;
     const baseline = chartBaseline(geometry);
     const height = baseline + geometry.tickRowHeight;
@@ -65,6 +75,7 @@ function FilterChart({ coverage, skycellCount, mix, onPick }: FilterChartProps):
                         }
                         lit={covered !== undefined}
                         pick={layer ? (layer.color ?? 'auto') : 'off'}
+                        autoColour={layer && !layer.color ? colours?.[layer.filter] : undefined}
                         onPick={onPick && ((pick) => onPick(layout.filter, pick))}
                     />
                 );

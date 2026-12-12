@@ -1,0 +1,80 @@
+import { createSlice } from '@reduxjs/toolkit';
+import type { PayloadAction } from '@reduxjs/toolkit';
+import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
+import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
+import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
+import type { DiskStatus } from '../../@types/recipe/DiskStatus';
+import type { RecipeIssue } from '../../@types/recipe/RecipeIssue';
+import { STEP_REGISTRY } from '../../recipes/recipes.constants';
+import { PRESETS, RECIPE_INITIAL_STATE } from './recipe.constants';
+
+// Shared, not cloned: immer edits a copy, so a patched step never writes through to the registry.
+const defaultStep = (kind: StepKind): Step => STEP_REGISTRY[kind].defaults;
+
+export const recipeSlice = createSlice({
+    name: 'recipe',
+    initialState: RECIPE_INITIAL_STATE,
+    reducers: {
+        recipeChosen(state, action: PayloadAction<string>) {
+            const recipe = PRESETS[action.payload] ?? state.saved[action.payload];
+            if (!recipe) return;
+            state.current = recipe;
+            state.sourceId = action.payload;
+        },
+        stepPatched(
+            state,
+            action: PayloadAction<{ kind: StepKind; patch: Record<string, unknown> }>,
+        ) {
+            const { kind, patch } = action.payload;
+            const step = state.current.steps.find((s) => s.kind === kind);
+            if (step) Object.assign(step, patch, { kind });
+        },
+        stepEnabled(state, action: PayloadAction<{ kind: StepKind; on: boolean }>) {
+            const { kind, on } = action.payload;
+            const steps = state.current.steps;
+            const has = steps.some((s) => s.kind === kind);
+            if (STEP_REGISTRY[kind].required || has === on) return;
+            state.current.steps = on
+                ? [...steps, defaultStep(kind)].sort(
+                      (a, b) => STEP_REGISTRY[a.kind].order - STEP_REGISTRY[b.kind].order,
+                  )
+                : steps.filter((s) => s.kind !== kind);
+        },
+        stepReset(state, action: PayloadAction<StepKind>) {
+            const at = state.current.steps.findIndex((s) => s.kind === action.payload);
+            if (at >= 0) state.current.steps[at] = defaultStep(action.payload);
+        },
+        // The saga has baked the mix's picks in; the disk write starts now.
+        recipeStored(state, action: PayloadAction<Recipe>) {
+            state.saved[action.payload.id] = action.payload;
+            state.current = action.payload;
+            state.sourceId = action.payload.id;
+            state.disk = 'saving';
+        },
+        recipeDeleted(state, action: PayloadAction<string>) {
+            delete state.saved[action.payload];
+        },
+        recipeRestored(state, action: PayloadAction<Recipe>) {
+            state.saved[action.payload.id] = action.payload;
+        },
+        // A persisted current keeps its source's id: a preset's, or a saved recipe's.
+        libraryLoaded(
+            state,
+            action: PayloadAction<{
+                saved: Record<string, Recipe>;
+                current: Recipe | null;
+                issues: RecipeIssue[];
+            }>,
+        ) {
+            const { saved, current, issues } = action.payload;
+            state.saved = saved;
+            state.issues = issues;
+            if (!current) return;
+            state.current = current;
+            state.sourceId = current.id;
+        },
+        diskStatusChanged(state, action: PayloadAction<DiskStatus>) {
+            state.disk = action.payload;
+        },
+    },
+});

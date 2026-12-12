@@ -9,6 +9,7 @@
 import cx from 'classnames';
 import type { CSSProperties, ReactNode } from 'react';
 import { useId } from 'react';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { MixPick } from '../../../@types/color/MixPick';
 import type { BandLayout } from '../../../@types/filters/BandLayout';
 import { FILTER_CHART_GEOMETRY } from '../FilterChart.constants';
@@ -26,10 +27,11 @@ export type FilterBandProps = {
     readonly lit: boolean;
     /** 'off' when the filter has no layer in the mix. */
     readonly pick: MixPick;
+    readonly autoColour?: Vec3;
     readonly onPick?: (pick: MixPick) => void;
 };
 
-function FilterBand({ layout, label, lit, pick, onPick }: FilterBandProps): ReactNode {
+function FilterBand({ layout, label, lit, pick, autoColour, onPick }: FilterBandProps): ReactNode {
     const { hit } = layout;
     const menuId = useId();
     return (
@@ -72,6 +74,7 @@ function FilterBand({ layout, label, lit, pick, onPick }: FilterBandProps): Reac
                         id={menuId}
                         filter={layout.filter}
                         pick={pick}
+                        autoColour={autoColour}
                         onPick={onPick}
                     />
                 </foreignObject>

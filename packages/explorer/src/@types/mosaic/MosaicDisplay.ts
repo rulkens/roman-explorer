@@ -1,2 +1,17 @@
-/** How the mosaic on the sky is drawn, as opposed to which tiles it holds: changing it never rebuilds a tile. */
-export type MosaicDisplay = { opacity: number };
+import type { CombineStep } from '@roman-explorer/shared/@types/recipe/CombineStep';
+import type { StretchStep } from '@roman-explorer/shared/@types/recipe/StretchStep';
+import type { LayerParams } from '../overlay/LayerParams';
+
+/**
+ * How the mosaic on the sky is drawn, as opposed to which tiles it holds: changing it never rebuilds a
+ * tile. `offsets` are MJy/sr by fileSetName, `{}` when the recipe has no background step.
+ */
+export type MosaicDisplay = {
+    layers: LayerParams[];
+    stretch: Omit<StretchStep, 'kind'>;
+    combine: CombineStep['mode'];
+    colormap: 'afmhot' | 'grey' | null;
+    offsets: Record<string, number>;
+    gain: number;
+    opacity: number;
+};

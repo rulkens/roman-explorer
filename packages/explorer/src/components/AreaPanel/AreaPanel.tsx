@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
+import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { MixLayer } from '../../@types/color/MixLayer';
 import type { MixPick } from '../../@types/color/MixPick';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
-import { mixColors } from '../../utils/color/mixColors';
 import { areaMessageKind } from '../../utils/selection/areaMessageKind';
 import { SELECT_HINT } from '../shared/selectHint.constants';
 import FilterChart from '../FilterChart/FilterChart';
@@ -31,6 +32,8 @@ export type AreaPanelProps = {
     readonly programs: number[];
     readonly exposure: string;
     readonly mix: MixLayer[];
+    /** Each mixed filter's colour under the recipe; a filter it leaves out draws nothing. */
+    readonly colours: Record<FilterId, Vec3>;
     readonly opacity: number;
     readonly mosaic: MosaicState;
     readonly onPick: (filter: string, pick: MixPick) => void;
@@ -45,6 +48,7 @@ function AreaPanel({
     programs,
     exposure,
     mix,
+    colours,
     opacity,
     mosaic,
     onPick,
@@ -72,6 +76,7 @@ function AreaPanel({
                         coverage={coverage}
                         skycellCount={skycellCount}
                         mix={mix}
+                        colours={colours}
                         onPick={onPick}
                     />
                     {mix.length === 0 ? (
@@ -79,7 +84,12 @@ function AreaPanel({
                             {MIX_EMPTY_HINT}
                         </p>
                     ) : (
-                        <MixLegend colors={mixColors(mix)} />
+                        <MixLegend
+                            colors={Object.entries(colours).map(([filter, color]) => ({
+                                filter,
+                                color,
+                            }))}
+                        />
                     )}
                     <p className={styles.meta}>
                         {programs.length > 0 && programsText(programs)}

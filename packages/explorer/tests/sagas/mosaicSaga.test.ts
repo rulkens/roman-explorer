@@ -6,6 +6,9 @@ import { createSkycellCache } from '../../src/services/skycellCache/skycellCache
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { selectionChanged } from '../../src/store/selection/actions';
 import { skycellsMerged } from '../../src/store/skycells/actions';
+import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
+import { stepPatched } from '../../src/store/recipe/actions';
+import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 
 vi.mock('../../src/services/buildTile/buildTile', () => ({ buildTile: vi.fn() }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
@@ -30,7 +33,12 @@ function start() {
     const state = {
         selection: { current: { kind: 'skycells', names: ['c1'] } },
         skycells: { area: { status: 'ready' } },
-        color: { mix: null, opacity: 1 },
+        color: { mix: null },
+        recipe: recipeSlice.reducer(
+            undefined,
+            stepPatched({ kind: 'display', patch: { opacity: 1 } }),
+        ),
+        mosaic: MOSAIC_INITIAL_STATE,
     };
     const channel = stdChannel();
     const task = runSaga(

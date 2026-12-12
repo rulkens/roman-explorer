@@ -7,6 +7,7 @@ import { selectionSlice } from './selection/selectionSlice';
 import { searchSlice } from './search/searchSlice';
 import { colorSlice } from './color/colorSlice';
 import { mosaicSlice } from './mosaic/mosaicSlice';
+import { recipeSlice } from './recipe/recipeSlice';
 import { skySlice } from './sky/skySlice';
 import { layersSlice } from './layers/layersSlice';
 import { debugSlice } from './debug/debugSlice';
@@ -27,6 +28,7 @@ export const store = configureStore({
         search: searchSlice.reducer,
         color: colorSlice.reducer,
         mosaic: mosaicSlice.reducer,
+        recipe: recipeSlice.reducer,
         layers: layersSlice.reducer,
         debug: debugSlice.reducer,
     },
