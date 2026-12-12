@@ -17,11 +17,10 @@ export async function fetchPreview(url: string, signal: AbortSignal): Promise<Bl
         const started: PreviewCacheEntry = { blob: load(url, signal), signal, done: false };
         started.blob.then(
             () => (started.done = true),
-            () => {},
+            () => {
+                if (entries.get(url) === started) entries.delete(url);
+            },
         );
-        started.blob.catch(() => {
-            if (entries.get(url) === started) entries.delete(url);
-        });
         entries.set(url, started);
         entry = started;
     }
