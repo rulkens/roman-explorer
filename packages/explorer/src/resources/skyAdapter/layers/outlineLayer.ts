@@ -10,7 +10,8 @@ import { OUTLINE_LINE_WIDTH, OUTLINE_OVERLAY_PREFIX } from './outlineLayer.const
 export type OutlineLayer = {
     /** One overlay per colour; replaces what was drawn. */
     draw(skycells: Skycell[], colorOf: (s: Skycell) => string): void;
-    /** Outlines hide above the radius the saga fetches for; `onHide` fires when that happens. */
+    /** Outlines hide above the radius the saga fetches for, or with the coverage toggle; `listener` fires then. */
+    onHide(listener: () => void): void;
     setViewRadius(radius: number): void;
     /** The coverage toggle: off hides every outline and stops hit-testing, whatever the zoom. */
     setVisible(visible: boolean): void;
@@ -18,7 +19,8 @@ export type OutlineLayer = {
     cellAt(ra: number | null, dec: number | null): string | null;
 };
 
-export function createOutlineLayer(aladin: AladinInstance, onHide: () => void): OutlineLayer {
+export function createOutlineLayer(aladin: AladinInstance): OutlineLayer {
+    let hideListener = () => {};
     const overlays = new Map<string, AladinOverlay>();
     let cells: Skycell[] = [];
     let shown = false;
@@ -28,9 +30,12 @@ export function createOutlineLayer(aladin: AladinInstance, onHide: () => void): 
         const wasShown = shown;
         shown = enabled && inRange;
         overlays.forEach((o) => (shown ? o.show() : o.hide()));
-        if (wasShown && !shown) onHide();
+        if (wasShown && !shown) hideListener();
     };
     return {
+        onHide(listener) {
+            hideListener = listener;
+        },
         draw(skycells, colorOf) {
             overlays.forEach((overlay) => overlay.removeAll());
             cells = skycells;
