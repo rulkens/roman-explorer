@@ -1,6 +1,6 @@
 # Sky overview v0 Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../../conventions/plan-style.md): contract code yes, implementation code no.
 
 **Goal:** A full-bleed Aladin Lite sky with every Roman L3 skycell outlined by filter count; Shift-drag a box or click to select (Shift-click adds or removes); an area panel with filter coverage and a quick-colour mosaic laid on the sky; name search.
 
@@ -8,14 +8,14 @@
 
 **Tech Stack:** Vite 8.3.5, React 19.2.5, TS 6.0.3 (present). Added by tasks, exact pins from skymap: `vitest` 4.1.12 and `tsx` 4.23.15 (Task 1); `@reduxjs/toolkit` 2.12.0, `react-redux` 9.3.0, `redux-saga` 1.5.0 (Task 2); `aladin-lite` 3.9.5 (Task 3); `@hscmap/healpix` 1.4.12 (MIT; Tasks 4b, 4d); `wrangler` 4.173.1 and `@cloudflare/workers-types` 5.20261210.1 (Task 4c).
 
-**Spec:** [`../specs/2026-12-12-sky-overview-v0-design.md`](../specs/2026-12-12-sky-overview-v0-design.md). Rulings are not reopened here. Ground preparation: none for Tasks 1–4 (skeleton repo). For the data backend, the spec's "Ground preparation" section: Task 4a is the prep commit, Tasks 4b–4d are growth.
+**Spec:** [`../specs/2026-12-12-sky-overview-v0-design.md`](../../specs/completed/2026-12-12-sky-overview-v0-design.md). Rulings are not reopened here. Ground preparation: none for Tasks 1–4 (skeleton repo). For the data backend, the spec's "Ground preparation" section: Task 4a is the prep commit, Tasks 4b–4d are growth.
 
 ## Global Constraints
 
-- `type` aliases, never `interface`; no barrels (deep relative imports); one symbol per file in `utils/` and `@types/`; comment budget per [`comments.md`](../conventions/comments.md).
-- Components: load `create-component` first; store wiring only in `components/containers/<Name>Container.tsx`; look per `frontend-design` and [`ui-ux.md`](../conventions/ui-ux.md). Tests per [`testing.md`](../conventions/testing.md): only what can fail on a real bug.
+- `type` aliases, never `interface`; no barrels (deep relative imports); one symbol per file in `utils/` and `@types/`; comment budget per [`comments.md`](../../conventions/comments.md).
+- Components: load `create-component` first; store wiring only in `components/containers/<Name>Container.tsx`; look per `frontend-design` and [`ui-ux.md`](../../conventions/ui-ux.md). Tests per [`testing.md`](../../conventions/testing.md): only what can fail on a real bug.
 - Node >= 24; dependencies pinned exactly (no `^`). Tests live in `packages/<pkg>/tests/<area>/<name>.test.ts`; root `npm test` runs `vitest run`.
-- State per [`intent.md`](../conventions/intent.md): Intent in the store, derived in selectors/resolvers, effects in sagas, Aladin and caches as imperative resources. The live view (centre, zoom) is never dispatched.
+- State per [`intent.md`](../../conventions/intent.md): Intent in the store, derived in selectors/resolvers, effects in sagas, Aladin and caches as imperative resources. The live view (centre, zoom) is never dispatched.
 - Preview URL: `https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/<program>/L3/<fileSetName>_preview.png` (1080x1080 RGBA, CORS `*`).
 - Aladin Lite terms of use: leave its logo and link intact. LGPL-3.0: consumed unmodified from npm.
 - `createSkyAdapter` stays a thin composition (owner, 2026-12-12: no god file): it creates Aladin and wires one module per concern under `resources/skyAdapter/` (view events, outline layer + hit-testing, area select, coverage layer, mosaic layer, goto); pure geometry lives in `utils/sky/`. A new adapter capability is a new module, not more lines in `createSkyAdapter`.
@@ -84,16 +84,16 @@ groupSkycells(rows: InventoryRow[]): Skycell[]               // L3 only (product
 
 **Behaviour:** per (skycell, filter) keep the row with the largest `exposure_time`; `filters` sorted by filter name (F062 < ... < F213); `programs` distinct by id; `corners` from the first row of the skycell.
 
-- [ ] Install vitest and tsx at the pinned versions; add `vitest.config.ts`, root `test` script, gitignore line.
-- [ ] Test `parseSRegion parses the double-space MAST polygon`: input `'POLYGON ICRS  81.121076164 -69.850979606 81.126014026 -69.774667517 80.905222140 -69.772811437 80.899491558 -69.849116012'` gives `[[81.121076,-69.85098],[81.126014,-69.774668],[80.905222,-69.772811],[80.899492,-69.849116]]`.
-- [ ] Test `parseSRegion returns null for a region that is not a polygon` (`'CIRCLE ICRS 81 -69 0.1'`).
-- [ ] Test `parseFileSetName splits skycell and filter`: `'r01020_p_v04003001005001_142p27x59y40_f158'` gives `{skycell: '142p27x59y40', filter: 'F158'}`.
-- [ ] Test `groupSkycells keeps the longest exposure when visits share a skycell and filter`: two rows, exposures 100 and 300; the result has one `F158` entry with the 300 row's `fileSetName` and `exposureTime: 300`.
-- [ ] Test `groupSkycells lists each filter once, sorted by name`: rows F158, F106, F158 give filters `['F106','F158']`.
-- [ ] Test `groupSkycells ignores rows that are not L3 coadds`: `productLevel: '1, 2'` yields `[]`.
-- [ ] Test `groupSkycells collects distinct programs`: two programs on one skycell give two `programs` entries, a repeat gives none.
-- [ ] Implement; run `npm test` and `npm run build-index`; report the printed counts (the 2026-12-12 crawl had 48,893 skycells and 110,685 skycell-filter pairs; the spec assumed 10-20k, so Task 3 measures drawing cost).
-- [ ] Commit.
+- [x] Install vitest and tsx at the pinned versions; add `vitest.config.ts`, root `test` script, gitignore line.
+- [x] Test `parseSRegion parses the double-space MAST polygon`: input `'POLYGON ICRS  81.121076164 -69.850979606 81.126014026 -69.774667517 80.905222140 -69.772811437 80.899491558 -69.849116012'` gives `[[81.121076,-69.85098],[81.126014,-69.774668],[80.905222,-69.772811],[80.899492,-69.849116]]`.
+- [x] Test `parseSRegion returns null for a region that is not a polygon` (`'CIRCLE ICRS 81 -69 0.1'`).
+- [x] Test `parseFileSetName splits skycell and filter`: `'r01020_p_v04003001005001_142p27x59y40_f158'` gives `{skycell: '142p27x59y40', filter: 'F158'}`.
+- [x] Test `groupSkycells keeps the longest exposure when visits share a skycell and filter`: two rows, exposures 100 and 300; the result has one `F158` entry with the 300 row's `fileSetName` and `exposureTime: 300`.
+- [x] Test `groupSkycells lists each filter once, sorted by name`: rows F158, F106, F158 give filters `['F106','F158']`.
+- [x] Test `groupSkycells ignores rows that are not L3 coadds`: `productLevel: '1, 2'` yields `[]`.
+- [x] Test `groupSkycells collects distinct programs`: two programs on one skycell give two `programs` entries, a repeat gives none.
+- [x] Implement; run `npm test` and `npm run build-index`; report the printed counts (the 2026-12-12 crawl had 48,893 skycells and 110,685 skycell-filter pairs; the spec assumed 10-20k, so Task 3 measures drawing cost).
+- [x] Commit.
 
 ### Task 2: Explorer store, resource holder and index-loading saga
 
@@ -114,10 +114,10 @@ useSkycellIndex(): SkycellIndex | null   // reads generation from the store, ret
 
 `loadIndexSaga`: on `indexRequested`, `fetch('/data/skycells.json')`, build `SkycellIndex`, `setSkycellIndex`, `put(indexLoaded({count}))` (reducer bumps `generation`). A non-OK response or throw puts `indexFailed` with a message that names `npm run build-index`.
 
-- [ ] Test `loadIndexSaga stores the index and reports its count` using `runSaga` with a stubbed `fetch` returning two skycells: dispatched actions equal `[indexLoaded({count: 2})]` and `getSkycellIndex()?.byName.get('a')` is the first skycell.
-- [ ] Test `loadIndexSaga reports a missing file as indexFailed`: stub `fetch` resolving `{ok: false, status: 404}`: dispatched action is `indexFailed` whose message contains `build-index`.
-- [ ] Implement store (default middleware; no `Set`s or handles in state) and wire `main.tsx`. `npm run typecheck`, `npm test`.
-- [ ] Commit.
+- [x] Test `loadIndexSaga stores the index and reports its count` using `runSaga` with a stubbed `fetch` returning two skycells: dispatched actions equal `[indexLoaded({count: 2})]` and `getSkycellIndex()?.byName.get('a')` is the first skycell.
+- [x] Test `loadIndexSaga reports a missing file as indexFailed`: stub `fetch` resolving `{ok: false, status: 404}`: dispatched action is `indexFailed` whose message contains `build-index`.
+- [x] Implement store (default middleware; no `Set`s or handles in state) and wire `main.tsx`. `npm run typecheck`, `npm test`.
+- [x] Commit.
 
 ### Task 3: Full-bleed sky, outlines by filter count, legend, hover card
 
@@ -154,13 +154,13 @@ type SkyState = { ready: boolean; hovered: string | null }  // skyReady(), hover
 
 **Colour ramp:** 8 steps, dim (`#3b4a6b`-ish) to bright (`#ffd166`-ish); the implementer tunes both ends on the DSS backdrop and on 2MASS (swap the `survey` option once to check), legible on both.
 
-- [ ] Install `aladin-lite`; write the declaration file; typecheck.
-- [ ] Test `filterCountColor gets brighter with every extra filter`: relative luminance of `filterCountColor(1..8)` is strictly increasing, all 8 values distinct.
-- [ ] Probe (not committed): in `createSkyAdapter`, confirm the `footprintHovered` argument is the polygon we created. If not, fall back to `aladin.on('mouseMove')` plus a point lookup through Task 4's `selectSkycellsInPolygon` (a 3-vertex polygon of radius 1e-6 degrees around the pointer).
-- [ ] Probe: draw all skycells and move the view at fov 360, 60 and 5. If drawing 49k polygons is not smooth below fov 20 degrees, apply the spec's fallback: draw skycell centres (`A.catalog` of sources) while fov > 20 and polygons below. Record the measurement in the dispatch reply.
-- [ ] Probe: from the real index, list skycells with RA span > 180 (corners on both sides of 0/360) and look at one on screen. If the outline smears across the sky, add `utils/skycells/splitAtSeam.ts` (`splitAtSeam(corners: [number, number][]): [number, number][][]`, test: corners `[359.99,0],[0.01,0],[0.01,0.1],[359.99,0.1]` give two polygons, none with an RA span > 180), and draw the pieces.
-- [ ] Implement adapter, slice, sagas, components (`SkycellsNotice` states: loading, error with the `build-index` hint, hidden when ready). Panels float over the sky; the legend is bottom-left, the hover card top-left under the future search box.
-- [ ] Commit.
+- [x] Install `aladin-lite`; write the declaration file; typecheck.
+- [x] Test `filterCountColor gets brighter with every extra filter`: relative luminance of `filterCountColor(1..8)` is strictly increasing, all 8 values distinct.
+- [x] Probe (not committed): in `createSkyAdapter`, confirm the `footprintHovered` argument is the polygon we created. If not, fall back to `aladin.on('mouseMove')` plus a point lookup through Task 4's `selectSkycellsInPolygon` (a 3-vertex polygon of radius 1e-6 degrees around the pointer).
+- [x] Probe: draw all skycells and move the view at fov 360, 60 and 5. If drawing 49k polygons is not smooth below fov 20 degrees, apply the spec's fallback: draw skycell centres (`A.catalog` of sources) while fov > 20 and polygons below. Record the measurement in the dispatch reply.
+- [x] Probe: from the real index, list skycells with RA span > 180 (corners on both sides of 0/360) and look at one on screen. If the outline smears across the sky, add `utils/skycells/splitAtSeam.ts` (`splitAtSeam(corners: [number, number][]): [number, number][][]`, test: corners `[359.99,0],[0.01,0],[0.01,0.1],[359.99,0.1]` give two polygons, none with an RA span > 180), and draw the pieces.
+- [x] Implement adapter, slice, sagas, components (`SkycellsNotice` states: loading, error with the `build-index` hint, hidden when ready). Panels float over the sky; the legend is bottom-left, the hover card top-left under the future search box.
+- [x] Commit.
 
 ### Task 4: Box select, click select, selection in the store, selector
 
@@ -185,15 +185,15 @@ resolveSelection(selection: Selection, index: SkycellIndex | null): Skycell[]   
 
 **Click rule:** `click` with a skycell name puts `selectionChanged({kind:'skycell', name})`; click on empty sky does nothing (selection persists; `Esc` or the panel close button dispatches `selectionCleared`). A Shift-drag box puts `kind: 'area'`; a plain drag pans.
 
-- [ ] Test `selects skycells whose outline overlaps the polygon`: polygon RA 10..11, Dec 0..1 selects the 0.1-degree skycell centred (10.5, 0.5), not the one at (12, 0.5).
-- [ ] Test `selects a skycell when the polygon sits wholly inside it`: polygon 0.01-degree square inside a 0.1-degree skycell selects it (no polygon-vertex-in-skycell shortcut missing).
-- [ ] Test `selects a skycell crossed by a thin polygon with no vertex inside it`: polygon RA 9..13, Dec 0.49..0.51 against the skycell at (10.5, 0.5) selects it.
-- [ ] Test `handles a polygon straddling RA 0/360`: polygon RA 359.9..0.1 (vertices at 359.9 and 0.1), Dec -0.1..0.1 selects skycells centred (359.95, 0) and (0.05, 0) and not (180, 0).
-- [ ] Test `selects the real skycell at Dec -70`: the example `s_region` corners from Task 1 against a polygon wholly inside it select it; a polygon at RA 81.30..81.40 same Dec band does not.
-- [ ] Test `selects skycells inside a polygon around the pole`: polygon vertices (0,-89.8), (90,-89.8), (180,-89.8), (270,-89.8) selects the skycell at (45,-89.95) and not (45,-89).
-- [ ] Test `returns nothing for a polygon wider than 80 degrees from its centre`: equilateral triangle at RA 0, 120, 240 on the equator gives `[]`.
-- [ ] Test `resolveSelection resolves a name, and gives [] for an unknown name or no index`.
-- [ ] Implement; draw the selected outlines through `setHighlight` in the saga; commit.
+- [x] Test `selects skycells whose outline overlaps the polygon`: polygon RA 10..11, Dec 0..1 selects the 0.1-degree skycell centred (10.5, 0.5), not the one at (12, 0.5).
+- [x] Test `selects a skycell when the polygon sits wholly inside it`: polygon 0.01-degree square inside a 0.1-degree skycell selects it (no polygon-vertex-in-skycell shortcut missing).
+- [x] Test `selects a skycell crossed by a thin polygon with no vertex inside it`: polygon RA 9..13, Dec 0.49..0.51 against the skycell at (10.5, 0.5) selects it.
+- [x] Test `handles a polygon straddling RA 0/360`: polygon RA 359.9..0.1 (vertices at 359.9 and 0.1), Dec -0.1..0.1 selects skycells centred (359.95, 0) and (0.05, 0) and not (180, 0).
+- [x] Test `selects the real skycell at Dec -70`: the example `s_region` corners from Task 1 against a polygon wholly inside it select it; a polygon at RA 81.30..81.40 same Dec band does not.
+- [x] Test `selects skycells inside a polygon around the pole`: polygon vertices (0,-89.8), (90,-89.8), (180,-89.8), (270,-89.8) selects the skycell at (45,-89.95) and not (45,-89).
+- [x] Test `returns nothing for a polygon wider than 80 degrees from its centre`: equilateral triangle at RA 0, 120, 240 on the equator gives `[]`.
+- [x] Test `resolveSelection resolves a name, and gives [] for an unknown name or no index`.
+- [x] Implement; draw the selected outlines through `setHighlight` in the saga; commit.
 
 ### Task 4a: The index holder becomes a growing cache (prep, own commit)
 
@@ -216,9 +216,9 @@ resolveSelection(selection: Selection, cache: SkycellCache, areaTooWide: boolean
 
 `drawOutlinesSaga`: after `skyReady`, `takeEvery([skycellsMerged, viewSettled])` redraws the cached skycells inside the current view (was: every cached skycell, once on `indexLoaded`).
 
-- [ ] Test `mergeSkycells merges by name and records ranges`: merge `[a, b]` with `[[0, 3]]`, then `[b2, c]` (b2 named `b`) with `[[8, 8]]`: `byName.size` 3, `byName.get('b')` is b2, `fetchedRanges` `[[0,3],[8,8]]`.
-- [ ] Adapt the existing `loadIndexSaga` and `resolveSelection` tests to the new names; all green; typecheck; screenshot unchanged from D2.
-- [ ] Commit.
+- [x] Test `mergeSkycells merges by name and records ranges`: merge `[a, b]` with `[[0, 3]]`, then `[b2, c]` (b2 named `b`) with `[[8, 8]]`: `byName.size` 3, `byName.get('b')` is b2, `fetchedRanges` `[[0,3],[8,8]]`.
+- [x] Adapt the existing `loadIndexSaga` and `resolveSelection` tests to the new names; all green; typecheck; screenshot unchanged from D2.
+- [x] Commit.
 
 ### Task 4b: Seed and coverage builder (`packages/data`)
 
@@ -245,12 +245,12 @@ CREATE TABLE coadd (skycell TEXT NOT NULL, filter TEXT NOT NULL, file_set_name T
   exposure_time REAL NOT NULL, PRIMARY KEY (skycell, filter)) STRICT, WITHOUT ROWID;
 ```
 
-- [ ] Test `skycellHp is the pixel of the skycell centre`: corners around (10.5, 0.5) give `ang2pix_nest(2**9, theta, phi)` of (10.5, 0.5); corners straddling RA 0 (359.95..0.05, Dec 0) give the pixel of (0, 0), not of (180, 0).
-- [ ] Test `seedSql doubles single quotes`: a program title `Sagittarius' arm` appears as `'Sagittarius'' arm'`.
-- [ ] Test `seedSql writes one skycell row with its hp and corners JSON, and batches 1,001 skycells into 3 skycell INSERTs`.
-- [ ] Test `coverageMoc sorts and de-duplicates`: `[5, 3, 5]` gives `{ "9": [3, 5] }`.
-- [ ] Test `groupSkycells breaks exposure ties by higher program, then fileSetName`: two F158 rows of 100 s from programs 1020 and 1006 keep 1020's.
-- [ ] Run `npm run build-index`; report seed size and MOC cell count. Commit.
+- [x] Test `skycellHp is the pixel of the skycell centre`: corners around (10.5, 0.5) give `ang2pix_nest(2**9, theta, phi)` of (10.5, 0.5); corners straddling RA 0 (359.95..0.05, Dec 0) give the pixel of (0, 0), not of (180, 0).
+- [x] Test `seedSql doubles single quotes`: a program title `Sagittarius' arm` appears as `'Sagittarius'' arm'`.
+- [x] Test `seedSql writes one skycell row with its hp and corners JSON, and batches 1,001 skycells into 3 skycell INSERTs`.
+- [x] Test `coverageMoc sorts and de-duplicates`: `[5, 3, 5]` gives `{ "9": [3, 5] }`.
+- [x] Test `groupSkycells breaks exposure ties by higher program, then fileSetName`: two F158 rows of 100 s from programs 1020 and 1006 keep 1020's.
+- [x] Run `npm run build-index`; report seed size and MOC cell count. Commit.
 
 ### Task 4c: Skycell API (`packages/api`, Worker + D1)
 
@@ -269,9 +269,9 @@ rowsToSkycells(cells: SkycellRow[], coadds: CoaddRow[], programs: ProgramRow[]):
 
 D1 binding `INDEX_DB`, database `roman-index` (local only). The range condition is built from the validated integers inline (`hp BETWEEN 0 AND 3 OR …`), because D1 allows 100 bound parameters. Skycells `LIMIT ROW_CAP + 1` (5,000): more rows answer `tooWide`; coadds and programs come in the same `db.batch` with `skycell IN (SELECT name … same condition)`. Scripts: `migrate` = `wrangler d1 migrations apply roman-index --local`, `seed` = `wrangler d1 execute roman-index --local --file=../data/build/seed.sql`, `dev:api` = `wrangler dev --port 8787`.
 
-- [ ] Tests `parseHpRanges` accepts `"0-3,10-10"` as `[[0,3],[10,10]]`; rejects `"3-1"`, `"a-b"`, `"-1-2"`, a value of 12·4^9, 129 ranges, and `null`.
-- [ ] Test `rowsToSkycells groups coadds and programs under their skycell`: two skycells, three coadds, one shared program give two Skycells with filters sorted and corners parsed.
-- [ ] `npm run migrate && npm run seed`, start `dev:api`; `curl` the range holding `142p27x59y40` (NGC 2862) and see it, with 7 filters; a whole-sky range answers `tooWide`. Commit.
+- [x] Tests `parseHpRanges` accepts `"0-3,10-10"` as `[[0,3],[10,10]]`; rejects `"3-1"`, `"a-b"`, `"-1-2"`, a value of 12·4^9, 129 ranges, and `null`.
+- [x] Test `rowsToSkycells groups coadds and programs under their skycell`: two skycells, three coadds, one shared program give two Skycells with filters sorted and corners parsed.
+- [x] `npm run migrate && npm run seed`, start `dev:api`; `curl` the range holding `142p27x59y40` (NGC 2862) and see it, with 7 filters; a whole-sky range answers `tooWide`. Commit.
 
 ### Task 4d: The explorer reads the API
 
@@ -292,14 +292,14 @@ function* fetchMissingSaga(ranges: [number, number][], target: 'view' | 'area'):
 
 `viewCover`: pad the radius by one skycell radius (0.055°); for k from `HP_ORDER` down to 0 take `query_disc_inclusive_nest` at order k until the MERGED ranges number ≤ `MAX_RANGES` (pixels merge when adjacent, so counting pixels coarsens too early); each cell p becomes `[p·4^(HP_ORDER−k), (p+1)·4^(HP_ORDER−k) − 1]`; merge adjacent. `view` events are not dispatched (the live view stays out of the store): `skyEventsSaga` forks `fetchMissingSaga` 250 ms after the last `view` event (cancelling the previous) when radius ≤ 2°; above it the outline layer hides its outlines (it does not clear them). `selectionChanged` with an area runs `fetchMissingSaga(viewCover(polygon centre, polygon radius))`. `fetchMissingSaga`: `skycellsRequested`, fetch, then `mergeSkycells` + `skycellsMerged`, or `skycellsTooWide`, or `skycellsFailed` naming `npm run dev:api` and `npm run seed`. On `skyReady`, `showCoverage('/data/coverage.moc.json')`.
 
-- [ ] Test `viewCover covers both sides of RA 0`: centre (0, 0), radius 1: ranges contain the pixels of (359.9, 0) and (0.1, 0), not of (180, 0).
-- [ ] Test `viewCover covers around the pole`: centre (0, −90), radius 1: contains the pixels of (45, −89.5) and (225, −89.5).
-- [ ] Test `viewCover pads by a skycell radius`: a point 1.05° from the centre is covered at radius 1.
-- [ ] Test `viewCover stays at or under MAX_RANGES sorted, non-overlapping ranges` at radius 3.
-- [ ] Test `missingRanges drops a range inside a fetched one and keeps a partial overlap`.
-- [ ] Test `fetchMissingSaga merges the answer`, and `… reports tooWide and merges nothing` (`runSaga`, stubbed `fetch`).
-- [ ] Frame time (owner saw 55 ms/frame with all 49k outlines drawn): measure with the browser performance panel at the outline threshold over the densest field; if over 16 ms, lower the radius threshold and `ROW_CAP` together until under, and report the values.
-- [ ] Run against `dev:api`: zoomed out shows the MOC, zooming to NGC 2862 draws its outlines, hover works, a box drawn zoomed out selects. Commit.
+- [x] Test `viewCover covers both sides of RA 0`: centre (0, 0), radius 1: ranges contain the pixels of (359.9, 0) and (0.1, 0), not of (180, 0).
+- [x] Test `viewCover covers around the pole`: centre (0, −90), radius 1: contains the pixels of (45, −89.5) and (225, −89.5).
+- [x] Test `viewCover pads by a skycell radius`: a point 1.05° from the centre is covered at radius 1.
+- [x] Test `viewCover stays at or under MAX_RANGES sorted, non-overlapping ranges` at radius 3.
+- [x] Test `missingRanges drops a range inside a fetched one and keeps a partial overlap`.
+- [x] Test `fetchMissingSaga merges the answer`, and `… reports tooWide and merges nothing` (`runSaga`, stubbed `fetch`).
+- [x] Frame time (owner saw 55 ms/frame with all 49k outlines drawn): measure with the browser performance panel at the outline threshold over the densest field; if over 16 ms, lower the radius threshold and `ROW_CAP` together until under, and report the values.
+- [x] Run against `dev:api`: zoomed out shows the MOC, zooming to NGC 2862 draws its outlines, hover works, a box drawn zoomed out selects. Commit.
 
 ### Task 4e: Coverage coloured by filter count, edges that follow the cells (owner request; done)
 
@@ -331,15 +331,15 @@ resolveRgb(coverage: FilterCoverage[], override: RgbOverride): Rgb
 
 **Rules:** `defaultRgb`: if F158, F129 and F106 are all present use `{r: F158, g: F129, b: F106}`; otherwise spread: sort the present filters, `b` = first, `r` = last, `g` = index `floor(n / 2)`. `resolveRgb`: per channel, the override when that filter is present in the area, else the default. The panel shows `<filter>·<count>` per filter only when `count < skycell count` (`F146·4`), the programs (ids), `formatExposure(typicalExposure) + '/filter'`, the three `<select>`s (options = filters present), opacity, a close button (`selectionCleared`). `formatExposure`: round first; a rounded value < 1000 is whole seconds (`'66 s'`), else kilo-seconds with one decimal (`'1.6 ks'`).
 
-- [ ] Test `coverageByFilter counts how many skycells carry each filter`: A{F106,F158}, B{F158}, C{F158,F213} give `[{F106,1},{F158,3},{F213,1}]`.
-- [ ] Test `typicalExposure is the median over every filter entry`: entries 100, 300, 200, 1000 give 250.
-- [ ] Tests `formatExposure writes seconds under 1000 as whole seconds` (66.41 gives `'66 s'`), `... writes longer exposures as ks with one decimal` (1600 gives `'1.6 ks'`), `... rolls 999.6 up to ks` (gives `'1.0 ks'`).
-- [ ] Test `defaultRgb prefers F158/F129/F106 when all three are present`.
-- [ ] Test `defaultRgb spreads across the present filters otherwise`: F062, F106, F158, F213 give `{r:'F213', g:'F158', b:'F062'}`.
-- [ ] Test `defaultRgb gives one filter to every channel when only one is present`.
-- [ ] Test `resolveRgb keeps an override present in the area and falls back for one that is not`: coverage F106, F129, F158; override `{r:'F213', g:'F106'}` gives `{r:'F158', g:'F106', b:'F106'}`.
-- [ ] Implement components (panel appears only when the selection is not `none`) and container; screenshot the states at 1728 and 400 wide and look at them.
-- [ ] Commit.
+- [x] Test `coverageByFilter counts how many skycells carry each filter`: A{F106,F158}, B{F158}, C{F158,F213} give `[{F106,1},{F158,3},{F213,1}]`.
+- [x] Test `typicalExposure is the median over every filter entry`: entries 100, 300, 200, 1000 give 250.
+- [x] Tests `formatExposure writes seconds under 1000 as whole seconds` (66.41 gives `'66 s'`), `... writes longer exposures as ks with one decimal` (1600 gives `'1.6 ks'`), `... rolls 999.6 up to ks` (gives `'1.0 ks'`).
+- [x] Test `defaultRgb prefers F158/F129/F106 when all three are present`.
+- [x] Test `defaultRgb spreads across the present filters otherwise`: F062, F106, F158, F213 give `{r:'F213', g:'F158', b:'F062'}`.
+- [x] Test `defaultRgb gives one filter to every channel when only one is present`.
+- [x] Test `resolveRgb keeps an override present in the area and falls back for one that is not`: coverage F106, F129, F158; override `{r:'F213', g:'F106'}` gives `{r:'F158', g:'F106', b:'F106'}`.
+- [x] Implement components (panel appears only when the selection is not `none`) and container; screenshot the states at 1728 and 400 wide and look at them.
+- [x] Commit.
 
 ### Task 6: Quick-colour mosaic on the sky
 
@@ -367,16 +367,16 @@ mosaicProgress(p: { done: number; total: number; failed: number }): Action;  mos
 
 **Saga:** `takeLatest` over `[selectionChanged, selectionCleared, channelChosen, skycellsMerged]` (one exported constant, the writer actions): resolve selection, `resolveRgb`, `planMosaic`; fetch previews 6 at a time through `previewCache` (abortable, cancelled when a new selection arrives), compose each tile on a canvas, `adapter.showMosaic(tiles, opacity)`; failed fetches count in `failed` and the tile is skipped. `opacityChanged` calls `setMosaicOpacity` and does not refetch. Cleared or capped selections call `clearMosaic`.
 
-- [ ] Probe (not committed): lay one real preview on the sky with a candidate corner order and compare against the DSS backdrop at the same place; settle `PREVIEW_CORNER_ORDER` and confirm Aladin accepts a blob URL for a PNG with a `wcs` option. If blob URLs fail, pass a data URL. If Aladin cannot lay the image at all, use the spec's fallback: render the composed mosaic in the panel and skip the sky overlay. If 64 image layers are unusable, merge the tiles into one canvas in a single TAN WCS centred on the selection.
-- [ ] Test `previewUrl builds the MAST preview URL`: `previewUrl(1020, 'r01020_p_v04003001005001_142p27x59y40_f158')` equals `'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/1020/L3/r01020_p_v04003001005001_142p27x59y40_f158_preview.png'`.
-- [ ] Test `planMosaic reports capped above 64 skycells`: 65 skycells give `{status:'capped', count:65}`; 64 give `status: 'ok'`.
-- [ ] Test `planMosaic gives null for a channel the skycell lacks` and `planMosaic uses the fileSetName and program of the filter's entry`.
-- [ ] Test `skycellWcs maps each image corner to its skycell corner`: for the example `s_region` corners, push the four pixel corners of the 540 px image through a test-local TAN inverse (written independently of the implementation); each lands within 1e-6 degrees of the matching corner.
-- [ ] Test `composeChannels takes red from the R preview, green from the G, blue from the B`: three 2x2 images with red values `[10,20,30,40]`, `[50,60,70,80]`, `[90,100,110,120]`, all opaque; first output pixel `[10,50,90,255]`, last `[40,80,120,255]`.
-- [ ] Test `composeChannels leaves a missing channel black`: `g = null` gives green 0 everywhere.
-- [ ] Test `composeChannels is transparent where every preview is transparent`: alpha 0 in all three gives alpha 0.
-- [ ] Implement; check on a 5-skycell area and a 64-skycell area (progress shown past 1 s, opacity slider live).
-- [ ] Commit.
+- [x] Probe (not committed): lay one real preview on the sky with a candidate corner order and compare against the DSS backdrop at the same place; settle `PREVIEW_CORNER_ORDER` and confirm Aladin accepts a blob URL for a PNG with a `wcs` option. If blob URLs fail, pass a data URL. If Aladin cannot lay the image at all, use the spec's fallback: render the composed mosaic in the panel and skip the sky overlay. If 64 image layers are unusable, merge the tiles into one canvas in a single TAN WCS centred on the selection.
+- [x] Test `previewUrl builds the MAST preview URL`: `previewUrl(1020, 'r01020_p_v04003001005001_142p27x59y40_f158')` equals `'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/1020/L3/r01020_p_v04003001005001_142p27x59y40_f158_preview.png'`.
+- [x] Test `planMosaic reports capped above 64 skycells`: 65 skycells give `{status:'capped', count:65}`; 64 give `status: 'ok'`.
+- [x] Test `planMosaic gives null for a channel the skycell lacks` and `planMosaic uses the fileSetName and program of the filter's entry`.
+- [x] Test `skycellWcs maps each image corner to its skycell corner`: for the example `s_region` corners, push the four pixel corners of the 540 px image through a test-local TAN inverse (written independently of the implementation); each lands within 1e-6 degrees of the matching corner.
+- [x] Test `composeChannels takes red from the R preview, green from the G, blue from the B`: three 2x2 images with red values `[10,20,30,40]`, `[50,60,70,80]`, `[90,100,110,120]`, all opaque; first output pixel `[10,50,90,255]`, last `[40,80,120,255]`.
+- [x] Test `composeChannels leaves a missing channel black`: `g = null` gives green 0 everywhere.
+- [x] Test `composeChannels is transparent where every preview is transparent`: alpha 0 in all three gives alpha 0.
+- [x] Implement; check on a 5-skycell area and a 64-skycell area (progress shown past 1 s, opacity slider live).
+- [x] Commit.
 
 ### Task 7: Search box
 
@@ -393,8 +393,8 @@ searchSubmitted(p: { name: string }): Action;  searchResolved(): Action;  search
 
 `searchSaga`: `takeLatest(searchSubmitted)`: `getSkyAdapter().gotoName(name)`; resolve puts `searchResolved`, rejection puts `searchFailed`. The input's draft text is local component state (it is not Intent until submitted); the box shows `searching` (moving indicator) and `notFound` ("No object called ...") states, clears the error on typing. Placeholder `search NGC 2862…`. No new test: a thin saga over the adapter call, nothing here the compiler or the owner check does not catch.
 
-- [ ] Implement, wire into `rootSaga`, `npm run typecheck`.
-- [ ] Commit.
+- [x] Implement, wire into `rootSaga`, `npm run typecheck`.
+- [x] Commit.
 
 ### Task 7b: Shift-click selects several skycells (owner request, 2026-12-12)
 
@@ -428,10 +428,12 @@ toggleSkycell(names: string[], name: string): string[]   // utils/selection: add
 
 No code changes. **Files:** none (screenshots and the Playwright script stay in the scratchpad).
 
-- [ ] `npm run build-index && npm run migrate && npm run seed` against the finished crawl; start both dev servers (app with the `dev` skill, `npm run dev:api` in the background) and leave them running.
+- [x] `npm run build-index && npm run migrate && npm run seed` against the finished crawl; start both dev servers (app with the `dev` skill, `npm run dev:api` in the background) and leave them running.
 - [ ] With `example-skills:webapp-testing` (Playwright): load the app at 1728 and 400 wide; search `NGC 2862`; Shift-drag a box over a field; click one skycell; Shift-click to add and remove; press Esc mid-drag; change an R/G/B filter and the opacity; press Esc. Screenshot each state.
-- [ ] Look at every screenshot against `ui-ux.md`, fix major findings, then put the screenshots and the Definition-of-Done behaviours below to the owner as dash `ask_user` checks (one per item).
-- [ ] No commit unless a fix was needed; then one commit per fix.
+- [x] Look at every screenshot against `ui-ux.md`, fix major findings, then put the screenshots and the Definition-of-Done behaviours below to the owner as dash `ask_user` checks (one per item).
+- [x] No commit unless a fix was needed; then one commit per fix.
+
+> Closed 2026-12-12: the owner stopped the screenshot pass at merge (PR #1), so the 1728/400 screenshots were not taken. The owner checked the eight Definition-of-Done behaviours below in the dash instead, on main after PR #4, and all passed.
 
 ### Task 9: Debug toolbar with sky layers (owner request; done)
 

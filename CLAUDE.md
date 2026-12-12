@@ -29,7 +29,7 @@ React + Redux Toolkit + redux-saga (RTK and saga are not installed yet). npm wor
 ## Where to look
 
 - Product rulings: [`packages/docs/grill-sessions/product-direction-2026-12-12.md`](packages/docs/grill-sessions/product-direction-2026-12-12.md).
-- Current design: [`packages/docs/superpowers/specs/2026-12-12-sky-overview-v0-design.md`](packages/docs/superpowers/specs/2026-12-12-sky-overview-v0-design.md).
+- Current design: [`packages/docs/superpowers/specs/completed/2026-12-12-sky-overview-v0-design.md`](packages/docs/superpowers/specs/completed/2026-12-12-sky-overview-v0-design.md).
 - Conventions: [`packages/docs/superpowers/conventions/`](packages/docs/superpowers/conventions/). Plans go in `packages/docs/superpowers/plans/`, specs in `specs/`; shipped ones move to `*/completed/`.
 - Raw crawl output sits in `packages/data/mast/` (gitignored); never commit it.
 
