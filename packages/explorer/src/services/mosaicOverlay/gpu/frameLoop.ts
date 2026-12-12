@@ -7,9 +7,12 @@ import {
     DISPLAY_BYTES,
     INITIAL_DRAW_CAPACITY,
     LAYER_STRIDE_BYTES,
+    PREVIEW_CORE_RECT,
     RESOLVE_VERTICES,
+    SOFTNESS_TARGET,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
+import { coreRect } from '../../../utils/levels/coreRect';
 import { packDisplay } from '../utils/packDisplay';
 import { packView } from '../utils/packView';
 import { planDraws } from '../utils/planDraws';
@@ -47,6 +50,7 @@ export function startFrameLoop(
     let capacity = INITIAL_DRAW_CAPACITY;
     let layerBuffer = uniform(capacity * LAYER_STRIDE_BYTES);
     let target: GPUTexture | null = null;
+    let softnesses: GPUTexture | null = null;
     let resolveGroup: GPUBindGroup | null = null;
     let drawn = '';
 
@@ -55,17 +59,22 @@ export function startFrameLoop(
         canvas.height = height;
         canvas.style.width = `${size[0]}px`;
         canvas.style.height = `${size[1]}px`;
+        const sized = (format: GPUTextureFormat) =>
+            device.createTexture({
+                size: [width, height],
+                format,
+                usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+            });
         target?.destroy();
-        target = device.createTexture({
-            size: [width, height],
-            format: ACCUMULATE_TARGET.format,
-            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-        });
+        softnesses?.destroy();
+        target = sized(ACCUMULATE_TARGET.format);
+        softnesses = sized(SOFTNESS_TARGET.format);
         resolveGroup = device.createBindGroup({
             layout: resolve.getBindGroupLayout(0),
             entries: [
                 { binding: 0, resource: { buffer: displayBuffer } },
                 { binding: 1, resource: target.createView() },
+                { binding: 2, resource: softnesses.createView() },
             ],
         });
     }
@@ -95,12 +104,15 @@ export function startFrameLoop(
         if (display) {
             const packed = packDisplay(
                 display,
-                sources.map(({ id, coadd }, k) => ({
+                sources.map(({ id, coadd, chunk }, k) => ({
                     anchor: viewAnchor(m, gpuMeshes[k].anchor),
                     filter: coadd.filter,
                     fileSetName: coadd.ref.fileSetName,
                     histogram: coadd.manifest?.histogram ?? null,
                     previewSky: textures.previewSky(id),
+                    coreRect: chunk
+                        ? coreRect(chunk.key, chunk.manifest.corePx, chunk.manifest.chunkPx)
+                        : PREVIEW_CORE_RECT,
                 })),
             );
             ensureCapacity(sources.length);
@@ -110,21 +122,19 @@ export function startFrameLoop(
 
         const encoder = device.createCommandEncoder();
         const sum = encoder.beginRenderPass({
-            colorAttachments: [
-                {
-                    view: target!.createView(),
-                    loadOp: 'clear',
-                    storeOp: 'store',
-                    clearValue: [0, 0, 0, 0],
-                },
-            ],
+            colorAttachments: [target!, softnesses!].map((texture) => ({
+                view: texture.createView(),
+                loadOp: 'clear',
+                storeOp: 'store',
+                clearValue: [0, 0, 0, 0],
+            })),
         });
         sum.setPipeline(accumulate);
         sum.setBindGroup(0, frameGroup);
         const drawLayout = accumulate.getBindGroupLayout(1);
-        sources.forEach(({ id }, k) => {
+        sources.forEach((source, k) => {
             const mesh = gpuMeshes[k];
-            sum.setBindGroup(1, textures.bindGroup(id, drawLayout, layerBuffer), [
+            sum.setBindGroup(1, textures.bindGroup(source, drawLayout, layerBuffer), [
                 k * LAYER_STRIDE_BYTES,
             ]);
             sum.setVertexBuffer(0, mesh.offsets);

@@ -28,7 +28,8 @@ const display: MosaicDisplay = {
 const f32 = (values: number[]) => values.map(Math.fround);
 
 // Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, tileOffset 3,
-// weight 4-6, sky 7, spread 8, filterGain 9, preview 10. Display: three u32 words, then black 3 .. opacity 7.
+// weight 4-6, sky 7, spread 8, filterGain 9, preview 10, coreRect 12-15. Display: three u32 words, then black 3 ..
+// opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11.
 describe('packDisplay', () => {
     it('lays each layer at a 256-byte stride with weight, sky, spread, filterGain', () => {
         const { layers } = packDisplay(display, [
@@ -38,6 +39,7 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f158',
                 histogram: null,
                 previewSky: null,
+                coreRect: [0, 0, 1, 1],
             },
             {
                 anchor: [4, 5, 6],
@@ -45,6 +47,7 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f213',
                 histogram: null,
                 previewSky: 0.2,
+                coreRect: [0, 0, 1, 1],
             },
         ]);
         expect(layers.byteLength).toBe(2 * 256);
@@ -52,16 +55,36 @@ describe('packDisplay', () => {
             f32([1, 2, 3, 0.02, 1, 0.5, 0.25, 0.36, 1.6, 2, 0]),
         );
         // A preview without its coadd's histogram: no tile offset, its own sky, the preview spread.
-        expect(Array.from(layers.subarray(64, 75))).toEqual(
-            f32([4, 5, 6, 0, 0, 0, 1, 0.2, PREVIEW_SPREAD, 1, 1]),
+        expect(Array.from(layers.subarray(64, 80))).toEqual(
+            f32([4, 5, 6, 0, 0, 0, 1, 0.2, PREVIEW_SPREAD, 1, 1, 0, 0, 0, 1, 1]),
         );
     });
 
-    it('writes curve, combine and colormap as u32 words before the five floats', () => {
-        const { display: row } = packDisplay(display, []);
-        expect(row.byteLength).toBe(32);
-        expect(Array.from(new Uint32Array(row.buffer, 0, 3))).toEqual([2, 1, 2]);
-        expect(Array.from(row.subarray(3))).toEqual(f32([0.1, 0.9, 0.05, 1.5, 0.75]));
+    it('writes the 48-byte display row and coreRect at layer byte 48', () => {
+        const noisy: MosaicDisplay = {
+            ...display,
+            stretch: { ...display.stretch, soften: 'noise', noiseSigmas: 2.5 },
+            fade: 2,
+        };
+        const { display: row, layers } = packDisplay(noisy, [
+            {
+                anchor: [1, 0, 0],
+                filter: 'F158',
+                fileSetName: 'r_f158',
+                histogram: null,
+                previewSky: null,
+                coreRect: [0.25, 0.75, 0.125, 0.0625],
+            },
+        ]);
+        const words = new Uint32Array(row.buffer);
+        expect(row.byteLength).toBe(48);
+        expect(Array.from(words.subarray(0, 3))).toEqual([2, 1, 2]);
+        expect(Array.from(row.subarray(3, 8))).toEqual(f32([0.1, 0.9, 0.05, 1.5, 0.75]));
+        expect([words[8], row[9], words[10], row[11]]).toEqual([1, 2.5, 1, 2]);
+        expect(Array.from(layers.subarray(12, 16))).toEqual([0.25, 0.75, 0.125, 0.0625]);
+
+        const plain = new Uint32Array(packDisplay(display, []).display.buffer);
+        expect([plain[8], plain[10], plain[11]]).toEqual([0, 0, 0]);
     });
 
     it('keeps a zero spread, a zero filter gain and black == white from dividing by zero', () => {
@@ -77,6 +100,7 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f158',
                 histogram: null,
                 previewSky: 0.2,
+                coreRect: [0, 0, 1, 1],
             },
             {
                 anchor: [1, 0, 0],
@@ -84,6 +108,7 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f158',
                 histogram: null,
                 previewSky: null,
+                coreRect: [0, 0, 1, 1],
             },
         ]);
         expect(layers[64 + 8]).toBeGreaterThan(0);
@@ -102,6 +127,7 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f158',
                 histogram,
                 previewSky: 0.2,
+                coreRect: [0, 0, 1, 1],
             },
         ]);
         const [tileOffset, sky, spread, gain] = [layers[3], layers[7], layers[8], layers[9]];

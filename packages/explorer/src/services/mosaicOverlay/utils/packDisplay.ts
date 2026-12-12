@@ -10,6 +10,7 @@ import {
     MIN_FILTER_GAIN,
     MIN_SPREAD,
     MIN_STRETCH_SPAN,
+    SOFTEN_CODES,
 } from '../mosaicOverlay.constants';
 import { previewLevels } from './previewLevels';
 
@@ -20,9 +21,10 @@ import { previewLevels } from './previewLevels';
  * has no layer; the guard below only narrows the type.
  */
 export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
-    const { curve, black, white, softness } = display.stretch;
+    const { curve, black, white, softness, soften, noiseSigmas } = display.stretch;
     const row = new Float32Array(DISPLAY_BYTES / 4);
-    new Uint32Array(row.buffer, 0, 3).set([
+    const words = new Uint32Array(row.buffer);
+    words.set([
         CURVE_CODES[curve],
         COMBINE_CODES[display.combine],
         COLORMAP_CODES[display.colormap ?? 'none'],
@@ -31,9 +33,13 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
         [black, Math.max(white, black + MIN_STRETCH_SPAN), softness, display.gain, display.opacity],
         3,
     );
+    words[8] = SOFTEN_CODES[soften];
+    row[9] = noiseSigmas;
+    words[10] = display.fade === null ? 0 : 1;
+    row[11] = display.fade ?? 0;
 
     const layers = new Float32Array(draws.length * LAYER_STRIDE_FLOATS);
-    draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky }, k) => {
+    draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky, coreRect }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
         const offset = display.offsets[fileSetName] ?? 0;
@@ -56,6 +62,8 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
                 scale,
                 Math.max(layer.gain, MIN_FILTER_GAIN),
                 preview ? 1 : 0,
+                0, // coreRect is a vec4f: 16 B aligned, so byte 44 is padding
+                ...coreRect,
             ],
             k * LAYER_STRIDE_FLOATS,
         );

@@ -4,6 +4,7 @@
  */
 import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
 import { resolvePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
+import { SOFTNESS_TARGET } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import type { GpuCheckResult } from '../@types/GpuCheckResult';
 import { gpuBuffer } from './gpuBuffer';
@@ -26,6 +27,12 @@ export async function highlightCheck(): Promise<GpuCheckResult[]> {
         format: 'rgba16float',
         usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     });
+    // add mode never reads the softness target; it is bound because the resolve's layout has it (zero-initialised).
+    const softnesses = device.createTexture({
+        size: [1, 1],
+        format: SOFTNESS_TARGET.format,
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
     const target = device.createTexture({
         size: [1, 1],
         format: 'rgba8unorm',
@@ -40,6 +47,7 @@ export async function highlightCheck(): Promise<GpuCheckResult[]> {
                 resource: { buffer: gpuBuffer(device, display, GPUBufferUsage.UNIFORM) },
             },
             { binding: 1, resource: summed.createView() },
+            { binding: 2, resource: softnesses.createView() },
         ],
     });
     const readback = device.createBuffer({

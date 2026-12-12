@@ -1,3 +1,4 @@
+import type { LevelImage } from '@roman-explorer/data/@types/levels/LevelImage';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { OverlayView } from '../../packages/explorer/src/@types/overlay/OverlayView';
@@ -6,7 +7,7 @@ import type { OverlayDraw } from '../../packages/explorer/src/services/mosaicOve
 export const USAGE =
     'usage: npm run gpu-check -- --url http://[::1]:<port>   (a running explorer dev server)';
 /** Page modules under `page/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
-export const PAGE_CHECKS = ['nanBilinearCheck', 'highlightCheck', 'projectionCheck'];
+export const PAGE_CHECKS = ['nanBilinearCheck', 'highlightCheck', 'projectionCheck', 'noiseCheck'];
 
 /** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
 export const NAN_BILINEAR_TEXTURE = [1, NaN, 3, 5];
@@ -37,7 +38,10 @@ export const CHECK_DRAW: OverlayDraw = {
     fileSetName: 'check',
     histogram: null,
     previewSky: CHECK_PREVIEW_SKY,
+    coreRect: [0, 0, 1, 1],
 };
+/** What a preview binds as its σ grid: one NaN, so it never fades or softens by noise. */
+export const NO_SIGMA: LevelImage = { width: 1, height: 1, data: new Float32Array([NaN]) };
 /** Lupton: the accumulate pass writes the normalised sample unstretched, so add mode's per-layer stretch goes unexercised. */
 export const CHECK_DISPLAY: MosaicDisplay = {
     layers: [{ filter: 'F158', weight: [1, 1, 1], sky: 0, spread: 1, gain: 1, measured: true }],
@@ -49,6 +53,33 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     gain: 1,
     opacity: 1,
 };
+
+/** noiseCheck: a chunk draw (gutter 1, so a 2x2 texture of equal values samples that value) over a 6x6 σ grid of 0.1. */
+export const NOISE_DRAW: OverlayDraw = { ...CHECK_DRAW, previewSky: null };
+export const NOISE_SIGMA: LevelImage = {
+    width: 6,
+    height: 6,
+    data: new Float32Array(36).fill(0.1),
+};
+const NOISE_DISPLAY: MosaicDisplay = {
+    ...CHECK_DISPLAY,
+    layers: [{ ...CHECK_DISPLAY.layers[0], sky: 0.9 }],
+    combine: 'add',
+};
+/** v 1.0 is 1σ above sky 0.9: n 0.1 times smoothstep(0, 2, 1) = 0.5, stretched linearly 0 -> 1. */
+export const FADE_VALUE = 1;
+export const FADE_DISPLAY: MosaicDisplay = { ...NOISE_DISPLAY, fade: 2 };
+export const FADE_EXPECTED = 0.05;
+/** v 1.9 is n 1 above sky 0.9; softness 2 · 0.1 / spread 1 · gain 1 = 0.2, so asinh(1/0.2) / asinh(2/0.2). */
+export const SOFTEN_VALUE = 1.9;
+export const SOFTEN_DISPLAY: MosaicDisplay = {
+    ...NOISE_DISPLAY,
+    stretch: { curve: 'asinh', black: 0, white: 2, softness: 1, soften: 'noise', noiseSigmas: 2 },
+};
+export const SOFTEN_EXPECTED = Math.asinh(5) / Math.asinh(10);
+export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
+/** The softness target is r16float: 11 significant bits. */
+export const SOFTNESS_TOLERANCE = 1e-3;
 
 /** One summed accumulate texel (rgb weighted values, alpha the weight) that the display's gain 2 lifts to linear
  * (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25), keeping the hue. */

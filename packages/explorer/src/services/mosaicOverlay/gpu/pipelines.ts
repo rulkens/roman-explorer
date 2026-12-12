@@ -1,9 +1,9 @@
-import { MESH_VERTEX_BUFFERS } from '../mosaicOverlay.constants';
+import { MESH_VERTEX_BUFFERS, SOFTNESS_TARGET } from '../mosaicOverlay.constants';
 import { ACCUMULATE_WGSL, RESOLVE_WGSL } from '../shaders/overlayShaders.constants';
 
 /**
- * The accumulate pipeline into `target` (the overlay's blended rgba16float; the GPU check's unblended rgba32float).
- * Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'.
+ * The accumulate pipeline into `target` (the overlay's blended rgba16float; the GPU check's unblended rgba32float)
+ * and SOFTNESS_TARGET. Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'.
  */
 export function accumulatePipeline(
     device: GPUDevice,
@@ -17,20 +17,23 @@ export function accumulatePipeline(
             { binding: 1, visibility: both, buffer: {} },
         ],
     });
+    const r32float = (binding: number): GPUBindGroupLayoutEntry => ({
+        binding,
+        visibility: GPUShaderStage.FRAGMENT,
+        texture: { sampleType: 'unfilterable-float' },
+    });
     const draw = device.createBindGroupLayout({
         entries: [
             { binding: 0, visibility: both, buffer: { hasDynamicOffset: true } },
-            {
-                binding: 1,
-                visibility: GPUShaderStage.FRAGMENT,
-                texture: { sampleType: 'unfilterable-float' },
-            },
+            r32float(1),
+            r32float(2),
+            r32float(3),
         ],
     });
     return device.createRenderPipeline({
         layout: device.createPipelineLayout({ bindGroupLayouts: [frame, draw] }),
         vertex: { module, entryPoint: 'vs_accumulate', buffers: MESH_VERTEX_BUFFERS },
-        fragment: { module, entryPoint: 'fs_accumulate', targets: [target] },
+        fragment: { module, entryPoint: 'fs_accumulate', targets: [target, SOFTNESS_TARGET] },
     });
 }
 
