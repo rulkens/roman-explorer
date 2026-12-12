@@ -14,6 +14,7 @@ import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { FieldSpec } from '../../../@types/recipe/FieldSpec';
 import type { MeasuredRange } from '../../../@types/recipe/MeasuredRange';
 import { STEP_REGISTRY } from '../../../recipes/recipes.constants';
+import { fieldShown } from '../../../utils/fields/fieldShown';
 import FilterColours from '../FilterColours/FilterColours';
 import FilterNumbers from '../FilterNumbers/FilterNumbers';
 import StepField from '../StepField/StepField';
@@ -44,7 +45,9 @@ function StepFields({
     onReset,
 }: StepFieldsProps): ReactNode {
     const values = step as Record<string, unknown>;
-    const carried = STEP_REGISTRY[step.kind].fields.filter((spec) => spec.key in values);
+    const carried = STEP_REGISTRY[step.kind].fields.filter(
+        (spec) => spec.key in values && fieldShown(spec, (key) => values[key]),
+    );
     const perFilter = carried.filter(
         (spec): spec is Extract<FieldSpec, { type: 'filterNumbers' }> =>
             spec.type === 'filterNumbers',

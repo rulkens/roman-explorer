@@ -29,6 +29,7 @@ export const STEP_KINDS = (Object.keys(STEP_REGISTRY) as StepKind[]).sort(
 /** Fixed prep, shown read-only above the steps; not part of a recipe. */
 export const PREP_ROWS: PrepRow[] = [
     { label: 'Source', summary: 'science array' },
+    { label: 'Verify', summary: 'MD5 of every block read' },
     { label: 'Mask', summary: 'no data is transparent' },
     { label: 'Crop', summary: `${CROP_PX} px border · ${CORE_PX} core` },
     { label: 'Bin', summary: '2×2 mean' },

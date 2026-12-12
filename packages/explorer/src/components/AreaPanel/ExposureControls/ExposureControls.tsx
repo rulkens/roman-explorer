@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import { EXPOSURE_FIELDS, STEP_REGISTRY } from '../../../recipes/recipes.constants';
+import { fieldShown } from '../../../utils/fields/fieldShown';
 import { fieldValue } from '../../../utils/recipe/fieldValue';
 import StepField from '../../recipe/StepField/StepField';
 import styles from './ExposureControls.module.css';
@@ -22,7 +23,8 @@ function ExposureControls({ steps, onChange }: ExposureControlsProps): ReactNode
             {EXPOSURE_FIELDS.map(({ kind, key }) => {
                 const spec = STEP_REGISTRY[kind].fields.find((field) => field.key === key);
                 return (
-                    spec && (
+                    spec &&
+                    fieldShown(spec, (field) => fieldValue(steps, kind, field)) && (
                         <StepField
                             key={`${kind}.${key}`}
                             spec={spec}
