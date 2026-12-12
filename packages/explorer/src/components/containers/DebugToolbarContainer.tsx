@@ -20,6 +20,7 @@ function DebugToolbarContainer(): ReactNode {
                 !event.metaKey &&
                 !event.ctrlKey &&
                 !event.altKey &&
+                !event.repeat &&
                 !isTyping(event.target)
             ) {
                 dispatch(debugToggled());
