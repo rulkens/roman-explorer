@@ -4,16 +4,28 @@
     max-width: calc(100vw - 2 * var(--corner-offset));
     min-height: var(--touch-target);
     padding-inline: var(--space-8);
+    --search-icon-inset: calc(16px + var(--space-4));
     display: flex;
     flex-direction: column;
     justify-content: center;
     overflow: hidden;
 }
 
+.icon {
+    position: absolute;
+    top: 0;
+    left: var(--space-8);
+    height: var(--touch-target);
+    display: flex;
+    align-items: center;
+    color: var(--color-fg-dim);
+    pointer-events: none;
+}
+
 .input {
     width: 100%;
     min-height: var(--touch-target);
-    padding: 0;
+    padding: 0 0 0 var(--search-icon-inset);
     background: none;
     border: 0;
     outline: none;

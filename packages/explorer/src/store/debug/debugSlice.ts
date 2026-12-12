@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { DebugState } from '../../@types/layers/DebugState';
 
-const initialState: DebugState = { open: false };
+const initialState: DebugState = { open: true };
 
 const debugSlice = createSlice({
     name: 'debug',

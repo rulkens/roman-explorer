@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import cx from 'classnames';
-import { SEARCH_LABEL, SEARCH_PLACEHOLDER, notFoundMessage } from './SearchBox.constants';
+import SearchIcon from '@roman-explorer/shared/components/icons/SearchIcon/SearchIcon';
+import {
+    SEARCH_ICON_SIZE,
+    SEARCH_LABEL,
+    SEARCH_PLACEHOLDER,
+    notFoundMessage,
+} from './SearchBox.constants';
 import styles from './SearchBox.module.css';
 
 export type SearchBoxProps = {
@@ -28,6 +34,9 @@ function SearchBox({ status, onSubmit, onEdit }: SearchBoxProps): ReactNode {
             role="search"
             onSubmit={handleSubmit}
         >
+            <span className={styles.icon}>
+                <SearchIcon size={SEARCH_ICON_SIZE} />
+            </span>
             <input
                 className={styles.input}
                 type="search"

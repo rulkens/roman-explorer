@@ -1,0 +1,60 @@
+/*
+ * The pill switch look, ported from skymap's settings family: a native checkbox
+ * (keyboard and a11y free) with ::before as the thumb. 28x16 track, 12px of travel.
+ * Consumers own margin and placement.
+ */
+.pillToggle {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 28px;
+    height: 16px;
+    border: 1px solid var(--border-control);
+    border-radius: 999px;
+    background: var(--surface-control);
+    cursor: pointer;
+    flex-shrink: 0;
+    transition:
+        background 0.18s ease,
+        border-color 0.18s ease;
+}
+
+.pillToggle::before {
+    content: '';
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--color-fg-muted);
+    transition: transform 0.18s ease;
+}
+
+@media (hover: hover) {
+    .pillToggle:hover {
+        border-color: var(--border-hover);
+    }
+}
+
+/* The softer accent: the brighter control accent shouts beside muted body text. */
+.pillToggle:checked {
+    background: var(--color-accent-link);
+    border-color: var(--color-accent-link);
+}
+
+.pillToggle:checked::before {
+    transform: translateX(12px);
+}
+
+.pillToggle:focus-visible {
+    outline: 1px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pillToggle,
+    .pillToggle::before {
+        transition: none;
+    }
+}

@@ -1,0 +1,80 @@
+/* A real button for focus, Enter/Space and aria-expanded, stripped of chrome. */
+.header {
+    display: flex;
+    align-items: baseline;
+    width: 100%;
+    padding: var(--space-3) 0 var(--space-2);
+    background: transparent;
+    border: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    user-select: none;
+}
+
+.header:focus-visible {
+    outline: 1px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-md);
+}
+
+/* One glyph rotated rather than swapped: transform animates and the title does not shift. */
+.chevron {
+    display: inline-block;
+    font-size: var(--font-size-sm);
+    color: var(--color-fg-ghost);
+    margin-right: var(--space-3);
+    transition: var(--transition-chevron), var(--transition-color);
+}
+
+.chevronOpen {
+    transform: rotate(90deg);
+}
+
+.title {
+    font-size: var(--font-size-sm);
+    letter-spacing: var(--letter-spacing-widest);
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+    transition: var(--transition-color);
+}
+
+@media (hover: hover) {
+    .header:hover .title,
+    .header:hover .chevron {
+        color: var(--color-fg-subtle);
+    }
+}
+
+/* CSS cannot animate height:auto, so the row track moves 0fr to 1fr; the body needs min-height 0 to collapse. */
+.bodyWrapper {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: var(--transition-collapse);
+}
+
+.bodyWrapperOpen {
+    grid-template-rows: 1fr;
+}
+
+.body {
+    min-height: 0;
+    overflow: hidden;
+    padding-left: var(--space-5);
+    margin-left: var(--space-2);
+    border-left: 1px solid var(--border-divider);
+    opacity: 0;
+    transition: var(--transition-fade);
+}
+
+.bodyWrapperOpen > .body {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chevron,
+    .bodyWrapper,
+    .body {
+        transition: none;
+    }
+}
