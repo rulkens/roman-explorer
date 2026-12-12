@@ -1,6 +1,6 @@
 import type { FilterColor } from '../../@types/color/FilterColor';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import { SHORTEST_FILTER_HUE_DEGREES } from './rgb.constants';
+import { SHORTEST_FILTER_HUE_DEGREES } from './color.constants';
 
 /** Full-saturation, full-value HSV to RGB: the hue picks which two channels are lit. */
 function hueToRgb(hueDegrees: number): Vec3 {

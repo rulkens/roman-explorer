@@ -43,7 +43,7 @@ question; it decides where the state lives and who may write it.
 ### Intent — the source of truth you mutate
 
 Intent is what the user _wants_, captured as plain serializable data. Here that is:
-the box selection, the clicked skycell, the R/G/B filter choices and mosaic
+the box selection, the clicked skycell, the colour mix (filters and picked colours) and mosaic
 opacity, the search target. Three properties make Intent Intent:
 
 1. **It is the single source of truth.** Nothing downstream is authoritative;
@@ -59,7 +59,7 @@ opacity, the search target. Three properties make Intent Intent:
 ### Derived State — validate continuously, never store
 
 Everything the view needs that _isn't_ raw Intent is derived: which skycells the
-box touches, the coverage line per filter, the default R/G/B choice, whether a
+box touches, the coverage line per filter, the default colour mix, whether a
 mosaic is ready to show. The rule:
 
 > **Derived State is computed on read (or memoized), never stored as a second
@@ -176,7 +176,7 @@ When you add state, classify it before you place it:
 | Goes in the store (Intent) | Is derived (compute / memoize) | Stays imperative (Resource) |
 | --- | --- | --- |
 | box selection, clicked skycell | skycells touched by the box | the Aladin Lite instance |
-| R/G/B filter choice, mosaic opacity | coverage per filter, default R/G/B | the live view centre and zoom |
+| colour mix, mosaic opacity | coverage per filter, default mix | the live view centre and zoom |
 | anything React currently mirrors in `useState` | is-ready flags, counts | fetched images, caches |
 
 A useful smell test: **if dispatching it 60×/second would be absurd, it is not

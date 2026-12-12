@@ -8,7 +8,7 @@ test("a display action pushes the store's display settings to the sky", () => {
     const setMosaicOpacity = vi.fn();
     const skyAdapter = { setMosaicOpacity } as unknown as SkyAdapter;
     // The reducer has already run when the saga sees the action, so the state holds the new value.
-    const state = { color: { override: {}, opacity: 0.3 } };
+    const state = { color: { mix: null, opacity: 0.3 } };
     const channel = stdChannel();
     const task = runSaga(
         { channel, getState: () => state, context: { skyAdapter } },

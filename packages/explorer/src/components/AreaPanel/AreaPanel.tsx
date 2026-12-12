@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
+import type { MixLayer } from '../../@types/color/MixLayer';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
@@ -10,6 +11,7 @@ import {
     AREA_MESSAGES,
     CLOSE_LABEL,
     EXPOSURE_UNIT,
+    MIX_EMPTY_HINT,
     NO_SELECTION_HEADING,
     PANEL_LABEL,
     programsText,
@@ -25,7 +27,7 @@ export type AreaPanelProps = {
     readonly coverage: FilterCoverage[];
     readonly programs: number[];
     readonly exposure: string;
-    readonly selected: string[];
+    readonly mix: MixLayer[];
     readonly opacity: number;
     readonly mosaic: MosaicState;
     readonly onToggle: (filter: string) => void;
@@ -39,7 +41,7 @@ function AreaPanel({
     coverage,
     programs,
     exposure,
-    selected,
+    mix,
     opacity,
     mosaic,
     onToggle,
@@ -66,9 +68,14 @@ function AreaPanel({
                     <FilterChart
                         coverage={coverage}
                         skycellCount={skycellCount}
-                        selected={selected}
+                        mix={mix}
                         onToggle={onToggle}
                     />
+                    {mix.length === 0 && (
+                        <p className={styles.message} role="status">
+                            {MIX_EMPTY_HINT}
+                        </p>
+                    )}
                     <p className={styles.meta}>
                         {programs.length > 0 && programsText(programs)}
                         {exposure}

@@ -1,3 +1,4 @@
-import type { RgbOverride } from '../color/RgbOverride';
+import type { MixLayer } from '../color/MixLayer';
 
-export type ColorState = { override: RgbOverride; opacity: number };
+/** `mix` null: nothing picked yet, so each area shows its default mix. Every MixLayer[] is in wavelength (id) order. */
+export type ColorState = { mix: MixLayer[] | null; opacity: number };

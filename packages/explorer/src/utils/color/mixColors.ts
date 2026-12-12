@@ -1,0 +1,9 @@
+import type { FilterColor } from '../../@types/color/FilterColor';
+import type { MixLayer } from '../../@types/color/MixLayer';
+import { chromaticColors } from './chromaticColors';
+
+/** Auto hues spread over every layer, picked ones included, so a pick never re-hues the others. */
+export function mixColors(mix: MixLayer[]): FilterColor[] {
+    const auto = chromaticColors(mix.map((layer) => layer.filter));
+    return mix.map((layer, i) => ({ filter: layer.filter, color: layer.color ?? auto[i].color }));
+}

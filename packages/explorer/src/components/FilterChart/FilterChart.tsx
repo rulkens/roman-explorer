@@ -1,11 +1,12 @@
 /**
  * FilterChart — Roman's imaging filters on a wavelength axis, simplified from the
  * effective-area plot. Presentational: draws availability from `coverage`; the
- * filters in the colour mix arrive in `selected`.
+ * colour mix arrives in `mix`.
  */
 
 import cx from 'classnames';
 import type { ReactNode } from 'react';
+import type { MixLayer } from '../../@types/color/MixLayer';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { chartBaseline } from '../../utils/filters/chartBaseline';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
@@ -27,13 +28,13 @@ export type FilterChartProps = {
     readonly coverage: FilterCoverage[];
     /** A lit filter with count < skycellCount is labelled `F146·4`. */
     readonly skycellCount: number;
-    /** Filter ids in the colour mix; only these bands wear their own colour. */
-    readonly selected: string[];
+    /** The colour mix; only bands with a layer wear their own colour. */
+    readonly mix: MixLayer[];
     /** Absent: display only. */
     readonly onToggle?: (filter: string) => void;
 };
 
-function FilterChart({ coverage, skycellCount, selected, onToggle }: FilterChartProps): ReactNode {
+function FilterChart({ coverage, skycellCount, mix, onToggle }: FilterChartProps): ReactNode {
     const geometry = FILTER_CHART_GEOMETRY;
     const baseline = chartBaseline(geometry);
     const height = baseline + geometry.tickRowHeight;
@@ -61,7 +62,7 @@ function FilterChart({ coverage, skycellCount, selected, onToggle }: FilterChart
                                 : layout.filter
                         }
                         lit={covered !== undefined}
-                        inMix={selected.includes(layout.filter)}
+                        inMix={mix.some((layer) => layer.filter === layout.filter)}
                         onToggle={onToggle && (() => onToggle(layout.filter))}
                     />
                 );

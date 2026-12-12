@@ -10,7 +10,7 @@ import { showPlanSaga } from './mosaicSaga/showPlanSaga';
 import { MOSAIC_WRITERS, RETRY_WRITERS } from './mosaicSaga.constants';
 
 /**
- * The mosaic follows the selection and the channel picks. Like `takeLatest`, but a writer that
+ * The mosaic follows the selection and the colour mix. Like `takeLatest`, but a writer that
  * leaves the plan unchanged (the cache merges on every pan) does not restart it, unless a person's
  * own pick asks again after tiles failed.
  */
