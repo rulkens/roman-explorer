@@ -12,6 +12,9 @@ function worldAt(aladin: AladinInstance, x: number, y: number): [number, number]
     }
 }
 
+/** Aladin's selector shows the reticle again whenever it finishes or is cancelled; this sky never wants one. */
+const hideReticle = (aladin: AladinInstance) => aladin.showReticle(false);
+
 /** One rectangle drag at a time; a drag with a corner off the projection emits nothing and re-arms. */
 export function createAreaSelect(
     aladin: AladinInstance,
@@ -24,9 +27,17 @@ export function createAreaSelect(
                 (x, y) => worldAt(aladin, x, y),
                 EDGE_SAMPLES_PER_SIDE,
             );
+            // The selector re-shows the reticle right after this callback returns.
+            queueMicrotask(() => hideReticle(aladin));
             if (polygon) emit({ kind: 'area', polygon });
             else begin();
         });
     }
-    return { begin, end: () => aladin.fire('default') };
+    return {
+        begin,
+        end() {
+            aladin.fire('default');
+            hideReticle(aladin);
+        },
+    };
 }
