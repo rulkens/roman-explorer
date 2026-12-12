@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseViewHash } from '../../src/utils/sky/parseViewHash';
+import { parseViewHash } from '../../../src/utils/sky/url/parseViewHash';
 
 test('reads ra, dec and fov, with or without the leading #', () => {
     const view = { center: [141.18, 26.75], fovDeg: 0.5 };

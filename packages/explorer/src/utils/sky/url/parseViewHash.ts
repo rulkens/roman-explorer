@@ -1,5 +1,5 @@
-import type { ViewLink } from '../../@types/sky/ViewLink';
-import { MAX_LINK_FOV_DEG, MIN_LINK_FOV_DEG } from './sky.constants';
+import type { ViewLink } from '../../../@types/sky/ViewLink';
+import { MAX_LINK_FOV_DEG, MIN_LINK_FOV_DEG } from '../sky.constants';
 
 /** Reads `#ra=141.18&dec=26.75&fov=0.5`; null unless all three are numbers in range. */
 export function parseViewHash(hash: string): ViewLink | null {

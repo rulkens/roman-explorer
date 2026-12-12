@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseDebugHash } from '../../src/utils/sky/parseDebugHash';
+import { parseDebugHash } from '../../../src/utils/sky/url/parseDebugHash';
 
 test('#debug is recognised alone and beside the view keys', () => {
     expect(parseDebugHash('#debug')).toBe(true);

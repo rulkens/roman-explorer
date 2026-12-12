@@ -12,7 +12,7 @@ export function watchView(
     let fovDeg = initialFovDeg;
     const current = (): SkyView => {
         const aspect = host.clientHeight / host.clientWidth;
-        return { center: aladin.getRaDec(), radius: viewRadius(fovDeg, aspect) };
+        return { center: aladin.getRaDec(), radius: viewRadius(fovDeg, aspect), fovDeg };
     };
     aladin.on('zoomChanged', (fov) => {
         fovDeg = fov;
