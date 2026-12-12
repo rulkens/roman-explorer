@@ -33,6 +33,10 @@
     color: var(--color-fg-dim);
 }
 
+.fineOnly {
+    composes: fineOnly from '../shared/floating.module.css';
+}
+
 .hint,
 .meta {
     margin: 0;

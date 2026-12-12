@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
-import { HOVER_EMPTY_HINT, HOVER_TITLE, SELECT_HINT } from './HoverCard.constants';
+import { SELECT_HINT } from '../shared/selectHint.constants';
+import { HOVER_EMPTY_HINT, HOVER_TITLE } from './HoverCard.constants';
 import styles from './HoverCard.module.css';
 
 export type HoverCardProps = {
@@ -26,7 +27,9 @@ function HoverCard({ skycell }: HoverCardProps): ReactNode {
             ) : (
                 <>
                     <p className={styles.hint}>{HOVER_EMPTY_HINT}</p>
-                    <p className={styles.hint}>{SELECT_HINT}</p>
+                    <div className={styles.selectHint}>
+                        <p className={styles.hint}>{SELECT_HINT}</p>
+                    </div>
                 </>
             )}
         </section>

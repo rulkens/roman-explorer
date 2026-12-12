@@ -4,11 +4,13 @@ import {
     MIN_LINK_FOV_DEG,
     VIEW_HASH_COORD_DECIMALS,
     VIEW_HASH_FOV_SIGNIFICANT_DIGITS,
+    VIEW_HASH_REQUIRED_KEYS,
     VIEW_HASH_ROTATION_DECIMALS,
+    VIEW_HASH_ROTATION_KEY,
 } from '../sky.constants';
 import { normalizeRotation } from './normalizeRotation';
 
-const VIEW_KEYS = new Set(['ra', 'dec', 'fov', 'rot']);
+const VIEW_KEYS = new Set<string>([...VIEW_HASH_REQUIRED_KEYS, VIEW_HASH_ROTATION_KEY]);
 
 /** Writes `view` into `hash`, replacing ra/dec/fov and keeping every other param (`#debug`) as it was. */
 export function formatViewHash(hash: string, { center, fovDeg, rotationDeg }: ViewLink): string {

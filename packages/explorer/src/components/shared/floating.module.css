@@ -37,6 +37,14 @@
     color: var(--color-fg-dim);
 }
 
+/* Shift hints mean nothing without a keyboard and hover; v0 box and multi-select are desktop-only.
+   Wrap the hint in this class rather than styling the hint itself, so no display property races. */
+@media (hover: none), (pointer: coarse) {
+    .fineOnly {
+        display: none;
+    }
+}
+
 .topLeft {
     top: var(--corner-offset);
     left: var(--corner-offset);

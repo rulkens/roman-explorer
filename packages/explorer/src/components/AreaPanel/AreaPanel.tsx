@@ -5,13 +5,13 @@ import type { Rgb } from '../../@types/color/Rgb';
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { areaMessageKind } from '../../utils/selection/areaMessageKind';
+import { SELECT_HINT } from '../shared/selectHint.constants';
 import {
     AREA_MESSAGES,
     CLOSE_LABEL,
     EXPOSURE_UNIT,
     NO_SELECTION_HEADING,
     PANEL_LABEL,
-    SHIFT_HINT,
     programsText,
     skycellsHeading,
 } from './AreaPanel.constants';
@@ -74,7 +74,9 @@ function AreaPanel({
                     <ChannelPicker rgb={rgb} coverage={coverage} onChannel={onChannel} />
                     <MosaicStatus mosaic={mosaic} skycellCount={skycellCount} />
                     <OpacitySlider opacity={opacity} onChange={onOpacity} />
-                    <p className={styles.hint}>{SHIFT_HINT}</p>
+                    <div className={styles.fineOnly}>
+                        <p className={styles.hint}>{SELECT_HINT}</p>
+                    </div>
                 </>
             )}
         </section>
