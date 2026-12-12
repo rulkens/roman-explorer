@@ -2,24 +2,13 @@ import type { PayloadAction } from '@reduxjs/toolkit';
 import { call, select, takeEvery } from 'redux-saga/effects';
 import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
 import { getSkycellCache } from '../resources/skycellCache';
-import { skycellsMerged, skycellsTooWide } from '../store/skycells/skycellsSlice';
-import { selectionChanged, selectionCleared } from '../store/selection/selectionSlice';
-import { hoverChanged, viewSettled } from '../store/sky/skySlice';
+import { hoverChanged } from '../store/sky/skySlice';
 import type { RootState } from '../@types/store/RootState';
 import { cellsInView } from '../utils/sky/cellsInView';
 import { OUTLINE_MAX_RADIUS_DEG } from '../utils/sky/sky.constants';
 import { filterCountColor } from '../utils/skycells/filterCountColor';
 import { resolveSelection } from '../utils/selection/resolveSelection';
-
-/** What the highlight is computed from: the selection, the cache it resolves against, the area's verdict. */
-export const HIGHLIGHT_WRITERS = [
-    selectionChanged.type,
-    selectionCleared.type,
-    skycellsMerged.type,
-    skycellsTooWide.type,
-];
-/** What the drawn outlines are computed from: the cache and the view. */
-export const OUTLINE_WRITERS = [skycellsMerged.type, viewSettled.type];
+import { HIGHLIGHT_WRITERS, OUTLINE_WRITERS } from './sagas.constants';
 
 function* highlightSelectionSaga() {
     const {

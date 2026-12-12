@@ -1,13 +1,10 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-
-export type SearchState = { status: 'idle' | 'searching' | 'notFound' };
-
-const initialState: SearchState = { status: 'idle' };
+import { SEARCH_INITIAL_STATE } from './search.constants';
 
 const searchSlice = createSlice({
     name: 'search',
-    initialState,
+    initialState: SEARCH_INITIAL_STATE,
     reducers: {
         searchSubmitted(state, _action: PayloadAction<{ name: string }>) {
             state.status = 'searching';

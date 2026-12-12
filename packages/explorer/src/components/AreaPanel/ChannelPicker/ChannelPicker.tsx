@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Rgb } from '../../../@types/color/Rgb';
 import type { FilterCoverage } from '../../../@types/selection/FilterCoverage';
 import { CHANNEL_LABELS } from '../AreaPanel.constants';
+import { CHANNELS } from './ChannelPicker.constants';
 import styles from './ChannelPicker.module.css';
 
 export type ChannelPickerProps = {
@@ -9,8 +10,6 @@ export type ChannelPickerProps = {
     readonly coverage: FilterCoverage[];
     readonly onChannel: (channel: keyof Rgb, filter: string) => void;
 };
-
-const CHANNELS = ['r', 'g', 'b'] as const;
 
 function ChannelPicker({ rgb, coverage, onChannel }: ChannelPickerProps): ReactNode {
     return (

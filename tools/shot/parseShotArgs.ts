@@ -1,8 +1,13 @@
 import { parseViewHash } from '../../packages/explorer/src/utils/sky/url/parseViewHash';
-import { DEFAULT_DPR, DEFAULT_SIZE, DEFAULT_TIMEOUT_S, DEFAULT_URL, USAGE } from './shot.constants';
+import {
+    DEFAULT_DPR,
+    DEFAULT_SIZE,
+    DEFAULT_TIMEOUT_S,
+    DEFAULT_URL,
+    USAGE,
+    VALUE_FLAGS,
+} from './shot.constants';
 import type { ShotOptions } from './@types/ShotOptions';
-
-const VALUE_FLAGS = ['--url', '--out', '--size', '--dpr', '--timeout'];
 
 function positive(flag: string, raw: string): number {
     const n = Number(raw);

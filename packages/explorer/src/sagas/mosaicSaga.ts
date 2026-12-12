@@ -16,33 +16,20 @@ import type { RootState } from '../@types/store/RootState';
 import { buildTile } from '../resources/buildTile';
 import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
 import { getSkycellCache } from '../resources/skycellCache';
-import { channelChosen, opacityChanged } from '../store/color/colorSlice';
+import { opacityChanged } from '../store/color/colorSlice';
 import {
     mosaicCapped,
     mosaicCleared,
     mosaicProgress,
     mosaicReady,
 } from '../store/mosaic/mosaicSlice';
-import { selectionChanged, selectionCleared } from '../store/selection/selectionSlice';
-import { skycellsMerged, skycellsTooWide } from '../store/skycells/skycellsSlice';
 import { resolveRgb } from '../utils/color/resolveRgb';
 import { MOSAIC_BATCH, MOSAIC_CONCURRENCY } from '../utils/mosaic/mosaic.constants';
 import { mosaicSignature } from '../utils/mosaic/mosaicSignature';
 import { planMosaic } from '../utils/mosaic/planMosaic';
 import { coverageByFilter } from '../utils/selection/coverageByFilter';
 import { resolveSelection } from '../utils/selection/resolveSelection';
-
-/** What the mosaic is computed from: the selection, its cache, the area's verdict and the channel picks. */
-export const MOSAIC_WRITERS = [
-    selectionChanged.type,
-    selectionCleared.type,
-    channelChosen.type,
-    skycellsMerged.type,
-    skycellsTooWide.type,
-];
-
-// Only a person's own pick re-runs an unchanged plan that left tiles failed; a cache merge must not.
-const RETRY_WRITERS: string[] = [selectionChanged.type, channelChosen.type];
+import { MOSAIC_WRITERS, RETRY_WRITERS } from './sagas.constants';
 
 type OkPlan = Extract<MosaicPlan, { status: 'ok' }>;
 

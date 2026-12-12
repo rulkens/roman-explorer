@@ -1,13 +1,11 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { Selection } from '../../@types/selection/Selection';
-import type { SelectionState } from '../../@types/selection/SelectionState';
-
-const initialState: SelectionState = { current: { kind: 'none' } };
+import { SELECTION_INITIAL_STATE } from './selection.constants';
 
 const selectionSlice = createSlice({
     name: 'selection',
-    initialState,
+    initialState: SELECTION_INITIAL_STATE,
     reducers: {
         selectionChanged(state, action: PayloadAction<Selection>) {
             state.current = action.payload;
