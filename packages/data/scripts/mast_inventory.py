@@ -1,6 +1,6 @@
 """Page through every public Roman record in MAST and summarize where Roman has pointed.
 
-Writes data/mast/inventory.jsonl (raw rows) and data/mast/summary.txt.
+Writes packages/data/mast/inventory.jsonl (raw rows) and packages/data/mast/summary.txt.
 Stdlib only, so it runs before the project has dependencies.
 """
 
@@ -17,7 +17,7 @@ COLUMNS = [
     "fileSetName", "program", "program_title", "dataset_category", "productLevel",
     "optical_element", "ra", "dec", "exposure_start_time", "exposure_time",
 ]
-OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "mast"
+OUT_DIR = Path(__file__).resolve().parent.parent / "mast"
 
 
 def fetch_page(offset, count):
