@@ -1,5 +1,5 @@
 import { PREVIEW_CACHE_LIMIT } from '../../utils/mosaic/mosaic.constants';
-import type { PreviewCacheEntry } from '../../@types/mosaic/PreviewCacheEntry';
+import type { PreviewCacheEntry } from '../../@types/cache/PreviewCacheEntry';
 import { createCache } from '../cache/createCache';
 
 const entries = createCache<string, PreviewCacheEntry>(PREVIEW_CACHE_LIMIT);
