@@ -117,7 +117,7 @@ export function seamDrawn(): DrawnState {
     return { drawn, detail, levels };
 }
 
-export function seamOffsets(): Record<string, number> {
+export function drawnOffsets(): Record<string, number> {
     return store.getState().mosaic.offsets;
 }
 

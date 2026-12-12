@@ -16,7 +16,8 @@ import { previewLevels } from './previewLevels';
 /**
  * The display row both passes bind, and one Layer record per draw at the dynamic-offset stride (layouts:
  * overlayShaders.constants). A preview carries its sky, spread and tile offset in preview units (`previewLevels`),
- * from its coadd's histogram once the layer is measured. A draw whose filter has no layer stays zero (weight 0: it adds nothing).
+ * from its coadd's histogram once the layer is measured, else from its own sky. `planDraws` plans no draw whose filter
+ * has no layer; the guard below only narrows the type.
  */
 export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
     const { curve, black, white, softness } = display.stretch;
