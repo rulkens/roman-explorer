@@ -1,6 +1,5 @@
 import type { MosaicProgress } from '../../../../@types/mosaic/MosaicProgress';
-import type { MosaicRun } from '../../../../@types/mosaic/MosaicRun';
 
-export function progressOf({ done, total, failed }: MosaicRun): MosaicProgress {
+export function progressOf({ done, total, failed }: MosaicProgress): MosaicProgress {
     return { done, total, failed };
 }

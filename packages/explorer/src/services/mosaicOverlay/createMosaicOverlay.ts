@@ -7,7 +7,7 @@ import { startFrameLoop } from './gpu/frameLoop';
 import { createSceneMeshes } from './gpu/sceneMeshes';
 import { createTextures } from './gpu/textures';
 import { OVERLAY_CANVAS_STYLE, OVERLAY_EMPTY_SCENE } from './mosaicOverlay.constants';
-import { chunkId } from './utils/chunkId';
+import { chunkId } from '../../utils/levels/chunkId';
 import { previewId } from './utils/previewId';
 
 /**

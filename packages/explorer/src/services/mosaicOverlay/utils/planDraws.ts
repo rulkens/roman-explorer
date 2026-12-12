@@ -3,7 +3,7 @@ import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
 import type { OverlayView } from '../../../@types/overlay/OverlayView';
 import { visibleChunks } from '../../../utils/levels/visibleChunks';
 import type { DrawSource } from '../@types/DrawSource';
-import { chunkId } from './chunkId';
+import { chunkId } from '../../../utils/levels/chunkId';
 import { drawableLevel } from './drawableLevel';
 import { previewId } from './previewId';
 

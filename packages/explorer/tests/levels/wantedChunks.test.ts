@@ -6,13 +6,13 @@ import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 
 const PIXEL_DEG = 1e-4;
-const manifestAt = (ra: number, name: string): LevelManifest =>
+const manifestAt = (ra: number, name: string, pixelDeg = PIXEL_DEG): LevelManifest =>
     ({
         coadd: { program: 1, fileSetName: name },
         corePx: 4800,
         chunkPx: 600,
         levels: 6,
-        wcs: { crval: [ra, 20], crpix: [2399.5, 2399.5], cd: [-PIXEL_DEG, 0, 0, PIXEL_DEG] },
+        wcs: { crval: [ra, 20], crpix: [2399.5, 2399.5], cd: [-pixelDeg, 0, 0, pixelDeg] },
     }) as unknown as LevelManifest;
 
 const viewOf = (fovDeg: number, centre: [number, number] = [10, 20]): OverlayView => ({
@@ -69,5 +69,17 @@ describe('wantedChunks', () => {
         ).filter((k) => k.level === 0);
         expect(level0.length).toBeGreaterThan(0);
         expect(nudged[0]).toMatchObject({ cx: 4, cy: 4 });
+    });
+
+    it('takes the whole view to one level, the finest any coadd needs', () => {
+        // device pixel 4.4e-4 deg: a 1e-4 deg coadd wants level 2, a 2.1e-4 deg one level 1 on its own.
+        const view = viewOf(0.44);
+        const fine = manifestAt(10, 'fine');
+        const coarse = manifestAt(10, 'coarse', 2.1e-4);
+        expect([targetLevel(fine, view), targetLevel(coarse, view)]).toEqual([2, 1]);
+        const keys = wantedChunks(sceneOf(fine, coarse), view);
+        const finest = (name: string) =>
+            Math.min(...keys.filter((k) => k.fileSetName === name).map((k) => k.level));
+        expect([finest('fine'), finest('coarse')]).toEqual([1, 1]);
     });
 });

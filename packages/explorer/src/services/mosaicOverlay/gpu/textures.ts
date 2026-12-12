@@ -5,7 +5,7 @@ import type { GreyImage } from '../../../@types/overlay/GreyImage';
 import { createCache } from '../../cache/createCache';
 import type { OverlayTexture } from '../@types/OverlayTexture';
 import { LAYER_RECORD_BYTES } from '../mosaicOverlay.constants';
-import { chunkId } from '../utils/chunkId';
+import { chunkId } from '../../../utils/levels/chunkId';
 import { previewId } from '../utils/previewId';
 
 /** The overlay's r32float textures, keyed by `chunkId` / `previewId`. Unbounded: the streaming saga evicts chunks. */

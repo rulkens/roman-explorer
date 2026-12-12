@@ -82,8 +82,7 @@ test('a second request is served from disk with no read', async () => {
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
     const chunk = await fetch(`${origin}${base}/5/0_0`, { headers: { 'accept-encoding': 'gzip' } });
     expect(chunk.headers.get('content-type')).toBe('application/octet-stream');
-    const key = { fileSetName: coadd.fileSetName, level: 5, cx: 0, cy: 0 };
-    const top = decodeChunk(await chunk.arrayBuffer(), key);
+    const top = decodeChunk(await chunk.arrayBuffer());
     expect([top.width, top.height]).toEqual([152, 152]);
     expect((await fetch(`${origin}${base}/edges`)).status).toBe(200);
     expect(counter.calls).toBe(reads);

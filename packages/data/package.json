@@ -22,6 +22,7 @@
         "./@types/asdf/*": "./src/@types/asdf/*.ts",
         "./utils/levels/*": "./src/utils/levels/*.ts",
         "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts",
+        "./devServer/levels.constants": "./src/devServer/levels/levels.constants.ts",
         "./devServer/recipesPlugin": "./src/devServer/recipes/recipesPlugin.ts"
     },
     "dependencies": {

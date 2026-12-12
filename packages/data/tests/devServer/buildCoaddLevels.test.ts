@@ -40,7 +40,7 @@ test('a build writes every chunk, the edges and the manifest', async () => {
     ]);
 
     const key = { fileSetName: coadd.fileSetName, level: 5, cx: 0, cy: 0 };
-    const top = decodeChunk(toBuffer(await store.readChunk(key)), key);
+    const top = decodeChunk(toBuffer(await store.readChunk(key)));
     expect([top.width, top.height]).toEqual([152, 152]);
     // Every 32 × 32 block of [1, 2, 3, 4] columns means 2.5; the gutter lies past the core edge.
     const ring = (x: number, y: number) => x === 0 || y === 0 || x === 151 || y === 151;
@@ -51,7 +51,7 @@ test('a build writes every chunk, the edges and the manifest', async () => {
         else expect(v).toBe(2.5);
     });
 
-    const edges = decodeChunk(toBuffer(await store.readEdges(coadd.fileSetName)), key);
+    const edges = decodeChunk(toBuffer(await store.readEdges(coadd.fileSetName)));
     expect([edges.width, edges.height]).toEqual([625, 100]);
 
     expect(manifest.levels).toBe(6);
