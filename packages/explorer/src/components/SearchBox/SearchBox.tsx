@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FormEvent, ReactNode } from 'react';
+import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import cx from 'classnames';
 import SearchIcon from '@roman-explorer/shared/components/icons/SearchIcon/SearchIcon';
 import {
@@ -32,6 +32,7 @@ function SearchBox({ status, onSubmit, onEdit }: SearchBoxProps): ReactNode {
         <form
             className={cx(styles.root, status === 'notFound' && styles.invalid)}
             role="search"
+            style={{ '--search-icon-size': `${SEARCH_ICON_SIZE}px` } as CSSProperties}
             onSubmit={handleSubmit}
         >
             <span className={styles.icon}>

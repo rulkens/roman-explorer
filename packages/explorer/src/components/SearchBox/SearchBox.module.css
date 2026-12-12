@@ -4,7 +4,7 @@
     max-width: calc(100vw - 2 * var(--corner-offset));
     min-height: var(--touch-target);
     padding-inline: var(--space-8);
-    --search-icon-inset: calc(16px + var(--space-4));
+    --search-icon-inset: calc(var(--search-icon-size) + var(--space-4));
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -41,7 +41,9 @@
     --panel-border: var(--border-hover);
 }
 
-.invalid {
+/* Listed with :focus-within too: that rule is as specific and would otherwise hide the red edge while the box has focus. */
+.invalid,
+.invalid:focus-within {
     --panel-border: var(--color-status-bad);
 }
 
