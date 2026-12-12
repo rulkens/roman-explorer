@@ -1,5 +1,0 @@
-# Task 7 report
-Built: FilterBand takes `color?` and `onToggle?`; selected draws fill/outline from `--band-color` (only style content), check-mark label prefix (FILTER_CHART_CHECK), F146 selected = 25% color-mix fill. With onToggle, lit bands get a foreignObject button over `layout.hit` (aria-pressed, aria-label = label); hover (@media hover) and focus-visible rules in FilterBand.module.css restyle the shape stroke. FilterChart svg is role=group aria-label "Filters" with onToggle, else role=img as before.
-Task 6 minors: (a) no stroke-width token exists; left `stroke-width: 1` with a why-comment in both CSS files. (b) unit "µm" is now its own start-anchored text offset by dx 1.1em, so "2.0" is centred on its tick.
-Tests: typecheck clean; tests/conventions + explorer/tests/filters 15 files / 26 tests pass; prettier clean. Screenshot t7-0-card.png: display-only look unchanged, 2.0 on tick.
-Not verified: clicking/hover/focus (Task 9/10). Concern: focus ring uses raw stroke-width 2 (commented); selected label text colour on a filled band untested visually.
