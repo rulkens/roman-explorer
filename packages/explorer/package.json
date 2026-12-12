@@ -12,6 +12,7 @@
         "@reduxjs/toolkit": "2.12.0",
         "@roman-explorer/api": "*",
         "@roman-explorer/data": "*",
+        "@roman-explorer/shared": "*",
         "aladin-lite": "3.9.5",
         "classnames": "2.5.1",
         "react": "19.2.5",

@@ -1,0 +1,16 @@
+{
+    "name": "@roman-explorer/shared",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./components/*": "./src/components/*.tsx",
+        "./styles/*": "./src/styles/*"
+    },
+    "peerDependencies": {
+        "classnames": "*",
+        "react": "*"
+    },
+    "scripts": {
+        "typecheck": "tsc -p ."
+    }
+}

@@ -2,7 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 import { App } from './App';
-import './styles/tokens.css';
+import '@roman-explorer/shared/styles/global.css';
 import { rootSaga } from './sagas/rootSaga';
 import { sagaMiddleware, store } from './store/store';
 

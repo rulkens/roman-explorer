@@ -2,42 +2,46 @@
 .panel {
     position: absolute;
     box-sizing: border-box;
-    padding: var(--space-3) var(--space-4);
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 8px 28px rgb(0 0 0 / 0.45);
+    padding: var(--space-6) var(--space-8);
+    background: var(--surface-panel);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    -webkit-backdrop-filter: blur(var(--blur-panel));
+    backdrop-filter: blur(var(--blur-panel));
+    box-shadow: var(--shadow-card);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-base);
     color: var(--color-fg);
     pointer-events: none;
 }
 
 .heading {
-    margin: 0 0 var(--space-2);
-    font-size: var(--text-sm);
+    margin: 0 0 var(--space-4);
+    font-size: var(--font-size-sm);
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: var(--letter-spacing-widest);
     text-transform: uppercase;
     color: var(--color-fg-dim);
 }
 
 .topLeft {
-    top: var(--space-4);
-    left: var(--space-4);
+    top: var(--corner-offset);
+    left: var(--corner-offset);
 }
 
 .bottomLeft {
-    bottom: var(--space-4);
-    left: var(--space-4);
+    bottom: var(--corner-offset);
+    left: var(--corner-offset);
 }
 
 .bottomCenter {
-    bottom: var(--space-4);
+    bottom: var(--corner-offset);
     left: 50%;
     translate: -50% 0;
 }
 
 .topRight {
-    top: var(--space-4);
-    right: var(--space-4);
+    top: var(--corner-offset);
+    right: var(--corner-offset);
 }

@@ -8,7 +8,7 @@
 
 .ramp {
     display: flex;
-    gap: var(--space-1);
+    gap: var(--space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -18,17 +18,17 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: var(--space-1);
+    gap: var(--space-2);
 }
 
 .swatch {
     width: 20px;
     height: 6px;
-    border-radius: 3px;
+    border-radius: var(--radius-sm);
 }
 
 .count {
-    font-size: var(--text-sm);
+    font-size: var(--font-size-md);
     color: var(--color-fg-dim);
     font-variant-numeric: tabular-nums;
 }

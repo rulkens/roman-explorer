@@ -1,7 +1,7 @@
 .root {
     composes: panel topLeft from '../shared/floating.module.css';
     width: 260px;
-    max-width: calc(100vw - 2 * var(--space-4));
+    max-width: calc(100vw - 2 * var(--corner-offset));
 }
 
 .heading {
@@ -9,20 +9,20 @@
 }
 
 .name {
-    margin: 0 0 var(--space-1);
-    font-family: var(--font-mono);
+    margin: 0 0 var(--space-2);
+    font-family: var(--font-family-mono);
     color: var(--color-accent);
 }
 
 .filters {
-    margin: 0 0 var(--space-1);
+    margin: 0 0 var(--space-2);
     font-variant-numeric: tabular-nums;
 }
 
 .program,
 .hint {
     margin: 0;
-    font-size: var(--text-sm);
+    font-size: var(--font-size-md);
     color: var(--color-fg-dim);
     overflow: hidden;
     display: -webkit-box;
