@@ -16,6 +16,8 @@
         "./skycells.constants": "./src/skycells.constants.ts",
         "./geometry/makeTangentProjector": "./src/utils/geometry/makeTangentProjector.ts",
         "./geometry/toUnitVector": "./src/utils/geometry/toUnitVector.ts",
+        "./geometry/sphericalCap": "./src/utils/geometry/sphericalCap.ts",
+        "./geometry/dot": "./src/utils/geometry/dot.ts",
         "./geometry/pointInPolygon": "./src/utils/geometry/pointInPolygon.ts",
         "./skycells/Moc": "./src/@types/skycells/Moc.ts",
         "./skycells/MocsByCount": "./src/@types/skycells/MocsByCount.ts"

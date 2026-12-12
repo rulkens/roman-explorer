@@ -6,6 +6,7 @@ import { polygonCircle } from './polygonCircle';
 import { polygonsOverlap } from './polygonsOverlap';
 import { CAP_MARGIN_DEG } from './selection.constants';
 import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
+import { dot } from '@roman-explorer/data/geometry/dot';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /**
@@ -28,9 +29,7 @@ export function selectSkycellsInPolygon(skycells: Skycell[], polygon: SkyPolygon
     const capCos = Math.cos(radiusDeg + CAP_MARGIN_DEG * DEG);
 
     return skycells.filter((cell) => {
-        const [ra, dec] = cell.corners[0];
-        const v = toUnitVector(ra, dec);
-        if (v[0] * centre[0] + v[1] * centre[1] + v[2] * centre[2] < capCos) return false;
+        if (dot(toUnitVector(...cell.corners[0]), centre) < capCos) return false;
         const cellFlat = cell.corners.map(([r, d]) => project(toUnitVector(r, d)));
         if (cellFlat.some((p) => p === null)) return false;
         return polygonsOverlap(polyFlat, cellFlat as Vec2[]);
