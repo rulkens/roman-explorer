@@ -1,19 +1,20 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
+import { shallowEqual } from 'react-redux';
+import type { RootState } from '../../@types/store/RootState';
 import { channelChosen, opacityChanged } from '../../store/color/actions';
 import { selectionCleared } from '../../store/selection/actions';
 import { useAppDispatch, useAppSelector, useSkycellCache } from '../../store/hooks';
 import { coverageByFilter } from '../../utils/selection/coverageByFilter';
 import { formatExposure } from '../../utils/selection/formatExposure';
 import { programIds } from '../../utils/selection/programIds';
-import { resolveRgb } from '../../utils/color/resolveRgb';
 import { rgbAfterToggle } from '../../utils/color/rgbAfterToggle';
 import { selectedFromRgb } from '../../utils/color/selectedFromRgb';
 import { resolveSelection } from '../../utils/selection/resolveSelection';
 import { typicalExposure } from '../../utils/selection/typicalExposure';
 import { NO_RGB } from '../../utils/color/rgb.constants';
 import AreaPanel from '../AreaPanel/AreaPanel';
-import { selectColor } from '../../store/color/selectors';
+import { selectOpacity, selectResolvedRgb } from '../../store/color/selectors';
 import { selectMosaic } from '../../store/mosaic/selectors';
 import { selectCurrentSelection } from '../../store/selection/selectors';
 import { selectAreaStatus, selectGeneration } from '../../store/skycells/selectors';
@@ -23,7 +24,7 @@ function AreaPanelContainer(): ReactNode {
     const selection = useAppSelector(selectCurrentSelection);
     const areaStatus = useAppSelector(selectAreaStatus);
     const tooWide = areaStatus === 'tooWide';
-    const { override, opacity } = useAppSelector(selectColor);
+    const opacity = useAppSelector(selectOpacity);
     const mosaic = useAppSelector(selectMosaic);
     const cache = useSkycellCache();
     // The cache is one mutable object: the generation it was read at is what tells memo to redo.
@@ -34,10 +35,15 @@ function AreaPanelContainer(): ReactNode {
         [selection, cache, generation, tooWide],
     );
     const coverage = useMemo(() => coverageByFilter(skycells), [skycells]);
+    const selectRgb = useCallback(
+        (state: RootState) => selectResolvedRgb(state, coverage),
+        [coverage],
+    );
+    const resolvedRgb = useAppSelector(selectRgb, shallowEqual);
     if (selection.kind === 'none') return null;
 
     const hasColour = !tooWide && coverage.length > 0;
-    const rgb = hasColour ? resolveRgb(coverage, override) : NO_RGB;
+    const rgb = hasColour ? resolvedRgb : NO_RGB;
     const onToggle = (filter: string) => {
         const next = rgbAfterToggle(rgb, filter);
         if (!next) return;
