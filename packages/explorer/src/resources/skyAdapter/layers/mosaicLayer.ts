@@ -63,9 +63,11 @@ export function createMosaicLayer(aladin: AladinInstance): MosaicLayer {
             });
         },
         clear() {
+            // removeImageLayer returns nothing (only Aladin's internal view reports a miss), so
+            // always mark stale and remove; a double remove is a no-op.
             for (const entry of placed) {
-                if (aladin.removeImageLayer(entry.layer) !== -1) continue;
                 entry.stale = true;
+                aladin.removeImageLayer(entry.layer);
                 if (entry.settled) removeSoon(entry.layer);
             }
             placed = [];
