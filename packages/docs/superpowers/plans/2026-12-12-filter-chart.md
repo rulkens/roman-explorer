@@ -2,23 +2,23 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
 
-**Goal:** One SVG chart of Roman's imaging filters on a wavelength axis. The hover card shows it read-only. The selection panel uses it to pick the colour mix: clicking a band adds that filter to the mix or takes it out. It replaces ChannelPicker and CoverageLine.
+**Goal:** One SVG chart of Roman's imaging filters on a wavelength axis. The hover card shows it read-only. The selection panel uses it to pick the colour mix: clicking a band adds that filter to the mix or takes it out (from Task 14: clicking opens that filter's colour menu). It replaces ChannelPicker and CoverageLine.
 
-**Architecture:** `IMAGING_FILTERS` (the band-edge table) lives in `utils/filters/filters.constants.ts`, where `utils/color` can read it as well. Pure helpers lay the chart out (`layoutFilterChart`, `bandPath`, `wavelengthToX`) and hit-test it (`filterHitSpans`, nearest band centre). `chromaticColors` turns the selected filters into one colour per filter. `FilterChart` (+ `FilterBand`) is presentational and draws whatever its props say. The colour slice still holds the R/G/B override: a thin bridge in `AreaPanelContainer` (`selectedFromRgb`, `rgbAfterToggle`) maps between the override and the chart's selection. The float-tiles stream replaces that bridge when it changes the slice to hold a set of filters.
+**Architecture:** `IMAGING_FILTERS` (the band-edge table) lives in `utils/filters/filters.constants.ts`, where `utils/color` can read it as well. Pure helpers lay the chart out (`layoutFilterChart`, `bandPath`, `wavelengthToX`) and hit-test it (`filterHitSpans`, nearest band centre). `chromaticColors` turns the selected filters into one colour per filter. `FilterChart` (+ `FilterBand`) is presentational and draws whatever its props say. The colour slice still holds the R/G/B override: a thin bridge in `AreaPanelContainer` (`selectedFromRgb`, `rgbAfterToggle`) maps between the override and the chart's selection. Tasks 11–14 (owner rulings, 2026-12-12) replace that bridge: the colour slice holds the mix (filters plus optional per-filter colours), the mosaic composes N coloured layers, and each band opens a colour menu. See the Ground note above Task 11.
 
 **Tech stack:** present only (React 19.2.5, TS 6.0.3, vitest 4.1.12, classnames 2.5.1). No new dependencies. There is no DOM test environment (no jsdom, no testing-library), so tests cover the pure helpers, and component behaviour is checked in the browser (Task 10).
 
-**Spec:** [`../specs/2026-12-12-filter-chart-design.md`](../specs/2026-12-12-filter-chart-design.md) (amended for the toggle ruling; its "Ground preparation" section lists Tasks 1–3, each its own commit, first). The store migration belongs to the float-tiles stream.
+**Spec:** [`../specs/2026-12-12-filter-chart-design.md`](../specs/2026-12-12-filter-chart-design.md) (amended for the toggle ruling; its "Ground preparation" section lists Tasks 1–3, each its own commit, first). Tasks 11–14 move the store change onto this branch; GPU mixing stays with the float-tiles stream.
 
 ## Global constraints
 
 - This runs in its own worktree on `feat/filter-chart`. A parallel stream later adds exposure controls to `AreaPanel`, so edits to `AreaPanel.tsx`, its CSS and `AreaPanelContainer.tsx` stay minimal and local: swap the two children and their props, nothing else.
-- **The store is not touched**: `colorSlice`, `channelChosen`, `RgbOverride` and the selectors stay as they are. The filter-set slice is the float-tiles stream's job.
+- **Tasks 1–10 do not touch the store**: `colorSlice`, `channelChosen`, `RgbOverride` and the selectors stay as they are. Tasks 11–14 change it (owner rulings, 2026-12-12).
 - `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. No inline types. Colours are `Vec3` from `@roman-explorer/shared/@types/math/Vec3`, never a raw tuple. Constants go in `<thing>.constants.ts`. Comments follow the budget in [`comments.md`](../conventions/comments.md).
 - Components: load `create-component` first. Props-only components import nothing from the store. `style` carries only `--*` custom properties. Classes are joined with `cx`. Use tokens only (no raw colour, size or gap). Follow [`ui-ux.md`](../conventions/ui-ux.md): read it before Task 6.
 - Tests follow [`testing.md`](../conventions/testing.md): hand-computed expectations, no mirrors, no restated constants. Tests live in `packages/explorer/tests/<area>/<name>.test.ts`. Run all with `npm test` from the root, or one area with `npx vitest run packages/explorer/tests/<area>`.
 - Filter ids sort lexically in wavelength order: Roman names each filter by its centre wavelength in hundredths of a µm (F062 ≈ 0.62 µm). `coverageByFilter` already sorts this way. Callers that need wavelength order sort the ids; nothing re-sorts by the table. Task 4 pins this with a test.
-- Screenshots run headless with GPU Chromium, never headed: `npm run shot -- '<hash>' --url 'http://[::1]:5173' --out <file>`. Leave the dev server running.
+- Screenshots run headless with GPU Chromium, never headed: `npm run shot -- '<hash>' --url 'http://[::1]:5181' --out <file>` (this worktree's dev server). Leave the dev server running.
 
 ## File map
 
@@ -45,14 +45,39 @@ packages/explorer/tests/
   selection/toggleSkycell.test.ts → toggleMember.test.ts                              (rename)
 ```
 
+Tasks 11–14 (owner rulings, 2026-12-12):
+
+```
+packages/explorer/src/
+  @types/mosaic/{CoaddRef,MosaicDisplay}.ts, services/buildTile/utils/previewUrl*.ts,
+  store/mosaic/mosaicSaga/followDisplaySaga.ts                                        (cherry-picked, Task 11)
+  @types/mosaic/{MosaicLayer,DecodedLayer}.ts, utils/mosaic/composeLayers.ts          (new, Task 12)
+  utils/mosaic/composeChannels.ts                                                     (delete, Task 12)
+  @types/color/{MixLayer,MixPick}.ts, utils/color/{defaultMix,mixFor,mixAfterPick,mixColors}.ts  (new, Task 13)
+  utils/color/rgb.constants.ts → color.constants.ts                                   (rename, Task 13)
+  @types/color/{Rgb,RgbOverride}.ts, utils/color/{defaultRgb,resolveRgb,spreadRgb,selectedFromRgb,rgbAfterToggle}.ts  (delete, Task 13)
+  @types/color/PaletteEntry.ts, utils/color/cssRgb.ts (restored)                      (new, Task 14)
+  components/FilterChart/FilterColourMenu/{FilterColourMenu.tsx,.module.css,.constants.ts}  (new, Task 14)
+  components/AreaPanel/MixLegend/{MixLegend.tsx,.module.css,.constants.ts}            (new, Task 14)
+packages/explorer/tests/
+  mosaic/composeLayers.test.ts (new), mosaic/composeChannels.test.ts (delete)         (Task 12)
+  color/{defaultMix,mixFor,mixAfterPick,mixColors}.test.ts (new),
+  color/{defaultRgb,resolveRgb,rgbAfterToggle}.test.ts (delete)                       (Task 13)
+  color/cssRgb.test.ts (restored)                                                     (Task 14)
+```
+
 ## Review focus
 
 - **Nearest-centre hit-testing where bands overlap** (F087/F106, F158/F184, F184/F213). A pointer inside two trapezoids must toggle the band whose centre is nearer, never the one drawn on top (Task 4 tests, Task 7 browser check).
 - **F146 has a target of its own.** It must not take a column out of the narrow bands' nearest-centre spans: under pure nearest-centre, its span would be about 20 px, below the 24 px floor (Task 4, Task 7).
-- **Colour is never the only signal.** Every selected band shows a check mark and has `aria-pressed="true"`. A missing band is an outline with no target (Task 7).
+- **Colour is never the only signal.** Bands in the mix differ from grey ones in lightness, and each target's accessible name carries its state (`aria-pressed` until Task 14, then `F158, Auto`). A missing band is an outline with no target (Task 7).
 - **The interim bridge is lossy, and on purpose.** Three channels can hold at most three filters. Selecting a fourth spreads R/G/B over the four, so the middle one drops out. Removing the last filter does nothing. Both are visible in the chart, which always draws what the store holds (Task 8 tests, Task 9).
 - **One toggle dispatches `channelChosen` three times.** `mosaicSaga` restarts on each one and the last one wins (its `take`/`cancel` loop). Check that the mosaic ends on the final mix and that no tile error appears (Task 9).
 - **The chart's viewBox width is tied to the panel's CSS width.** `FILTER_CHART_GEOMETRY.width` must equal the area panel's content width (`--panel-width` − 2 × `--space-8` = 268), or the 24 px target proof no longer holds (Task 4).
+- **The mosaic signature carries layer colours** (Task 12). Adding a filter re-hues every auto layer even on skycells that lack it, and a colour pick changes no coadd; without the colours in the signature neither rebuilds the mosaic.
+- **White balance divides by the tile's weight sums, per channel** (Task 12), not by the pixels that have data. Equal greys under any mix compose to the same grey.
+- **An edit applies to the person's mix, or to the area's default while nothing is picked** (`mix ?? shown`, Task 13). Editing the shown mix instead would silently drop picked filters the current area lacks.
+- **The colour menu is a native popover inside an SVG `foreignObject`** (Task 14). Check in the browser that it sits on its band, closes on Escape and returns focus to the band.
 
 ---
 
@@ -296,34 +321,253 @@ readonly onToggle: (filter: string) => void;
 - [ ] Do one pass of the `ui-ux.md` critique per section. Fix major and blocking findings. Remove one thing.
 - [ ] Report: the person-and-job line from the spec, the screenshots, and one line per self-check item.
 
+### Ground note (Tasks 11–14)
+
+Owner rulings, 2026-12-12: a colour menu on each band, a mix in the store, an N-layer mosaic.
+
+- **Joints that exist:** `chromaticColors` + `FilterColor` (the auto hue per filter), `toggleMember`, and, after Task 11, `CoaddRef` in the plan (the plan names coadds, not URLs) and `selectMosaicDisplay`.
+- **Joints missing:** a store home for "which filters, in which colours" (today three channel slots), a tile of N coloured layers (today an R/G/B triple), and a compose that weighs N greys (today one grey per channel).
+- **Moves first:** Task 11 cherry-picks the three float-tiles prep commits, unchanged in intent, so this branch and float-tiles share the plan shape.
+- **Order: 11 → 12 (mosaic) → 13 (store) → 14 (menu).** The mosaic goes before the store, against the requested order, because that is the order with no throwaway code. Task 12 makes `planMosaic` take `FilterColor[]` and feeds it from the bridge that already exists (`chromaticColors(selectedFromRgb(rgb))`). Task 13 then deletes the bridge and repoints that one call. Store first would need a mix → R/G/B adapter for `planMosaic` that Task 12 then deletes.
+- **What dies:** `Rgb`, `RgbOverride`, `channelChosen`, `resolveRgb`, `defaultRgb`, `spreadRgb` (its first/middle/last rule lives on in `defaultMix`), `selectedFromRgb`, `rgbAfterToggle`, `selectResolvedRgb`, `selectOverride`, `NO_RGB`, `PREFERRED_RGB`, `composeChannels`, and the `channels` triple on `PlannedTile`.
+
+### Task 11: Cherry-pick the float-tiles prep (prep, own commits)
+
+**review: yes**
+
+**Files:** whatever the three commits touch (`git show --stat 290d743 1272406 0c48fe3`): `components/containers/AreaPanelContainer.tsx`, `store/color/selectors.ts`, `store/mosaic/mosaicSaga/currentPlanSaga.ts`, `@types/mosaic/{CoaddRef,PlannedTile,MosaicDisplay}.ts`, `services/buildTile/buildTile.ts`, `services/buildTile/utils/{previewUrl,previewUrl.constants}.ts`, `utils/mosaic/{mosaic.constants,mosaicSignature,planMosaic}.ts`, `utils/mosaic/previewUrl.ts` (delete), `store/mosaic/{mosaicSaga,mosaicSaga.constants}.ts`, `store/mosaic/mosaicSaga/{flushBatchSaga,followDisplaySaga,followOpacitySaga}.ts`, and the tests `tests/sagas/{currentPlanSaga,followDisplaySaga}.test.ts`, `tests/mosaic/{mosaicSignature,planMosaic}.test.ts`, `tests/mosaic/previewUrl.test.ts` → `tests/services/previewUrl.test.ts`. All are under `packages/explorer/`.
+
+**Precondition:** the fix wave is committed and `git status` is clean.
+
+- [ ] `git cherry-pick -x 290d743`. Expect one conflict, in `AreaPanelContainer.tsx`, because this branch changed it. Resolve it like this:
+  - Keep this branch's body: `FilterChart`, `selected = hasColour ? selectedFromRgb(rgb) : []`, and the `onToggle` loop over `channelChosen`.
+  - Take the commit's reads: `opacity` from `selectOpacity`, and `rgb` from `selectResolvedRgb` through `useCallback` and `shallowEqual`.
+  - Call every hook above the `if (selection.kind === 'none') return null` line.
+  - Use `hasColour ? rgb : NO_RGB` as the one `rgb` that both `selected` and `onToggle` read.
+  - Leave `HoverCardContainer` alone. It reads `selectOverride`, which the commit keeps, and Task 13 rewrites it.
+  - Grep `selectColor` → no hits. Finish with `git cherry-pick --continue`, keeping the original message plus one line: `Conflict: AreaPanelContainer keeps the filter chart's toggle bridge.`
+- [ ] `git cherry-pick -x 1272406`, then `git cherry-pick -x 0c48fe3`. Expect both to apply cleanly: this branch has not touched those files.
+- [ ] After each pick, run `npm run typecheck` and `npm test`: all green. Don't add tests; the commits bring their own.
+- [ ] In the browser (`http://[::1]:5181`, NGC 2862, `ra=141.18&dec=26.75&fov=0.5`): select an area. The mosaic builds, the opacity slider fades it, and toggling F213 re-colours it.
+- [ ] `selectResolvedRgb` stays for now: the panel and `currentPlanSaga` read it. Task 13 deletes it.
+
+### Task 12: The mosaic composes N coloured layers
+
+**review: yes**
+
+**Files:** `packages/explorer/src/@types/mosaic/MosaicLayer.ts`, `packages/explorer/src/@types/mosaic/DecodedLayer.ts`, `packages/explorer/src/utils/mosaic/composeLayers.ts`, `packages/explorer/tests/mosaic/composeLayers.test.ts` (create); `packages/explorer/src/@types/mosaic/PlannedTile.ts`, `packages/explorer/src/@types/color/FilterColor.ts` (doc line only: "the mosaic mixes with it"), `packages/explorer/src/utils/mosaic/planMosaic.ts`, `packages/explorer/src/utils/mosaic/mosaicSignature.ts`, `packages/explorer/src/utils/mosaic/mosaic.constants.ts` (the `PREVIEW_CACHE_LIMIT` comment: "64 tiles x the default mix's 3 filters"), `packages/explorer/src/services/buildTile/buildTile.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/currentPlanSaga.ts`, `packages/explorer/tests/mosaic/{planMosaic,mosaicSignature}.test.ts`, `packages/explorer/tests/sagas/currentPlanSaga.test.ts` (modify); `packages/explorer/src/utils/mosaic/composeChannels.ts`, `packages/explorer/tests/mosaic/composeChannels.test.ts` (delete).
+
+**Contract:**
+
+```ts
+/** One filter's coadd in a tile and the colour it adds to the image, RGB weights 0–1. */
+type MosaicLayer = { readonly coadd: CoaddRef; readonly color: Vec3 };
+/** One skycell of a plan: a layer per mix filter the skycell has, in mix order. */
+type PlannedTile = { name: string; corners: Vec2[]; layers: MosaicLayer[] };   // replaces `channels`
+/** A decoded grey preview and its layer colour. */
+type DecodedLayer = { readonly image: RgbaImage; readonly color: Vec3 };
+
+planMosaic(skycells: Skycell[], colors: FilterColor[]): MosaicPlan
+composeLayers(layers: DecodedLayer[]): RgbaImage   // layers non-empty, all one size
+```
+
+The field is `color`, not the owner's `colour`, because `MosaicLayer.color` is copied straight from `FilterColor.color`.
+
+**`planMosaic`:** the cap check comes first, as today. Then each skycell that has at least one of the `colors` filters gets a tile. Its layers follow `colors` order, one per filter the skycell has, holding that filter entry's `{ program, fileSetName }` and the filter's colour. A skycell with none of the filters gets no tile, so it is never a failed tile. An empty `colors` gives `{ status: 'ok', tiles: [] }`, and `showPlanSaga` clears the mosaic.
+
+**`composeLayers` (the white balance):** at each pixel, layer *i* contributes its grey `vᵢ`, which is the preview's red byte. A pixel that is flat white (R = G = B = `NODATA_BYTE`) or has alpha 0 has no data and contributes 0. For each channel *c*:
+
+`out_c = Σᵢ vᵢ·colorᵢ[c] / Σᵢ colorᵢ[c]`
+
+The denominator sums over **all the tile's layers**, not per pixel. It is 0 for a channel no layer weights, and then `out_c` is 0. Alpha is the highest alpha among the layers with data at that pixel, and 0 where none has data. Rounding is the `Uint8ClampedArray`'s. The module header carries this rule and says the code is interim: the float-tiles GPU mix replaces it.
+
+**`mosaicSignature`:** each layer is written as `${program}/${fileSetName}@${color.join(',')}`, so a colour change restarts the mosaic.
+
+**`buildTile`:** decode every layer's coadd, then compose with `composeLayers`. `decode` takes a `CoaddRef`, never null.
+
+**`currentPlanSaga`:** `planMosaic(skycells, chromaticColors(selectedFromRgb(rgb)))`, where `rgb` comes from `selectResolvedRgb`. This line is interim and Task 13 replaces it. The default mix still composes blue/green/red as today. The one visible change is a two-filter mix, which composes blue and red instead of blue and yellow.
+
+Test fixtures put 7 in G and 9 in B so that reading the wrong byte shows (the old `preview()` helper).
+
+- [ ] Test `two primaries each fill their own channel`: blue `[0,0,1]` at grey 100 and red `[1,0,0]` at grey 200, 1×1 → `[200, 0, 100, 255]`.
+- [ ] Test `equal greys under overlapping hues compose to the same grey`: blue `[0,0,1]`, cyan `[0,1,1]` and yellow `[1,1,0]`, all at 120 → `[120, 120, 120, 255]`. The weight sums are R 1, G 2, B 2.
+- [ ] Test `unequal greys average per channel by weight`: the same hues at 60, 120 and 180 → `[180, 150, 90, 255]`. R = 180/1, G = (120+180)/2, B = (60+120)/2.
+- [ ] Test `fractional weights scale and round`: `[0.5,0,0]` at 100 and `[1,0,0]` at 200 → R = 250/1.5 = 166.67, so `[167, 0, 0, 255]`.
+- [ ] Test `a white layer is plain luminance`: `[1,1,1]` at 77 → `[77, 77, 77, 255]`.
+- [ ] Test `a pixel with no data in any layer is transparent; one layer without data leaves its share dark`. Keep the MAST no-data comment. 2×1, blue layer `[255,255,255,255, 255,255,255,255]`, red layer `[12,0,0,0, 60,0,0,255]` → `[0,0,0,0, 60,0,0,255]`. Blue has no data at either pixel, and red's first pixel has alpha 0.
+- [ ] `planMosaic` test `a tile has one layer per mix filter the skycell has, in mix order, with its colour`: colors F062 `[0,0,1]`, F106 `[0,1,0]`, F158 `[1,0,0]`. A cell with F158 (program 1020) and F106 (program 7) → layers `[{ coadd: { program: 7, fileSetName: 'set_7_f106' }, color: [0,1,0] }, { coadd: { program: 1020, fileSetName: 'set_1020_f158' }, color: [1,0,0] }]`, and `corners` is the same reference.
+- [ ] `planMosaic` test `a skycell with none of the mix filters gets no tile; an empty mix plans none`: cells a (F106) and b (F213) under the colors above → tile names `['a']`. Any cells with `[]` → `{ status: 'ok', tiles: [] }`. Keep the capped test, passing colors.
+- [ ] `mosaicSignature`: move the helper to layers and add a case where the same coadd with colour `[1,0,0]` vs `[0,1,0]` gives a different signature.
+- [ ] `currentPlanSaga` test: override `{ r: 'F213' }` on a cell with F106/F129/F158/F213 → layers `fileSetName` `['set_f106','set_f129','set_f213']` with colours `[0,0,1]`, `[0,1,0]`, `[1,0,0]`.
+- [ ] Grep `composeChannels`, `channels`, `\.urls` in `packages/explorer/src` and `tests` → no hits.
+- [ ] Browser, before and after the task, on the same field (`ra=141.18&dec=26.75&fov=0.5`, one box at 1728): the default-mix mosaic looks the same, and there are no tile errors in the console.
+- [ ] Commit.
+
+### Task 13: The colour slice holds the mix; the R/G/B override and its bridge go
+
+**review: yes**
+
+**Files:** `packages/explorer/src/@types/color/MixLayer.ts`, `packages/explorer/src/@types/color/MixPick.ts`, `packages/explorer/src/utils/color/defaultMix.ts`, `mixFor.ts`, `mixAfterPick.ts`, `mixColors.ts`, `packages/explorer/tests/color/defaultMix.test.ts`, `mixFor.test.ts`, `mixAfterPick.test.ts`, `mixColors.test.ts` (create); `packages/explorer/src/utils/color/rgb.constants.ts` → `color.constants.ts` (rename; `chromaticColors.ts` follows the import); `packages/explorer/src/@types/store/ColorState.ts`, `packages/explorer/src/store/color/{colorSlice,actions,color.constants,selectors}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga.constants.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/currentPlanSaga.ts`, `packages/explorer/src/components/containers/{AreaPanelContainer,HoverCardContainer}.tsx`, `packages/explorer/src/components/AreaPanel/{AreaPanel.tsx,AreaPanel.constants.ts}`, `packages/explorer/src/components/HoverCard/HoverCard.tsx`, `packages/explorer/src/components/FilterChart/FilterChart.tsx`, `packages/explorer/tests/sagas/{currentPlanSaga,mosaicSaga,mosaicSagaBatches,followDisplaySaga}.test.ts` (modify: state shape); `packages/explorer/src/@types/color/{Rgb,RgbOverride}.ts`, `packages/explorer/src/utils/color/{defaultRgb,resolveRgb,spreadRgb,selectedFromRgb,rgbAfterToggle}.ts`, `packages/explorer/tests/color/{defaultRgb,resolveRgb,rgbAfterToggle}.test.ts` (delete).
+
+**Contract:**
+
+```ts
+/** A filter in the colour mix; `color` is the person's pick (RGB weights 0–1), absent = its automatic hue. */
+type MixLayer = { readonly filter: string; readonly color?: Vec3 };
+/** What a person picks for one filter: its automatic hue, out of the mix, or a colour. */
+type MixPick = 'auto' | 'off' | Vec3;
+/** `mix` null: nothing picked yet, so each area shows its default mix. Every MixLayer[] is in wavelength (id) order. */
+type ColorState = { mix: MixLayer[] | null; opacity: number };   // COLOR_INITIAL_STATE: { mix: null, opacity: DEFAULT_OPACITY }
+
+// store/color/actions.ts
+export const { mixChanged, opacityChanged } = colorSlice.actions;   // mixChanged(MixLayer[]) replaces the whole mix
+// store/color/selectors.ts: selectMix(state): MixLayer[] | null, plus selectOpacity and selectMosaicDisplay as they are
+
+defaultMix(coverage: FilterCoverage[]): MixLayer[]
+mixFor(coverage: FilterCoverage[], mix: MixLayer[] | null): MixLayer[]          // the mix an area shows
+mixAfterPick(mix: MixLayer[], filter: string, pick: MixPick): MixLayer[]
+mixColors(mix: MixLayer[]): FilterColor[]                                       // the colour each layer adds to the image
+```
+
+**The rules, pinned:**
+
+- **Default** (`defaultMix`, today's `defaultRgb` read as a set). Constant: `DEFAULT_MIX_FILTERS = ['F106', 'F129', 'F158']` in `utils/color/color.constants.ts`, which replaces `PREFERRED_RGB`. If the area has all three, the result is those three. Otherwise it is the area's sorted filters at first, `floor(n / 2)` and last, deduplicated. No coverage gives `[]`.
+- **Area change** (`mixFor`). With nothing picked (`null`), an area shows its default. A picked mix keeps, per area, only the filters that area has, colours included. When none remain, the mix is empty: the hint shows and no mosaic builds. It never falls back to the default, so an empty mix means one thing whatever caused it.
+- **Edits** (`mixAfterPick`). `'off'` removes the filter; removing the last one leaves `[]`. `'auto'` adds the filter or clears its colour. A `Vec3` adds the filter or sets its colour. The result is sorted by id. Containers dispatch `mixChanged(mixAfterPick(mix ?? shown, filter, pick))`: an edit applies to the person's mix, or to the area's default while nothing is picked, so picked filters the current area lacks survive. There is no 3-filter limit.
+- **Colours** (`mixColors`). The auto hues come from `chromaticColors` over **all** the mix's filters, picked ones included, so a pick never re-hues the others. A picked layer keeps its own colour.
+
+**Wiring:**
+
+- `currentPlanSaga`: `planMosaic(skycells, mixColors(mixFor(coverageByFilter(skycells), mix)))`, with `mix` from `selectMix`.
+- `MOSAIC_WRITERS` and `RETRY_WRITERS`: `channelChosen` becomes `mixChanged`.
+- `AreaPanelContainer`: read `selectMix`, then `shown = hasColour ? mixFor(coverage, mix) : []`, memoised on `[coverage, mix]`, with every hook above the early return. The cherry-picked `useCallback`/`shallowEqual` read goes. `onToggle(filter)` dispatches `mixChanged(mixAfterPick(mix ?? shown, filter, inShown ? 'off' : 'auto'))`.
+- `HoverCardContainer`: `mix = skycell ? mixFor(coverageByFilter([skycell]), selectMix result) : []`.
+- Props:
+  - `FilterChartProps.selected: string[]` becomes `mix: MixLayer[]`, and a band is in the mix iff it has a layer.
+  - `HoverCardProps.selected` becomes `mix: MixLayer[]`.
+  - `AreaPanelProps.selected` becomes `mix: MixLayer[]`.
+- `AreaPanel`: when `mix` is empty, show `MIX_EMPTY_HINT = 'Click a band to add its filter to the image'` (in `AreaPanel.constants.ts`) under the chart, in the existing `.message` style with `role="status"`.
+
+- [ ] `defaultMix` test `the preferred three when the area has all of them`: F062 F106 F129 F158 F213 → F106 F129 F158.
+- [ ] `defaultMix` test `otherwise the shortest, middle and longest present`: F062 F106 F158 F213 → F062 F158 F213, because `floor(4/2) = 2` picks F158.
+- [ ] `defaultMix` test `two give both, one gives one, none gives none`: F106 F158 → both; F106 → F106; `[]` → `[]`.
+- [ ] `mixFor` test `nothing picked shows the area's default`: (F106 F129 F158, `null`) → F106 F129 F158, no colours.
+- [ ] `mixFor` test `a picked mix keeps only the filters the area has, colours included`: `[F106 {color [1,0,1]}, F213]` on F106 F129 F158 → `[F106 {color [1,0,1]}]`.
+- [ ] `mixFor` test `a picked mix the area has none of is empty, never the default`: `[F213]` → `[]`, and `[]` → `[]`.
+- [ ] `mixAfterPick` test `auto adds a filter in wavelength order`: `[F106, F158]` + F129 auto → `[F106, F129, F158]`.
+- [ ] `mixAfterPick` test `a colour sets that filter's colour, or adds it with that colour`: `[F106, F129 {[1,0,0]}]` + F106 `[0,1,1]` → `[F106 {[0,1,1]}, F129 {[1,0,0]}]`. Then `[F106]` + F213 `[1,0,1]` → `[F106, F213 {[1,0,1]}]`.
+- [ ] `mixAfterPick` test `auto clears a colour`: `[F129 {[1,0,0]}]` + F129 auto → `[F129]` with no `color` key.
+- [ ] `mixAfterPick` test `off removes; removing the last leaves an empty mix`: `[F106, F158]` − F158 → `[F106]`; `[F106]` − F106 → `[]`; `[F106]` − F213 → `[F106]`.
+- [ ] `mixColors` test `auto layers take their spread hue; a pick keeps its colour and its slot`: `[F106, F129, F158]` → `[0,0,1]`, `[0,1,0]`, `[1,0,0]`. `[F106, F129 {[1,0,1]}, F158]` → `[0,0,1]`, `[1,0,1]`, `[1,0,0]`, where F158 stays red. `[]` → `[]`.
+- [ ] `currentPlanSaga` test, rewritten: state `color: { mix: [{ filter: 'F106', color: [1,0,1] }, { filter: 'F213' }], opacity: 1 }` on the F106/F129/F158/F213 cell → layers `[set_f106 @ [1,0,1], set_f213 @ [1,0,0]]`.
+- [ ] The other saga tests: change `color: { override: {}, … }` to `color: { mix: null, … }`.
+- [ ] No reducer test: `mixChanged` is a setter, and its cases live in `mixAfterPick`.
+- [ ] Grep across `packages/` (excluding `dist/` and `packages/docs/superpowers/{plans,specs}`) for `RgbOverride|\bRgb\b|channelChosen|resolveRgb|defaultRgb|spreadRgb|selectedFromRgb|rgbAfterToggle|selectResolvedRgb|selectOverride|NO_RGB|PREFERRED_RGB|rgb\.constants` → no hits.
+- [ ] Browser (`http://[::1]:5181`, headless GPU), saving screenshots as `t13-*.png`:
+  - NGC 2862 box: F106/F129/F158 are coloured and the other lit bands grey. The mosaic matches Task 12.
+  - Toggle F213 on: four bands are in the mix, and the mosaic re-hues to four layers (**4+ filter mosaic**, 1728).
+  - Toggle all three defaults off, then F213 off: the hint shows and the mosaic clears.
+  - Field `ra=81.0129&dec=-69.8119&fov=0.5` (all eight filters): add all eight and get an 8-layer mosaic (1728 and 400).
+  - Area change: pick F213 + F158 on NGC, then select a box on the five-filter field `ra=84.2555&dec=-5.5190&fov=0.5`. The panel shows the two-filter set restricted to what that field has, or the hint if it has neither.
+  - Hover a skycell: its card colours only the bands in the current mix.
+- [ ] Commit.
+
+### Task 14: Each band opens a colour menu; a legend shows the image colours
+
+**review: yes**
+
+**Files:** `packages/explorer/src/@types/color/PaletteEntry.ts`, `packages/explorer/src/components/FilterChart/FilterColourMenu/FilterColourMenu.tsx`, `FilterColourMenu.module.css`, `FilterColourMenu.constants.ts`, `packages/explorer/src/components/AreaPanel/MixLegend/MixLegend.tsx`, `MixLegend.module.css`, `MixLegend.constants.ts` (create); `packages/explorer/src/utils/color/cssRgb.ts`, `packages/explorer/tests/color/cssRgb.test.ts` (restore: `git checkout d36b465 -- <both paths>`, as the fix wave deleted them with their last caller); `packages/explorer/src/components/FilterChart/FilterChart.tsx`, `FilterChart.constants.ts`, `packages/explorer/src/components/FilterChart/FilterBand/FilterBand.tsx`, `FilterBand.module.css`, `packages/explorer/src/components/AreaPanel/AreaPanel.tsx`, `packages/explorer/src/components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts`, `packages/explorer/src/components/containers/AreaPanelContainer.tsx` (modify).
+
+Load `create-component` and read `ui-ux.md` first.
+
+**Decision: how a lit band not in the mix is added.** Every lit band opens the same menu. A band outside the mix shows **Off** as its selected option, and picking **Auto** or a hue adds it. This gives one control with one meaning: the band's state is a choice among the options, with no mode and no second gesture. The cost is that adding takes two steps (open, pick), which is the same for every band.
+
+**Contract:**
+
+```ts
+type PaletteEntry = { readonly label: string; readonly color: Vec3 };
+
+// FilterColourMenu.constants.ts
+MIX_PALETTE: PaletteEntry[]   // Red [1,0,0], Yellow [1,1,0], Green [0,1,0], Cyan [0,1,1], Blue [0,0,1], Magenta [1,0,1]
+FILTER_COLOUR_AUTO = 'Auto'; FILTER_COLOUR_OFF = 'Off'
+filterColourMenuLabel = (filter: string) => `${filter} colour`
+
+export type FilterColourMenuProps = {
+    readonly id: string;                      // the popover's id; the band's button names it in popoverTarget
+    readonly filter: string;
+    readonly pick: MixPick;                   // the selected option
+    readonly onPick: (pick: MixPick) => void;
+};
+export type FilterChartProps = { coverage; skycellCount; mix: MixLayer[]; onPick?: (filter: string, pick: MixPick) => void };  // onToggle goes
+export type FilterBandProps = { layout; label; lit; pick: MixPick; onPick?: (pick: MixPick) => void };                        // inMix and onToggle go
+export type MixLegendProps = { readonly colors: FilterColor[] };
+// AreaPanelProps: onToggle becomes onPick: (filter: string, pick: MixPick) => void
+```
+
+**The band's pick:** if the filter has no layer, `'off'`. Otherwise the layer's `color`, or `'auto'` when it has none. A band is coloured iff its pick is not `'off'`, as before: the plot colour, never the image colour.
+
+**Menu behaviour (native popover, listbox pattern):**
+
+- **Trigger.** The band's button gets `popoverTarget={id}`, `aria-haspopup="listbox"`, and the accessible name `${label}, ${pickName}` (`F158·4, Auto`, `F213, Off`, `F106, Cyan`). `pickName` is Auto, Off or the palette label. The name carries the state, so `aria-pressed` goes. Click, Enter and Space open the menu.
+- **Popover.** `popover="auto"`, so only one menu is open, an outside click closes it without a pick, and Escape closes it. Place it with CSS anchor positioning under its band (`position-area: block-end`, `position-try-fallbacks: flip-block, flip-inline`), on the floating-panel vocabulary from `components/shared/floating.module.css` via `composes`. No animation: it is opened many times a minute.
+- **Options.** `role="listbox"` with `aria-label={filterColourMenuLabel(filter)}`. Order: Auto, Off, then the six palette hues, each with a swatch (`--swatch: cssRgb(color)`). The selected option has `aria-selected="true"` and a leading `✓` (a constant), so colour is not the only signal.
+- **Keys.** On open, focus moves to the selected option. ArrowUp and ArrowDown move without wrapping; Home and End go to the first and last. Enter, Space or a click picks, closes, and focus returns to the band. Escape closes without a pick, with focus back on the band. Tab closes and moves on.
+- **Every pick dispatches, the current option included.** Re-picking is the retry path (`RETRY_WRITERS`). `failedText` becomes `… could not be coloured · pick a band's colour again to retry`.
+
+**Legend:** `MixLegend` sits under the chart in place of the hint whenever the mix is non-empty (`AreaPanel` computes `mixColors(mix)`).
+
+- It is a dim lead-in `MIX_LEGEND_LABEL = 'Image colours'` followed by one entry per layer: a swatch in its image colour (`cssRgb`), then the filter id.
+- It is a `<ul>` labelled by the lead-in.
+- It wraps at 400 px.
+
+**Container:** `onPick={(filter, pick) => dispatch(mixChanged(mixAfterPick(mix ?? shown, filter, pick)))}`. The toggle branch goes.
+
+- [ ] No new unit test. The pick logic is `mixAfterPick` (Task 13), and there is no DOM environment. The restored `cssRgb.test.ts` comes back with its caller.
+- [ ] Grep `onToggle|aria-pressed|inMix` in `packages/explorer/src` → no hits.
+- [ ] Browser, headless GPU only, `http://[::1]:5181`, screenshots `t14-*.png` at 1728 and 400:
+  - **Dropdown open** on F158 (in the mix) and on F213 (Off).
+  - **Grey and coloured bands** beside the legend.
+  - Pick Magenta for F106: the legend swatch turns magenta, the band stays in its plot colour, and the mosaic re-colours.
+  - F213 → Auto adds it, giving a **4+ filter mosaic** with its legend.
+  - Off on the last filter shows the hint.
+- [ ] Keyboard only: Tab to a band, Enter opens it with focus on the selected option, the arrows move, Enter picks and focus is back on the band, Escape closes and focus is back on the band, Tab out closes. The next Tab reaches the next band. At 400 px the menu stays on screen and every option target is at least 24 px tall.
+- [ ] Do the `ui-ux.md` critique pass per section. Fix major and blocking findings. Remove one thing.
+- [ ] Commit.
+
 ## Definition of Done
 
 **Deliverables:**
 
 - `IMAGING_FILTERS` in `utils/filters/filters.constants.ts`.
 - `filterHitSpans`, `layoutFilterChart`, `bandPath`, `wavelengthToX` in `utils/filters/`.
-- `chromaticColors`, `spreadRgb`, `selectedFromRgb`, `rgbAfterToggle` in `utils/color/`.
+- `chromaticColors`, `defaultMix`, `mixFor`, `mixAfterPick`, `mixColors`, `cssRgb` in `utils/color/` (Tasks 13–14; the interim `spreadRgb`, `selectedFromRgb`, `rgbAfterToggle` are gone).
+- The colour slice holds `mix: MixLayer[] | null` with the action `mixChanged` and the selector `selectMix`. `Rgb`, `RgbOverride`, `channelChosen`, `resolveRgb`, `defaultRgb`, `selectResolvedRgb` and `selectOverride` are gone.
+- `PlannedTile.layers` (`MosaicLayer`), and `composeLayers` in place of `composeChannels`. The three float-tiles prep commits are on the branch (`-x`).
 - `coverageLabel` in `utils/selection/`. `toggleMember` replaces `toggleSkycell`.
-- Types `ImagingFilter`, `FilterHitSpan`, `FilterChartGeometry`, `BandLayout`, `FilterColor`.
-- Components `FilterChart` and `FilterBand`, used by `HoverCard` (display only) and `AreaPanel` (toggle).
+- Types `ImagingFilter`, `FilterHitSpan`, `FilterChartGeometry`, `BandLayout`, `FilterColor`, `MixLayer`, `MixPick`, `MosaicLayer`, `DecodedLayer`, `PaletteEntry`.
+- Components `FilterChart`, `FilterBand` and `FilterColourMenu`, used by `HoverCard` (display only) and `AreaPanel` (colour menu). `MixLegend` sits in `AreaPanel`.
 - `ChannelPicker`, `CoverageLine`, `CHANNEL_LABELS` and `--color-channel-*` are gone.
 
 **Observable behaviours (manual smoke):**
 
 - Hovering a skycell shows the chart in the hover card, with its filters lit (in their own colour where the cell's mix uses them, grey otherwise) and the rest dim outlines. There are no check marks. Leaving the skycell shows the hint again.
-- Selecting an area shows the chart in the panel, with the default F106/F129/F158 in the mix: those three bands wear their own colours, the other lit bands are grey, and their buttons carry `aria-pressed`.
+- Selecting an area shows the chart in the panel, with the default F106/F129/F158 in the mix: those three bands wear their own colours, the other lit bands are grey, and the legend under the chart shows their image colours (blue, green, red).
 - A filter on only some of the skycells reads `F146·4`.
-- Clicking a lit band toggles it: the band turns coloured or grey, and the mosaic re-colours. Enter and Space do the same. Where trapezoids overlap, the nearer centre wins.
-- F146 toggles from its own top row.
+- Clicking a lit band opens its colour menu (Auto, Off, six hues), with the current choice marked. Picking re-colours the mosaic and the legend; the band only turns coloured or grey. Enter and Space open it, the arrows move, and Escape closes it and returns focus to the band. Where trapezoids overlap, the nearer centre wins.
+- Auto or a hue on an Off band adds it. Four or more filters give a mosaic of as many layers. Off on the last filter shows the hint and clears the mosaic.
+- A mix picked in one area shows, in another, only the filters that area has, or the hint if it has none.
+- F146 opens its menu from its own top row.
 - Missing bands do not react.
 - Hover and keyboard focus each show on the band itself. At 400 px the chart fits the panel and each target is at least 24 px.
 
 **Amended by owner rulings during execution (2026-12-12):** bands wear muted per-filter colours (tokens `--color-filter-<id>`), but only when the filter is in the mix; other lit bands are grey. No check marks or mix chips, so `cssRgb` is dropped and the chart's `selected` is the list of filter ids in the mix. See the spec's Colour paragraph.
 
+**Amended by owner rulings (2026-12-12, second set; Tasks 11–14):** a colour menu per band replaces the toggle, the store holds the mix, and the mosaic composes N layers on the CPU (interim). `cssRgb` returns for the legend and the menu swatches.
+
 **Deferred (do not chase):**
 
-- The colour slice holding a filter set, and mixes larger than three filters reaching the mosaic (the float-tiles stream).
-- GPU hue mixing.
+- GPU mixing and float tiles (the float-tiles stream replaces `composeLayers`).
+- A free colour picker beyond the six-hue palette, and the colour menu in the hover card.
 - Exposure and stretch controls (the parallel stream).
 - The spectroscopic elements (G150, Prism).
 - Real throughput curves.

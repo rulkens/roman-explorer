@@ -15,9 +15,9 @@ effective-area plot, simplified, that both places reuse.
 
 ## Goals, non-goals, anti-goals
 
-- **Goals:** one SVG component; hover card shows availability only; selection panel toggles filters in or out of
-  the colour mix by clicking their bands; any number may be selected (owner ruling: NASA mixes several
-  filters per colour).
+- **Goals:** one SVG component; hover card shows availability only; in the selection panel each band opens a
+  menu that sets its filter's part in the image (Auto, Off or a hue); any number may be in the mix (owner ruling:
+  NASA mixes several filters per colour).
 - **Non-goals:** real throughput curves (no CRDS or PHOTOM data); the spectroscopic elements (G150,
   Prism), which no data here uses; exposure or stretch controls (those come with the float tiles, a
   separate design).
@@ -61,10 +61,11 @@ effective-area plot and muted for the dark UI (tokens `--color-filter-<id>`; F06
 F106 yellow, F129 orange, F158 red-orange, F184 violet, F213 red, F146 grey with a dashed outline):
 desaturated lines, low-opacity fills, nothing neon, the plot's hue order kept. Labels follow their
 band (own colour or grey), adjusted where needed to keep contrast against the panel. Colour is never
-the only signal: coloured and grey bands differ in lightness, and the panel's targets carry
-`aria-pressed`. There are no check marks. The colour each filter gets in the output image comes from a
-pure util (`chromaticColors`: the shortest selected blue, the longest red, the rest evenly between),
-which the GPU mix will use; the chart does not show it. *Alternatives considered:* neutral bands with
+the only signal: coloured and grey bands differ in lightness, and each panel target's accessible name
+carries its choice (`F158, Auto`). There are no check marks on bands. The colour each filter gets in the
+output image is its automatic hue from a pure util (`chromaticColors`: the shortest in the mix blue, the
+longest red, the rest evenly between) unless the person picks another; the bands never show it, the colour
+menu and a legend under the chart do. *Alternatives considered:* neutral bands with
 the mix hue as the fill (the first cut; it hid where each filter sits in colour), own colours on every
 lit band with a check-mark chip in the mix hue (the second cut; too busy), and grouping filters into
 R/G/B (NASA Carina style; only three hues), which stays possible later as a recipe preset.
@@ -75,13 +76,21 @@ Fits `--panel-width-narrow`.
 
 **Selection panel (picker).** Replaces ChannelPicker and CoverageLine. Lit bands = filters any
 selected skycell has; a filter on only some skycells keeps its count in the label (`F146·4`), as the
-coverage line does today. Clicking (or Enter/Space on) a lit band toggles it in or out of the mix;
-bands colour or grey at once. Each band shows its state on hover and focus. The way back is clicking again.
-The chart is presentational (available filters and counts, selected filters,
-`onToggle`); the store shape for the selection belongs to the float-tiles design.
+coverage line does today. Clicking (or Enter/Space on) a lit band opens a popover listbox for
+that filter's image colour: Auto (its automatic hue, the default), Off (out of the mix), and six hues. A band
+outside the mix has Off selected, so picking Auto or a hue adds it. Picking re-colours the mosaic and the
+legend at once; the band only turns coloured or grey. Escape closes the menu and returns focus to the band;
+the way back is picking again. The chart is presentational (available filters and counts, the mix, `onPick`).
+
+**The mix (owner rulings, 2026-12-12, second set).** The colour slice holds the mix: its filters, each
+with an optional picked colour (absent = automatic), or nothing picked yet. Nothing picked: each area shows
+its default (F106/F129/F158 when it has all three, otherwise its shortest, middle and longest filters). A
+picked mix shows, per area, only the filters that area has; when none remain the mix is empty (hint, no
+mosaic). No limit on the number of filters. The mosaic composes one layer per mix filter: the weighted sum of
+the grey previews, white-balanced per channel. It is an interim CPU step that the float-tiles GPU mix replaces.
 
 **States.** Hover card: no skycell → chart hidden, hint as today; one filter … eight filters. Selection
-panel: one filter selected (one coloured band); none selected (hint to pick one; arrives with float-tiles, the interim bridge cannot reach it); all eight;
+panel: one filter in the mix (one coloured band); none in the mix (hint to add one, no mosaic); all eight;
 many skycells with partial coverage (counts shown).
 
 **Widths.** 1728 and 400 px; bands are at least 24 px wide as targets at the panel's narrowest. The
@@ -98,9 +107,10 @@ Three joints the feature needs are braided in elsewhere today; each is its own p
    bridge from the R/G/B override needs the same rule.
 3. **`toggleSkycell` → `toggleMember`**: a generic list toggle under a skycell name; the bridge reuses it.
 
-Everything else is growth (new folders `utils/filters/`, `components/FilterChart/`). The colour slice stays
-as is until float-tiles replaces the R/G/B override with a set of filters; until then a thin, lossy bridge
-in `AreaPanelContainer` maps between the two.
+Everything else is growth (new folders `utils/filters/`, `components/FilterChart/`). A thin, lossy bridge
+in `AreaPanelContainer` first mapped the R/G/B override onto the chart; the owner's second set of rulings
+replaces it on this branch with the mix in the colour slice and an N-layer mosaic (plan Tasks 11–14, with
+their own ground note).
 
 ## Left to the builder
 
