@@ -1,6 +1,6 @@
 import type { EdgeSide } from '@roman-explorer/data/@types/levels/EdgeSide';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
-import type { NeighbourPair } from '../../@types/seams/NeighbourPair';
+import type { NeighbourPair } from '../../@types/overlay/NeighbourPair';
 import { SKYCELL_STEP_PX } from './seams.constants';
 
 const same = (u: readonly number[], v: readonly number[]): boolean => u.every((x, i) => x === v[i]);
