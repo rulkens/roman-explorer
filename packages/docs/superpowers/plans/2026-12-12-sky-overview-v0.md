@@ -21,7 +21,7 @@
 - `createSkyAdapter` stays a thin composition (owner, 2026-12-12: no god file): it creates Aladin and wires one module per concern under `resources/skyAdapter/` (view events, outline layer + hit-testing, area select, coverage layer, mosaic layer, goto); pure geometry lives in `utils/sky/`. A new adapter capability is a new module, not more lines in `createSkyAdapter`.
 - Mosaic cap: 64 skycells. Outline colour = number of filters (1-8), dim to bright.
 - Generated data is never committed: `packages/explorer/public/data/`, `packages/data/build/`, `.wrangler/` are gitignored.
-- HEALPix: NESTED, `HP_ORDER = 9`, one constant in `packages/data/src/skycells.constants.ts`, imported by api and explorer. API row cap 5,000 (`tooWide` above it); outlines drawn only at view radius ≤ 3°.
+- HEALPix: NESTED, `HP_ORDER = 9`, one constant in `packages/data/src/skycells.constants.ts`, imported by api and explorer. API row cap 5,000 (`tooWide` above it); outlines drawn only at view radius ≤ 1.5° (`OUTLINE_MAX_RADIUS_DEG`, chosen with the cap: the densest field holds about 5,000 skycells within 1.5°). `MAX_RANGES` is 128, defined once in `packages/api` and imported by the explorer.
 
 ## Aladin Lite 3.9.5 groundwork (probed in a scratch dir, repo untouched)
 
@@ -50,7 +50,7 @@ packages/explorer/src/
   api/fetchSkycells.ts   resources/{skycellCache,previewCache}.ts
   resources/skyAdapter/createSkyAdapter.ts (composition only) + one module per concern: viewEvents, outlineLayer, areaSelect, coverageLayer, mosaicLayer
   utils/{skycells,selection,sky,mosaic}/<fn>.ts
-  components/{SkyView,FilterCountLegend,HoverCard,IndexNotice,AreaPanel,SearchBox,shared}/   components/containers/
+  components/{SkyView,FilterCountLegend,HoverCard,SkycellsNotice,SelectToolButton,AreaPanel,SearchBox,shared}/   components/containers/
 packages/*/tests/<area>/<name>.test.ts
 ```
 
@@ -123,7 +123,7 @@ useSkycellIndex(): SkycellIndex | null   // reads generation from the store, ret
 
 **review: yes**. Load `create-component` first; look per `frontend-design` and `ui-ux.md`.
 
-**Files:** `packages/explorer/package.json` (modify: `aladin-lite` 3.9.5), `src/@types/aladin/aladin-lite.d.ts` (create: module declaration for exactly the calls in the groundwork table), `src/@types/sky/{SkyEvent,SkyAdapter}.ts`, `src/resources/skyAdapter/createSkyAdapter.ts`, `src/resources/skyAdapter/skyAdapterHolder.ts` (`getSkyAdapter`/`setSkyAdapter`), `src/store/sky/skySlice.ts`, `src/sagas/{skyEventsSaga,drawOutlinesSaga}.ts` (+ `rootSaga.ts` modify), `src/utils/skycells/filterCountColor.ts`, `src/components/shared/floating.module.css`, `src/components/SkyView/SkyView.{tsx,module.css}`, `FilterCountLegend/`, `HoverCard/`, `IndexNotice/`, `containers/{SkyViewContainer,HoverCardContainer,IndexNoticeContainer}.tsx`, `src/App.tsx` (modify: layer the panels over the sky), `tests/skycells/filterCountColor.test.ts`.
+**Files:** `packages/explorer/package.json` (modify: `aladin-lite` 3.9.5), `src/@types/aladin/aladin-lite.d.ts` (create: module declaration for exactly the calls in the groundwork table), `src/@types/sky/{SkyEvent,SkyAdapter}.ts`, `src/resources/skyAdapter/createSkyAdapter.ts`, `src/resources/skyAdapter/skyAdapterHolder.ts` (`getSkyAdapter`/`setSkyAdapter`), `src/store/sky/skySlice.ts`, `src/sagas/{skyEventsSaga,drawOutlinesSaga}.ts` (+ `rootSaga.ts` modify), `src/utils/skycells/filterCountColor.ts`, `src/components/shared/floating.module.css`, `src/components/SkyView/SkyView.{tsx,module.css}`, `FilterCountLegend/`, `HoverCard/`, `SkycellsNotice/`, `containers/{SkyViewContainer,HoverCardContainer,SkycellsNoticeContainer}.tsx`, `src/App.tsx` (modify: layer the panels over the sky), `tests/skycells/filterCountColor.test.ts`.
 
 **Interfaces (Produces):**
 
@@ -157,7 +157,7 @@ type SkyState = { ready: boolean; hovered: string | null }  // skyReady(), hover
 - [ ] Probe (not committed): in `createSkyAdapter`, confirm the `footprintHovered` argument is the polygon we created. If not, fall back to `aladin.on('mouseMove')` plus a point lookup through Task 4's `selectSkycellsInPolygon` (a 3-vertex polygon of radius 1e-6 degrees around the pointer).
 - [ ] Probe: draw all skycells and move the view at fov 360, 60 and 5. If drawing 49k polygons is not smooth below fov 20 degrees, apply the spec's fallback: draw skycell centres (`A.catalog` of sources) while fov > 20 and polygons below. Record the measurement in the dispatch reply.
 - [ ] Probe: from the real index, list skycells with RA span > 180 (corners on both sides of 0/360) and look at one on screen. If the outline smears across the sky, add `utils/skycells/splitAtSeam.ts` (`splitAtSeam(corners: [number, number][]): [number, number][][]`, test: corners `[359.99,0],[0.01,0],[0.01,0.1],[359.99,0.1]` give two polygons, none with an RA span > 180), and draw the pieces.
-- [ ] Implement adapter, slice, sagas, components (`IndexNotice` states: loading, error with the `build-index` hint, hidden when ready). Panels float over the sky; the legend is bottom-left, the hover card top-left under the future search box.
+- [ ] Implement adapter, slice, sagas, components (`SkycellsNotice` states: loading, error with the `build-index` hint, hidden when ready). Panels float over the sky; the legend is bottom-left, the hover card top-left under the future search box.
 - [ ] Commit.
 
 ### Task 4: Box select, click select, selection in the store, selector
@@ -197,7 +197,7 @@ resolveSelection(selection: Selection, index: SkycellIndex | null): Skycell[]   
 
 **review: yes**. Behaviour unchanged: still fed by `skycells.json`, in one merge. Commit message starts `refactor:`.
 
-**Files:** `src/@types/skycells/SkycellIndex.ts` → `SkycellCache.ts`; `src/resources/skycellIndex.ts` → `skycellCache.ts`; `src/store/index/indexSlice.ts` → `src/store/skycells/skycellsSlice.ts` (+ `store.ts`, `RootState`); `src/store/hooks.ts`; `src/sagas/{loadIndexSaga,drawOutlinesSaga}.ts`; `src/components/containers/{HoverCardContainer,IndexNoticeContainer}.tsx`; `src/utils/selection/resolveSelection.ts` and every other reader found by `grep -rn "SkycellIndex\|skycellIndex\|indexLoaded\|state.index" packages/explorer`; their tests.
+**Files:** `src/@types/skycells/SkycellIndex.ts` → `SkycellCache.ts`; `src/resources/skycellIndex.ts` → `skycellCache.ts`; `src/store/index/indexSlice.ts` → `src/store/skycells/skycellsSlice.ts` (+ `store.ts`, `RootState`); `src/store/hooks.ts`; `src/sagas/{loadIndexSaga,drawOutlinesSaga}.ts`; `src/components/containers/{HoverCardContainer,SkycellsNoticeContainer}.tsx`; `src/utils/selection/resolveSelection.ts` and every other reader found by `grep -rn "SkycellIndex\|skycellIndex\|indexLoaded\|state.index" packages/explorer`; their tests.
 
 **Interfaces:**
 
@@ -205,13 +205,14 @@ resolveSelection(selection: Selection, index: SkycellIndex | null): Skycell[]   
 type SkycellCache = { byName: Map<string, Skycell>; fetchedRanges: [number, number][] }   // order-HP_ORDER ranges, inclusive
 getSkycellCache(): SkycellCache                                    // never null; starts empty
 mergeSkycells(cells: Skycell[], ranges: [number, number][]): void  // by name, later wins; appends ranges
-type SkycellsState = { status: 'idle' | 'loading' | 'ready' | 'tooWide' | 'error'; generation: number; error: string | null }
-skycellsRequested(): Action;  skycellsMerged(p: { count: number }): Action /* bumps generation */;  skycellsTooWide(): Action;  skycellsFailed(p: { message: string }): Action
+type FetchState = { status: 'idle' | 'loading' | 'ready' | 'tooWide' | 'error'; error: string | null }
+type SkycellsState = { view: FetchState; area: FetchState; generation: number; coverageError: string | null }   // one status per fetch stream
+skycellsRequested(target); skycellsCached(target); skycellsMerged(target) /* bumps generation */; skycellsTooWide(target); skycellsFailed({ target, message }); skycellsCancelled(target)   // target: 'view' | 'area'
 useSkycellCache(): SkycellCache                                    // re-read on generation
-resolveSelection(selection: Selection, cache: SkycellCache): Skycell[]
+resolveSelection(selection: Selection, cache: SkycellCache, areaTooWide: boolean): Skycell[]   // a too-wide area resolves to []
 ```
 
-`drawOutlinesSaga`: after `skyReady`, `takeLatest(skycellsMerged)` redraws every cached skycell (was: once on `indexLoaded`).
+`drawOutlinesSaga`: after `skyReady`, `takeEvery([skycellsMerged, viewSettled])` redraws the cached skycells inside the current view (was: every cached skycell, once on `indexLoaded`).
 
 - [ ] Test `mergeSkycells merges by name and records ranges`: merge `[a, b]` with `[[0, 3]]`, then `[b2, c]` (b2 named `b`) with `[[8, 8]]`: `byName.size` 3, `byName.get('b')` is b2, `fetchedRanges` `[[0,3],[8,8]]`.
 - [ ] Adapt the existing `loadIndexSaga` and `resolveSelection` tests to the new names; all green; typecheck; screenshot unchanged from D2.
@@ -260,13 +261,13 @@ CREATE TABLE coadd (skycell TEXT NOT NULL, filter TEXT NOT NULL, file_set_name T
 ```ts
 type SkycellsResponse = { skycells: Skycell[] } | { tooWide: true }   // exported for the explorer
 // GET /api/skycells?hp=<a-b,c-d,…>  → 200 SkycellsResponse · 400 bad hp · Cache-Control: public, max-age=300
-parseHpRanges(param: string | null): [number, number][] | null       // null: missing, non-integer, a > b, outside 0..12·4^HP_ORDER−1, or > MAX_RANGES (32)
+parseHpRanges(param: string | null): [number, number][] | null       // null: missing, non-integer, a > b, outside 0..12·4^HP_ORDER−1, or > MAX_RANGES (128)
 rowsToSkycells(cells: SkycellRow[], coadds: CoaddRow[], programs: ProgramRow[]): Skycell[]   // row types mirror the schema; filters sorted by name
 ```
 
 D1 binding `INDEX_DB`, database `roman-index` (local only). The range condition is built from the validated integers inline (`hp BETWEEN 0 AND 3 OR …`), because D1 allows 100 bound parameters. Skycells `LIMIT ROW_CAP + 1` (5,000): more rows answer `tooWide`; coadds and programs come in the same `db.batch` with `skycell IN (SELECT name … same condition)`. Scripts: `migrate` = `wrangler d1 migrations apply roman-index --local`, `seed` = `wrangler d1 execute roman-index --local --file=../data/build/seed.sql`, `dev:api` = `wrangler dev --port 8787`.
 
-- [ ] Tests `parseHpRanges` accepts `"0-3,10-10"` as `[[0,3],[10,10]]`; rejects `"3-1"`, `"a-b"`, `"-1-2"`, a value of 12·4^9, 33 ranges, and `null`.
+- [ ] Tests `parseHpRanges` accepts `"0-3,10-10"` as `[[0,3],[10,10]]`; rejects `"3-1"`, `"a-b"`, `"-1-2"`, a value of 12·4^9, 129 ranges, and `null`.
 - [ ] Test `rowsToSkycells groups coadds and programs under their skycell`: two skycells, three coadds, one shared program give two Skycells with filters sorted and corners parsed.
 - [ ] `npm run migrate && npm run seed`, start `dev:api`; `curl` the range holding `142p27x59y40` (NGC 2862) and see it, with 7 filters; a whole-sky range answers `tooWide`. Commit.
 
@@ -274,27 +275,27 @@ D1 binding `INDEX_DB`, database `roman-index` (local only). The range condition 
 
 **review: yes**. Load `create-component` first if the notice changes.
 
-**Files:** `src/@types/sky/{SkyEvent,SkyAdapter}.ts`, `src/resources/skyAdapter/createSkyAdapter.ts` (+ constants), `src/utils/sky/{viewCover,missingRanges}.ts`, `src/api/fetchSkycells.ts`, `src/sagas/{fetchSkycellsSaga,skyEventsSaga,rootSaga}.ts`, delete `src/sagas/loadIndexSaga.ts` + its test and the `skycells.json` output in `packages/data/src/buildIndex.ts`, `src/main.tsx`, `IndexNotice` copy, `tests/sky/{viewCover,missingRanges}.test.ts`, `tests/sagas/fetchSkycellsSaga.test.ts`.
+**Files:** `src/@types/sky/{SkyEvent,SkyAdapter}.ts`, `src/resources/skyAdapter/createSkyAdapter.ts` (+ constants), `src/utils/sky/{viewCover,missingRanges}.ts`, `src/api/fetchSkycells.ts`, `src/sagas/{fetchSkycellsSaga,skyEventsSaga,rootSaga}.ts`, delete `src/sagas/loadIndexSaga.ts` + its test and the `skycells.json` output in `packages/data/src/buildIndex.ts`, `src/main.tsx`, `SkycellsNotice` copy, `tests/sky/{viewCover,missingRanges}.test.ts`, `tests/sagas/fetchSkycellsSaga.test.ts`.
 
 **Interfaces:**
 
 ```ts
 type SkyEvent = … | { kind: 'view'; center: [number, number]; radius: number }   // degrees; radius = half the view diagonal
-SkyAdapter.showCoverage(mocUrl: string): void                                    // Aladin MOC layer, under the outlines
-viewCover(center: [number, number], radius: number): [number, number][]           // order-HP_ORDER ranges, sorted, merged, <= 32
+SkyAdapter.showCoverage(mocUrl: string): Promise<void>                           // Aladin MOC layer, under the outlines; rejects when the file is missing
+viewCover(center: [number, number], radius: number): [number, number][]           // order-HP_ORDER ranges, sorted, merged, <= MAX_RANGES (128)
 missingRanges(ranges: [number, number][], fetched: [number, number][]): [number, number][]   // drops ranges inside a fetched one
 fetchSkycells(ranges: [number, number][], signal: AbortSignal): Promise<SkycellsResponse>
-function* fetchMissingSaga(ranges: [number, number][]): Generator               // shared by view and area selection
+function* fetchMissingSaga(ranges: [number, number][], target: 'view' | 'area'): Generator   // shared by view and area selection
 ```
 
-`viewCover`: pad the radius by one skycell radius (0.055°); for k from `HP_ORDER` down to 0 take `query_disc_inclusive_nest` at order k until the cover has ≤ 32 cells; each cell p becomes `[p·4^(HP_ORDER−k), (p+1)·4^(HP_ORDER−k) − 1]`; merge adjacent. `view` events are not dispatched (the live view stays out of the store): `skyEventsSaga` forks `fetchMissingSaga` 250 ms after the last `view` event (cancelling the previous) when radius ≤ 3°, and clears outlines above it. `selectionChanged` with an area runs `fetchMissingSaga(viewCover(polygon centre, polygon radius))`. `fetchMissingSaga`: `skycellsRequested`, fetch, then `mergeSkycells` + `skycellsMerged`, or `skycellsTooWide`, or `skycellsFailed` naming `npm run dev:api` and `npm run seed`. On `skyReady`, `showCoverage('/data/coverage.moc.json')`.
+`viewCover`: pad the radius by one skycell radius (0.055°); for k from `HP_ORDER` down to 0 take `query_disc_inclusive_nest` at order k until the MERGED ranges number ≤ `MAX_RANGES` (pixels merge when adjacent, so counting pixels coarsens too early); each cell p becomes `[p·4^(HP_ORDER−k), (p+1)·4^(HP_ORDER−k) − 1]`; merge adjacent. `view` events are not dispatched (the live view stays out of the store): `skyEventsSaga` forks `fetchMissingSaga` 250 ms after the last `view` event (cancelling the previous) when radius ≤ 1.5°; above it the outline layer hides its outlines (it does not clear them). `selectionChanged` with an area runs `fetchMissingSaga(viewCover(polygon centre, polygon radius))`. `fetchMissingSaga`: `skycellsRequested`, fetch, then `mergeSkycells` + `skycellsMerged`, or `skycellsTooWide`, or `skycellsFailed` naming `npm run dev:api` and `npm run seed`. On `skyReady`, `showCoverage('/data/coverage.moc.json')`.
 
 - [ ] Test `viewCover covers both sides of RA 0`: centre (0, 0), radius 1: ranges contain the pixels of (359.9, 0) and (0.1, 0), not of (180, 0).
 - [ ] Test `viewCover covers around the pole`: centre (0, −90), radius 1: contains the pixels of (45, −89.5) and (225, −89.5).
 - [ ] Test `viewCover pads by a skycell radius`: a point 1.05° from the centre is covered at radius 1.
-- [ ] Test `viewCover stays at or under 32 sorted, non-overlapping ranges` at radius 3.
+- [ ] Test `viewCover stays at or under MAX_RANGES sorted, non-overlapping ranges` at radius 3.
 - [ ] Test `missingRanges drops a range inside a fetched one and keeps a partial overlap`.
-- [ ] Test `fetchMissingSaga merges the answer and reports its count`, and `… reports tooWide and merges nothing` (`runSaga`, stubbed `fetch`).
+- [ ] Test `fetchMissingSaga merges the answer`, and `… reports tooWide and merges nothing` (`runSaga`, stubbed `fetch`).
 - [ ] Frame time (owner saw 55 ms/frame with all 49k outlines drawn): measure with the browser performance panel at the outline threshold over the densest field; if over 16 ms, lower the radius threshold and `ROW_CAP` together until under, and report the values.
 - [ ] Run against `dev:api`: zoomed out shows the MOC, zooming to NGC 2862 draws its outlines, hover works, a box drawn zoomed out selects. Commit.
 
@@ -396,7 +397,7 @@ No code changes. **Files:** none (screenshots and the Playwright script stay in 
 
 ## Definition of Done
 
-**Deliverables:** `packages/data/src/buildIndex.ts` and its utils with tests; `build/seed.sql` and `coverage.moc.json` (generated, ignored); `packages/api` (Worker, migration, tests); store, sagas and resource holders under `packages/explorer/src/{store,sagas,resources}`; `SkyAdapter` over Aladin Lite with its module declaration; components `SkyView`, `FilterCountLegend`, `HoverCard`, `IndexNotice`, `SelectToolButton`, `AreaPanel` (+ `CoverageLine`, `ChannelPicker`, `OpacitySlider`, `MosaicStatus`), `SearchBox` and their containers; the pure selector `selectSkycellsInPolygon`.
+**Deliverables:** `packages/data/src/buildIndex.ts` and its utils with tests; `build/seed.sql` and `coverage.moc.json` (generated, ignored); `packages/api` (Worker, migration, tests); store, sagas and resource holders under `packages/explorer/src/{store,sagas,resources}`; `SkyAdapter` over Aladin Lite with its module declaration; components `SkyView`, `FilterCountLegend`, `HoverCard`, `SkycellsNotice`, `SelectToolButton`, `AreaPanel` (+ `CoverageLine`, `ChannelPicker`, `OpacitySlider`, `MosaicStatus`), `SearchBox` and their containers; the pure selector `selectSkycellsInPolygon`.
 
 **Observable behaviours (manual smoke):**
 - The sky opens full-bleed on DSS colour with Roman's coverage as a MOC layer; zoomed in (≤ 6° view), skycell outlines appear, brightness rising with filter count; the legend shows 1 to 8.

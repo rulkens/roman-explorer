@@ -92,7 +92,7 @@ type Skycell = {
 
 Checked with `refactor-ground` (greenfield cross-check by a fresh agent; owner signed off 2026-12-12).
 
-- **Prep, its own commit first:** the skycell index holder becomes a growing cache. `SkycellIndex { list, byName }` (set once) → `SkycellCache { byName, fetchedHp }` with a merge; `indexLoaded` → `skycellsMerged`; `drawOutlinesSaga` redraws per merge instead of once; hover and selection read the cache. Still fed by the old JSON, so behaviour is unchanged.
+- **Prep, its own commit first:** the skycell index holder becomes a growing cache. `SkycellIndex { list, byName }` (set once) → `SkycellCache { byName, fetchedRanges }` with a merge; `indexLoaded` → `skycellsMerged`; `drawOutlinesSaga` redraws per merge instead of once; hover and selection read the cache. Still fed by the old JSON, so behaviour is unchanged.
 - **Growth after it:** `packages/api` (Worker, D1 migration, one endpoint) · seed + MOC writers in `packages/data` · a `view` variant on `SkyEvent` and `showCoverage` on `SkyAdapter` · the viewport saga · Vite `/api` proxy · a second entry in `.claude/dev-servers.json`.
 - **Rejected:** RA/Dec bounding-box columns (seam and pole special cases; the MOC needs HEALPix anyway); a slim list row plus a detail endpoint (a second type and request for ≤ 8 coadd rows); skycells in the Redux store.
 
