@@ -5,7 +5,12 @@ const ramp = new Float32Array(64).map((_, i) => Math.floor(i / 8) * 10 + (i % 8)
 
 test("chunk gutters equal the neighbour's edge and NaN past the core", () => {
     const chunks = chunkLevel({ width: 8, height: 8, data: ramp }, 'set', 3, 4, 1);
-    expect(chunks.map((c) => [c.key.cx, c.key.cy])).toEqual([[0, 0], [1, 0], [0, 1], [1, 1]]);
+    expect(chunks.map((c) => [c.key.cx, c.key.cy])).toEqual([
+        [0, 0],
+        [1, 0],
+        [0, 1],
+        [1, 1],
+    ]);
     const c = chunks[0];
     expect([c.width, c.height]).toEqual([6, 6]);
     const at = (row: number, col: number) => c.data[row * 6 + col];

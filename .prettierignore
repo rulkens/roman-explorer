@@ -14,6 +14,8 @@ packages/docs
 *.md
 
 # Generated or raw data.
+# Byte-exact excerpts of real files (an ASDF head is not plain YAML); a reformat would break their tests.
+packages/data/tests/fixtures
 packages/explorer/public/data
 packages/data/mast
 packages/data/build

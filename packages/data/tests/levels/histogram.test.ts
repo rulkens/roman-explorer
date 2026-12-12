@@ -3,7 +3,11 @@ import { histogramPercentile } from '../../src/utils/levels/histogramPercentile'
 import { levelHistogram } from '../../src/utils/levels/levelHistogram';
 import { mergeHistograms } from '../../src/utils/levels/mergeHistograms';
 
-const image = (values: number[]) => ({ width: values.length, height: 1, data: new Float32Array(values) });
+const image = (values: number[]) => ({
+    width: values.length,
+    height: 1,
+    data: new Float32Array(values),
+});
 /** Bin width in v at value `v`, for the 1024-bin asinh range -5..10. */
 const binWidth = (v: number) => (15 / 1024) * Math.sqrt(1 + v * v);
 
@@ -33,7 +37,8 @@ test('merged percentiles equal one histogram over both sets', () => {
     const b = draw(3000).map((v) => v * 0.1);
     const merged = mergeHistograms(levelHistogram(image(a)), levelHistogram(image(b)));
     const joint = levelHistogram(image([...a, ...b]));
-    for (const q of [2, 50, 98, 99.5]) expect(histogramPercentile(merged, q)).toBe(histogramPercentile(joint, q));
+    for (const q of [2, 50, 98, 99.5])
+        expect(histogramPercentile(merged, q)).toBe(histogramPercentile(joint, q));
 });
 
 test('levelHistogram ignores NaN', () => {
