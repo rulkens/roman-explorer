@@ -13,6 +13,7 @@ import {
     SKY_PROJECTION,
 } from './createSkyAdapter.constants';
 import { makeGotoName } from './aladin/gotoName';
+import { makeOverlayHost } from './aladin/overlayHost';
 import { createHoverLayer } from './layers/skycell/hoverLayer';
 import { createHighlightLayer } from './layers/skycell/highlightLayer';
 import { createMosaicLayer } from './layers/mosaicLayer';
@@ -107,6 +108,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         setHover: hover.set,
         setLayerVisible: (id, visible) => layerSetters[id](visible),
         gotoName: makeGotoName(aladin),
+        overlayHost: makeOverlayHost(aladin),
         subscribe(listener) {
             listeners.add(listener);
             return () => listeners.delete(listener);

@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
+import { createMosaicOverlay } from '../../services/mosaicOverlay/createMosaicOverlay';
+import { gpuStatusChanged } from '../../store/mosaic/actions';
 import { skyReady } from '../../store/sky/actions';
 import { useAppDispatch } from '../../store/hooks';
 import { sagaMiddleware } from '../../store/store';
@@ -9,8 +11,15 @@ import SkyView from '../SkyView/SkyView';
 function SkyViewContainer(): ReactNode {
     const dispatch = useAppDispatch();
     const onReady = useCallback(
-        (adapter: SkyAdapter) => {
-            sagaMiddleware.setContext({ skyAdapter: adapter });
+        async (adapter: SkyAdapter) => {
+            // After A.aladin(): the overlay's frame loop must run after Aladin's in every frame.
+            const mosaicOverlay = await createMosaicOverlay(adapter.overlayHost).catch(() => null);
+            sagaMiddleware.setContext({ skyAdapter: adapter, mosaicOverlay });
+            dispatch(gpuStatusChanged(mosaicOverlay ? 'ready' : 'unsupported'));
+            void mosaicOverlay?.lost.then(() => {
+                sagaMiddleware.setContext({ mosaicOverlay: null });
+                dispatch(gpuStatusChanged('lost'));
+            });
             dispatch(skyReady());
         },
         [dispatch],

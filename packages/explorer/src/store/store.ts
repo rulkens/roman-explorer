@@ -15,7 +15,7 @@ import { debugSlice } from './debug/debugSlice';
 /** The skycells fetched so far: outside the store, read by sagas through the saga context and by containers through useSkycellCache. */
 export const skycellCache = createSkycellCache();
 
-// The adapter joins the context later: SkyViewContainer sets it before it dispatches skyReady.
+// The adapter and the overlay join the context later: SkyViewContainer sets them before it dispatches skyReady.
 export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
     context: { skycellCache },
 });

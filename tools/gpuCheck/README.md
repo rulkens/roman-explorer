@@ -10,13 +10,19 @@ npm run gpu-check -- --url http://[::1]:5173
 
 It opens the app origin in headless Chromium on the real GPU (`tools/shot/launchGpuChromium`),
 prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fallback adapter.
-Then it imports `page/nanBilinearCheck.ts` in the page through Vite (`/@fs/<path>`), so the
-shader sources come from the app's own `?raw` imports.
+Then it imports each page check (`PAGE_CHECKS`: `page/nanBilinearCheck.ts`, `page/projectionCheck.ts`)
+in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
+from the app's own modules. The page is retina (dpr 2), so projection errors are in device px.
 
 | check                 | draws                                                       | passes when                                                    |
 | --------------------- | ----------------------------------------------------------- | -------------------------------------------------------------- |
 | `nan-bilinear`        | a 2x2 r32float texture `[1, NaN, 3, 5]` onto a 4x4 target   | texel (1, 1) is the bilinear mean of 1, 3, 5 renormalised (1e-4) |
 | `nan-all-transparent` | a texture of four NaN                                       | every target alpha is 0                                        |
+| `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix` |
+
+The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the
+sky adapter hands out no `world2pix`; it reads the view through the overlay's real `makeOverlayHost`.
+It needs the skycell API (`wrangler dev`, behind Vite's `/api` proxy).
 
 Each line reads `<check> PASS|FAIL <what was measured>`; exit 1 on any FAIL, a WGSL error or no
 hardware adapter.

@@ -33,8 +33,16 @@ declare module 'aladin-lite' {
     export type AladinPan = { s1: unknown; s2: unknown };
 
     export type AladinInstance = {
-        /** Internal; touched only by keepPanStart. */
-        view: { pan: AladinPan | null };
+        /**
+         * Internal. `pan`: touched only by keepPanStart. `width`/`height`: the view in CSS px, floored from its
+         * div. `catalogCanvas`: the 2D canvas above the WebGL sky, below Aladin's vectors and UI.
+         */
+        view: {
+            pan: AladinPan | null;
+            readonly width: number;
+            readonly height: number;
+            readonly catalogCanvas: HTMLCanvasElement;
+        };
         addOverlay(overlay: AladinOverlay): void;
         addCatalog(catalog: AladinCatalog): void;
         getBaseImageLayer(): AladinImage;
@@ -43,6 +51,8 @@ declare module 'aladin-lite' {
         /** Returns nothing, and does nothing for a layer that has not registered yet (it registers only after it has loaded). */
         removeImageLayer(layer: string): void;
         getRaDec(): Vec2;
+        /** [width, height] of the view in degrees. */
+        getFov(): Vec2;
         gotoObject(
             name: string,
             callbacks: { success: (raDec: Vec2) => void; error: () => void },
@@ -70,6 +80,8 @@ declare module 'aladin-lite' {
         ): void;
         showReticle(show: boolean): void;
         pix2world(x: number, y: number): Vec2 | undefined;
+        /** CSS px in the view; read only by the GPU check, as the projection the overlay must match. */
+        world2pix(ra: number, dec: number): Vec2 | undefined;
     };
 
     type AladinOptions = {

@@ -1,6 +1,7 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { LayerId } from '../layers/LayerId';
 import type { MosaicTile } from '../mosaic/MosaicTile';
+import type { OverlayHost } from '../overlay/OverlayHost';
 import type { SkyEvent } from './SkyEvent';
 import type { SkyView } from './SkyView';
 import type { ViewLink } from './ViewLink';
@@ -31,4 +32,6 @@ export type SkyAdapter = {
     /** Centres the view on a named object; rejects when Sesame cannot resolve the name. */
     gotoName(name: string): Promise<void>;
     subscribe(listener: (e: SkyEvent) => void): () => void;
+    /** Where the WebGPU mosaic sits in the view and what it reads each frame. */
+    readonly overlayHost: OverlayHost;
 };
