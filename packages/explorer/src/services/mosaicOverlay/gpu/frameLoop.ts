@@ -95,12 +95,12 @@ export function startFrameLoop(
         if (display) {
             const packed = packDisplay(
                 display,
-                sources.map(({ coadd, chunk }, k) => ({
+                sources.map(({ id, coadd }, k) => ({
                     anchor: viewAnchor(m, gpuMeshes[k].anchor),
                     filter: coadd.filter,
                     fileSetName: coadd.ref.fileSetName,
                     histogram: coadd.manifest?.histogram ?? null,
-                    preview: !chunk,
+                    previewSky: textures.previewSky(id),
                 })),
             );
             ensureCapacity(sources.length);

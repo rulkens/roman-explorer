@@ -17,12 +17,12 @@ export const PREVIEW_CORE_INSET = CROP_PX / SOURCE_PX;
 export const PREVIEW_LOW_PERCENT = 2;
 export const PREVIEW_HIGH_PERCENT = 98;
 /**
- * A preview's sky and spread until its coadd's manifest arrives (`previewLevels` then derives them per cell): the
- * float normalisation p50 -> 0, p99.5 -> 1 on MAST's p2 -> 0, p98 -> 1 scale, SKY = (p50 - p2) / (p98 - p2),
- * SPREAD = (p99.5 - p50) / (p98 - p2). Measured once with `histogramPercentile` on NGC 2862 F158's level-2
- * histogram (r01020_p_v04003001005001_142p27x59y40_f158), MJy/sr: p2 0.33854, p50 0.35545, p98 0.56621, p99.5 1.95671.
+ * A preview's spread until its coadd's manifest arrives (`previewLevels` then derives it per cell; its sky is its
+ * own median, `GreyImage.sky`): the float normalisation p50 -> 0, p99.5 -> 1 on MAST's p2 -> 0, p98 -> 1 scale,
+ * SPREAD = (p99.5 - p50) / (p98 - p2). A preview is clipped at p98, so p99.5 cannot be measured from it. Measured
+ * once with `histogramPercentile` on NGC 2862 F158's level-2 histogram (r01020_p_v04003001005001_142p27x59y40_f158),
+ * MJy/sr: p2 0.33854, p50 0.35545, p98 0.56621, p99.5 1.95671.
  */
-export const PREVIEW_SKY = 0.07424;
 export const PREVIEW_SPREAD = 7.0332;
 
 /** rgba16float's largest finite value: an accumulated sample past it is Infinity, and the resolve turns that into NaN. */

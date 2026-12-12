@@ -31,13 +31,19 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     );
 
     const layers = new Float32Array(draws.length * LAYER_STRIDE_FLOATS);
-    draws.forEach(({ anchor, filter, fileSetName, histogram, preview }, k) => {
+    draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
         const offset = display.offsets[fileSetName] ?? 0;
         const spread = Math.max(layer.spread, MIN_SPREAD);
+        const preview = previewSky !== null;
         const [sky, scale] = preview
-            ? previewLevels(layer.sky + offset, spread, layer.measured ? histogram : null)
+            ? previewLevels(
+                  layer.sky + offset,
+                  spread,
+                  layer.measured ? histogram : null,
+                  previewSky,
+              )
             : [layer.sky, spread];
         layers.set(
             [

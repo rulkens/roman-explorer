@@ -26,7 +26,7 @@ vi.mock('../../src/utils/selection/resolveSelection', () => ({
 }));
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-const GREY = { width: 1, height: 1, data: new Float32Array([0.5]) };
+const GREY = { width: 1, height: 1, data: new Float32Array([0.5]), sky: 0.5 };
 const VIEW: OverlayView = { centre: [10, 0], fovDeg: 1, rotationDeg: 0, size: [800, 600], dpr: 1 };
 
 const cellsOf = (n: number, filters = ['F129']): Skycell[] =>

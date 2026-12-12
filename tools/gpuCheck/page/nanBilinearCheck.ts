@@ -7,7 +7,6 @@ import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
 import { accumulatePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 import {
     LAYER_RECORD_BYTES,
-    PREVIEW_SKY,
     PREVIEW_SPREAD,
 } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
@@ -20,6 +19,7 @@ import {
     ALL_NAN_TEXTURE,
     CHECK_DISPLAY,
     CHECK_DRAW,
+    CHECK_PREVIEW_SKY,
     CHECK_TARGET_PX,
     CHECK_TEXEL,
     CHECK_TOLERANCE,
@@ -121,7 +121,7 @@ function expectedSample(values: number[]): number {
     // uv = (texel + 0.5) / 4; p = uv * 2 - 0.5 lies in [0, 1) here, so p is the bilinear fraction itself.
     const fx = ((tx + 0.5) / CHECK_TARGET_PX) * 2 - 0.5;
     const fy = ((ty + 0.5) / CHECK_TARGET_PX) * 2 - 0.5;
-    const white = PREVIEW_SKY + CHECK_DISPLAY.stretch.white * PREVIEW_SPREAD;
+    const white = CHECK_PREVIEW_SKY + CHECK_DISPLAY.stretch.white * PREVIEW_SPREAD;
     const taps = values
         .map((v, i) => ({
             v: v === Infinity ? white : v,
@@ -129,7 +129,7 @@ function expectedSample(values: number[]): number {
         }))
         .filter((t) => Number.isFinite(t.v));
     const mean = taps.reduce((s, t) => s + t.w * t.v, 0) / taps.reduce((s, t) => s + t.w, 0);
-    return (mean - PREVIEW_SKY) / PREVIEW_SPREAD;
+    return (mean - CHECK_PREVIEW_SKY) / PREVIEW_SPREAD;
 }
 
 /** The sample at CHECK_TEXEL against `expectedSample`, rgb within CHECK_TOLERANCE and alpha 1. */

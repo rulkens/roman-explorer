@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import { histogramPercentile } from '@roman-explorer/data/utils/levels/histogramPercentile';
 import type { MosaicDisplay } from '../../src/@types/mosaic/MosaicDisplay';
-import {
-    PREVIEW_SKY,
-    PREVIEW_SPREAD,
-} from '../../src/services/mosaicOverlay/mosaicOverlay.constants';
+import { PREVIEW_SPREAD } from '../../src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../src/services/mosaicOverlay/utils/packDisplay';
 
 const display: MosaicDisplay = {
@@ -32,23 +29,23 @@ describe('packDisplay', () => {
                 filter: 'F158',
                 fileSetName: 'r_f158',
                 histogram: null,
-                preview: false,
+                previewSky: null,
             },
             {
                 anchor: [4, 5, 6],
                 filter: 'F213',
                 fileSetName: 'r_f213',
                 histogram: null,
-                preview: true,
+                previewSky: 0.2,
             },
         ]);
         expect(layers.byteLength).toBe(2 * 256);
         expect(Array.from(layers.subarray(0, 11))).toEqual(
             f32([1, 2, 3, 0.02, 1, 0.5, 0.25, 0.36, 1.6, 2, 0]),
         );
-        // A preview without its coadd's histogram: no tile offset, the preview constants for sky and spread.
+        // A preview without its coadd's histogram: no tile offset, its own sky, the preview spread.
         expect(Array.from(layers.subarray(64, 75))).toEqual(
-            f32([4, 5, 6, 0, 0, 0, 1, PREVIEW_SKY, PREVIEW_SPREAD, 1, 1]),
+            f32([4, 5, 6, 0, 0, 0, 1, 0.2, PREVIEW_SPREAD, 1, 1]),
         );
     });
 
@@ -71,14 +68,14 @@ describe('packDisplay', () => {
                 filter: 'F158',
                 fileSetName: 'r_f158',
                 histogram: null,
-                preview: true,
+                previewSky: 0.2,
             },
             {
                 anchor: [1, 0, 0],
                 filter: 'F158',
                 fileSetName: 'r_f158',
                 histogram: null,
-                preview: false,
+                previewSky: null,
             },
         ]);
         expect(layers[64 + 8]).toBeGreaterThan(0);
@@ -90,7 +87,13 @@ describe('packDisplay', () => {
         const histogram: Histogram = { min: 0, max: 2, counts: Array(200).fill(1) };
         const [p2, p98] = [2, 98].map((p) => histogramPercentile(histogram, p));
         const { layers } = packDisplay(display, [
-            { anchor: [1, 0, 0], filter: 'F158', fileSetName: 'r_f158', histogram, preview: true },
+            {
+                anchor: [1, 0, 0],
+                filter: 'F158',
+                fileSetName: 'r_f158',
+                histogram,
+                previewSky: 0.2,
+            },
         ]);
         const [tileOffset, sky, spread, gain] = [layers[3], layers[7], layers[8], layers[9]];
         for (const v of [0, 0.5, 1]) {

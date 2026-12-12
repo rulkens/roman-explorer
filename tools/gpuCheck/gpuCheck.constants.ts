@@ -28,13 +28,15 @@ export const CHECK_VIEW: OverlayView = {
     size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
     dpr: 1,
 };
-/** A preview draw (no gutter: the 2x2 texture is the whole image) without a histogram, so its sky and spread are the preview constants. */
+/** Any sky works: the expected sample normalises by the same one. */
+export const CHECK_PREVIEW_SKY = 0.25;
+/** A preview draw (no gutter: the 2x2 texture is the whole image) without a histogram, so it levels from its own sky and the preview spread. */
 export const CHECK_DRAW: OverlayDraw = {
     anchor: [1, 0, 0],
     filter: 'F158',
     fileSetName: 'check',
     histogram: null,
-    preview: true,
+    previewSky: CHECK_PREVIEW_SKY,
 };
 /** Lupton: the accumulate pass writes the normalised sample unstretched, so add mode's per-layer stretch goes unexercised. */
 export const CHECK_DISPLAY: MosaicDisplay = {
