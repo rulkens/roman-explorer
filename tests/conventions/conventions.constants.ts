@@ -1,0 +1,26 @@
+/** A source file longer than this is doing more than one job; split by concern. */
+export const MAX_FILE_LINES = 250;
+/** A folder with more entries than this wants sub-folders by concern. */
+export const MAX_FOLDER_ENTRIES = 12;
+export const SOURCE_EXTENSIONS = ['.ts', '.tsx', '.css', '.py'];
+
+/** Relative-import folders a `utils/` file must not reach into: I/O, state and UI live there. */
+export const UTILS_FORBIDDEN_FOLDERS = ['resources', 'sagas', 'store', 'components', 'api'];
+/** Packages a `utils/` file must not import. */
+export const UTILS_FORBIDDEN_PACKAGES = [
+    'aladin-lite',
+    'redux-saga',
+    'react',
+    'react-dom',
+    'react-redux',
+    '@reduxjs/toolkit',
+];
+/** Effects and impurity a `utils/` file must not reference (comments are stripped first). */
+export const UTILS_FORBIDDEN_TOKENS = [
+    /\bfetch\(/,
+    /\bwindow\./,
+    /\bdocument\./,
+    /\bDate\.now\(/,
+    /\bMath\.random\(/,
+    /\blocalStorage\b/,
+];

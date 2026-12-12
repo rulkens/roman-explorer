@@ -2,10 +2,10 @@ import A from 'aladin-lite';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../@types/sky/SkyEvent';
 import { createAreaSelect } from './areaSelect';
-import { showCoverage } from './coverageLayer';
+import { showCoverage } from './layers/coverageLayer';
 import { BACKDROP_SURVEY, INITIAL_FOV_DEG, SKY_PROJECTION } from './createSkyAdapter.constants';
-import { createHighlightLayer } from './highlightLayer';
-import { createOutlineLayer } from './outlineLayer';
+import { createHighlightLayer } from './layers/highlightLayer';
+import { createOutlineLayer } from './layers/outlineLayer';
 import { watchPointer } from './pointerEvents';
 import { watchView } from './viewEvents';
 

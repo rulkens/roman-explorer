@@ -1,10 +1,10 @@
 import A from 'aladin-lite';
 import type { AladinInstance, AladinOverlay } from 'aladin-lite';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
-import { selectSkycellsInPolygon } from '../../utils/selection/selectSkycellsInPolygon';
-import { pointProbe } from '../../utils/sky/pointProbe';
-import { OUTLINE_MAX_RADIUS_DEG } from '../../utils/sky/sky.constants';
-import { groupByColor } from '../../utils/skycells/groupByColor';
+import { selectSkycellsInPolygon } from '../../../utils/selection/selectSkycellsInPolygon';
+import { pointProbe } from '../../../utils/sky/pointProbe';
+import { OUTLINE_MAX_RADIUS_DEG } from '../../../utils/sky/sky.constants';
+import { groupByColor } from '../../../utils/skycells/groupByColor';
 import { OUTLINE_LINE_WIDTH, OUTLINE_OVERLAY_PREFIX } from './outlineLayer.constants';
 
 export type OutlineLayer = {
