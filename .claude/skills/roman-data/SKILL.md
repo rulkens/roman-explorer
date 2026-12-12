@@ -5,7 +5,7 @@ description: How the Roman Space Telescope team approaches data access, processi
 
 # Roman data reference
 
-Source: [spacetelescope/roman_notebooks](https://github.com/spacetelescope/roman_notebooks) at commit 4128162 (2026-12-12). This is the same set as `references/roman_notebooks` on the Roman Research Nexus. Every reference file follows the same outline: **Use it for · Data · Stack · Recipe · Gotchas · Browser / JS angle**. Load only the files the question needs.
+Source: [spacetelescope/roman_notebooks](https://github.com/spacetelescope/roman_notebooks) at commit 4128162 (2026-12-12). On the Roman Research Nexus, `references/roman_notebooks` is a read-only clone of this repo that re-syncs on every login, so the two match (checked 2026-12-12: same 25 notebook folders). Every reference file follows the same outline: **Use it for · Data · Stack · Recipe · Gotchas · Browser / JS angle**. Load only the files the question needs.
 
 **Read first, always:** [verified-in-this-project.md](references/verified-in-this-project.md), which covers live MAST/S3 access, the L3 coadd byte layout and the skycell WCS. It wins over notebook text for L3 coadds.
 

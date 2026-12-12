@@ -55,9 +55,11 @@ def call(url):
         die(f"Network error: {e.reason}")
 
 
-def contents(path):
+def contents(path, as_text=False):
     quoted = urllib.parse.quote(path.strip("/"))
-    return call(f"{BASE}/user/{urllib.parse.quote(USER)}/api/contents/{quoted}?content=1")
+    # Jupytext serves .md as a notebook unless the file type is asked for explicitly.
+    extra = "&type=file&format=text" if as_text else ""
+    return call(f"{BASE}/user/{urllib.parse.quote(USER)}/api/contents/{quoted}?content=1{extra}")
 
 
 def check(path):
@@ -67,7 +69,7 @@ def check(path):
 
 def get(path, dest=None):
     check(path)
-    item = contents(path)
+    item = contents(path, as_text=Path(path).suffix in (".md", ".py", ".txt"))
     if item["type"] == "directory":
         die(f"{path} is a directory; use get-tree")
     out = Path(dest) if dest else DEFAULT_OUT / path.strip("/")
