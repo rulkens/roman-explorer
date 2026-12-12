@@ -1,4 +1,5 @@
 /** Test-only: the NGC 2862 F158 coadd as a synthetic ASDF, served by a fake S3 range reader. */
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import type { CoaddRef } from '../../src/@types/levels/CoaddRef';
@@ -29,7 +30,7 @@ function lz4Chunk(): Uint8Array {
     return frame;
 }
 
-/** The fixture's YAML head, one lz4 block (54-byte header), then the block index naming it. */
+/** The fixture's YAML head, one lz4 block (54-byte header with its MD5), then the block index naming it. */
 export function syntheticAsdf(): Uint8Array {
     const head = readFileSync(
         new URL('../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
@@ -41,6 +42,7 @@ export function syntheticAsdf(): Uint8Array {
     view.setBigUint64(14, BigInt(used.length));
     view.setBigUint64(22, BigInt(used.length));
     view.setBigUint64(30, BigInt(RAW_BYTES));
+    header.set(createHash('md5').update(used).digest(), 38);
     const index = new TextEncoder().encode(
         `#ASDF BLOCK INDEX\n%YAML 1.1\n---\n- ${head.length}\n...\n`,
     );

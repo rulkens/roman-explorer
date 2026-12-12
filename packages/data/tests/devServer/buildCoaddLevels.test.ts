@@ -10,6 +10,8 @@ import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
 const toBuffer = (bytes: Uint8Array) =>
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
 
+const logger = { warn: () => {} };
+
 const roots: string[] = [];
 function tempRoot(): string {
     const root = mkdtempSync(join(tmpdir(), 'rx-levels-'));
@@ -21,7 +23,7 @@ afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true
 test('a build writes every chunk, the edges and the manifest', async () => {
     const root = tempRoot();
     const store = createLevelStore(root);
-    const manifest = await buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), store);
+    const manifest = await buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), store, logger);
 
     const dir = join(root, coadd.fileSetName);
     const counts = [0, 1, 2, 3, 4, 5].map(
@@ -69,6 +71,22 @@ test('an interrupted build leaves no manifest', async () => {
     writeFileSync(join(blocker, 'keep'), '');
     const store = createLevelStore(root);
 
-    await expect(buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), store)).rejects.toThrow();
+    await expect(
+        buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), store, logger),
+    ).rejects.toThrow();
+    expect(await store.hasManifest(coadd.fileSetName)).toBe(false);
+});
+
+// The first literal float sits past the chunk's 8 framing bytes and its 2 token bytes.
+const FIRST_LITERAL = 54 + 10;
+
+test('a block whose bytes differ from its MD5 fails the build and writes no manifest', async () => {
+    const store = createLevelStore(tempRoot());
+    const file = syntheticAsdf();
+    file[Buffer.from(file).indexOf(Buffer.from([0xd3, 0x42, 0x4c, 0x4b])) + FIRST_LITERAL] ^= 1;
+
+    await expect(buildCoaddLevels(coadd, fakeReader(file), store, logger)).rejects.toThrow(
+        /MD5 mismatch/,
+    );
     expect(await store.hasManifest(coadd.fileSetName)).toBe(false);
 });

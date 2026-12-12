@@ -1,6 +1,9 @@
+import type { BlockHeader } from '../../@types/asdf/BlockHeader';
+import type { BuildLogger } from '../../@types/devServer/BuildLogger';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoreAndEdges } from '../../@types/devServer/CoreAndEdges';
+import type { SourceBlock } from '../../@types/devServer/SourceBlock';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 import type { Histogram } from '../../@types/levels/Histogram';
 import type { LevelChunk } from '../../@types/levels/LevelChunk';
@@ -28,20 +31,39 @@ import {
     SOURCE_PX,
 } from '../../utils/levels/levels.constants';
 import { parseFileSetName } from '../../utils/parseFileSetName';
-import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import { blockMd5 } from './blockMd5';
 import { COADD_BASE_URL, SOURCE_COMPRESSION, TAIL_BYTES } from './levels.constants';
 
-/** Decodes the science block's lz4 chunks into the full source image. */
-function decodeSource(bytes: Uint8Array, url: string, shape: Vec2): LevelImage {
+/** Throws when the used bytes' MD5 differs from the header's; a block without one only logs. */
+function verifyBlock(
+    used: Uint8Array,
+    header: BlockHeader,
+    block: SourceBlock,
+    logger: BuildLogger,
+) {
+    const { fileSetName, index } = block;
+    if (!header.checksum) {
+        logger.warn(`levels: ${fileSetName} block ${index} has no checksum`);
+        return;
+    }
+    const expected = Buffer.from(header.checksum).toString('hex');
+    const actual = blockMd5(used);
+    if (actual !== expected)
+        throw new Error(
+            `${fileSetName}: block ${index} MD5 mismatch (header ${expected}, read ${actual}); the download is corrupt`,
+        );
+}
+
+/** Verifies the science block, then decodes its lz4 chunks into the full source image. */
+function decodeSource(bytes: Uint8Array, block: SourceBlock, logger: BuildLogger): LevelImage {
     const header = parseBlockHeader(bytes);
     if (header.compression !== SOURCE_COMPRESSION)
-        throw new Error(`${url}: science block is '${header.compression}', not lz4`);
-    const [rows, cols] = shape;
+        throw new Error(`${block.url}: science block is '${header.compression}', not lz4`);
+    const [rows, cols] = block.shape;
     const from = BLOCK_PREAMBLE_BYTES + header.headerSize;
-    const raw = decodeLz4Chunks(
-        bytes.subarray(from, from + header.usedSize),
-        rows * cols * Float32Array.BYTES_PER_ELEMENT,
-    );
+    const used = bytes.subarray(from, from + header.usedSize);
+    verifyBlock(used, header, block, logger);
+    const raw = decodeLz4Chunks(used, rows * cols * Float32Array.BYTES_PER_ELEMENT);
     return {
         width: cols,
         height: rows,
@@ -49,26 +71,22 @@ function decodeSource(bytes: Uint8Array, url: string, shape: Vec2): LevelImage {
     };
 }
 
-/** The science block `[start, end)`, decoded; the ~65 MB compressed bytes die at this return. */
+/** The science block, decoded; the ~100 MB compressed bytes die at this return. */
 async function readFull(
     reader: RangeReader,
-    url: string,
-    start: number,
-    end: number,
-    shape: Vec2,
+    block: SourceBlock,
+    logger: BuildLogger,
 ): Promise<LevelImage> {
-    return decodeSource(await reader.read(url, start, end - 1), url, shape);
+    return decodeSource(await reader.read(block.url, block.start, block.end - 1), block, logger);
 }
 
 /** Core and edges of the science block; the 100 MB source dies at this return, before any level exists. */
 async function readSource(
     reader: RangeReader,
-    url: string,
-    start: number,
-    end: number,
-    shape: Vec2,
+    block: SourceBlock,
+    logger: BuildLogger,
 ): Promise<CoreAndEdges> {
-    const full = await readFull(reader, url, start, end, shape);
+    const full = await readFull(reader, block, logger);
     return { core: cropCore(full, CROP_PX), edges: cutEdges(full, OVERLAP_PX, EDGE_BIN) };
 }
 
@@ -98,6 +116,7 @@ export async function buildCoaddLevels(
     coadd: CoaddRef,
     reader: RangeReader,
     store: LevelStore,
+    logger: BuildLogger,
 ): Promise<LevelManifest> {
     const { program, fileSetName } = coadd;
     const url = `${COADD_BASE_URL}/${program}/L3/${fileSetName}_coadd.asdf`;
@@ -114,9 +133,16 @@ export async function buildCoaddLevels(
         throw new Error(`${fileSetName}: source is ${rows}x${cols}, not ${SOURCE_PX}x${SOURCE_PX}`);
     if (offsets[tree.source] === undefined)
         throw new Error(`${fileSetName}: the block index lists no block ${tree.source}`);
-    const end = offsets[tree.source + 1] ?? size;
+    const block: SourceBlock = {
+        url,
+        fileSetName,
+        index: tree.source,
+        start: offsets[tree.source],
+        end: offsets[tree.source + 1] ?? size,
+        shape: tree.shape,
+    };
     const { edges, chunks, histogram } = pyramidOf(
-        await readSource(reader, url, offsets[tree.source], end, tree.shape),
+        await readSource(reader, block, logger),
         fileSetName,
     );
     const manifest: LevelManifest = {

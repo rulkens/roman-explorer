@@ -83,7 +83,7 @@ function levelsMiddleware(
         try {
             // A request that saw no manifest just before a build landed it must not start a second one.
             if (await store.hasManifest(fileSetName)) return await store.readManifest(fileSetName);
-            const manifest = await buildCoaddLevels(coadd, reader, store);
+            const manifest = await buildCoaddLevels(coadd, reader, store, logger);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);
             logger.info(`levels: built ${fileSetName} in ${seconds} s, ${memoryLine()}`);
             return manifest;

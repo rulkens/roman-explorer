@@ -10,6 +10,8 @@ export const BLOCK_COMPRESSION_BYTES = 4;
 export const BLOCK_ALLOCATED_OFFSET = 14;
 export const BLOCK_USED_OFFSET = 22;
 export const BLOCK_DATA_SIZE_OFFSET = 30;
+export const BLOCK_CHECKSUM_OFFSET = 38;
+export const BLOCK_CHECKSUM_BYTES = 16;
 /** Each lz4 chunk opens with its length (u32 BE, counting the raw-size field) and the raw size (u32 LE). */
 export const LZ4_CHUNK_LENGTH_BYTES = 4;
 export const LZ4_CHUNK_RAW_SIZE_BYTES = 4;
