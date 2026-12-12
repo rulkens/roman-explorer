@@ -6,5 +6,5 @@ export type SkyEvent =
     | { kind: 'hover'; skycell: string | null }
     | { kind: 'click'; skycell: string | null; additive: boolean }
     | { kind: 'area'; polygon: SkyPolygon }
-    /** The live view, degrees; `radius` is half the view diagonal. Never stored: sagas read it as it passes. */
+    /** Never stored: sagas read the view as it passes. */
     | ({ kind: 'view' } & SkyView);
