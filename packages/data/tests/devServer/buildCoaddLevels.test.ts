@@ -1,73 +1,11 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { decodeChunk } from '../../src/utils/levels/decodeChunk';
-import type { RangeReader } from '../../src/@types/devServer/RangeReader';
-
-const coadd = { program: 1020, fileSetName: 'r01020_p_v04003001005001_142p27x59y40_f158' };
-const url = `https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/1020/L3/${coadd.fileSetName}_coadd.asdf`;
-const RAW_BYTES = 5000 * 5000 * 4;
-
-/**
- * One lz4 chunk: the floats 1, 2, 3, 4 as literals, then one match at offset 16 for the rest of
- * the 100 MB, so every row repeats [1, 2, 3, 4] and the match length needs ~390 k extension bytes.
- */
-function lz4Chunk(): Uint8Array {
-    const literals = new Uint8Array(new Float32Array([1, 2, 3, 4]).buffer);
-    const extra = RAW_BYTES - literals.length - 4 - 15;
-    const block = [0xff, literals.length - 15, ...literals, 16, 0];
-    const tail = new Uint8Array(Math.floor(extra / 255) + 1).fill(255);
-    tail[tail.length - 1] = extra % 255;
-    const frame = new Uint8Array(8 + block.length + tail.length);
-    const view = new DataView(frame.buffer);
-    view.setUint32(0, frame.length - 4);
-    view.setUint32(4, RAW_BYTES, true);
-    frame.set(block, 8);
-    frame.set(tail, 8 + block.length);
-    return frame;
-}
-
-/** The fixture's YAML head, one lz4 block (54-byte header), then the block index naming it. */
-function syntheticAsdf(): Uint8Array {
-    const head = readFileSync(
-        new URL('../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
-    );
-    const used = lz4Chunk();
-    const header = new Uint8Array(54);
-    const view = new DataView(header.buffer);
-    header.set([0xd3, 0x42, 0x4c, 0x4b, 0, 48, 0, 0, 0, 0, 0x6c, 0x7a, 0x34, 0]);
-    view.setBigUint64(14, BigInt(used.length));
-    view.setBigUint64(22, BigInt(used.length));
-    view.setBigUint64(30, BigInt(RAW_BYTES));
-    const index = new TextEncoder().encode(
-        `#ASDF BLOCK INDEX\n%YAML 1.1\n---\n- ${head.length}\n...\n`,
-    );
-    const file = new Uint8Array(head.length + header.length + used.length + index.length);
-    file.set(head, 0);
-    file.set(header, head.length);
-    file.set(used, head.length + header.length);
-    file.set(index, head.length + header.length + used.length);
-    return file;
-}
-
-/** Serves the file only at the coadd's S3 URL and refuses ranges past either end, as S3 would. */
-function fakeReader(file: Uint8Array): RangeReader {
-    const check = (at: string) => {
-        if (at !== url) throw new Error(`unexpected url ${at}`);
-    };
-    return {
-        size: async (at) => (check(at), file.length),
-        read: async (at, start, end) => {
-            check(at);
-            if (start < 0 || end >= file.length || end < start)
-                throw new Error(`bad range ${start}-${end}`);
-            return file.subarray(start, end + 1);
-        },
-    };
-}
+import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
 
 const toBuffer = (bytes: Uint8Array) =>
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;

@@ -9,3 +9,20 @@ export const EDGES_FILE = 'edges.f32';
 export const LEVEL_DIR_PREFIX = 'L';
 export const CHUNK_EXTENSION = '.f32';
 export const TEMP_SUFFIX = '.tmp';
+
+/** URL patterns of `/levels/:program/:fileSetName/...`; anything else answers 400 before any disk access. */
+export const LEVELS_ROUTE_PREFIX = 'levels';
+export const MANIFEST_SEGMENT = 'manifest.json';
+export const EDGES_SEGMENT = 'edges';
+export const PROGRAM_PATTERN = /^\d{1,6}$/;
+/** `\w` has no `.` or `/`, so a matching name can never climb out of the cache folder. */
+export const FILE_SET_PATTERN = /^r\d{5}_[a-z]_v\d+_\w+_f\d{3}$/;
+export const LEVEL_PATTERN = /^\d$/;
+export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
+
+export const BUILD_LIMIT = 3;
+export const RETRY_AFTER_S = 2;
+/** Relative to this folder: `packages/data/cache/levels`, gitignored; `npm run cache:clear` removes it. */
+export const CACHE_ROOT_URL = '../../../cache/levels';
+export const BYTES_PER_GB = 1e9;
+export const BYTES_PER_MB = 1e6;
