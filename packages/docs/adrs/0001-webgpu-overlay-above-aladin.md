@@ -28,7 +28,7 @@ An overlay spike measured the two open questions: where the projection runs, and
 - **Committed check.** `npm run gpu-check` reads the shader's clip output back and compares every on-canvas skycell corner with `aladin.world2pix` across fov 2° to 0.01° at rotations 0° and 30°. Result: at most 0.0009 device px (limit 0.5), on a real Metal adapter, never a software one. A mutation (clip x scaled by 1.0005) raised the error to 0.45 px, so the check can fail. It is not in CI.
 - **Seams, as acceptance.** The committed `npm run seam-check` (12 coadds, a 2×2 block in three filters, coarse and fine zoom, across a visit change) reads the overlay canvas back and requires the median step across every shared boundary to stay within the per-pixel noise (σ = 1.4826 MAD). Result: 56 of 56 pass; with Background on the worst step is 0.34σ (one 8-bit level), with it off 1.4σ to 17σ. This is the acceptance for "seamless", not a screenshot.
 - **Highlights and saturated cores.** A saturated star core builds as +Infinity, no data stays NaN. The shader swaps a +Infinity tap for the stretch's white before the bilinear mix, and the resolve pass divides RGB by its maximum when it exceeds 1, so a bright star keeps its hue and its core draws white, not a hole. An enclosed NaN island counts as saturated only when the median of its finite rim is at least 100 MJy/sr (measured: sky holes have rims under 66, real cores 168 and up); size cannot separate them.
-- **Previews.** MAST previews stand in until floats arrive, drawn by the same pipeline. Each cell levels its preview from its own coadd's histogram (p2 / p98, the tile offset folded in) once the manifest is known, and from its own preview's percentiles before that. The constants fallback mis-levelled previews-only mode.
+- **Previews.** MAST previews stand in until floats arrive, drawn by the same pipeline. Each cell levels its preview from its own coadd's histogram (p2 / p98, the tile offset folded in) once the manifest is known, and before that (always, in previews-only mode) from its own sky: a preview is clipped at p98, so only its median, (p50 − p2) / (p98 − p2), is measurable from it, and the spread falls back to NGC 2862's. One field's constants for both mis-levelled every other field.
 
 Not decided here: how production delivers tiles (grill Q6 stands for production), a WebGPU-less fallback, other projections.
 
@@ -40,7 +40,7 @@ Not decided here: how production delivers tiles (grill Q6 stands for production)
 - Projection error is measured (at most 0.001 px), and the seam claim has a number.
 
 ### Negative
-- WebGPU is required; without it a notice replaces the controls. After device loss the visitor restarts the overlay.
+- WebGPU is required; without it a notice replaces the controls. After device loss the visitor reloads the page; the view lives in the URL and the recipe in localStorage, so nothing is lost.
 - Placement and sizing depend on Aladin's private fields. An Aladin upgrade can move them; the gpu-check catches projection drift, not a missing field, so the first symptom is a failing `overlayHost`.
 - The gpu-check measures against a second Aladin built with the app's projection, because the adapter hands out no `world2pix`. Aladin options that do not affect the projection are not covered.
 - At fov 0.05° and 0.01° the check sees one corner each.

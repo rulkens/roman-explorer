@@ -54,7 +54,7 @@ This spec consumes that slice and does not redefine it. `chromaticColors` (sRGB 
 
 **Growth after prep:** pure ASDF decode + pyramid in `packages/data`; the levels and recipes dev plugins (`apply: 'serve'`); `services/gpu` (skymap `initGpu`); `services/mosaicOverlay` + WESL (the spike's AIT ported); `services/levelSource`; the recipe registry and slice; the editor components; the preview decode from `feat/v0-task8` (`b96c034` reads previews through MAST's afmhot, `previewValue`; `3db8927` masks no data as white joined to the edge, `noDataMask`), cherry-picked and reviewed on the way in, since neither has been reviewed.
 
-**Deleted in phase 2, so old and new never stand side by side:** `services/skyAdapter/layers/mosaicLayer.ts` (+ constants, test, `MosaicLayer`, `PlacedImage`), the chart's interim CPU compose (`composeChannels` or its successor, + tests), `services/buildTile/`, `utils/mosaic/skycellWcs.ts` (+ test) and `WcsHeader`, `MosaicTile`, `RgbaImage`, `NODATA_BYTE`, `MOSAIC_TILE_PX`, `SkyAdapter.showMosaic|setMosaicOpacity|clearMosaic`, `flushBatchSaga`, `tileWorkerSaga`, `buildMosaicSaga`, `opacityChanged`. Kept: `previewCache`, `previewUrl` (moved), `PREVIEW_CORNER_ORDER`, `MAX_MOSAIC_SKYCELLS` (64, previews); new `MAX_FLOAT_SKYCELLS` (16).
+**Deleted in phase 2, so old and new never stand side by side:** `services/skyAdapter/layers/mosaicLayer.ts` (+ constants, test, `MosaicLayer`, `PlacedImage`), the chart's interim CPU compose (`composeChannels` or its successor, + tests), `services/buildTile/`, `utils/mosaic/skycellWcs.ts` (+ test) and `WcsHeader`, `MosaicTile`, `RgbaImage`, `MOSAIC_TILE_PX`, `SkyAdapter.showMosaic|setMosaicOpacity|clearMosaic`, `flushBatchSaga`, `tileWorkerSaga`, `buildMosaicSaga`, `opacityChanged`. Kept: `previewCache`, `previewUrl` (moved), `PREVIEW_CORNER_ORDER`, `NODATA_BYTE` (`noDataMask` reads it), `MAX_MOSAIC_SKYCELLS` (64, previews); new `MAX_FLOAT_SKYCELLS` (16).
 
 ## The recipe
 
@@ -169,7 +169,7 @@ type GreyImage = { width: number; height: number; data: Float32Array };   // a d
 
 - **Manifest protocol** (*controller's call*: a request held open for minutes would pin one of the browser's ~6 HTTP/1.1 connections per origin): the client polls a 202 with backoff from `Retry-After`. The manifest is written last, so its presence means the chunks and edges exist.
 - **Disk:** `packages/data/cache/levels/<fileSetName>/manifest.json`, `…/edges.f32`, `…/L<k>/<cx>_<cy>.f32`, gitignored. The cache is unbounded in dev; `npm run cache:clear -w @roman-explorer/data` empties it and the server logs its size at start (*controller's call*: eviction is middleware code and tests a dev cache doesn't need). User-saved recipes: `packages/data/recipes/saved/<id>.json`, gitignored.
-- **Build:** range-read the YAML head to the first `\xd3BLK`, parse the block header, range-read `used_size` bytes, decode `[u32 BE len][u32 LE raw size][lz4]` chunks (verified framing), cut the edge strips, crop, bin, chunk, histogram, write. In-flight builds dedupe per coadd; at most 3 run at once, in process (*controller's call*, spike-measured: the fetch takes ~4.7 s at ~14 MB/s while decode takes 60 ms and the pyramid 109 ms, so a worker pool buys nothing yet). A client abort does not cancel a build (*controller's call*: the build warms the cache for the next look).
+- **Build:** range-read the file's tail and parse its `#ASDF BLOCK INDEX` for block 0's offset (a real coadd's YAML head runs past 2 MB), parse the block header, range-read `used_size` bytes, decode `[u32 BE len][u32 LE raw size][lz4]` chunks (verified framing), cut the edge strips, crop, bin, chunk, histogram, write. In-flight builds dedupe per coadd; at most 3 run at once, in process (*controller's call*, spike-measured: the fetch takes ~4.7 s at ~14 MB/s while decode takes 60 ms and the pyramid 109 ms, so a worker pool buys nothing yet). A client abort does not cancel a build (*controller's call*: the build warms the cache for the next look).
 - **Pure parts** (`packages/data/src/utils/asdf/`, `utils/levels/`): `findFirstBlock`, `parseBlockHeader`, `parseAsdfTree` (shape + TAN WCS from `roman.meta.wcs`), `decodeLz4Chunks`, `cutEdges`, `cropCore`, `binLevel`, `chunkLevel`, `levelHistogram`, `mergeHistograms`, `histogramPercentile`, `encodeChunk`, `decodeChunk`. The I/O (range reads, files) lives in the plugin folder. Left to the builder: own lz4 block decoder or `lz4js`; the `yaml` package for the tree.
 
 **Overlay API** (`services/mosaicOverlay/createMosaicOverlay.ts`):
@@ -203,7 +203,7 @@ type GpuStatus = 'pending' | 'ready' | 'unsupported' | 'lost';
 **Store slices** (`@types/store/`; the mix slice is the chart's):
 
 ```ts
-type RecipeState = { current: Recipe; sourceId: string; saved: Record<string, Recipe>; disk: DiskStatus; issues: RecipeIssue[] };
+type RecipeState = { current: Recipe; saved: Record<string, Recipe>; disk: DiskStatus; diskReason: string | null; issues: RecipeIssue[] };   // current.id names its source
 type DiskStatus = 'unknown' | 'saving' | 'saved' | 'unreachable' | 'failed';
 type MosaicState = MosaicProgress & {
   status: 'idle' | 'capped' | 'previewsOnly' | 'loading' | 'ready'; gpu: GpuStatus;
@@ -212,7 +212,7 @@ type MosaicState = MosaicProgress & {
 };
 ```
 
-- **Actions:** `recipeChosen(id)`, `stepPatched({ kind, patch })`, `stepEnabled({ kind, on })`, `stepReset(kind)`, `recipeSaved()`, `recipeSavedAs(name)`, `recipeDeleted(id)`, `recipeRestored(recipe)` (undo), `libraryLoaded`, `diskStatusChanged`; `statsMeasured`, `offsetsMeasured`, `gpuStatusChanged`, `mosaicProgress` (throttled to coarse-level arrivals).
+- **Actions:** `recipeChosen(id)`, `stepPatched({ kind, patch })`, `stepEnabled({ kind, on })`, `stepReset(kind)`, `recipeSaved()`, `recipeSavedAs(name)`, `recipeDeleted(id)`, `recipeRestored(recipe)` (undo), `libraryLoaded`, `diskStatusChanged`; `statsMeasured`, `offsetsMeasured`, `gpuStatusChanged`, `mosaicProgress` (throttled: a run's start, manifests, edges, failures, coarse-level arrivals, and a finished run wanting again).
 - **Saving** (*controller's call*: no name collisions, no surprise copies): Save overwrites the user-saved recipe `current` came from (same random id, new `updatedAt`); Save as… creates a new random id; presets are read-only, so from a preset only Save as… shows.
 
 ## Store, sagas and services (intent.md)
@@ -280,12 +280,12 @@ type MosaicState = MosaicProgress & {
   - One filter: grey to white.
   - Loading: progress in words; previews stand in, in the mix's colours, replaced per filter as floats arrive.
   - Partial: a cell lacking a mixed filter draws without it (hue shifts, brightness holds).
-  - 17–64 skycells: previews only, "Float tiles cover up to 16 skycells · previews shown".
+  - 17–64 skycells: previews only, each levelled from its own sky, "Select 16 skycells or fewer for full resolution · previews shown".
   - Capped (over 64): as today.
-  - Failed tiles: "2 tiles failed · Retry".
+  - Failed tiles: "2 tiles failed · Build again" (the whole area starts again).
   - No WebGPU: "Colour previews need WebGPU. Open this page in Chrome or Edge." in place of the controls.
-  - GPU lost: "Colour previews stopped · Restart".
-  - Production build (no middleware): previews only, with a line saying float tiles need the dev server.
+  - GPU lost: "Colour previews stopped · Reload page".
+  - Production build (no middleware): previews only, "Full resolution needs the dev server · previews shown".
   - Longest content: every step open in turn, 8 filters.
 - **Widths:** 1728 and 400. At 400 the panel reflows as today, sliders take the full width, and every target is ≥ 24 px. Screenshots of every state at both widths before commit (ui-ux "Before you commit").
 
