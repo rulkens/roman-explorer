@@ -1,6 +1,8 @@
 import A from 'aladin-lite';
+import type { Moc } from '@roman-explorer/data/skycells/Moc';
 import type { AladinInstance, AladinMoc } from 'aladin-lite';
-import { MOC_COLOR, MOC_NAME, MOC_OPACITY } from './coverageLayer.constants';
+import { filterCountColor } from '../../../utils/skycells/filterCountColor';
+import { MOC_NAME_PREFIX, MOC_OPACITY } from './coverageLayer.constants';
 
 export type CoverageLayer = {
     show(mocUrl: string): Promise<void>;
@@ -8,7 +10,7 @@ export type CoverageLayer = {
 };
 
 export function createCoverageLayer(aladin: AladinInstance): CoverageLayer {
-    let moc: AladinMoc | null = null;
+    let mocs: AladinMoc[] = [];
     let scale = 1;
     let queued = false;
     // View events fire inside Aladin's wasm call, and its MOC setter re-enters wasm ("recursive
@@ -18,16 +20,25 @@ export function createCoverageLayer(aladin: AladinInstance): CoverageLayer {
         queued = true;
         requestAnimationFrame(() => {
             queued = false;
-            if (moc) moc.opacity = MOC_OPACITY * scale; // an accessor; MOCs have no setOpacity
+            for (const moc of mocs) moc.opacity = MOC_OPACITY * scale; // an accessor; MOCs have no setOpacity
         });
     };
     return {
         // MOCFromURL only reads FITS; ours is JSON, so it is fetched and handed over parsed.
+        // The file holds one MOC per filter count, each drawn in that count's outline colour.
         async show(mocUrl) {
-            const json = await (await fetch(mocUrl)).json();
-            const options = { name: MOC_NAME, color: MOC_COLOR, opacity: MOC_OPACITY, fill: true };
-            moc = A.MOCFromJSON(json, options);
-            aladin.addMOC(moc);
+            const byCount: { [count: string]: Moc } = await (await fetch(mocUrl)).json();
+            mocs = Object.entries(byCount).map(([count, json]) => {
+                const color = filterCountColor(Number(count));
+                const moc = A.MOCFromJSON(json, {
+                    name: MOC_NAME_PREFIX + count,
+                    color,
+                    opacity: MOC_OPACITY,
+                    fill: true,
+                });
+                aladin.addMOC(moc);
+                return moc;
+            });
             apply();
         },
         setOpacity(opacity) {

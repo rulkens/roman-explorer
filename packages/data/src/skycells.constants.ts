@@ -11,3 +11,5 @@ export const REGION_KEYWORD = 'POLYGON';
 export const MIN_REGION_NUMBERS = 6;
 /** Position of the skycell name in a `_`-separated fileSetName. */
 export const FILE_SET_SKYCELL_FIELD = 3;
+/** HEALPix order of the coverage map: 1.7' pixels, about a third of a 4.6' skycell, so edges follow its footprint. */
+export const COVERAGE_ORDER = 11;

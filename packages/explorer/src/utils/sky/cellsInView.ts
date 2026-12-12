@@ -1,6 +1,6 @@
 import { DEG } from '@roman-explorer/data/skycells.constants';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
-import { toUnitVector } from '../selection/toUnitVector';
+import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 import { OUTLINE_VIEW_MARGIN_DEG } from './sky.constants';
 
 /** The skycells whose first corner lies within `radius` (plus a margin) of `centre`; both degrees. */

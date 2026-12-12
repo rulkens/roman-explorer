@@ -1,14 +1,5 @@
-import type { PlanePoint } from '../../@types/selection/PlanePoint';
-
-function pointInPolygon([x, y]: PlanePoint, poly: PlanePoint[]): boolean {
-    let inside = false;
-    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        const [xi, yi] = poly[i];
-        const [xj, yj] = poly[j];
-        if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-    }
-    return inside;
-}
+import { pointInPolygon } from '@roman-explorer/data/geometry/pointInPolygon';
+import type { PlanePoint } from '@roman-explorer/data/geometry/PlanePoint';
 
 const orient = (a: PlanePoint, b: PlanePoint, c: PlanePoint) =>
     (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);

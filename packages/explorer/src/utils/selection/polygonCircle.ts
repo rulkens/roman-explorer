@@ -1,6 +1,6 @@
 import { DEG } from '@roman-explorer/data/skycells.constants';
 import type { SkyPolygon } from '../../@types/sky/SkyPolygon';
-import { toUnitVector } from './toUnitVector';
+import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 
 /** The circle about the polygon's vertex mean that reaches every vertex: `centre` [ra, dec] and `radius` in degrees; null when the vertices cancel out. */
 export function polygonCircle(
