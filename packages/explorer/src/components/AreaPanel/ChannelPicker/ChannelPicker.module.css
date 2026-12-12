@@ -22,17 +22,17 @@
 }
 
 .channel[data-channel='r'] {
-    --channel-color: #e0705f;
+    --channel-color: var(--color-channel-r);
 }
 .channel[data-channel='g'] {
-    --channel-color: var(--color-status-good);
+    --channel-color: var(--color-channel-g);
 }
 .channel[data-channel='b'] {
-    --channel-color: #6fa8ff;
+    --channel-color: var(--color-channel-b);
 }
 
 .select {
-    min-height: 32px;
+    min-height: var(--control-height);
     width: 100%;
     padding: 0 var(--space-3);
     border: 1px solid var(--border-control);
