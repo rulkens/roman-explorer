@@ -1,0 +1,21 @@
+import { readFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { parseAsdfTree } from '../../src/utils/asdf/parseAsdfTree';
+
+const yaml = readFileSync(
+    new URL('../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
+    'utf8',
+);
+
+test('parseAsdfTree reads source 0, shape and the core WCS of NGC 2862 F158', () => {
+    const tree = parseAsdfTree(yaml, 100);
+    expect(tree.source).toBe(0);
+    expect(tree.shape).toEqual([5000, 5000]);
+    expect(tree.wcs.crpix).toEqual([-40800.5, 50399.5]);
+    expect(tree.wcs.crval).toEqual([141.92307692307693, 27.486426250381285]);
+    expect(tree.wcs.cd).toEqual([-1.5277777777777777e-5, 0, 0, 1.5277777777777777e-5]);
+});
+
+test('parseAsdfTree names the missing field', () => {
+    expect(() => parseAsdfTree('roman:\n  meta: {}\n', 100)).toThrow(/data/);
+});

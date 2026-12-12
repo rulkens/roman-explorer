@@ -16,3 +16,6 @@ export const LZ4_CHUNK_RAW_SIZE_BYTES = 4;
 export const LZ4_NIBBLE_MAX = 15;
 export const LZ4_EXTENSION_MAX = 255;
 export const LZ4_MIN_MATCH = 4;
+
+/** A YAML float token, used by the targeted tree extraction. */
+export const YAML_NUMBER = '[-+0-9.eE]+';
