@@ -1,6 +1,6 @@
 # Sky overview v0 — design
 
-Status: draft for approval · 2026-12-12 · rulings: [grill session](../../grill-sessions/product-direction-2026-12-12.md)
+Status: approved 2026-12-12; amended same day (data backend, owner ruling) · rulings: [grill session](../../grill-sessions/product-direction-2026-12-12.md)
 
 ## Intent
 
@@ -31,6 +31,7 @@ UI rulings (owner, 2026-12-12): **full-bleed sky with floating panels** · **dra
 - Expect seams between skycells: each MAST preview has its own stretch. Fine for v0; fixing them is what real composites are for.
 - Outline colour = number of filters the skycell has (1–8), dim to bright: bright marks composite material.
 - Hover a skycell: name, program, filters, exposure.
+- Zoomed out: Roman's coverage shows as a MOC layer (filled HEALPix cells). Zoomed in (field of view at or under a threshold): the skycell outlines in view are fetched and drawn. A box drawn while zoomed out fetches the skycells under it first.
 
 ## Approaches considered
 
@@ -51,16 +52,24 @@ packages/
   explorer/   @roman-explorer/explorer   Vite + React + TS + Redux Toolkit + redux-saga app (skymap's versions)
   data/       @roman-explorer/data       everything data: the crawl, raw MAST rows, the index builder
     scripts/mast_inventory.py              crawl, kept as is for now (it works)
-    src/buildIndex.ts                      node (tsx): mast/inventory.jsonl → explorer/public/data/skycells.json
-    mast/                                  raw crawl output (gitignored)
+    src/buildIndex.ts                      node (tsx): mast/inventory.jsonl → build/seed.sql + explorer/public/data/coverage.moc.json
+    mast/, build/                          raw crawl output, generated seed (gitignored)
+  api/        @roman-explorer/api        Cloudflare Worker + D1: the skycell index API (wrangler dev locally)
   docs/       @roman-explorer/docs       specs, plans, grill sessions (moved from docs/)
 ```
 
 - Done 2026-12-12: `data/` and `docs/` live in `packages/`; skill defaults that write to `docs/superpowers/…` use `packages/docs/superpowers/…`.
 
-## Data: `skycells.json`
+## Data backend
 
-Built from the crawl (`packages/data/mast/inventory.jsonl`, L3 rows only). One entry per skycell:
+Owner rulings (2026-12-12): the index is too big to ship whole (24.5 MB from commissioning alone; survey data multiplies it), so it lives in a database and the explorer asks for what is in view.
+
+- **D1 is an index of MAST, not a mirror.** It holds what the explorer draws and chooses with: one row per skycell, the best coadd per skycell × filter, program titles. MAST stays the source of truth: detail (every visit, L1/L2 exposures, metadata) comes live from the MAST search API through a Worker passthrough when a feature needs it (MAST fails CORS preflight). Not in v0. Files load straight from S3 (CORS `*`).
+- **Spatial key: HEALPix NESTED.** Each skycell stores `hp`, the order-9 pixel of its centre (6.9′ pixel, ≥ a 4.6′ skycell). The client turns the view (centre + radius, padded by one skycell radius) into a cover of coarse HEALPix cells and sends it as order-9 ranges; NESTED makes each coarse cell one contiguous range. No RA/Dec boxes, so the 0/360 seam and the poles need no special case. Library: `@hscmap/healpix` 1.4.12 (MIT): `vec2pix_nest`, `query_disc_inclusive_nest`.
+- **Coverage: a MOC** (JSON, order 9), the union of skycell `hp`s, written by the builder to `explorer/public/data/coverage.moc.json` (KBs, gitignored) and loaded with Aladin's MOC layer. In production it moves to R2; deployment is out of v0.
+- **One shape end to end.** The API answers with the `Skycell` type below, so hover needs no second request.
+- **Ingestion.** `npm run build-index` streams the crawl, groups skycells (`groupSkycells`), writes `packages/data/build/seed.sql` and the MOC; `npm run seed` loads the SQL into local D1 (`wrangler d1 execute --local`). Schema by wrangler migration in `packages/api`. Best coadd per filter: longest exposure, ties broken by higher program then `fileSetName`, so rebuilds are deterministic.
+- **API.** `GET /api/skycells?hp=<a-b,c-d,…>` → `{ skycells: Skycell[] }`, or `{ tooWide: true }` above a row cap (the client keeps the MOC only). Vite proxies `/api` to `wrangler dev`.
 
 ```ts
 type Skycell = {
@@ -77,7 +86,15 @@ type Skycell = {
 ```
 
 - Preview URL: `https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/<program>/L3/<fileSetName>_preview.png` (CORS `*`, verified).
-- Generated, not committed (gitignored) while v0 is local only.
+- In the explorer, fetched skycells live in a resource cache (merge by name), never in the store; the store holds a generation counter and the fetch status. A saga fetches on view changes, skipping cells already fetched.
+
+## Ground preparation
+
+Checked with `refactor-ground` (greenfield cross-check by a fresh agent; owner signed off 2026-12-12).
+
+- **Prep, its own commit first:** the skycell index holder becomes a growing cache. `SkycellIndex { list, byName }` (set once) → `SkycellCache { byName, fetchedHp }` with a merge; `indexLoaded` → `skycellsMerged`; `drawOutlinesSaga` redraws per merge instead of once; hover and selection read the cache. Still fed by the old JSON, so behaviour is unchanged.
+- **Growth after it:** `packages/api` (Worker, D1 migration, one endpoint) · seed + MOC writers in `packages/data` · a `view` variant on `SkyEvent` and `showCoverage` on `SkyAdapter` · the viewport saga · Vite `/api` proxy · a second entry in `.claude/dev-servers.json`.
+- **Rejected:** RA/Dec bounding-box columns (seam and pole special cases; the MOC needs HEALPix anyway); a slim list row plus a detail endpoint (a second type and request for ≤ 8 coadd rows); skycells in the Redux store.
 
 ## Conventions
 
@@ -98,11 +115,11 @@ type Skycell = {
 
 ## Non-goals
 
-ASDF reading, mosaics, pyramids, remix, deployment, the skymap integration. They come after we've looked at v0. Recon for them is parked in [2026-12-12-browser-galaxy-cutouts-design.md](2026-12-12-browser-galaxy-cutouts-design.md).
+ASDF reading, mosaics, pyramids, remix, deployment (D1 runs locally under `wrangler dev`), the MAST detail passthrough, the skymap integration. They come after we've looked at v0. Recon for them is parked in [2026-12-12-browser-galaxy-cutouts-design.md](2026-12-12-browser-galaxy-cutouts-design.md).
 
 ## Left to the builder
 
-- Footprint rendering at ~10–20k polygons: if slow when zoomed out, merge per visit or draw centres at low zoom.
+- The field-of-view threshold for drawing outlines and the API row cap: start at 6° and 5,000, tune by eye.
 - Laying preview images on the sky: Aladin Lite's image overlay with a WCS built from the skycell corners. If the API can't, fall back to showing the mosaic in the panel.
 - Box selection: Aladin Lite has a selection mode; use it if it returns the sky box, else draw our own.
 - Cap on mosaic size (e.g. 64 skycells) so a huge box doesn't fetch hundreds of 2 MB PNGs.
