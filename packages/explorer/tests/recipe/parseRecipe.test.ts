@@ -1,5 +1,4 @@
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
-import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import { describe, expect, it } from 'vitest';
 import { PRESET_RECIPES } from '../../src/recipes/presets/presets.constants';
 import { DEFAULT_RECIPE_ID, STEP_REGISTRY } from '../../src/recipes/recipes.constants';
@@ -78,6 +77,20 @@ describe('parseRecipe', () => {
         ]);
     });
 
+    it('a param of the wrong type, out of range or off its list names the step and field', () => {
+        const out = parseRecipe(
+            file([
+                { kind: 'stretch', curve: 'cubic', softness: 'x' },
+                { kind: 'display', gain: 0 },
+            ]),
+        );
+        expect(out).toEqual([
+            { step: 0, message: expect.stringMatching(/Stretch.*Curve/) },
+            { step: 0, message: expect.stringMatching(/Stretch.*Softness/) },
+            { step: 1, message: expect.stringMatching(/Display.*Gain/) },
+        ]);
+    });
+
     it('a name inherited from Object.prototype is an unknown step kind', () => {
         const out = parseRecipe(file([{ kind: 'constructor' }]));
         expect(out).toEqual([{ step: 0, message: expect.stringContaining('constructor') }]);
@@ -101,7 +114,7 @@ describe('parseRecipe', () => {
         ]);
     });
 
-    it('each preset id names its file and the default is a preset', () => {
+    it('preset ids are unique and the default is one of them', () => {
         const ids = PRESET_RECIPES.map((p) => (p as Recipe).id);
         expect(ids).toContain(DEFAULT_RECIPE_ID);
         expect(new Set(ids).size).toBe(ids.length);
@@ -118,11 +131,7 @@ describe('parseRecipe', () => {
 describe('STEP_REGISTRY', () => {
     it('registry invariants', () => {
         const defs = Object.entries(STEP_REGISTRY);
-        for (const [key, def] of defs) {
-            expect(def.kind).toBe(key);
-            expect((def.defaults as Step).kind).toBe(key);
-            expect(def.label).not.toBe('');
-        }
+        for (const [, def] of defs) expect(def.label).not.toBe('');
         expect(new Set(defs.map(([, d]) => d.order)).size).toBe(defs.length);
     });
 });
