@@ -11,3 +11,6 @@ export const VIEW_DEBOUNCE_MS = 250;
 export const OUTLINE_VIEW_MARGIN_DEG = 2 * SKYCELL_RADIUS_DEG;
 /** Where the coverage MOC has faded out completely once the view's skycells are loaded. */
 export const COVERAGE_GONE_RADIUS_DEG = OUTLINE_MAX_RADIUS_DEG / 2;
+/** Field-of-view bounds a link may ask for: 1 arcsec to the whole sky (Aladin's own start). */
+export const MIN_LINK_FOV_DEG = 1 / 3600;
+export const MAX_LINK_FOV_DEG = 360;

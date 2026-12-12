@@ -17,6 +17,8 @@ declare module 'aladin-lite' {
         addOverlay(overlay: AladinOverlay): void;
         addMOC(moc: AladinMoc): void;
         getRaDec(): [number, number];
+        gotoRaDec(ra: number, dec: number): void;
+        setFoV(fovDeg: number): void;
         on(event: 'zoomChanged', callback: (fovDeg: number) => void): void;
         on(event: 'positionChanged', callback: () => void): void;
         on(

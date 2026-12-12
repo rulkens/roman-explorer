@@ -11,16 +11,19 @@
     "scripts": {
         "dev": "npm run dev -w @roman-explorer/explorer",
         "build": "npm run build --workspaces --if-present",
-        "typecheck": "npm run typecheck --workspaces --if-present",
+        "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tools",
         "test": "vitest run",
         "build-index": "npm run build-index -w @roman-explorer/data",
         "dev:api": "npm run dev -w @roman-explorer/api",
         "migrate": "cd packages/api && wrangler d1 migrations apply roman-index --local",
         "seed": "cd packages/api && wrangler d1 execute roman-index --local --file=../data/build/seed.sql",
         "format": "prettier --write .",
-        "format:check": "prettier --check ."
+        "format:check": "prettier --check .",
+        "shot": "tsx tools/shot/shot.ts"
     },
     "devDependencies": {
+        "@types/node": "25.6.0",
+        "playwright": "1.59.1",
         "prettier": "3.10.2",
         "ts-morph": "28.0.0",
         "tsx": "4.23.15",

@@ -5,7 +5,7 @@ import type { SkyEvent } from '../@types/sky/SkyEvent';
 import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
 import { selectionChanged } from '../store/selection/selectionSlice';
 import { coverageFailed } from '../store/skycells/skycellsSlice';
-import { hoverChanged, viewSettled } from '../store/sky/skySlice';
+import { coverageLoaded, hoverChanged, viewMoved, viewSettled } from '../store/sky/skySlice';
 import { polygonCircle } from '../utils/selection/polygonCircle';
 import { OUTLINE_MAX_RADIUS_DEG, VIEW_DEBOUNCE_MS } from '../utils/sky/sky.constants';
 import { viewCover } from '../utils/sky/viewCover';
@@ -22,6 +22,7 @@ function* fetchViewSaga(center: [number, number], radius: number) {
 function* showCoverageSaga() {
     try {
         yield call(getSkyAdapter()!.showCoverage, COVERAGE_URL);
+        yield put(coverageLoaded());
     } catch {
         yield put(coverageFailed(COVERAGE_HINT));
     }
@@ -39,10 +40,13 @@ export function* skyEventsSaga() {
         if (event.kind === 'view') {
             yield call(syncCoverageOpacity);
             if (pendingView) yield cancel(pendingView);
-            pendingView =
-                event.radius <= OUTLINE_MAX_RADIUS_DEG
-                    ? ((yield fork(fetchViewSaga, event.center, event.radius)) as Task)
-                    : null;
+            if (event.radius <= OUTLINE_MAX_RADIUS_DEG) {
+                yield put(viewMoved());
+                pendingView = (yield fork(fetchViewSaga, event.center, event.radius)) as Task;
+            } else {
+                pendingView = null;
+                yield put(viewSettled());
+            }
         } else if (event.kind === 'hover') yield put(hoverChanged(event.skycell));
         else if (event.kind === 'area') {
             yield put(selectionChanged({ kind: 'area', polygon: event.polygon }));
