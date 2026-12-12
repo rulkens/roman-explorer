@@ -1,11 +1,11 @@
 import cx from 'classnames'
 import type { ReactNode } from 'react'
-import type { IndexState } from '../../store/index/indexSlice'
+import type { SkycellsState } from '../../store/skycells/skycellsSlice'
 import { LOADING_TEXT } from './IndexNotice.constants'
 import styles from './IndexNotice.module.css'
 
 export type IndexNoticeProps = {
-  readonly status: IndexState['status']
+  readonly status: SkycellsState['status']
   readonly error: string | null
 }
 
