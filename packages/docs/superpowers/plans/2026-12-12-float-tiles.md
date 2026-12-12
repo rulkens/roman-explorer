@@ -686,6 +686,21 @@ fetchPreviewGrey(coadd: CoaddRef, signal: AbortSignal): Promise<GreyImage>   // 
 - [ ] **📸 Capture:** two neighbouring NGC 2862 / program 1020 skycells with a measured offset (spike pair `156p09 x34y62 / x35y62`, F158, offset +0.030): shots with Background on and off (toggle through the store in the throwaway script until Task 24 has the checkbox), cropped 1:1 at the shared edge, stretch black lowered to show the sky. On: no step; off: a visible step.
 - [ ] Commit.
 
+### Task 21b: Highlights keep their colour; saturated cores are white, not holes (owner report, 2026-12-12)
+
+**review: yes** · **📸 before/after crops**
+
+Owner report: "still overexposed regions with weird colours" in the Task 19 shots — saturated star/galaxy cores, colour fringes, a green-tinted lifted background in the bright-star cell. Test-first; own commit(s).
+
+1. **Colour-preserving highlights.** Never clip channels independently. In the resolve, after combine (every combine mode: add, lupton, and the colormap paths where it applies) and after `gain`, if max(R,G,B) > 1 scale the pixel's RGB by 1/max (Lupton / Siril RGB-blend style), then sRGB-encode. The shader is not vitest-testable: pin it with a GPU-check case (a page check like `nanBilinearCheck`, through the overlay's own pipelines/packers): a hand-built bright pixel (e.g. linear RGB (3, 1.5, 0.75) after gain) must come out with its hue ratio kept (2 : 1 : 0.5 → (1, 0.5, 0.25) linear before sRGB), hand-computed expected bytes. If a TS helper is genuinely needed for the expected value, it lives in the check, not as a mirror in `src/`.
+
+2. **Saturated cores are saturated, not missing.** In a coadd, NaN islands not connected to the no-coverage region (the NaN region joined to the image edge) are saturated pixels. Detect at build time in `packages/data` (flood-fill from the edge-joined NaN region over the cropped source, as `feat/v0-task8`'s `3db8927` did for preview white — `packages/explorer/src/utils/mosaic/noDataMask.ts` is the explorer twin; the data package needs its own pure util over Float32Array) and encode them as `+Infinity`; NaN keeps meaning "no data". Follow it through: binning (`finiteBlockMean` today treats ±Infinity as no data — a block with any +Inf must stay +Inf, i.e. saturated propagates to coarse levels), the histogram (excludes non-finite), edges + `pairOffset` (exclude non-finite), the chunk codec (round-trips +Inf), and the shader's `sampleFinite` (an +Inf sample counts as a valid sample whose value is the layer's white point — the value that normalises and stretches to the stretch's white — substituted BEFORE interpolation so bilinear never mixes Inf). Measure first: report the island sizes found in NGC 2862 F158 (`r01020_p_v04003001005001_142p27x59y40_f158`) and in the bright-star cell from the Task 19 shots; if any interior NaN island is plainly not a saturated core (e.g. a large masked hole), add a size cap as a named constant with a ruling. Cached builds under `packages/data/cache/levels/` predate the encoding: bump whatever makes old builds rebuild (a manifest/format version), or clear the cache via the plugin's `cache:clear`; say which.
+   Tests (hand-computed): a 6×6 source with an edge-joined NaN border and an enclosed NaN pair → the pair becomes +Inf, the border stays NaN; binning a 2×2 block with one +Inf gives +Inf, an all-NaN block gives NaN; the histogram ignores +Inf; the codec round-trips +Inf and NaN.
+
+3. **White point check.** Confirm `normalise` uses the pooled p99.5 across the selection's coadds (Task 21 pools) and not one cell. Report whether NGC 2862's core still clips hard after 1 and 2; if it does, note it for the look iteration (softening / highlight shoulder) — do not tune presets now.
+
+📸 Before/after crops (headless GPU Chromium only): the bright-star cell and NGC 2862's core, same view, before = HEAD before this task's commits, after = with them. Save as `shots/task21b-{star,core}-{before,after}.png`.
+
 ### Task 22: Recipe persistence
 
 **review: yes**
