@@ -1,0 +1,12 @@
+{
+    "version": 1,
+    "servers": [
+        {
+            "id": "app",
+            "label": "Roman Explorer",
+            "icon": "app",
+            "match": { "cmd": ["vite"], "dir": "packages/explorer" },
+            "start": "/dev"
+        }
+    ]
+}

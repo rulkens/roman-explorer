@@ -35,6 +35,9 @@ and the shell can be killed via `KillShell`. No PID files, no `/tmp` logs, no
    `BashOutput` so the failure is visible (missing dependency, port
    range exhausted, a type error, etc.). Do not retry automatically.
 
+The dashboard reads `.claude/dev-servers.json` to name this server and to offer
+Start (`/dev`).
+
 ## `/dev-stop` — kill the dev server
 
 1. **If a shell ID is known**, call `KillShell` on it. Read the recorded port
