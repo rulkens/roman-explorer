@@ -8,9 +8,11 @@ import styles from './HoverCard.module.css';
 
 export type HoverCardProps = {
     readonly skycell: Skycell | null;
+    /** Filter ids in the mix this skycell is coloured with. */
+    readonly selected: string[];
 };
 
-function HoverCard({ skycell }: HoverCardProps): ReactNode {
+function HoverCard({ skycell, selected }: HoverCardProps): ReactNode {
     return (
         <section className={styles.root} aria-label={HOVER_TITLE}>
             <h2 className={styles.heading}>{HOVER_TITLE}</h2>
@@ -20,7 +22,7 @@ function HoverCard({ skycell }: HoverCardProps): ReactNode {
                     <FilterChart
                         coverage={coverageByFilter([skycell])}
                         skycellCount={1}
-                        selected={[]}
+                        selected={selected}
                     />
                     <p className={styles.program}>
                         {skycell.programs.map((p) => p.title).join('; ')}

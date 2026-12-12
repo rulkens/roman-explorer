@@ -6,7 +6,6 @@ import { useAppDispatch, useAppSelector, useSkycellCache } from '../../store/hoo
 import { coverageByFilter } from '../../utils/selection/coverageByFilter';
 import { formatExposure } from '../../utils/selection/formatExposure';
 import { programIds } from '../../utils/selection/programIds';
-import { chromaticColors } from '../../utils/color/chromaticColors';
 import { resolveRgb } from '../../utils/color/resolveRgb';
 import { rgbAfterToggle } from '../../utils/color/rgbAfterToggle';
 import { selectedFromRgb } from '../../utils/color/selectedFromRgb';
@@ -55,7 +54,7 @@ function AreaPanelContainer(): ReactNode {
             coverage={coverage}
             programs={programIds(skycells)}
             exposure={formatExposure(typicalExposure(skycells))}
-            selected={hasColour ? chromaticColors(selectedFromRgb(rgb)) : []}
+            selected={hasColour ? selectedFromRgb(rgb) : []}
             opacity={opacity}
             mosaic={mosaic}
             onToggle={onToggle}

@@ -32,8 +32,6 @@ export function layoutFilterChart(
                 bandRadius,
             ),
             label: { x: x(f.maxUm) - bandInset, y: wideRowHeight / 2, anchor: 'end' as const },
-            // Its row's free middle: the narrow bands fill the plot under F146.
-            check: { x: (x(f.minUm) + x(f.maxUm)) / 2, y: wideRowHeight / 2 },
             hit: { x: x(f.minUm), y: 0, width: x(f.maxUm) - x(f.minUm), height: wideRowHeight },
         }));
 
@@ -53,8 +51,6 @@ export function layoutFilterChart(
                 y: wideRowHeight + (i % 2) * labelRowHeight + labelRowHeight / 2,
                 anchor: 'middle' as const,
             },
-            // Low in the plot, where even the shortest band is wide and tall enough to hold it.
-            check: { x: x((f.minUm + f.maxUm) / 2), y: baseline - plotHeight / 4 },
             hit: {
                 x: x(span.fromUm),
                 y: wideRowHeight,

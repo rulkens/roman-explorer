@@ -1,8 +1,15 @@
-/* --band-hue arrives inline (the filter's token); hover lifts it toward the foreground. */
+/* --band-hue arrives inline (the filter's token); hover lifts the ink toward the foreground. */
 .root {
-    --band-ink: color-mix(in srgb, var(--band-hue), var(--color-fg) var(--band-lift, 0%));
+    /* Out of the mix: darker than every filter hue, still 4.5:1 as a label on the panel. */
+    --band-colour: color-mix(in srgb, var(--color-fg-tertiary) 80%, transparent);
+    --band-ink: color-mix(in srgb, var(--band-colour), var(--color-fg) var(--band-lift, 0%));
     --band-fill: 14%;
     pointer-events: none;
+}
+
+.inMix {
+    --band-colour: var(--band-hue);
+    --band-fill: 34%;
 }
 
 .shape {
@@ -18,16 +25,12 @@
     dominant-baseline: central;
 }
 
-.selected {
-    --band-fill: 34%;
-}
-
 /* F146 spans six narrow bands; a faint fill keeps their overlaps readable. */
 .wide {
     --band-fill: 6%;
 }
 
-.wide.selected {
+.wide.inMix {
     --band-fill: 14%;
 }
 
@@ -42,22 +45,6 @@
 
 .missing .label {
     fill: var(--color-fg-dim);
-}
-
-.check circle {
-    fill: var(--band-mix);
-}
-
-.check text {
-    fill: var(--color-fg);
-    font-size: var(--filter-chart-font-size, var(--font-size-sm));
-    text-anchor: middle;
-    dominant-baseline: central;
-}
-
-/* The mix runs from pure blue (light ink) to white for a single filter (dark ink). */
-.darkInk text {
-    fill: var(--color-bg);
 }
 
 /* The button is an invisible column; the band's shape and the label carry its look. */

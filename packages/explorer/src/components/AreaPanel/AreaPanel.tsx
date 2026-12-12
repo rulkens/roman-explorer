@@ -3,7 +3,6 @@ import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
-import type { FilterColor } from '../../@types/color/FilterColor';
 import { areaMessageKind } from '../../utils/selection/areaMessageKind';
 import { SELECT_HINT } from '../shared/selectHint.constants';
 import FilterChart from '../FilterChart/FilterChart';
@@ -26,7 +25,7 @@ export type AreaPanelProps = {
     readonly coverage: FilterCoverage[];
     readonly programs: number[];
     readonly exposure: string;
-    readonly selected: FilterColor[];
+    readonly selected: string[];
     readonly opacity: number;
     readonly mosaic: MosaicState;
     readonly onToggle: (filter: string) => void;

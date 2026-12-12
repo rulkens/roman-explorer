@@ -1,12 +1,11 @@
 /**
  * FilterChart — Roman's imaging filters on a wavelength axis, simplified from the
  * effective-area plot. Presentational: draws availability from `coverage`; the
- * selection and its colours arrive in `selected`.
+ * filters in the colour mix arrive in `selected`.
  */
 
 import cx from 'classnames';
 import type { ReactNode } from 'react';
-import type { FilterColor } from '../../@types/color/FilterColor';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { chartBaseline } from '../../utils/filters/chartBaseline';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
@@ -28,8 +27,8 @@ export type FilterChartProps = {
     readonly coverage: FilterCoverage[];
     /** A lit filter with count < skycellCount is labelled `F146·4`. */
     readonly skycellCount: number;
-    /** The colour mix: each selected filter with its colour. */
-    readonly selected: FilterColor[];
+    /** Filter ids in the colour mix; only these bands wear their own colour. */
+    readonly selected: string[];
     /** Absent: display only. */
     readonly onToggle?: (filter: string) => void;
 };
@@ -52,7 +51,6 @@ function FilterChart({ coverage, skycellCount, selected, onToggle }: FilterChart
         >
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
                 const lit = coverage.find((c) => c.filter === layout.filter);
-                const picked = selected.find((s) => s.filter === layout.filter);
                 return (
                     <FilterBand
                         key={layout.filter}
@@ -61,7 +59,7 @@ function FilterChart({ coverage, skycellCount, selected, onToggle }: FilterChart
                             lit ? coverageLabel(lit.filter, lit.count, skycellCount) : layout.filter
                         }
                         lit={lit !== undefined}
-                        mix={picked?.color}
+                        inMix={selected.includes(layout.filter)}
                         onToggle={onToggle && (() => onToggle(layout.filter))}
                     />
                 );
