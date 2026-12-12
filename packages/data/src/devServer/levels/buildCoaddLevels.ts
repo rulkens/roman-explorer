@@ -62,7 +62,7 @@ function verifyBlock(
 function decodeSource(bytes: Uint8Array, block: SourceBlock, logger: BuildLogger): LevelImage {
     const header = parseBlockHeader(bytes);
     if (header.compression !== SOURCE_COMPRESSION)
-        throw new Error(`${block.url}: science block is '${header.compression}', not lz4`);
+        throw new Error(`${block.fileSetName}: science block is '${header.compression}', not lz4`);
     const [rows, cols] = block.shape;
     const from = BLOCK_PREAMBLE_BYTES + header.headerSize;
     const used = bytes.subarray(from, from + header.usedSize);

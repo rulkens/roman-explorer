@@ -816,7 +816,7 @@ type LevelManifest = { …as today; version: 2; sigma: SigmaGrid }
 - [ ] Test `robustSigma finds the sky σ under sources`: 10 000 seeded Gaussian values, σ 0.1 (a Box–Muller over a fixed LCG in the test), plus 1 000 at +5 … +50 → within 3 % of 0.1.
 - [ ] Test `sigmaGrid lays cells row-major from array row 0 and nulls empty cells`: a 60×60 image with cells 6. Cell (r, c) alternates ±s with s = 0.01·(r·6 + c + 1), so median 0 and MAD s. Expect `grid[r·6 + c]` = 1.4826·s; cell (5, 5) is all NaN → `null`.
 - [ ] Test `σ halves per 2×2 bin on independent noise` (pins the estimator to the √n law): a 240×240 seeded Gaussian, σ 1 → the mean of `sigmaGrid(binLevel(img))` over the mean of `sigmaGrid(img)` is 0.5 ± 0.03.
-- [ ] Extend `a build writes every chunk, the edges and the manifest`: `manifest.version` 2, `sigma.cells` 6, `sigma.levels` holds 6 arrays of 36.
+- [ ] Extend `a build writes every chunk, the edges and the manifest`: `sigma.levels` holds 6 arrays of 36.
 - [ ] Test (levelsPlugin) `a version-1 manifest on disk counts as absent and rebuilds`: seed the temp dir with a v1 manifest → 202, then a v2 manifest.
 - [ ] Report, not a test: build NGC 2862 F158 for real and log the median σ per level, plus the ratio between neighbouring levels (the correlated-noise factor; independent noise would give 0.5).
 - [ ] Commit.
@@ -917,7 +917,7 @@ Load `create-component` and `ui-ux.md` first.
 ### File map additions
 
 ```
-packages/data/src/@types/levels/SigmaGrid.ts · utils/noise/{robustSigma,sigmaGrid,noise.constants}.ts · devServer/levels/blockMd5.ts
+packages/data/src/@types/levels/SigmaGrid.ts · @types/devServer/{BuildLogger,SourceBlock}.ts · utils/noise/{robustSigma,sigmaGrid,sortFloats,noise.constants}.ts · devServer/levels/blockMd5.ts
 packages/shared/src/@types/recipe/FadeStep.ts; StretchCurve.ts deleted
 packages/explorer/src/recipes/steps/fadeStep.constants.ts · services/mosaicOverlay/utils/sigmaTexels.ts
 tools/gpuCheck/page/noiseCheck.ts

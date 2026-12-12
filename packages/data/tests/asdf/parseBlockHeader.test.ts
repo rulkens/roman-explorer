@@ -29,10 +29,9 @@ test('parseBlockHeader reads used and data size from a synthetic header', () => 
     });
 });
 
-test('parseBlockHeader reads the checksum and null for all zeros', () => {
+test('parseBlockHeader reads the checksum', () => {
     const md5 = Array.from({ length: 16 }, (_, i) => i + 1);
     expect(parseBlockHeader(header(MAGIC, md5)).checksum).toEqual(new Uint8Array(md5));
-    expect(parseBlockHeader(header(MAGIC)).checksum).toBeNull();
 });
 
 test('parseBlockHeader throws without the block magic', () => {

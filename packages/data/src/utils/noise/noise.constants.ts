@@ -1,4 +1,7 @@
-/** Cells per side of a level's σ grid: the largest count whose cells are whole pixels at every level. */
+/**
+ * Cells per side of a level's σ grid: every level side divides by 6, and a level-5 cell keeps
+ * 625 px, so clipping a crowded cell still leaves well over SIGMA_MIN_COUNT.
+ */
 export const SIGMA_GRID = 6;
 /** Pixels per cell the estimator reads at most, on a fixed stride. */
 export const SIGMA_SAMPLE_MAX = 40_000;

@@ -10,6 +10,7 @@ export const coadd: CoaddRef = {
 };
 const url = `https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/1020/L3/${coadd.fileSetName}_coadd.asdf`;
 const RAW_BYTES = 5000 * 5000 * 4;
+const PADDING_BYTES = 8;
 
 /**
  * One lz4 chunk: the floats 1, 2, 3, 4 as literals, then one match at offset 16 for the rest of
@@ -30,7 +31,10 @@ function lz4Chunk(): Uint8Array {
     return frame;
 }
 
-/** The fixture's YAML head, one lz4 block (54-byte header with its MD5), then the block index naming it. */
+/**
+ * The fixture's YAML head, one lz4 block (54-byte header with its MD5, then zero padding up to
+ * `allocatedSize`, so hashing past `usedSize` fails), then the block index naming it.
+ */
 export function syntheticAsdf(): Uint8Array {
     const head = readFileSync(
         new URL('../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
@@ -39,18 +43,19 @@ export function syntheticAsdf(): Uint8Array {
     const header = new Uint8Array(54);
     const view = new DataView(header.buffer);
     header.set([0xd3, 0x42, 0x4c, 0x4b, 0, 48, 0, 0, 0, 0, 0x6c, 0x7a, 0x34, 0]);
-    view.setBigUint64(14, BigInt(used.length));
+    view.setBigUint64(14, BigInt(used.length + PADDING_BYTES));
     view.setBigUint64(22, BigInt(used.length));
     view.setBigUint64(30, BigInt(RAW_BYTES));
     header.set(createHash('md5').update(used).digest(), 38);
     const index = new TextEncoder().encode(
         `#ASDF BLOCK INDEX\n%YAML 1.1\n---\n- ${head.length}\n...\n`,
     );
-    const file = new Uint8Array(head.length + header.length + used.length + index.length);
+    const blockEnd = head.length + header.length + used.length + PADDING_BYTES;
+    const file = new Uint8Array(blockEnd + index.length);
     file.set(head, 0);
     file.set(header, head.length);
     file.set(used, head.length + header.length);
-    file.set(index, head.length + header.length + used.length);
+    file.set(index, blockEnd);
     return file;
 }
 
