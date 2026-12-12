@@ -5,8 +5,9 @@ import type { LevelManifest } from '../levels/LevelManifest';
 
 /**
  * The on-disk level cache, one folder per file set. `write` lands the manifest last, so
- * `hasManifest` true means every chunk and the edges exist. Reads return the RXL1 bytes as
- * written; callers have validated `fileSetName` (it becomes a path).
+ * `hasManifest` true means every chunk and the edges exist; a manifest of any other version
+ * counts as absent. Reads return the RXL1 bytes as written; callers have validated
+ * `fileSetName` (it becomes a path).
  */
 export type LevelStore = {
     hasManifest(fileSetName: string): Promise<boolean>;

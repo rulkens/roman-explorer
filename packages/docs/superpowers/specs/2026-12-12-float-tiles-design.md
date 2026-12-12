@@ -169,7 +169,7 @@ type GreyImage = { width: number; height: number; data: Float32Array };   // a d
 
 - **Manifest protocol** (*controller's call*: a request held open for minutes would pin one of the browser's ~6 HTTP/1.1 connections per origin): the client polls a 202 with backoff from `Retry-After`. The manifest is written last, so its presence means the chunks and edges exist.
 - **Disk:** `packages/data/cache/levels/<fileSetName>/manifest.json`, `…/edges.f32`, `…/L<k>/<cx>_<cy>.f32`, gitignored. The cache is unbounded in dev; `npm run cache:clear -w @roman-explorer/data` empties it and the server logs its size at start (*controller's call*: eviction is middleware code and tests a dev cache doesn't need). User-saved recipes: `packages/data/recipes/saved/<id>.json`, gitignored.
-- **Build:** range-read the YAML head to the first `\xd3BLK`, parse the block header, range-read `used_size` bytes, decode `[u32 BE len][u32 LE raw size][lz4]` chunks (verified framing), cut the edge strips, crop, bin, chunk, histogram, write. In-flight builds dedupe per coadd; at most 3 run at once, in process (*controller's call*, spike-measured: the 65 MB fetch takes ~4.7 s at ~14 MB/s while decode takes 60 ms and the pyramid 109 ms, so a worker pool buys nothing yet). A client abort does not cancel a build (*controller's call*: the build warms the cache for the next look).
+- **Build:** range-read the YAML head to the first `\xd3BLK`, parse the block header, range-read `used_size` bytes, decode `[u32 BE len][u32 LE raw size][lz4]` chunks (verified framing), cut the edge strips, crop, bin, chunk, histogram, write. In-flight builds dedupe per coadd; at most 3 run at once, in process (*controller's call*, spike-measured: the fetch takes ~4.7 s at ~14 MB/s while decode takes 60 ms and the pyramid 109 ms, so a worker pool buys nothing yet). A client abort does not cancel a build (*controller's call*: the build warms the cache for the next look).
 - **Pure parts** (`packages/data/src/utils/asdf/`, `utils/levels/`): `findFirstBlock`, `parseBlockHeader`, `parseAsdfTree` (shape + TAN WCS from `roman.meta.wcs`), `decodeLz4Chunks`, `cutEdges`, `cropCore`, `binLevel`, `chunkLevel`, `levelHistogram`, `mergeHistograms`, `histogramPercentile`, `encodeChunk`, `decodeChunk`. The I/O (range reads, files) lives in the plugin folder. Left to the builder: own lz4 block decoder or `lz4js`; the `yaml` package for the tree.
 
 **Overlay API** (`services/mosaicOverlay/createMosaicOverlay.ts`):
@@ -315,13 +315,76 @@ Built per the v0 table: plan under `plan-style.md`, `entanglement-radar` over th
 
 ## Risks
 
-- **Cold cost.** Block 0 is ≈ 65 MB compressed (spike: 4.7 s at ~14 MB/s on one connection, ~99 % of build time). A 16-cell × 3-filter selection is ≈ 3 GB, about 4 minutes at that rate, on a cold cache. Mitigations: visible-first priority, 3 builds at a time, previews stand in.
+- **Cold cost.** Block 0 is ≈ 100 MB compressed (measured 2026-12-12: lz4 barely compresses the floats, `usedSize` 100 378 640 of `dataSize` 100 000 000; the spike's fetch took 4.7 s, ~99 % of build time). A 16-cell × 3-filter selection is ≈ 5 GB, about 6 minutes at ~14 MB/s, on a cold cache. Mitigations: visible-first priority, 3 builds at a time, previews stand in.
 - **Disk.** ≈ 125 MB per coadd across all levels, unbounded; a full 16 × 3 selection is ≈ 6 GB. If it bites: cache levels 1–5 and rebuild level-0 chunks from a stored lz4 chunk index (chunks decode independently).
 - **Aladin internals.** Placement and sizing read private `aladin.view` fields (`catalogCanvas`, `width`, `height`); an Aladin upgrade can move them. The GPU check above catches a projection drift.
 - **Stats settle while loading:** pooled stats change as manifests arrive (never on a selection shrink). If it looks bad, freeze the stats once the visible cells are in.
 - **Seams across visits or regions:** the spike measured same-visit neighbours only (offsets 0–0.03 MJy/sr, constant per pair). Pairs from different visits may need more than one constant; tiles in different projection regions don't align and are not matched.
 - **Saturated cores** may be NaN in L3 (undocumented). They would draw as holes and can't be told from no data without the weight block.
 - **Lupton under N layers** may look flatter than NASA's hand-layered images (research). The `add` mode and presets let us compare.
+
+## Phase C: noise from the data, checksums on download
+
+**Owner rulings (2026-12-12, revised).** Two optional render steps use a noise level σ measured from the science array itself: a noise-aware stretch and an S/N fade. Every block the build reads is checked against its header's MD5. No extra array is fetched (err and weight would cost another ≈ 100 MB each, and the network is the bottleneck). The weight-0 mask is dropped because no-coverage pixels are already NaN. There is no depth or context view.
+
+**Where σ comes from.**
+- The build measures a robust sky σ on a fixed **6 × 6 grid of cells per level** and stores it in the manifest. The cells are 800, 400, 200, 100, 50 and 25 px; every level divides exactly, so a level-5 cell still holds 625 pixels. *Controller's call:* every level side divides by 6, and a level-5 cell keeps 625 px, so clipping a crowded cell still leaves well over the 100-pixel minimum. The grid does not follow the chunk grid, which collapses to one chunk at levels 3–5 and would lose the depth changes inside a coadd at coarse zoom.
+- **The estimator:** take the cell's finite pixels, subsampled on a fixed stride to at most 40 000. Iterate up to 5 times: median m, σ = 1.4826 · MAD, then drop pixels with |v − m| > 3σ, stopping early once nothing more is dropped. The answer is `null` when fewer than 100 pixels remain or σ is 0. Clipping removes sources, so what is left is the sky's noise.
+- **How σ scales with binning.** The mean of n independent pixels has σ/√n, so a 2×2 bin would halve σ (σ_L = σ_0 / 2^L). Drizzled coadds correlate neighbouring pixels, so the real drop per level is smaller and unknown in advance. **Each level therefore stores the σ measured on its own pixels**, never a value derived from level 0. A test pins the estimator to the √n law on independent synthetic noise.
+- **Manifest:** `LevelManifest` goes to `version: 2` and gains `sigma: SigmaGrid`. The store treats a manifest of any other version as absent, so a stale cache rebuilds on the next request; chunk files are unchanged. There are no new routes, no new trees and no new chunk planes.
+
+```ts
+type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]: cells×cells row-major, row 0 = array row 0; MJy/sr; null = too few finite pixels
+```
+
+**Checksums.**
+- `parseBlockHeader` reads bytes 38–53 as `checksum: Uint8Array | null`, where all zeros means none.
+- The build hashes the block's `usedSize` bytes after the header (the compressed data) before decoding. A mismatch throws, and the existing "500 + reason once" path reports it. A block with no checksum builds and logs one line.
+- Hashing ≈ 100 MB costs about 150 ms against seconds of download.
+- *Controller's call:* verification is **always on**. It shows as a fixed prep row, "Verify · MD5 of every block read", and is not a recipe toggle. A recipe is render data that the server never sees, and a toggle would have to enter the cache key while changing nothing on screen.
+
+**Recipe changes** (fixed order; steps come out in registry order):
+
+| # | Kind | Stage | Change |
+|---|---|---|---|
+| 1 | `background` | render | none |
+| 2 | `normalise` | render | none |
+| 3 | **`fade`** (new, optional) | render | `k` (σ, default 2): `n *= smoothstep(0, k, (v − tileOffset − sky) / σ)`, so pixels below kσ go to sky (normalised 0) |
+| 4 | `stretch` | render | gains `soften: 'fixed' \| 'noise'` (registry default `'fixed'`) and `noiseSigmas` (default 3). With `'noise'`, softness per pixel is `noiseSigmas · σ / spread · filterGain` (normalised units) |
+| 5–7 | `colour`, `combine`, `display` | render | none |
+
+- *Controller's call:* the noise-aware stretch is a **stretch option, not a separate step**. Softness is one fact, so it gets one writer; a separate step that overrides `stretch.softness` would give it two.
+- `FieldSpec` (number) gains `showWhen?: { key; equals }`, so the editor and the exposure controls show Softness under `fixed` and Sigmas under `noise`.
+- `StretchCurve` folds into `StretchStep['curve']`, because `packages/shared/src/@types/recipe/` is at the 12-entry cap and `FadeStep` needs the slot.
+- A missing `soften` parses to `'fixed'`, so a user-saved recipe keeps its look. No version bump: per the existing policy, new params take their defaults.
+- **Fade stays off** in every preset (it hides real faint light; the visitor opts in).
+- **Noise softening goes on** in Spread hues, Fixed hues and NASA Carina. MAST-like stays `fixed`. *Controller's call:* it now costs no download, and making cells of unequal depth look alike is what the feature is for. The starting `noiseSigmas` is tuned by eye at the Phase C 📸.
+
+**GPU.**
+- **σ textures:** one r32float texture per coadd × level, 6 × 6, built from `manifest.sigma` (null → NaN) when `setScene` sees a manifest. A scene coadd already carries its manifest, so the overlay API does not change.
+- A chunk draw binds the σ texture for its own level at accumulate `@group(1) @binding(2)`. A preview binds one shared 1×1 NaN texture.
+- The σ texture is sampled with the existing `sampleFinite` at gutter 0: bilinear between cell centres, taps clamped at the edges, NaN cells skipped. The sample point is `coreUv`, the chunk's interior uv mapped onto the core through a per-draw `coreRect`.
+- **Uniforms:** the display row gains `soften` u32, `noiseSigmas`, `fade` u32 and `fadeK` (32 → 48 B). The layer record gains `coreRect: vec4f` at byte 48 (48 → 64 B, still under the 256-B stride).
+- **Lupton** stretches the summed intensity in the resolve pass, so the per-pixel softness has to reach that pass. The accumulate pass writes a second target, `r16float`, holding Σ softness·mean(weight). The resolve pass divides it by the weight sum, which gives the weight-mean softness, and `stretch()` takes that softness as an argument. In fixed mode the target holds `display.softness` everywhere, so there is one code path with no branch on the mode.
+- Taking the weight-mean of the layers' softness, rather than combining their σ in quadrature, overestimates the intensity's noise by up to √N; `noiseSigmas` absorbs that constant.
+
+**The cold placeholder.** Previews carry no σ, so they draw as before: fixed softness, no fade. σ arrives with the manifest, before any chunk can draw, so a float chunk always has its σ. There is no half-noise-aware state.
+
+**Testing** (only what can break):
+- `robustSigma` by hand and on seeded Gaussian noise with outliers.
+- The `sigmaGrid` cell layout and its null cells.
+- The √n binning property.
+- A checksum mismatch fails the build and writes no manifest.
+- A v1 manifest rebuilds.
+- `parseRecipe` defaults for the new fields.
+- `packDisplay` offsets.
+- GPU check `noise`: fade and noise softness against hand values.
+
+**Risks.**
+- **A visible jump at each level swap.** Each level's σ is smaller than the one above, so softness drops when a finer level replaces a coarser one; the expected ratio is 1.4–2. The 📸 zooms through a swap. If the jump shows, the stretch reads level 0's grid instead: one line in `planDraws`, while the fade keeps the drawn level's σ, since that is the S/N test on the value drawn.
+- **Very crowded cells.** In crowded fields, clipping leaves a σ biased high, so the softness is too soft there. A null cell falls back to its neighbours through the NaN-skipping bilinear.
+
+**Deferred:** err, weight and context arrays; a depth view; a σ from the err array if the data-estimated σ proves too coarse.
 
 ## Open questions
 

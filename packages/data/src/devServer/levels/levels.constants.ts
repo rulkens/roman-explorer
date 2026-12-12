@@ -21,7 +21,7 @@ export const LEVEL_PATTERN = /^\d$/;
 export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
 
 export const BUILD_LIMIT = 3;
-/** A hung S3 read would hold a build slot forever; 2 min still fits the ~65 MB science block on a slow link. */
+/** A hung S3 read would hold a build slot forever; 2 min still fits the ~100 MB science block on a slow link. */
 export const RANGE_READ_TIMEOUT_MS = 120_000;
 export const RETRY_AFTER_S = 2;
 /** Relative to this folder: `packages/data/cache/levels`, gitignored; `npm run cache:clear` removes it. */

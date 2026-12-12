@@ -1,6 +1,8 @@
 import type { BlockHeader } from '../../@types/asdf/BlockHeader';
 import {
     BLOCK_ALLOCATED_OFFSET,
+    BLOCK_CHECKSUM_BYTES,
+    BLOCK_CHECKSUM_OFFSET,
     BLOCK_COMPRESSION_BYTES,
     BLOCK_COMPRESSION_OFFSET,
     BLOCK_DATA_SIZE_OFFSET,
@@ -23,6 +25,11 @@ export function parseBlockHeader(bytes: Uint8Array): BlockHeader {
             ),
         )
         .replace(/\0+$/, '');
+    // A copy, so the header never pins the block it was read from.
+    const checksum = bytes.slice(
+        BLOCK_CHECKSUM_OFFSET,
+        BLOCK_CHECKSUM_OFFSET + BLOCK_CHECKSUM_BYTES,
+    );
     return {
         headerSize: view.getUint16(BLOCK_HEADER_SIZE_OFFSET),
         flags: view.getUint32(BLOCK_FLAGS_OFFSET),
@@ -30,5 +37,6 @@ export function parseBlockHeader(bytes: Uint8Array): BlockHeader {
         allocatedSize: Number(view.getBigUint64(BLOCK_ALLOCATED_OFFSET)),
         usedSize: Number(view.getBigUint64(BLOCK_USED_OFFSET)),
         dataSize: Number(view.getBigUint64(BLOCK_DATA_SIZE_OFFSET)),
+        checksum: checksum.some((b) => b !== 0) ? checksum : null,
     };
 }
