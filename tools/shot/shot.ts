@@ -8,7 +8,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import type { AutomationWindow } from '../../packages/explorer/src/@types/automation/AutomationWindow';
+import type { AutomationWindow } from '../../packages/shared/src/@types/automation/AutomationWindow';
 import { assertGpu } from './assertGpu';
 import { launchGpuChromium } from './launchGpuChromium';
 import { parseShotArgs } from './parseShotArgs';

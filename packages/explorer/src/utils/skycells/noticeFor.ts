@@ -1,5 +1,5 @@
 import type { SkycellsState } from '../../@types/store/SkycellsState';
-import type { FetchState } from '../../@types/store/FetchState';
+import type { FetchState } from '../../@types/skycells/FetchState';
 
 /** What the notice shows: the first error among coverage, view and area, else the view's status (area progress is the panel's). */
 export function noticeFor(state: SkycellsState): FetchState {

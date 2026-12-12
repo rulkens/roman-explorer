@@ -1,4 +1,4 @@
-import type { FetchState } from './FetchState';
+import type { FetchState } from '../skycells/FetchState';
 import type { FetchTarget } from '../skycells/FetchTarget';
 
 /** `generation` bumps on every merge into the cache; `coverageError` is the coverage layer's own failure. */
