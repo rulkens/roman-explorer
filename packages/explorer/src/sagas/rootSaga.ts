@@ -4,6 +4,7 @@ import { areaSelectSaga } from './areaSelectSaga';
 import { coverageOpacitySaga } from './coverageOpacitySaga';
 import { drawOutlinesSaga } from './drawOutlinesSaga';
 import { guarded } from './guarded';
+import { mosaicSaga } from './mosaicSaga';
 import { searchSaga } from './searchSaga';
 import { skyEventsSaga } from './skyEventsSaga';
 
@@ -14,5 +15,6 @@ export function* rootSaga() {
     yield fork(guarded, drawOutlinesSaga);
     yield fork(guarded, areaSelectSaga);
     yield fork(guarded, coverageOpacitySaga);
+    yield fork(guarded, mosaicSaga);
     yield fork(guarded, searchSaga);
 }

@@ -1,0 +1,4 @@
+export const cappedText = (cap: number, selected: number) =>
+    `select ${cap} skycells or fewer for a colour mosaic, ${selected} selected`;
+export const loadingText = (done: number, total: number) => `Colouring ${done}/${total}`;
+export const failedText = (failed: number) => `${failed} failed to load`;

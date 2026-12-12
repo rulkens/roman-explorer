@@ -16,3 +16,9 @@ export const PREVIEW_CORNER_ORDER: [number, number][] = [
     [1, 1],
     [1, 0],
 ];
+// Previews fetched and decoded at once; more only queues behind the browser's connection limit.
+export const MOSAIC_CONCURRENCY = 6;
+// Tiles handed to Aladin per call: each image layer costs a texture upload, so the UI breathes between batches.
+export const MOSAIC_BATCH = 8;
+// Blobs kept per preview URL (64 tiles x 3 channels) so a channel swap refetches only what is new.
+export const PREVIEW_CACHE_LIMIT = 192;

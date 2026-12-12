@@ -1,11 +1,13 @@
 import type { ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
+import type { MosaicState } from '../../@types/mosaic/MosaicState';
 import type { Rgb } from '../../@types/color/Rgb';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { CLOSE_LABEL, EMPTY_TEXT, TOO_WIDE_TEXT } from './AreaPanel.constants';
 import styles from './AreaPanel.module.css';
 import ChannelPicker from './ChannelPicker/ChannelPicker';
 import CoverageLine from './CoverageLine/CoverageLine';
+import MosaicStatus from './MosaicStatus/MosaicStatus';
 import OpacitySlider from './OpacitySlider/OpacitySlider';
 
 export type AreaPanelProps = {
@@ -16,6 +18,7 @@ export type AreaPanelProps = {
     readonly exposure: string;
     readonly rgb: Rgb;
     readonly opacity: number;
+    readonly mosaic: MosaicState;
     readonly onChannel: (channel: keyof Rgb, filter: string) => void;
     readonly onOpacity: (opacity: number) => void;
     readonly onClose: () => void;
@@ -29,6 +32,7 @@ function AreaPanel({
     exposure,
     rgb,
     opacity,
+    mosaic,
     onChannel,
     onOpacity,
     onClose,
@@ -58,6 +62,7 @@ function AreaPanel({
                         {exposure}/filter
                     </p>
                     <ChannelPicker rgb={rgb} coverage={coverage} onChannel={onChannel} />
+                    <MosaicStatus mosaic={mosaic} skycellCount={skycellCount} />
                     <OpacitySlider opacity={opacity} onChange={onOpacity} />
                 </>
             )}
