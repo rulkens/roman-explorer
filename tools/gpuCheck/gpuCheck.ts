@@ -6,7 +6,8 @@
  * Prints the adapter and PASS/FAIL per check; exit 1 on a failure or a software adapter.
  */
 import { fileURLToPath } from 'node:url';
-import { APP_TITLE, DEFAULT_DPR, DEFAULT_URL, SOFTWARE_RENDERER } from '../shot/shot.constants';
+import { assertWebGpu } from '../shot/assertWebGpu';
+import { APP_TITLE, DEFAULT_DPR, DEFAULT_URL } from '../shot/shot.constants';
 import { launchGpuChromium } from '../shot/launchGpuChromium';
 import type { GpuCheckResult } from './@types/GpuCheckResult';
 import { PAGE_CHECKS, USAGE } from './gpuCheck.constants';
@@ -25,17 +26,7 @@ async function main(): Promise<void> {
         if (title !== APP_TITLE)
             throw new Error(`${url} is '${title}', not ${APP_TITLE}\n${USAGE}`);
 
-        const adapter = await page.evaluate(async () => {
-            const a = await navigator.gpu?.requestAdapter({ powerPreference: 'high-performance' });
-            if (!a) return null;
-            const { vendor, architecture, device, description, isFallbackAdapter } = a.info;
-            return { vendor, architecture, device, description, isFallbackAdapter };
-        });
-        console.log(`adapter: ${JSON.stringify(adapter)}`);
-        const name = adapter && `${adapter.vendor} ${adapter.architecture} ${adapter.description}`;
-        if (!adapter || adapter.isFallbackAdapter || SOFTWARE_RENDERER.test(name ?? '')) {
-            throw new Error('no hardware WebGPU adapter: a software-drawn check proves nothing');
-        }
+        await assertWebGpu(page);
 
         const results: GpuCheckResult[] = [];
         for (const check of PAGE_CHECKS) {
