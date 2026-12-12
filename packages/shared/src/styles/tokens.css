@@ -107,12 +107,6 @@
     --color-status-warn: #e6c766;
     --color-status-bad: #e08a6a;
 
-    /* ── Channel hues (R/G/B pickers; green shares the status hue) ── */
-
-    --color-channel-r: #e0705f;
-    --color-channel-g: var(--color-status-good);
-    --color-channel-b: #6fa8ff;
-
     /* ── Filter hues (the filter chart; hue order from Roman's effective-area plot, muted for the dark UI) ── */
 
     --color-filter-f062: #6e9bcf;

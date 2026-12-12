@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { MosaicState } from '../../@types/store/MosaicState';
-import type { Rgb } from '../../@types/color/Rgb';
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
+import type { FilterColor } from '../../@types/color/FilterColor';
 import { areaMessageKind } from '../../utils/selection/areaMessageKind';
 import { SELECT_HINT } from '../shared/selectHint.constants';
+import FilterChart from '../FilterChart/FilterChart';
 import {
     AREA_MESSAGES,
     CLOSE_LABEL,
@@ -16,8 +17,6 @@ import {
     skycellsHeading,
 } from './AreaPanel.constants';
 import styles from './AreaPanel.module.css';
-import ChannelPicker from './ChannelPicker/ChannelPicker';
-import CoverageLine from './CoverageLine/CoverageLine';
 import MosaicStatus from './MosaicStatus/MosaicStatus';
 import OpacitySlider from './OpacitySlider/OpacitySlider';
 
@@ -27,10 +26,10 @@ export type AreaPanelProps = {
     readonly coverage: FilterCoverage[];
     readonly programs: number[];
     readonly exposure: string;
-    readonly rgb: Rgb;
+    readonly selected: FilterColor[];
     readonly opacity: number;
     readonly mosaic: MosaicState;
-    readonly onChannel: (channel: keyof Rgb, filter: string) => void;
+    readonly onToggle: (filter: string) => void;
     readonly onOpacity: (opacity: number) => void;
     readonly onClose: () => void;
 };
@@ -41,10 +40,10 @@ function AreaPanel({
     coverage,
     programs,
     exposure,
-    rgb,
+    selected,
     opacity,
     mosaic,
-    onChannel,
+    onToggle,
     onOpacity,
     onClose,
 }: AreaPanelProps): ReactNode {
@@ -65,13 +64,17 @@ function AreaPanel({
                 </p>
             ) : (
                 <>
-                    <CoverageLine coverage={coverage} skycellCount={skycellCount} />
+                    <FilterChart
+                        coverage={coverage}
+                        skycellCount={skycellCount}
+                        selected={selected}
+                        onToggle={onToggle}
+                    />
                     <p className={styles.meta}>
                         {programs.length > 0 && programsText(programs)}
                         {exposure}
                         {EXPOSURE_UNIT}
                     </p>
-                    <ChannelPicker rgb={rgb} coverage={coverage} onChannel={onChannel} />
                     <MosaicStatus mosaic={mosaic} skycellCount={skycellCount} />
                     <OpacitySlider opacity={opacity} onChange={onOpacity} />
                     <div className={styles.fineOnly}>

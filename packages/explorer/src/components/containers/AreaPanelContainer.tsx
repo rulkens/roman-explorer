@@ -6,7 +6,10 @@ import { useAppDispatch, useAppSelector, useSkycellCache } from '../../store/hoo
 import { coverageByFilter } from '../../utils/selection/coverageByFilter';
 import { formatExposure } from '../../utils/selection/formatExposure';
 import { programIds } from '../../utils/selection/programIds';
+import { chromaticColors } from '../../utils/color/chromaticColors';
 import { resolveRgb } from '../../utils/color/resolveRgb';
+import { rgbAfterToggle } from '../../utils/color/rgbAfterToggle';
+import { selectedFromRgb } from '../../utils/color/selectedFromRgb';
 import { resolveSelection } from '../../utils/selection/resolveSelection';
 import { typicalExposure } from '../../utils/selection/typicalExposure';
 import { NO_RGB } from '../../utils/color/rgb.constants';
@@ -35,6 +38,16 @@ function AreaPanelContainer(): ReactNode {
     if (selection.kind === 'none') return null;
 
     const hasColour = !tooWide && coverage.length > 0;
+    const rgb = hasColour ? resolveRgb(coverage, override) : NO_RGB;
+    const onToggle = (filter: string) => {
+        const next = rgbAfterToggle(rgb, filter);
+        if (!next) return;
+        for (const channel of ['r', 'g', 'b'] as const) {
+            if (next[channel] !== rgb[channel]) {
+                dispatch(channelChosen({ channel, filter: next[channel] }));
+            }
+        }
+    };
     return (
         <AreaPanel
             areaStatus={areaStatus}
@@ -42,10 +55,10 @@ function AreaPanelContainer(): ReactNode {
             coverage={coverage}
             programs={programIds(skycells)}
             exposure={formatExposure(typicalExposure(skycells))}
-            rgb={hasColour ? resolveRgb(coverage, override) : NO_RGB}
+            selected={hasColour ? chromaticColors(selectedFromRgb(rgb)) : []}
             opacity={opacity}
             mosaic={mosaic}
-            onChannel={(channel, filter) => dispatch(channelChosen({ channel, filter }))}
+            onToggle={onToggle}
             onOpacity={(value) => dispatch(opacityChanged(value))}
             onClose={() => dispatch(selectionCleared())}
         />
