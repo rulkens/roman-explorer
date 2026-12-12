@@ -28,15 +28,23 @@ Phase B tasks name the chart's symbols by these placeholders. Task 13 replaces e
 
 | Placeholder | What it is (per the chart's ledger, owner rulings 3) | Landed name |
 |---|---|---|
-| `‹mix›` | the mix slice folder under `store/` and its state key | |
-| `‹MixState›` | its state: filters in the mix + per-filter `Vec3` override (absent = auto) | |
-| `‹selectMix›` | selector(s) for the mixed filters and the overrides | |
-| `‹filterToggled›` | action adding/removing a filter from the mix | |
-| `‹colourChosen›` | action setting or clearing one filter's override | |
-| `‹layerColour›` | the colour field on a `PlannedTile` layer (`{ coadd, colour }`) | |
-| `‹interimCompose›` | the CPU weighted compose (file + test) that replaced `composeChannels` | |
-| `‹ColourDropdown›` | the per-band colour popover component and its container | |
-| `‹mixWriters›` | the action types in `MOSAIC_WRITERS` that the mix contributes | |
+| `‹mix›` | the mix slice folder under `store/` and its state key | `store/color/`, key `color` |
+| `‹MixState›` | its state: filters in the mix + per-filter `Vec3` override (absent = auto) | `ColorState = { mix: MixLayer[] \| null; opacity }`; `MixLayer = { filter: string; color?: Vec3 }` (the override rides on the layer; `null` = nothing picked, the area shows `defaultMix`) |
+| `‹selectMix›` | selector(s) for the mixed filters and the overrides | `selectMix` (`store/color/selectors.ts`) → `MixLayer[] \| null`; an area's effective mix is `mixFor(coverageByFilter(skycells), selectMix)` |
+| `‹filterToggled›` | action adding/removing a filter from the mix | `mixChanged(MixLayer[])`, built by `mixAfterPick(mix, filter, pick)` |
+| `‹colourChosen›` | action setting or clearing one filter's override | the same `mixChanged`: there is no separate pick action |
+| `‹layerColour›` | the colour field on a `PlannedTile` layer (`{ coadd, colour }`) | `color` on `MosaicLayer` (`@types/mosaic/MosaicLayer.ts`, `{ coadd; color }`), coloured by `mixColors` |
+| `‹interimCompose›` | the CPU weighted compose (file + test) that replaced `composeChannels` | `utils/mosaic/composeLayers.ts` + `tests/mosaic/composeLayers.test.ts`, input type `@types/mosaic/DecodedLayer.ts` |
+| `‹ColourDropdown›` | the per-band colour popover component and its container | `components/FilterChart/FilterColourMenu/` (opened from each `FilterBand`) and `components/AreaPanel/MixLegend/`, both fed by `AreaPanelContainer` (no own container) |
+| `‹mixWriters›` | the action types in `MOSAIC_WRITERS` that the mix contributes | `mixChanged` |
+
+**Rulings at Task 13 (the chart landed differently from the placeholders' guess):**
+
+- Ruling: one action carries filter toggles and colour picks (`mixChanged`), so "a colour pick never restarts the plan" is carried by the plan signature (filters and coadds, no colour) alone: `MOSAIC_WRITERS` keeps `mixChanged`; `RETRY_WRITERS` drops it (a colour-only pick must fetch nothing, even with failed tiles); `DISPLAY_WRITERS` gains it — cost if wrong: a pick that also toggles reruns a plan whose signature changed anyway.
+- Ruling: the spec's `selectMosaicDisplay(state, mix)` keeps its `mix` argument: the area's effective mix needs the skycell cache (a saga-context service), so a pure selector over `RootState` cannot resolve a `null` mix to the area's default. `currentMixSaga()` (extracted from `currentPlanSaga`) resolves it; `currentPlanSaga` and `followDisplaySaga` both call it; `showPlanSaga` pushes the display after each `setScene`, because a selection change can change the default mix without a display writer — cost: one small saga.
+- Ruling: the dropdown and legend colours are `layerColours(colourStep, shown)` computed in `AreaPanelContainer` (`useMemo` over `selectColourStep` and the `shown` mix it already resolves), replacing `mixColors`; no `selectLayerColours` — same reason as above — cost: none.
+- Ruling: overrides live in `MixLayer.color`, so `layerColours(colour, mix: MixLayer[])`, `mosaicDisplay(recipe, mix: MixLayer[], …)` and `bakeColours(recipe, mix: MixLayer[])` take the mix, not a separate overrides record; `spread` mode is `mixColors(mix)` (auto hues over every mixed filter, picks winning) — cost: none.
+- Ruling (folder size): main brought `@types/` and `tests/` to 13 entries each. `@types/aladin/aladin-lite.d.ts` → `@types/sky/` (an ambient module beside the adapter types that use it); `@types/automation/AutomationWindow.ts` → `packages/shared/src/@types/automation/` (it is the page ↔ `tools/shot` contract, two packages); `@types/overlay/{NeighbourPair,PairOffset}` → a new `@types/levels/` (facts measured from float levels; Phase B adds `LevelSource` and `StreamRun` there, so `@types/overlay` keeps room for Phase B's five); `@types/store/FetchState.ts` → `@types/skycells/` (beside `FetchStatus`; room for `RecipeState`); `DiskStatus` goes to `@types/recipe/`. `tests/seams/*` → `tests/levels/`. Result: `@types/` 12 → 12 after Phase B, `tests/` 12 — cost: import churn in one commit.
 
 ## Global constraints
 
@@ -479,9 +487,9 @@ ACCUMULATE_WGSL = [projection, sampling, accumulate].join('\n');  RESOLVE_WGSL =
 
 **Files:** this plan (Name map), whatever the conflicts touch; `packages/explorer/src/utils/mosaic/{previewValue,noDataMask}.ts` and `packages/explorer/tests/mosaic/{previewValue,noDataMask}.test.ts` (from `feat/v0-task8`).
 
-- [ ] `git rebase feat/filter-chart` on `feat/float-tiles`. The three prep commits (`290d743`, `1272406`, `0c48fe3`) are already on the chart branch as cherry-picks: drop ours where git reports them empty. Phase A should apply cleanly (new files); resolve `vite.config.ts`, `package.json`, `.gitignore` by union.
+- [x] `git rebase --onto main 0c48fe3` on `feat/float-tiles` (the chart merged to `main` as `1e52940`, PR #7). The three prep commits (`290d743`, `1272406`, `0c48fe3`) are on `main` as cherry-picks: dropped by the `--onto` range. Phase A should apply cleanly (new files); resolve `vite.config.ts`, `package.json`, `.gitignore` by union.
 - [ ] Cherry-pick `b96c034` and `3db8927` from `feat/v0-task8`, keeping only `previewValue.ts`, `noDataMask.ts`, their tests and the `NODATA_BYTE` constant they read; drop their `composeChannels` hunks (that file is gone on the chart branch). Review both helpers on the way in (neither was reviewed): afmhot inverse piecewise breakpoints, and the edge flood fill marking only white joined to the image edge.
-- [ ] Fill the Name map table with the chart's landed names (read its `store/`, `PlannedTile`, `AreaPanelContainer`, the dropdown component) and replace every `‹…›` in Tasks 14–26; one docs commit.
+- [x] Fill the Name map table with the chart's landed names (read its `store/`, `PlannedTile`, `AreaPanelContainer`, the dropdown component) and replace every `‹…›` in Tasks 14–26; one docs commit.
 - [ ] `npm test`, `npm run typecheck`, `npm run build` green; the app runs on the chart's interim compose.
 - [ ] No new test.
 
@@ -493,7 +501,7 @@ ACCUMULATE_WGSL = [projection, sampling, accumulate].join('\n');  RESOLVE_WGSL =
 
 **review: yes**
 
-**Files:** `packages/explorer/src/@types/store/MosaicState.ts`, `packages/explorer/src/@types/overlay/GpuStatus.ts` (create), `packages/explorer/src/store/mosaic/{mosaicSlice,actions,mosaic.constants,selectors}.ts`, `packages/explorer/src/@types/mosaic/CoaddRef.ts` (delete) and every importer (`PlannedTile`, `planMosaic`, `previewUrl`, `mosaicSignature`, `‹interimCompose›` callers, tests), `packages/explorer/tests/store/mosaicSlice.test.ts` (create).
+**Files:** `packages/explorer/src/@types/store/MosaicState.ts`, `packages/explorer/src/@types/overlay/GpuStatus.ts` (create), `packages/explorer/src/store/mosaic/{mosaicSlice,actions,mosaic.constants,selectors}.ts`, `packages/explorer/src/@types/mosaic/CoaddRef.ts` (delete) and every importer (`PlannedTile`, `planMosaic`, `previewUrl`, `mosaicSignature`, `composeLayers` callers, `MosaicLayer`, tests), `packages/explorer/tests/store/mosaicSlice.test.ts` (create).
 
 **Contract:**
 
@@ -521,7 +529,7 @@ mosaicPreviewsOnly()                                                            
 
 **review: yes**
 
-**Files:** `packages/explorer/src/@types/store/{RecipeState,DiskStatus}.ts`, `packages/explorer/src/store/recipe/{recipeSlice,actions,recipe.constants,selectors}.ts`, `packages/explorer/src/store/store.ts` (modify), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts` (modify), `packages/explorer/src/@types/overlay/LayerParams.ts` (create), `packages/explorer/src/utils/color/layerColours.ts`, `packages/explorer/src/utils/recipe/{mosaicDisplay,stepsEqual}.ts`, `packages/explorer/src/store/@global/selectors/{selectMosaicDisplay,selectLayerColours}.ts` (create), `store/color/selectors.ts` or the chart's successor (modify: drop `selectMosaicDisplay`, `selectOpacity`), the colour/mix slice (modify: drop `opacity`, `opacityChanged`; clear overrides on `recipeChosen`, `recipeStored`), `packages/explorer/src/store/mosaic/mosaicSaga.constants.ts` (modify: `DISPLAY_WRITERS`), `OpacitySlider`'s container wiring (modify: dispatch `stepPatched` on `display.opacity`), `‹ColourDropdown›` container (modify: show `selectLayerColours`), `packages/explorer/tests/recipe/{recipeSlice,mosaicDisplay,layerColours}.test.ts` (create).
+**Files:** `packages/explorer/src/@types/store/RecipeState.ts`, `packages/explorer/src/@types/recipe/DiskStatus.ts`, `packages/explorer/src/store/recipe/{recipeSlice,actions,recipe.constants,selectors}.ts`, `packages/explorer/src/store/store.ts` (modify), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts` (modify), `packages/explorer/src/@types/overlay/LayerParams.ts` (create), `packages/explorer/src/utils/color/layerColours.ts`, `packages/explorer/src/utils/recipe/{mosaicDisplay,stepsEqual}.ts`, `packages/explorer/src/store/@global/selectors/selectMosaicDisplay.ts` (create), `packages/explorer/src/store/mosaic/mosaicSaga/currentMixSaga.ts` (create, extracted from `currentPlanSaga`), `store/color/selectors.ts` (modify: drop `selectMosaicDisplay`, `selectOpacity`), `store/color/{colorSlice,actions,color.constants}.ts` + `@types/store/ColorState.ts` (modify: drop `opacity`, `opacityChanged`, `DEFAULT_OPACITY`; strip every `MixLayer.color` on `recipeChosen`, `recipeStored`; a `null` mix stays `null`), `packages/explorer/src/store/mosaic/mosaicSaga.constants.ts` (modify: `DISPLAY_WRITERS`), `OpacitySlider`'s container wiring (modify: dispatch `stepPatched` on `display.opacity`), `AreaPanelContainer` (modify: `FilterColourMenu` and `MixLegend` show `layerColours(colourStep, shown)` instead of `mixColors`), `packages/explorer/tests/recipe/{recipeSlice,mosaicDisplay,layerColours}.test.ts` (create).
 
 **Contract:**
 
@@ -539,14 +547,15 @@ recipeChosen(id: string); stepPatched(p: { kind: StepKind; patch: Record<string,
 stepReset(kind: StepKind); recipeSaved(); recipeSavedAs(name: string); recipeStored(recipe: Recipe); recipeDeleted(id: string);
 recipeRestored(recipe: Recipe); libraryLoaded(p: { saved: Record<string, Recipe>; current: Recipe | null; issues: RecipeIssue[] }); diskStatusChanged(s: DiskStatus)
 // pure
-layerColours(colour: ColourStep, mix: FilterId[], overrides: Record<FilterId, Vec3>): Record<FilterId, Vec3>   // sRGB
-mosaicDisplay(recipe: Recipe, mix: ‹MixState›, stats: Record<FilterId, Histogram>, offsets: Record<string, number>): MosaicDisplay
-selectMosaicDisplay(state: RootState): MosaicDisplay        // sagas only (fresh object)
-selectLayerColours: createSelector → Record<FilterId, Vec3>  // memoised, for the dropdown
+layerColours(colour: ColourStep, mix: MixLayer[]): Record<FilterId, Vec3>   // sRGB; an override is MixLayer.color
+mosaicDisplay(recipe: Recipe, mix: MixLayer[], stats: Record<FilterId, Histogram>, offsets: Record<string, number>): MosaicDisplay   // mix: the area's effective mix
+selectMosaicDisplay(state: RootState, mix: MixLayer[]): MosaicDisplay   // sagas only (fresh object); mix from currentMixSaga
+selectColourStep(state: RootState): ColourStep                // for the container's layerColours
+currentMixSaga(): Generator<…, MixLayer[]>                   // mixFor(coverageByFilter(resolved skycells), selectMix)
 selectIsModified(state: RootState): boolean                  // !stepsEqual(current, source) || name differs
 ```
 
-**Rules:** `layerColours`: an override wins over every mode; `spread` → `chromaticColors(sorted mix)`; `fixed` → `colours[f]`, a filter it doesn't name is absent (draws nothing); `colormap` → `[1,1,1]` for each filter (equal weights, overrides ignored). `mosaicDisplay`: per mixed filter `sky = perFilter.sky ?? p(low)`, `spread = perFilter.spread ?? p(high) − p(low)`, `gain = perFilter.gain ?? 1`, `weight = balanceWeights(layerColours(…))[f]` (absent → not a layer), `measured = f ∈ stats`; `offsets` only when `background` is in `steps`. Initial state: `current` = `spread-hues`, `sourceId` `'spread-hues'`, `disk 'unknown'`. `DISPLAY_WRITERS` = every recipe action that changes `current` + `‹colourChosen›` + `statsMeasured` + `offsetsMeasured`; `followDisplaySaga` keeps calling `adapter.setMosaicOpacity(display.opacity)` until Task 19.
+**Rules:** `layerColours`: an override wins over every mode; `spread` → `mixColors(mix)` (auto hues over every mixed filter, picks winning); `fixed` → `colours[f]`, a filter it doesn't name is absent (draws nothing); `colormap` → `[1,1,1]` for each filter (equal weights, overrides ignored). `mosaicDisplay`: per mixed filter `sky = perFilter.sky ?? p(low)`, `spread = perFilter.spread ?? p(high) − p(low)`, `gain = perFilter.gain ?? 1`, `weight = balanceWeights(layerColours(…))[f]` (absent → not a layer), `measured = f ∈ stats`; `offsets` only when `background` is in `steps`. Initial state: `current` = `spread-hues`, `sourceId` `'spread-hues'`, `disk 'unknown'`. `DISPLAY_WRITERS` = every recipe action that changes `current` + `mixChanged` + `statsMeasured` + `offsetsMeasured`; `followDisplaySaga` keeps calling `adapter.setMosaicOpacity(display.opacity)` until Task 19.
 
 - [ ] Test `an override beats spread and fixed` (property over random mixes and overrides) and `colormap ignores overrides` (every filter `[1,1,1]`).
 - [ ] Test `fixed leaves an unnamed mixed filter without a layer`; `spread over one filter is white`.
@@ -580,7 +589,9 @@ createMosaicOverlay(host: OverlayHost): Promise<MosaicOverlay>   // rejects when
 packDisplay(display: MosaicDisplay, tileOrder: string[]): { display: Float32Array; layers: Float32Array }   // display: the one buffer both passes bind   // per-draw records at 256-byte stride
 ```
 
-**Behaviour:** a canvas inserted through `host.insertCanvas`, `pointer-events: none`, sized `view.size × dpr` each frame it changes. A `requestAnimationFrame` loop (started on creation, which happens after `A.aladin()`) reads `host.readView()` and draws only when the view, scene, textures or display changed. Per cell × filter one source draws: `drawableLevel` over `visibleChunks` per level (Task 10) when the layer is `measured`, else the cell's preview for that filter (sky 0, spread 1, `preview` 1). Textures live in a `createCache` keyed by `chunkId(key)` / `cell|filter`. Never subscribes to Aladin events.
+**Behaviour:** a canvas inserted through `host.insertCanvas`, `pointer-events: none`, sized `view.size × dpr` each frame it changes. A `requestAnimationFrame` loop (started on creation, which happens after `A.aladin()`) reads `host.readView()` and draws only when the view, scene, textures or display changed. Per cell × filter one source draws: `drawableLevel` over `visibleChunks` per level (Task 10) when the layer is `measured`, else the cell's preview for that filter (`preview` 1, with `PREVIEW_SKY` / `PREVIEW_SPREAD` in place of the layer's sky and spread). A preview value is MAST's linear p2→0, p98→1; a float layer's is p50→0, p99.5→1, so the preview constants re-express the float normalisation on MAST's scale: `PREVIEW_SKY = (p50 − p2)/(p98 − p2)`, `PREVIEW_SPREAD = (p99.5 − p50)/(p98 − p2)`, measured once from NGC 2862 F158's level-2 histogram (Task 5's cached build) and derived in a comment, so a preview does not jump in level or contrast when its floats replace it.
+
+**Phase A carry-overs (final review):** `previewMesh`'s doc says the PNG is sampled at v = 1 − t; `packDisplay` clamps a tiny `spread` on the CPU (rgba16float overflows past ~65504) and guards black == white in the stretch. Textures live in a `createCache` keyed by `chunkId(key)` / `cell|filter`. Never subscribes to Aladin events.
 
 - [ ] Test `packDisplay lays each layer at a 256-byte stride with weight, sky, spread, filterGain` (offsets in floats: record k starts at `k·64`; values at the WGSL table's positions).
 - [ ] No other unit test: the device code is checked by the GPU check (Task 17) and the milestone (Task 19).
@@ -594,6 +605,7 @@ packDisplay(display: MosaicDisplay, tileOrder: string[]): { display: Float32Arra
 
 **Contract:** `SkyAdapter` gains `readonly overlayHost: OverlayHost`: `insertCanvas` puts the canvas before `aladin.view.catalogCanvas` (no z-index); `readView` returns `{ centre: getRaDec(), fovDeg: getFov()[0], rotationDeg: getRotation(), size: [view.width, view.height], dpr: devicePixelRatio }` (Aladin floors its div; use `view.width/height`). `SagaContext` gains `mosaicOverlay: MosaicOverlay | null` (null when unsupported or lost). `SkyViewContainer`: after the adapter resolves, `createMosaicOverlay(adapter.overlayHost)`; on success set the context and dispatch `gpuStatusChanged('ready')`; on rejection set `null` and dispatch `'unsupported'`; on `lost` set `null` and dispatch `'lost'`. Then `skyReady` as today.
 
+- [ ] Phase A carry-over: the GPU check reuses the overlay's `packDisplay` / pipeline helpers instead of its own copies where Task 16 made them exportable.
 - [ ] GPU check gains `projection`: in the running app, overlay a scene of real skycells, compare each projected corner with `aladin.world2pix` across fov 2°, 0.5°, 0.05°, 0.01° and a 30° rotation; pass ≤ 0.5 device px (spike measured ≤ 0.32). `npm run gpu-check` → both checks PASS.
 - [ ] No unit test (wiring).
 - [ ] Commit.
@@ -602,14 +614,14 @@ packDisplay(display: MosaicDisplay, tileOrder: string[]): { display: Float32Arra
 
 **review: yes**
 
-**Files:** `packages/explorer/src/services/levelSource/levelSource.ts`, `packages/explorer/src/services/levelSource/levelSource.constants.ts`, `packages/explorer/src/@types/levels/LevelSource.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/streamLevelsSaga.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/utils/{touchResident,nextRequests}.ts`, `packages/explorer/src/@types/mosaic/StreamRun.ts`, `packages/explorer/src/store/store.ts` (modify: provide `levelSource` when `import.meta.env.DEV`), `packages/explorer/src/@types/store/SagaContext.ts` (modify), `packages/explorer/tests/sagas/streamLevelsSaga.test.ts`, `packages/explorer/tests/levels/{touchResident,levelSource}.test.ts` (create).
+**Files:** `packages/explorer/src/services/levelSource/levelSource.ts`, `packages/explorer/src/services/levelSource/levelSource.constants.ts`, `packages/explorer/src/@types/levels/LevelSource.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/streamLevelsSaga.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/utils/{touchResident,nextRequests}.ts`, `packages/explorer/src/@types/levels/StreamRun.ts`, `packages/explorer/src/store/store.ts` (modify: provide `levelSource` when `import.meta.env.DEV`), `packages/explorer/src/@types/store/SagaContext.ts` (modify), `packages/explorer/tests/sagas/streamLevelsSaga.test.ts`, `packages/explorer/tests/levels/{touchResident,levelSource}.test.ts` (create).
 
 **Contract:**
 
 ```ts
 type LevelSource = {
   manifest(coadd: CoaddRef, signal: AbortSignal): Promise<LevelManifest>;   // polls 202 using Retry-After (s), doubling to 16 s; throws on 4xx/5xx with the body's reason
-  chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal): Promise<LevelChunk>;   // decodeChunk
+  chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal): Promise<LevelChunk>;   // decodeChunk (carry-over: a Float32Array view, no copy, when the body is 4-byte aligned)
   edges(coadd: CoaddRef, signal: AbortSignal): Promise<LevelImage>;
 };
 createLevelSource(fetcher?: typeof fetch): LevelSource
@@ -629,18 +641,19 @@ streamLevelsSaga(scene: OverlayScene): Generator           // forked by mosaicSa
 
 **review: yes** · **📸 screenshot milestone** (the first float tile in the app)
 
-**Files:** `packages/explorer/src/store/mosaic/mosaicSaga.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/{currentPlanSaga,showPlanSaga,followDisplaySaga,showPreviewsSaga}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga.constants.ts`, `packages/explorer/src/@types/mosaic/PlannedTile.ts` (drop `‹layerColour›`), `packages/explorer/src/utils/mosaic/{planMosaic,mosaicSignature,mosaic.constants,toScene,previewGrey,noDataMask}.ts`, `packages/explorer/src/services/previewCache/previewCache.ts` (add `fetchPreviewGrey`), `packages/explorer/src/services/buildTile/utils/previewUrl{,.constants}.ts` → `packages/explorer/src/services/previewCache/utils/`, tests: `packages/explorer/tests/sagas/{mosaicSaga,followDisplaySaga,currentPlanSaga}.test.ts` (modify), `packages/explorer/tests/mosaic/{mosaicSignature,planMosaic,previewGrey}.test.ts` (modify/create).
+**Files:** `packages/explorer/src/store/mosaic/mosaicSaga.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/{currentPlanSaga,showPlanSaga,followDisplaySaga,showPreviewsSaga}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga.constants.ts`, `packages/explorer/src/@types/mosaic/{PlannedTile,MosaicLayer}.ts` (`MosaicLayer` drops `color`, gains `filter`), `currentMixSaga` (Task 15) for the plan's mix, `packages/explorer/src/utils/mosaic/{planMosaic,mosaicSignature,mosaic.constants,toScene,previewGrey,noDataMask}.ts`, `packages/explorer/src/services/previewCache/previewCache.ts` (add `fetchPreviewGrey`), `packages/explorer/src/services/buildTile/utils/previewUrl{,.constants}.ts` → `packages/explorer/src/services/previewCache/utils/`, tests: `packages/explorer/tests/sagas/{mosaicSaga,followDisplaySaga,currentPlanSaga}.test.ts` (modify), `packages/explorer/tests/mosaic/{mosaicSignature,planMosaic,previewGrey}.test.ts` (modify/create).
 
 **Contract:**
 
 ```ts
-type PlannedTile = { name: string; corners: Vec2[]; layers: { filter: FilterId; coadd: CoaddRef }[] };   // colour gone: it is a uniform now
+type MosaicLayer = { readonly filter: FilterId; readonly coadd: CoaddRef };   // colour gone: it is a uniform now
+type PlannedTile = { name: string; corners: Vec2[]; layers: MosaicLayer[] };
 toScene(plan: OkMosaicPlan): OverlayScene
 previewGrey(image: ImageData, size: number): GreyImage   // previewValue / 255; NaN where noDataMask; noDataMask now takes ImageData
 fetchPreviewGrey(coadd: CoaddRef, signal: AbortSignal): Promise<GreyImage>   // decoded at PREVIEW_GREY_PX = 540
 ```
 
-**Behaviour:** `mosaicSaga` signature = cells + mixed filters (`mosaicSignature` over `layers`, no colour), so a render edit or colour pick never restarts it; `MOSAIC_WRITERS` = selection, cache merges, `‹mixWriters›` minus `‹colourChosen›`. On change: `overlay.setScene(toScene(plan))`, `showPreviewsSaga` (every cell × mixed filter: `fetchPreviewGrey` → `uploadPreview`), then `streamLevelsSaga` when ≤ `MAX_FLOAT_SKYCELLS` (16) cells and `levelSource` exists; `mosaicPreviewsOnly()` for 17–64 cells or without `levelSource` (production build); `mosaicCapped()` over 64; `overlay.clear()` on an empty or capped plan. `followDisplaySaga` on `DISPLAY_WRITERS` → `overlay.setDisplay(selectMosaicDisplay)` (the only path from a render edit to the GPU); without an overlay it does nothing. The old Aladin path is no longer called (Task 20 deletes it).
+**Behaviour:** `mosaicSaga` signature = cells + mixed filters (`mosaicSignature` over `layers`, no colour), so a render edit or colour pick never restarts it; `MOSAIC_WRITERS` keeps `mixChanged` (a colour-only pick yields the same signature, so nothing restarts); `RETRY_WRITERS` drops it. On change: `overlay.setScene(toScene(plan))` then `overlay.setDisplay(selectMosaicDisplay(state, mix))`, `showPreviewsSaga` (every cell × mixed filter: `fetchPreviewGrey` → `uploadPreview`), then `streamLevelsSaga` when ≤ `MAX_FLOAT_SKYCELLS` (16) cells and `levelSource` exists; `mosaicPreviewsOnly()` for 17–64 cells or without `levelSource` (production build); `mosaicCapped()` over 64; `overlay.clear()` on an empty or capped plan. `followDisplaySaga` on `DISPLAY_WRITERS` → `overlay.setDisplay(selectMosaicDisplay(state, yield* currentMixSaga()))` (the only path from a render edit to the GPU); without an overlay it does nothing. The old Aladin path is no longer called (Task 20 deletes it).
 
 - [ ] Test `a render edit or colour pick calls setDisplay and fetches nothing` (saga with fake overlay, level source and preview fetcher).
 - [ ] Test `17 skycells give previews only; 65 cap`; `a mix change restarts the plan, a colour pick does not` (signature).
@@ -650,11 +663,11 @@ fetchPreviewGrey(coadd: CoaddRef, signal: AbortSignal): Promise<GreyImage>   // 
 
 ### Task 20: Delete the Aladin PNG path and the CPU compose
 
-**Files (delete):** `packages/explorer/src/services/skyAdapter/layers/mosaicLayer{,.constants}.ts`, `packages/explorer/tests/mosaic/mosaicLayer.test.ts`, `packages/explorer/src/@types/layers/{MosaicLayer,PlacedImage}.ts`, `‹interimCompose›` + its test, `packages/explorer/src/services/buildTile/`, `packages/explorer/src/utils/mosaic/skycellWcs.ts` + `tests/mosaic/skycellWcs.test.ts`, `packages/explorer/src/@types/mosaic/{WcsHeader,MosaicTile,RgbaImage,MosaicRun}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/{flushBatchSaga,tileWorkerSaga,buildMosaicSaga}.ts` + `utils/createMosaicRun.ts` + `tests/sagas/mosaicSagaBatches.test.ts`, `NODATA_BYTE` only if `noDataMask` no longer reads it, `MOSAIC_TILE_PX`, `MOSAIC_BATCH`, `MOSAIC_CONCURRENCY`. **Modify:** `SkyAdapter` (drop `showMosaic`, `setMosaicOpacity`, `clearMosaic`), `createSkyAdapter.ts`, any remaining `opacityChanged` reference.
+**Files (delete):** `packages/explorer/src/services/skyAdapter/layers/mosaicLayer{,.constants}.ts`, `packages/explorer/tests/mosaic/mosaicLayer.test.ts`, `packages/explorer/src/@types/layers/{MosaicLayer,PlacedImage}.ts`, `composeLayers` + its test + `@types/mosaic/DecodedLayer.ts`, `packages/explorer/src/services/buildTile/`, `packages/explorer/src/utils/mosaic/skycellWcs.ts` + `tests/mosaic/skycellWcs.test.ts`, `packages/explorer/src/@types/mosaic/{WcsHeader,MosaicTile,RgbaImage,MosaicRun}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/{flushBatchSaga,tileWorkerSaga,buildMosaicSaga}.ts` + `utils/createMosaicRun.ts` + `tests/sagas/mosaicSagaBatches.test.ts`, `NODATA_BYTE` only if `noDataMask` no longer reads it, `MOSAIC_TILE_PX`, `MOSAIC_BATCH`, `MOSAIC_CONCURRENCY`. **Modify:** `SkyAdapter` (drop `showMosaic`, `setMosaicOpacity`, `clearMosaic`), `createSkyAdapter.ts`, any remaining `opacityChanged` reference.
 
 **Kept:** `previewCache`, `previewUrl` (moved), `PREVIEW_CORNER_ORDER`, `MAX_MOSAIC_SKYCELLS`.
 
-- [ ] Grep afterwards across `packages/` (excluding `dist/`): `mosaicLayer`, `MosaicTile`, `RgbaImage`, `WcsHeader`, `skycellWcs`, `buildTile`, `showMosaic`, `clearMosaic`, `setMosaicOpacity`, `flushBatchSaga`, `tileWorkerSaga`, `buildMosaicSaga`, `opacityChanged`, `MOSAIC_TILE_PX`, `‹interimCompose›` → no hits.
+- [ ] Grep afterwards across `packages/` (excluding `dist/`): `mosaicLayer`, `MosaicTile`, `RgbaImage`, `WcsHeader`, `skycellWcs`, `buildTile`, `showMosaic`, `clearMosaic`, `setMosaicOpacity`, `flushBatchSaga`, `tileWorkerSaga`, `buildMosaicSaga`, `opacityChanged`, `MOSAIC_TILE_PX`, `composeLayers`, `DecodedLayer` → no hits.
 - [ ] No new test (deletion); the suite, typecheck and build stay green.
 - [ ] Commit.
 
@@ -680,7 +693,7 @@ fetchPreviewGrey(coadd: CoaddRef, signal: AbortSignal): Promise<GreyImage>   // 
 
 ```ts
 type RecipeFiles = { list(): Promise<unknown[]>; put(recipe: Recipe): Promise<void>; remove(id: string): Promise<void> };   // /recipes; rejects when unreachable
-bakeColours(recipe: Recipe, mix: FilterId[], overrides: Record<FilterId, Vec3>): Recipe   // overrides present → colour becomes fixed with layerColours(…) for the mix; else unchanged
+bakeColours(recipe: Recipe, mix: MixLayer[]): Recipe   // any MixLayer.color present → colour becomes fixed with layerColours(…) for the mix; else unchanged
 newestById(a: Record<string, Recipe>, b: Record<string, Recipe>): Record<string, Recipe>
 ```
 
@@ -761,15 +774,15 @@ packages/data/src/
   devServer/recipes/{recipesPlugin,recipeFileStore,recipes.constants}.ts
 packages/shared/src/@types/{filters/FilterId,recipe/*}.ts                 (T4, T7)
 packages/explorer/src/
-  @types/recipe/{StepDef,FieldSpec,RecipeIssue,PrepRow,RecipeFiles}.ts
+  @types/recipe/{StepDef,FieldSpec,RecipeIssue,PrepRow,RecipeFiles,DiskStatus}.ts
   @types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd,SkyMesh,OverlayHost,MosaicOverlay,GreyImage,LayerParams,GpuStatus}.ts
-  @types/overlay/{NeighbourPair,PairOffset,GpuContext}.ts · @types/levels/LevelSource.ts (folder slot: see the folder-size ruling)
-  @types/mosaic/{MosaicDisplay (grown),PlannedTile (colour dropped),StreamRun}.ts; {CoaddRef,WcsHeader,MosaicTile,RgbaImage,MosaicRun}.ts deleted
-  @types/store/{MosaicState (grown),RecipeState,DiskStatus,SagaContext (grown)}.ts
+  @types/overlay/GpuContext.ts · @types/levels/{NeighbourPair,PairOffset,LevelSource,StreamRun}.ts (folder split: Task 13 rulings)
+  @types/mosaic/{MosaicDisplay (grown),PlannedTile,MosaicLayer (colour dropped)}.ts; {CoaddRef,WcsHeader,MosaicTile,RgbaImage,MosaicRun,DecodedLayer}.ts deleted
+  @types/store/{MosaicState (grown),RecipeState,SagaContext (grown)}.ts; FetchState → @types/skycells/
   recipes/{recipes.constants.ts, steps/*Step.constants.ts, presets/*.json, presets/presets.constants.ts}
   utils/recipe/{parseRecipe,mosaicDisplay,stepsEqual,bakeColours,newestById}.ts
   utils/color/{linearise,balanceWeights,layerColours}.ts · utils/seams/{neighbourPairs,pairOffset,solveOffsets}.ts
-  utils/mosaic/{toScene,previewGrey,previewValue,noDataMask}.ts; skycellWcs, ‹interimCompose› deleted · utils/sky/viewRadiusOf.ts
+  utils/mosaic/{toScene,previewGrey,previewValue,noDataMask}.ts; skycellWcs, composeLayers deleted · utils/sky/viewRadiusOf.ts
   services/gpu/initGpu.ts · services/levelSource/ · services/recipeFiles/
   services/mosaicOverlay/{createMosaicOverlay.ts, mosaicOverlay.constants.ts, gpu/, shaders/, utils/{drawableLevel,chunkMesh,previewMesh,viewBasis,packDisplay,packView,chunkId}.ts}
   services/previewCache/{previewCache.ts, utils/previewUrl{,.constants}.ts}; services/buildTile/ deleted
@@ -793,7 +806,7 @@ tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md,page/{nanBilinearChe
 - `recipe` slice; `mosaic` slice with `stats`, `pooled`, `offsets`, `gpu`; `selectMosaicDisplay` in `store/@global/selectors/`; `streamLevelsSaga`, `measureSaga`, `recipePersistenceSaga`.
 - Recipe row, exposure controls and step editor in the area panel.
 - `npm run gpu-check` with the NaN-bilinear and projection checks.
-- Deleted: the Aladin PNG mosaic path, `buildTile`, `skycellWcs`, `‹interimCompose›`, `OpacitySlider`, `opacityChanged` and the types listed in Task 20.
+- Deleted: the Aladin PNG mosaic path, `buildTile`, `skycellWcs`, `composeLayers`, `OpacitySlider`, `opacityChanged` and the types listed in Task 20.
 - ADRs for the overlay and recipe-as-data.
 
 **Observable behaviours (manual smoke):**
