@@ -41,6 +41,9 @@ export const MOSAIC_WRITERS = [
     skycellsTooWide.type,
 ];
 
+// Only a person's own pick re-runs an unchanged plan that left tiles failed; a cache merge must not.
+const RETRY_WRITERS: string[] = [selectionChanged.type, channelChosen.type];
+
 type OkPlan = Extract<MosaicPlan, { status: 'ok' }>;
 
 function* currentPlan() {
@@ -61,7 +64,7 @@ function* currentPlan() {
     return planMosaic(skycells, resolveRgb(coverageByFilter(skycells), override));
 }
 
-/** Builds tiles a few at a time and hands them to Aladin in batches; a cancel aborts the fetches. */
+/** Builds tiles a few at a time and hands them to Aladin in batches; a cancel aborts the fetches. Returns how many failed. */
 function* runMosaic(plan: OkPlan) {
     const adapter = getSkyAdapter()!;
     const abort = new AbortController();
@@ -100,11 +103,13 @@ function* runMosaic(plan: OkPlan) {
         yield all(Array.from({ length: MOSAIC_CONCURRENCY }, () => call(worker)));
         if (pending.length > 0 || !replaced) yield call(flush);
         yield put(mosaicReady());
+        return failed;
     } finally {
         if ((yield cancelled()) as boolean) abort.abort();
     }
 }
 
+/** Returns how many tiles failed to load. */
 function* apply(plan: MosaicPlan) {
     if (plan.status === 'capped') {
         yield call(getSkyAdapter()!.clearMosaic);
@@ -113,8 +118,9 @@ function* apply(plan: MosaicPlan) {
         yield call(getSkyAdapter()!.clearMosaic);
         yield put(mosaicCleared());
     } else {
-        yield call(runMosaic, plan);
+        return (yield call(runMosaic, plan)) as number;
     }
+    return 0;
 }
 
 /**
@@ -127,13 +133,17 @@ export function* mosaicSaga() {
     });
     let task: Task | null = null;
     let signature = '';
+    let retryable = false;
     while (true) {
-        yield take(MOSAIC_WRITERS);
+        const action: { type: string } = yield take(MOSAIC_WRITERS);
         const plan: MosaicPlan = yield call(currentPlan);
         const next = mosaicSignature(plan);
-        if (next === signature) continue;
+        if (next === signature && !(retryable && RETRY_WRITERS.includes(action.type))) continue;
         signature = next;
+        retryable = false;
         if (task) yield cancel(task);
-        task = (yield fork(apply, plan)) as Task;
+        task = (yield fork(function* () {
+            retryable = ((yield call(apply, plan)) as number) > 0;
+        })) as Task;
     }
 }
