@@ -1,8 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { Selection } from '../../@types/selection/Selection';
-
-export type SelectionState = { current: Selection; armed: boolean };
+import type { SelectionState } from '../../@types/selection/SelectionState';
 
 const initialState: SelectionState = { current: { kind: 'none' }, armed: false };
 

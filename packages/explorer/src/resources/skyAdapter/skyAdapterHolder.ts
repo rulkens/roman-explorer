@@ -6,6 +6,6 @@ export function getSkyAdapter(): SkyAdapter | null {
     return current;
 }
 
-export function setSkyAdapter(adapter: SkyAdapter | null): void {
+export function setSkyAdapter(adapter: SkyAdapter): void {
     current = adapter;
 }

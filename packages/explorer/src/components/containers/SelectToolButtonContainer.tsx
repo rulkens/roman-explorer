@@ -3,14 +3,8 @@ import type { ReactNode } from 'react';
 import { selectionCleared, selectToolToggled } from '../../store/selection/selectionSlice';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { SELECT_KEY } from '../SelectToolButton/SelectToolButton.constants';
+import { isTyping } from '../../utils/dom/isTyping';
 import SelectToolButton from '../SelectToolButton/SelectToolButton';
-
-function isTyping(target: EventTarget | null): boolean {
-    return (
-        target instanceof HTMLElement &&
-        (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName))
-    );
-}
 
 function SelectToolButtonContainer(): ReactNode {
     const dispatch = useAppDispatch();
@@ -18,7 +12,8 @@ function SelectToolButtonContainer(): ReactNode {
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') dispatch(selectionCleared());
+            // Esc backs out one step: first the armed tool, then the selection.
+            if (event.key === 'Escape') dispatch(armed ? selectToolToggled() : selectionCleared());
             else if (
                 event.key.toLowerCase() === SELECT_KEY &&
                 !event.metaKey &&
@@ -31,7 +26,7 @@ function SelectToolButtonContainer(): ReactNode {
         }
         window.addEventListener('keydown', onKeyDown);
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [dispatch]);
+    }, [dispatch, armed]);
 
     return <SelectToolButton armed={armed} onToggle={() => dispatch(selectToolToggled())} />;
 }

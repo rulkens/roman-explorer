@@ -1,11 +1,11 @@
 import cx from 'classnames';
 import type { ReactNode } from 'react';
-import type { SkycellsState } from '../../store/skycells/skycellsSlice';
+import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import { LOADING_TEXT } from './SkycellsNotice.constants';
 import styles from './SkycellsNotice.module.css';
 
 export type SkycellsNoticeProps = {
-    readonly status: SkycellsState['status'];
+    readonly status: FetchStatus;
     readonly error: string | null;
 };
 

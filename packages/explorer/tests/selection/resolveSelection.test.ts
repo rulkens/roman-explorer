@@ -18,9 +18,9 @@ const cache: SkycellCache = { byName: new Map([['a', a]]), fetchedRanges: [] };
 
 describe('resolveSelection', () => {
     it('resolves a name, and gives [] for an unknown name', () => {
-        expect(resolveSelection({ kind: 'skycell', name: 'a' }, cache)).toEqual([a]);
-        expect(resolveSelection({ kind: 'skycell', name: 'nope' }, cache)).toEqual([]);
-        expect(resolveSelection({ kind: 'none' }, cache)).toEqual([]);
+        expect(resolveSelection({ kind: 'skycell', name: 'a' }, cache, false)).toEqual([a]);
+        expect(resolveSelection({ kind: 'skycell', name: 'nope' }, cache, false)).toEqual([]);
+        expect(resolveSelection({ kind: 'none' }, cache, false)).toEqual([]);
     });
 
     it('resolves an area to the skycells it overlaps', () => {
@@ -30,6 +30,16 @@ describe('resolveSelection', () => {
             [10.2, 0.2],
             [9.9, 0.2],
         ];
-        expect(resolveSelection({ kind: 'area', polygon }, cache)).toEqual([a]);
+        expect(resolveSelection({ kind: 'area', polygon }, cache, false)).toEqual([a]);
+    });
+
+    it('resolves an area the API called too wide to nothing, not to the cached part', () => {
+        const polygon: [number, number][] = [
+            [9.9, -0.1],
+            [10.2, -0.1],
+            [10.2, 0.2],
+            [9.9, 0.2],
+        ];
+        expect(resolveSelection({ kind: 'area', polygon }, cache, true)).toEqual([]);
     });
 });

@@ -1,21 +1,23 @@
 import type { AladinInstance } from 'aladin-lite';
+import type { SkyView } from '../../@types/sky/SkyView';
 import { viewRadius } from '../../utils/sky/viewRadius';
 
-/** Reports the live view (centre and radius, degrees) on every zoom or pan. */
+/** Reports the live view on every zoom or pan; the returned function reads it on demand. */
 export function watchView(
     aladin: AladinInstance,
     host: HTMLElement,
     initialFovDeg: number,
-    onView: (centre: [number, number], radius: number) => void,
-): void {
+    onView: (view: SkyView) => void,
+): () => SkyView {
     let fovDeg = initialFovDeg;
-    const report = () => {
+    const current = (): SkyView => {
         const aspect = host.clientHeight / host.clientWidth;
-        onView(aladin.getRaDec(), viewRadius(fovDeg, aspect));
+        return { center: aladin.getRaDec(), radius: viewRadius(fovDeg, aspect) };
     };
     aladin.on('zoomChanged', (fov) => {
         fovDeg = fov;
-        report();
+        onView(current());
     });
-    aladin.on('positionChanged', report);
+    aladin.on('positionChanged', () => onView(current()));
+    return current;
 }

@@ -1,10 +1,16 @@
-import { fork } from 'redux-saga/effects';
+import { fork, take } from 'redux-saga/effects';
+import { skyReady } from '../store/sky/skySlice';
 import { areaSelectSaga } from './areaSelectSaga';
+import { coverageOpacitySaga } from './coverageOpacitySaga';
 import { drawOutlinesSaga } from './drawOutlinesSaga';
+import { guarded } from './guarded';
 import { skyEventsSaga } from './skyEventsSaga';
 
+/** Every saga below drives the sky adapter, so none starts before `skyReady`; early keys and clicks are ignored. */
 export function* rootSaga() {
-    yield fork(skyEventsSaga);
-    yield fork(drawOutlinesSaga);
-    yield fork(areaSelectSaga);
+    yield take(skyReady.type);
+    yield fork(guarded, skyEventsSaga);
+    yield fork(guarded, drawOutlinesSaga);
+    yield fork(guarded, areaSelectSaga);
+    yield fork(guarded, coverageOpacitySaga);
 }

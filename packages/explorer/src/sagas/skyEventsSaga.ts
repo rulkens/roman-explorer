@@ -1,31 +1,43 @@
 import { eventChannel } from 'redux-saga';
 import type { EventChannel, Task } from 'redux-saga';
-import { cancel, delay, fork, put, take } from 'redux-saga/effects';
+import { call, cancel, delay, fork, put, take } from 'redux-saga/effects';
 import type { SkyEvent } from '../@types/sky/SkyEvent';
 import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
 import { selectionChanged } from '../store/selection/selectionSlice';
-import { hoverChanged, skyReady } from '../store/sky/skySlice';
+import { coverageFailed } from '../store/skycells/skycellsSlice';
+import { hoverChanged, viewSettled } from '../store/sky/skySlice';
 import { polygonCircle } from '../utils/selection/polygonCircle';
 import { OUTLINE_MAX_RADIUS_DEG, VIEW_DEBOUNCE_MS } from '../utils/sky/sky.constants';
 import { viewCover } from '../utils/sky/viewCover';
 import { fetchMissingSaga } from './fetchSkycellsSaga';
-
-const COVERAGE_URL = '/data/coverage.moc.json';
+import { syncCoverageOpacity } from './coverageOpacitySaga';
+import { COVERAGE_HINT, COVERAGE_URL } from './sagas.constants';
 
 function* fetchViewSaga(center: [number, number], radius: number) {
     yield delay(VIEW_DEBOUNCE_MS);
-    yield* fetchMissingSaga(viewCover(center, radius));
+    yield* fetchMissingSaga(viewCover(center, radius), 'view');
+    yield put(viewSettled());
 }
 
+function* showCoverageSaga() {
+    try {
+        yield call(getSkyAdapter()!.showCoverage, COVERAGE_URL);
+    } catch {
+        yield put(coverageFailed(COVERAGE_HINT));
+    }
+}
+
+/** Bridges the adapter's events into the store and the fetch sagas; it starts once the sky is ready. */
 export function* skyEventsSaga() {
-    yield take(skyReady.type);
     const adapter = getSkyAdapter()!;
-    adapter.showCoverage(COVERAGE_URL);
+    yield fork(showCoverageSaga);
     const channel: EventChannel<SkyEvent> = eventChannel((emit) => adapter.subscribe(emit));
     let pendingView: Task | null = null;
+    let pendingArea: Task | null = null;
     while (true) {
         const event: SkyEvent = yield take(channel);
         if (event.kind === 'view') {
+            yield call(syncCoverageOpacity);
             if (pendingView) yield cancel(pendingView);
             pendingView =
                 event.radius <= OUTLINE_MAX_RADIUS_DEG
@@ -34,8 +46,15 @@ export function* skyEventsSaga() {
         } else if (event.kind === 'hover') yield put(hoverChanged(event.skycell));
         else if (event.kind === 'area') {
             yield put(selectionChanged({ kind: 'area', polygon: event.polygon }));
+            if (pendingArea) yield cancel(pendingArea);
             const circle = polygonCircle(event.polygon);
-            if (circle) yield fork(fetchMissingSaga, viewCover(circle.centre, circle.radius));
+            pendingArea = circle
+                ? ((yield fork(
+                      fetchMissingSaga,
+                      viewCover(circle.centre, circle.radius),
+                      'area',
+                  )) as Task)
+                : null;
         } else if (event.skycell)
             yield put(selectionChanged({ kind: 'skycell', name: event.skycell }));
     }

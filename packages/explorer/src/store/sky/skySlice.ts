@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createAction, createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { SkyState } from '../../@types/sky/SkyState';
 
@@ -16,6 +16,9 @@ const skySlice = createSlice({
         },
     },
 });
+
+/** The view stopped moving and its skycells are fetched (or the fetch was not needed); no reducer reads it. */
+export const viewSettled = createAction('sky/viewSettled');
 
 export const { skyReady, hoverChanged } = skySlice.actions;
 export default skySlice.reducer;

@@ -2,7 +2,7 @@ import A from 'aladin-lite';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../@types/sky/SkyEvent';
 import { createAreaSelect } from './areaSelect';
-import { showCoverage } from './layers/coverageLayer';
+import { createCoverageLayer } from './layers/coverageLayer';
 import { BACKDROP_SURVEY, INITIAL_FOV_DEG, SKY_PROJECTION } from './createSkyAdapter.constants';
 import { createHighlightLayer } from './layers/highlightLayer';
 import { createOutlineLayer } from './layers/outlineLayer';
@@ -50,14 +50,17 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const pointer = watchPointer(aladin, outlines.cellAt, emit);
     const area = createAreaSelect(aladin, emit);
     const setHighlight = createHighlightLayer(aladin);
-    watchView(aladin, host, INITIAL_FOV_DEG, (center, radius) => {
-        outlines.setViewRadius(radius);
-        emit({ kind: 'view', center, radius });
+    const coverage = createCoverageLayer(aladin);
+    const getView = watchView(aladin, host, INITIAL_FOV_DEG, (view) => {
+        outlines.setViewRadius(view.radius);
+        emit({ kind: 'view', ...view });
     });
 
     return {
         drawOutlines: outlines.draw,
-        showCoverage: (mocUrl) => showCoverage(aladin, mocUrl),
+        getView,
+        showCoverage: coverage.show,
+        setCoverageOpacity: coverage.setOpacity,
         setHighlight,
         beginAreaSelect: area.begin,
         endAreaSelect: area.end,

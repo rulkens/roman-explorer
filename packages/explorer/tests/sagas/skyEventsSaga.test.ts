@@ -1,0 +1,128 @@
+import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
+import { runSaga } from 'redux-saga';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
+import type { SkyEvent } from '../../src/@types/sky/SkyEvent';
+import type { SkyPolygon } from '../../src/@types/sky/SkyPolygon';
+import { getSkycellCache } from '../../src/resources/skycellCache';
+import { setSkyAdapter } from '../../src/resources/skyAdapter/skyAdapterHolder';
+import { skyEventsSaga } from '../../src/sagas/skyEventsSaga';
+import { selectionChanged } from '../../src/store/selection/selectionSlice';
+import {
+    coverageFailed,
+    skycellsCancelled,
+    skycellsFailed,
+    skycellsMerged,
+    skycellsRequested,
+    skycellsTooWide,
+} from '../../src/store/skycells/skycellsSlice';
+import { resolveSelection } from '../../src/utils/selection/resolveSelection';
+
+const cell: Skycell = {
+    name: 'c',
+    corners: [
+        [10, 20],
+        [10.07, 20],
+        [10.07, 20.07],
+        [10, 20.07],
+    ],
+    programs: [],
+    filters: [],
+};
+const box = (ra: number): SkyPolygon => [
+    [ra - 0.2, 19.9],
+    [ra + 0.2, 19.9],
+    [ra + 0.2, 20.2],
+    [ra - 0.2, 20.2],
+];
+
+let emit: (e: SkyEvent) => void;
+let showCoverage: () => Promise<void>;
+let dispatched: { type: string; payload?: unknown }[];
+
+function start() {
+    const adapter = {
+        subscribe: (listener: (e: SkyEvent) => void) => {
+            emit = listener;
+            return () => {};
+        },
+        showCoverage: () => showCoverage(),
+    } as unknown as SkyAdapter;
+    setSkyAdapter(adapter);
+    const task = runSaga({ dispatch: (a) => dispatched.push(a as never) }, skyEventsSaga);
+    return task;
+}
+const until = async (done: () => boolean) => {
+    for (let i = 0; i < 50 && !done(); i++) await new Promise((r) => setTimeout(r, 0));
+    expect(done()).toBe(true);
+};
+const has = (type: string) => dispatched.some((a) => a.type === type);
+
+beforeEach(() => {
+    dispatched = [];
+    showCoverage = async () => {};
+});
+afterEach(() => vi.unstubAllGlobals());
+
+test('a box drawn while zoomed out is fetched, then resolves to its skycells', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ skycells: [cell] }) }));
+    const task = start();
+    emit({ kind: 'area', polygon: box(10.03) });
+    await until(() => has(skycellsMerged.type));
+    expect(dispatched.map((a) => a.type)).toEqual(
+        expect.arrayContaining([
+            selectionChanged.type,
+            skycellsRequested.type,
+            skycellsMerged.type,
+        ]),
+    );
+    const selection = { kind: 'area', polygon: box(10.03) } as const;
+    expect(resolveSelection(selection, getSkycellCache(), false)).toEqual([cell]);
+    task.cancel();
+});
+
+test('a box the API calls too wide reports it on the area stream', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: true, json: async () => ({ tooWide: true }) }));
+    const task = start();
+    emit({ kind: 'area', polygon: box(50) });
+    await until(() => has(skycellsTooWide.type));
+    expect(dispatched.find((a) => a.type === skycellsTooWide.type)?.payload).toBe('area');
+    task.cancel();
+});
+
+test('a new box cancels the previous box fetch', async () => {
+    vi.stubGlobal(
+        'fetch',
+        (_url: string, init: { signal: AbortSignal }) => new Promise(() => init.signal),
+    );
+    const task = start();
+    emit({ kind: 'area', polygon: box(60) });
+    await until(() => has(skycellsRequested.type));
+    emit({ kind: 'area', polygon: box(70) });
+    await until(() => has(skycellsCancelled.type));
+    expect(dispatched.find((a) => a.type === skycellsCancelled.type)?.payload).toBe('area');
+    task.cancel();
+});
+
+test('an unseeded API answer shows the setup hint on the area stream', async () => {
+    vi.stubGlobal('fetch', async () => ({ ok: false, status: 503 }));
+    const task = start();
+    emit({ kind: 'area', polygon: box(80) });
+    await until(() => has(skycellsFailed.type));
+    const failed = dispatched.find((a) => a.type === skycellsFailed.type);
+    expect(failed?.payload).toMatchObject({ target: 'area' });
+    expect(JSON.stringify(failed?.payload)).toContain('npm run seed');
+    task.cancel();
+});
+
+test('a missing coverage file reports a coverage error naming build-index', async () => {
+    showCoverage = async () => {
+        throw new Error('not json');
+    };
+    const task = start();
+    await until(() => has(coverageFailed.type));
+    expect(JSON.stringify(dispatched.find((a) => a.type === coverageFailed.type))).toContain(
+        'npm run build-index',
+    );
+    task.cancel();
+});

@@ -15,11 +15,12 @@ export const AREA_TOOL_WRITERS = [
 
 function* syncAreaTool() {
     const armed: boolean = yield select((state: RootState) => state.selection.armed);
-    yield call(() =>
-        armed ? getSkyAdapter()!.beginAreaSelect() : getSkyAdapter()!.endAreaSelect(),
-    );
+    const adapter = getSkyAdapter()!;
+    yield call(armed ? adapter.beginAreaSelect : adapter.endAreaSelect);
 }
 
+/** Starts after `skyReady`, so it first applies a tool state set before the sky was up. */
 export function* areaSelectSaga() {
+    yield call(syncAreaTool);
     yield takeEvery(AREA_TOOL_WRITERS, syncAreaTool);
 }

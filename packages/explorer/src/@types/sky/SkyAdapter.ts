@@ -1,5 +1,6 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { SkyEvent } from './SkyEvent';
+import type { SkyView } from './SkyView';
 
 /** The one imperative handle on the sky widget; everything else reaches Aladin through it. */
 export type SkyAdapter = {
@@ -7,6 +8,13 @@ export type SkyAdapter = {
     drawOutlines(skycells: Skycell[], colorOf: (s: Skycell) => string): void;
     /** Adds the Roman coverage MOC (a JSON MOC at `mocUrl`) as a layer under the outlines. */
     showCoverage(mocUrl: string): Promise<void>;
+    /**
+     * Fades the coverage layer: `opacity` 0 to 1 scales the layer's own full opacity. Safe before
+     * the layer has loaded; it then applies on arrival.
+     */
+    setCoverageOpacity(opacity: number): void;
+    /** The live view, read from the widget on demand. */
+    getView(): SkyView;
     setHighlight(skycells: Skycell[]): void;
     /** Arms one rectangle drag; it emits an `area` event, or nothing if a corner is off the projection (the tool stays armed). */
     beginAreaSelect(): void;
