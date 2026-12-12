@@ -1,5 +1,6 @@
 import A from 'aladin-lite';
 import { splitAtRaSeam } from '../../../utils/sky/splitAtRaSeam';
+import { inertShape } from '../inertShape';
 import {
     CONSTELLATION_LABEL_COLOR,
     CONSTELLATION_LABEL_FONT,
@@ -36,13 +37,11 @@ export function createConstellationLayer(aladin: AladinInstance): (visible: bool
                 .flat()
                 .flatMap(splitAtRaSeam)
                 .map((piece) =>
-                    // Aladin selects and highlights any clicked shape; a reference layer must not react.
-                    Object.assign(
+                    inertShape(
                         A.polyline(piece, {
                             color: CONSTELLATION_LINE_COLOR,
                             lineWidth: CONSTELLATION_LINE_WIDTH,
                         }),
-                        { isInStroke: () => false },
                     ),
                 ),
         );
