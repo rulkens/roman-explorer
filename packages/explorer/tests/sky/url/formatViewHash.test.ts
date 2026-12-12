@@ -1,10 +1,11 @@
 import { expect, test } from 'vitest';
 import { formatViewHash } from '../../../src/utils/sky/url/formatViewHash';
 import { parseViewHash } from '../../../src/utils/sky/url/parseViewHash';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 test('format then parse gives the view back within the address-bar precision', () => {
     const view = {
-        center: [141.1823456, -26.7512345] as [number, number],
+        center: [141.1823456, -26.7512345] as Vec2,
         fovDeg: 0.5123456,
         rotationDeg: 51.5456,
     };

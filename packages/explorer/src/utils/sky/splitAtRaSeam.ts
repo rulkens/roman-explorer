@@ -1,4 +1,6 @@
-type Point = [number, number];
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+
+type Point = Vec2;
 
 /**
  * Re-expresses a polyline of [ra, dec] degrees (RA in any range) with RA in 0..360, cut where it

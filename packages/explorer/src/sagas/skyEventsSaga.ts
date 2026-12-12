@@ -17,8 +17,9 @@ import { viewCover } from '../utils/sky/viewCover';
 import { fetchMissingSaga } from './fetchSkycellsSaga';
 import { syncCoverageOpacity } from './coverageOpacitySaga';
 import { COVERAGE_HINT, COVERAGE_URL } from './sagas.constants';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
-function* fetchViewSaga(center: [number, number], radius: number) {
+function* fetchViewSaga(center: Vec2, radius: number) {
     yield delay(VIEW_DEBOUNCE_MS);
     yield* fetchMissingSaga(viewCover(center, radius), 'view');
     yield put(viewSettled());

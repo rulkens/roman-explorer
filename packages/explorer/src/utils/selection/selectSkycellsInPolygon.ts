@@ -6,6 +6,7 @@ import { polygonCircle } from './polygonCircle';
 import { polygonsOverlap } from './polygonsOverlap';
 import { CAP_MARGIN_DEG } from './selection.constants';
 import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /**
  * Skycells whose outline overlaps the polygon. Works in a tangent plane centred on the polygon, so
@@ -22,7 +23,7 @@ export function selectSkycellsInPolygon(skycells: Skycell[], polygon: SkyPolygon
     const project = makeTangentProjector(centre);
     const flat = polygon.map(([ra, dec]) => project(toUnitVector(ra, dec)));
     if (flat.some((p) => p === null)) return [];
-    const polyFlat = flat as [number, number][];
+    const polyFlat = flat as Vec2[];
 
     const capCos = Math.cos(radiusDeg + CAP_MARGIN_DEG * DEG);
 
@@ -32,6 +33,6 @@ export function selectSkycellsInPolygon(skycells: Skycell[], polygon: SkyPolygon
         if (v[0] * centre[0] + v[1] * centre[1] + v[2] * centre[2] < capCos) return false;
         const cellFlat = cell.corners.map(([r, d]) => project(toUnitVector(r, d)));
         if (cellFlat.some((p) => p === null)) return false;
-        return polygonsOverlap(polyFlat, cellFlat as [number, number][]);
+        return polygonsOverlap(polyFlat, cellFlat as Vec2[]);
     });
 }

@@ -1,5 +1,7 @@
 // Aladin Lite 3.9.5 ships no types; this declares only the calls the sky adapter makes.
 declare module 'aladin-lite' {
+    import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+
     export type AladinShape = {
         readonly __shape: unique symbol;
         // Aladin's click and hover hit test; overriding it to false makes a shape inert.
@@ -40,10 +42,10 @@ declare module 'aladin-lite' {
         setOverlayImageLayer(image: AladinImage, layer: string): void;
         /** Returns nothing, and does nothing for a layer that has not registered yet (it registers only after it has loaded). */
         removeImageLayer(layer: string): void;
-        getRaDec(): [number, number];
+        getRaDec(): Vec2;
         gotoObject(
             name: string,
-            callbacks: { success: (raDec: [number, number]) => void; error: () => void },
+            callbacks: { success: (raDec: Vec2) => void; error: () => void },
         ): void;
         gotoRaDec(ra: number, dec: number): void;
         setFoV(fovDeg: number): void;
@@ -67,7 +69,7 @@ declare module 'aladin-lite' {
             options: { mode: 'rect'; callback: (selection: AladinSelection) => void },
         ): void;
         showReticle(show: boolean): void;
-        pix2world(x: number, y: number): [number, number] | undefined;
+        pix2world(x: number, y: number): Vec2 | undefined;
     };
 
     type AladinOptions = {
@@ -113,7 +115,7 @@ declare module 'aladin-lite' {
             options: { name?: string; color?: string; opacity?: number; fill?: boolean },
         ): AladinMoc;
         image(url: string, options: ImageOptions): AladinImage;
-        polyline(vertices: [number, number][], options?: ShapeOptions): AladinShape;
+        polyline(vertices: Vec2[], options?: ShapeOptions): AladinShape;
         catalog(options: {
             name: string;
             shape?: string;
@@ -126,7 +128,7 @@ declare module 'aladin-lite' {
             readOnly?: boolean;
         }): AladinCatalog;
         source(ra: number, dec: number, data: Record<string, string>): AladinSource;
-        polygon(vertices: [number, number][], options?: ShapeOptions): AladinShape;
+        polygon(vertices: Vec2[], options?: ShapeOptions): AladinShape;
     };
     export default A;
 }

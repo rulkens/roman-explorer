@@ -1,4 +1,5 @@
 import { ROW_CAP } from '../api.constants';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /**
  * `a OR b OR c …` as a balanced tree of parentheses. SQLite parses a flat chain left-deep, and D1
@@ -17,7 +18,7 @@ function orBalanced(terms: string[]): string {
  * reads of names stop at ROW_CAP + 1: past the cap the answer is `tooWide` and the rest is
  * thrown away, so a whole-sky request must not read every coadd.
  */
-export function skycellQueries(ranges: [number, number][]): {
+export function skycellQueries(ranges: Vec2[]): {
     seeded: string;
     cells: string;
     coadds: string;

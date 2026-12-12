@@ -1,9 +1,10 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { describe, expect, it } from 'vitest';
 import { planMosaic } from '../../src/utils/mosaic/planMosaic';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const rgb = { r: 'F158', g: 'F106', b: 'F062' };
-const corners: [number, number][] = [
+const corners: Vec2[] = [
     [10, 0],
     [10, 0.1],
     [9.9, 0.1],

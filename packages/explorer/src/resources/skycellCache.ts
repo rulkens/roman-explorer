@@ -1,5 +1,6 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { SkycellCache } from '../@types/skycells/SkycellCache';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const cache: SkycellCache = { byName: new Map(), fetchedRanges: [] };
 
@@ -8,7 +9,7 @@ export function getSkycellCache(): SkycellCache {
 }
 
 /** Later cells win by name. Callers dispatch `skycellsMerged` after, so readers re-read the cache. */
-export function mergeSkycells(cells: Skycell[], ranges: [number, number][]): void {
+export function mergeSkycells(cells: Skycell[], ranges: Vec2[]): void {
     for (const cell of cells) cache.byName.set(cell.name, cell);
     cache.fetchedRanges.push(...ranges);
 }

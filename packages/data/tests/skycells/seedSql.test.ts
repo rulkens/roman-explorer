@@ -2,8 +2,9 @@ import { expect, test } from 'vitest';
 import type { Skycell } from '../../src/@types/skycells/Skycell';
 import { seedSql } from '../../src/utils/seedSql';
 import { skycellHp } from '../../src/utils/skycellHp';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
-const CORNERS: [number, number][] = [
+const CORNERS: Vec2[] = [
     [10, 0],
     [11, 0],
     [11, 1],

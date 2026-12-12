@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { WcsHeader } from '../../src/@types/mosaic/WcsHeader';
 import { skycellWcs } from '../../src/utils/mosaic/skycellWcs';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const SIZE = 540;
 const DEG = Math.PI / 180;
 
 // Textbook TAN inverse (FITS WCS paper II), written without reference to skycellWcs.
-function pixelToSky(w: WcsHeader, x: number, y: number): [number, number] {
+function pixelToSky(w: WcsHeader, x: number, y: number): Vec2 {
     const xi = (w.CD1_1 * (x - w.CRPIX1) + w.CD1_2 * (y - w.CRPIX2)) * DEG;
     const eta = (w.CD2_1 * (x - w.CRPIX1) + w.CD2_2 * (y - w.CRPIX2)) * DEG;
     const [a0, d0] = [w.CRVAL1 * DEG, w.CRVAL2 * DEG];
@@ -24,14 +25,14 @@ function pixelToSky(w: WcsHeader, x: number, y: number): [number, number] {
 
 // Pixel edges of a FITS image run 0.5 to N + 0.5; y is up, so (0.5, 0.5) is bottom-left.
 // s_region order is east-south, east-north, west-north, west-south = BL, TL, TR, BR.
-const imageCorners: [number, number][] = [
+const imageCorners: Vec2[] = [
     [0.5, 0.5],
     [0.5, SIZE + 0.5],
     [SIZE + 0.5, SIZE + 0.5],
     [SIZE + 0.5, 0.5],
 ];
 
-const skycells: Record<string, [number, number][]> = {
+const skycells: Record<string, Vec2[]> = {
     'NGC 2862 skycell': [
         [141.227061573, 26.713247477],
         [141.226581865, 26.789618146],

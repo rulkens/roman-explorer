@@ -2,6 +2,7 @@ import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { describe, expect, it } from 'vitest';
 import type { SkycellCache } from '../../src/@types/skycells/SkycellCache';
 import { resolveSelection } from '../../src/utils/selection/resolveSelection';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const a: Skycell = {
     name: 'a',
@@ -38,7 +39,7 @@ describe('resolveSelection', () => {
     });
 
     it('resolves an area to the skycells it overlaps', () => {
-        const polygon: [number, number][] = [
+        const polygon: Vec2[] = [
             [9.9, -0.1],
             [10.2, -0.1],
             [10.2, 0.2],
@@ -48,7 +49,7 @@ describe('resolveSelection', () => {
     });
 
     it('resolves an area the API called too wide to nothing, not to the cached part', () => {
-        const polygon: [number, number][] = [
+        const polygon: Vec2[] = [
             [9.9, -0.1],
             [10.2, -0.1],
             [10.2, 0.2],

@@ -1,3 +1,5 @@
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+
 // More tiles than this and 64 textures of 540 px each stop being a quick colour preview.
 export const MAX_MOSAIC_SKYCELLS = 64;
 // Previews are 1080 px; decoding at half size keeps 64 tiles near 75 MB of textures instead of ~300 MB.
@@ -10,7 +12,7 @@ export const PREVIEW_BASE_URL = 'https://stpubdata.s3.us-east-1.amazonaws.com/ro
  * bottom-left, top-left, top-right, bottom-right. Settled by laying NGC 2862's preview on
  * DSS in Aladin: the galaxy continued across the tile edge only in this order.
  */
-export const PREVIEW_CORNER_ORDER: [number, number][] = [
+export const PREVIEW_CORNER_ORDER: Vec2[] = [
     [0, 0],
     [0, 1],
     [1, 1],

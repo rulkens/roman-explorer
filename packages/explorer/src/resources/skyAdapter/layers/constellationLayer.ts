@@ -11,9 +11,10 @@ import {
     CONSTELLATION_OVERLAY_NAME,
 } from './constellationLayer.constants';
 import type { AladinCatalog, AladinInstance, AladinOverlay } from 'aladin-lite';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
-type Lines = { [id: string]: [number, number][][] };
-type Names = { [id: string]: { name: string; position: [number, number] } };
+type Lines = { [id: string]: Vec2[][] };
+type Names = { [id: string]: { name: string; position: Vec2 } };
 
 /** Stick figures and names, fetched the first time the layer is shown. */
 export function createConstellationLayer(aladin: AladinInstance): (visible: boolean) => void {
