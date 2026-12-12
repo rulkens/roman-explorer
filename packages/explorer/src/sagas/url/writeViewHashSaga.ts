@@ -7,8 +7,8 @@ import { formatViewHash } from '../../utils/sky/url/formatViewHash';
 import { VIEW_DEBOUNCE_MS } from '../../utils/sky/sky.constants';
 
 function writeViewHash() {
-    const { center, fovDeg } = getSkyAdapter()!.getView();
-    const hash = formatViewHash(window.location.hash, { center, fovDeg });
+    const { center, fovDeg, rotationDeg } = getSkyAdapter()!.getView();
+    const hash = formatViewHash(window.location.hash, { center, fovDeg, rotationDeg });
     // replaceState, not `location.hash =`: no history entry per pan, and no hashchange to loop back through hashChangeSaga.
     if (hash !== window.location.hash) window.history.replaceState(null, '', hash);
 }

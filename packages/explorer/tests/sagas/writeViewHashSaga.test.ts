@@ -18,7 +18,7 @@ function setup(hash: string) {
     vi.stubGlobal('window', { location, history: { replaceState } });
     let emit: (e: SkyEvent) => void = () => {};
     setSkyAdapter({
-        getView: () => ({ center: [141.18234, 26.75], radius: 1, fovDeg: 0.5123 }),
+        getView: () => ({ center: [141.18234, 26.75], radius: 1, fovDeg: 0.5123, rotationDeg: 0 }),
         subscribe: (listener: (e: SkyEvent) => void) => {
             emit = listener;
             return () => {};
@@ -28,7 +28,7 @@ function setup(hash: string) {
     return { replaceState, emit: (e: SkyEvent) => emit(e), task };
 }
 
-const view: SkyEvent = { kind: 'view', center: [0, 0], radius: 1, fovDeg: 1 };
+const view: SkyEvent = { kind: 'view', center: [0, 0], radius: 1, fovDeg: 1, rotationDeg: 0 };
 
 test('a burst of view events writes the view once, after it settles, keeping other params', async () => {
     const { replaceState, emit, task } = setup('#debug');

@@ -4,12 +4,14 @@ import {
     MIN_LINK_FOV_DEG,
     VIEW_HASH_COORD_DECIMALS,
     VIEW_HASH_FOV_SIGNIFICANT_DIGITS,
+    VIEW_HASH_ROTATION_DECIMALS,
 } from '../sky.constants';
+import { normalizeRotation } from './normalizeRotation';
 
-const VIEW_KEYS = new Set(['ra', 'dec', 'fov']);
+const VIEW_KEYS = new Set(['ra', 'dec', 'fov', 'rot']);
 
 /** Writes `view` into `hash`, replacing ra/dec/fov and keeping every other param (`#debug`) as it was. */
-export function formatViewHash(hash: string, { center, fovDeg }: ViewLink): string {
+export function formatViewHash(hash: string, { center, fovDeg, rotationDeg }: ViewLink): string {
     const kept = hash
         .replace(/^#/, '')
         .split('&')
@@ -19,5 +21,8 @@ export function formatViewHash(hash: string, { center, fovDeg }: ViewLink): stri
     const dec = Number(center[1].toFixed(VIEW_HASH_COORD_DECIMALS));
     const fovClamped = Math.min(MAX_LINK_FOV_DEG, Math.max(MIN_LINK_FOV_DEG, fovDeg));
     const fov = Number(fovClamped.toPrecision(VIEW_HASH_FOV_SIGNIFICANT_DIGITS));
-    return `#${[...kept, `ra=${ra}`, `dec=${dec}`, `fov=${fov}`].join('&')}`;
+    // Plain, unturned links stay short: a rotation that rounds to nothing (or to a full turn) is left out.
+    const rot = Number(normalizeRotation(rotationDeg).toFixed(VIEW_HASH_ROTATION_DECIMALS));
+    const rotation = rot === 0 ? [] : [`rot=${rot}`];
+    return `#${[...kept, `ra=${ra}`, `dec=${dec}`, `fov=${fov}`, ...rotation].join('&')}`;
 }
