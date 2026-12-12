@@ -1,6 +1,7 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { SkyPolygon } from '../../@types/sky/SkyPolygon';
 import { makeTangentProjector } from './makeTangentProjector';
+import { polygonCircle } from './polygonCircle';
 import { polygonsOverlap } from './polygonsOverlap';
 import { CAP_MARGIN_DEG } from './selection.constants';
 import { toUnitVector } from './toUnitVector';
@@ -14,27 +15,16 @@ const DEG = Math.PI / 180;
  */
 export function selectSkycellsInPolygon(skycells: Skycell[], polygon: SkyPolygon): Skycell[] {
     if (polygon.length < 3) return [];
-    const vectors = polygon.map(([ra, dec]) => toUnitVector(ra, dec));
-    const sum = vectors.reduce<[number, number, number]>(
-        (s, v) => [s[0] + v[0], s[1] + v[1], s[2] + v[2]],
-        [0, 0, 0],
-    );
-    const norm = Math.hypot(...sum);
-    if (norm < 1e-9) return [];
-    const centre: [number, number, number] = [sum[0] / norm, sum[1] / norm, sum[2] / norm];
+    const circle = polygonCircle(polygon);
+    if (!circle) return [];
+    const centre = toUnitVector(...circle.centre);
+    const radiusDeg = circle.radius;
 
     const project = makeTangentProjector(centre);
-    const flat = vectors.map(project);
+    const flat = polygon.map(([ra, dec]) => project(toUnitVector(ra, dec)));
     if (flat.some((p) => p === null)) return [];
     const polyFlat = flat as [number, number][];
 
-    const radiusDeg = Math.max(
-        ...vectors.map(
-            (v) =>
-                Math.acos(Math.min(1, v[0] * centre[0] + v[1] * centre[1] + v[2] * centre[2])) /
-                DEG,
-        ),
-    );
     const capCos = Math.cos(radiusDeg + CAP_MARGIN_DEG * DEG);
 
     return skycells.filter((cell) => {

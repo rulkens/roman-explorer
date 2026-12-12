@@ -1,5 +1,5 @@
 import A from 'aladin-lite';
-import type { AladinCatalog, AladinOverlay, AladinSelection, AladinShape } from 'aladin-lite';
+import type { AladinOverlay, AladinSelection, AladinShape } from 'aladin-lite';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../@types/sky/SkyEvent';
@@ -11,17 +11,18 @@ import {
 import { selectSkycellsInPolygon } from '../../utils/selection/selectSkycellsInPolygon';
 import {
     BACKDROP_SURVEY,
-    CENTRE_CATALOG_PREFIX,
-    CENTRE_SOURCE_SIZE,
     HIGHLIGHT_COLOR,
     HIGHLIGHT_LINE_WIDTH,
     HIGHLIGHT_OVERLAY_NAME,
     INITIAL_FOV_DEG,
     OUTLINE_LINE_WIDTH,
     OUTLINE_OVERLAY_PREFIX,
-    POLYGON_MAX_FOV_DEG,
+    MOC_COLOR,
+    MOC_NAME,
+    MOC_OPACITY,
     SKY_PROJECTION,
 } from './createSkyAdapter.constants';
+import { OUTLINE_MAX_RADIUS_DEG } from '../../utils/sky/sky.constants';
 
 // StrictMode mounts an effect twice on the same element; Aladin must be built into it once.
 const adapters = new WeakMap<HTMLElement, Promise<SkyAdapter>>();
@@ -60,18 +61,23 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const emit = (e: SkyEvent) => listeners.forEach((l) => l(e));
     let cells: Skycell[] = [];
     const outlineOverlays = new Map<string, AladinOverlay>();
-    const centreCatalogs = new Map<string, AladinCatalog>();
-    let currentFov = INITIAL_FOV_DEG;
+    let outlinesShown = false;
 
-    function showDetail(fovDeg: number) {
-        const polygonsShown = fovDeg <= POLYGON_MAX_FOV_DEG;
-        outlineOverlays.forEach((overlay) => (polygonsShown ? overlay.show() : overlay.hide()));
-        centreCatalogs.forEach((catalog) => (polygonsShown ? catalog.hide() : catalog.show()));
+    // Outlines hide above the radius the saga fetches for, so the MOC alone shows (and hover is silent) there.
+    function reportView(fovDeg: number) {
+        const [ra, dec] = aladin.getRaDec();
+        const aspect = host.clientHeight / host.clientWidth;
+        const radius = Math.hypot(fovDeg, fovDeg * aspect) / 2; // half the view diagonal
+        outlinesShown = radius <= OUTLINE_MAX_RADIUS_DEG;
+        outlineOverlays.forEach((o) => (outlinesShown ? o.show() : o.hide()));
+        emit({ kind: 'view', center: [ra, dec], radius });
     }
+    let currentFov = INITIAL_FOV_DEG;
     aladin.on('zoomChanged', (fov) => {
         currentFov = fov;
-        showDetail(fov);
+        reportView(fov);
     });
+    aladin.on('positionChanged', () => reportView(currentFov));
     const highlight = A.graphicOverlay({
         color: HIGHLIGHT_COLOR,
         lineWidth: HIGHLIGHT_LINE_WIDTH,
@@ -82,7 +88,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
 
     // Aladin hit-tests polygon strokes only, so hover and click ask which skycell contains the pointer.
     function skycellAt(ra: number | null, dec: number | null): string | null {
-        if (ra === null || dec === null) return null;
+        if (!outlinesShown || ra === null || dec === null) return null;
         const r = POINT_PROBE_RADIUS_DEG;
         const probe: SkyPolygon = [
             [ra, dec + r],
@@ -102,15 +108,6 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     aladin.on('click', ({ ra, dec, isDragging }) => {
         if (!isDragging) emit({ kind: 'click', skycell: skycellAt(ra, dec) });
     });
-
-    // Skycells never straddle RA 0/360 in the built index, so a plain mean of the corners is the centre.
-    function centreOf(cell: Skycell): [number, number] {
-        const n = cell.corners.length;
-        return [
-            cell.corners.reduce((a, c) => a + c[0], 0) / n,
-            cell.corners.reduce((a, c) => a + c[1], 0) / n,
-        ];
-    }
 
     // pix2world throws or returns nothing off the projection, depending on the path taken.
     function worldAt(x: number, y: number): [number, number] | null {
@@ -150,7 +147,6 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const adapter: SkyAdapter = {
         drawOutlines(skycells, colorOf) {
             outlineOverlays.forEach((overlay) => overlay.removeAll());
-            centreCatalogs.forEach((catalog) => catalog.removeAll());
             cells = skycells;
             const byColor = new Map<string, Skycell[]>();
             for (const cell of skycells) {
@@ -161,30 +157,26 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
             }
             for (const [color, cells] of byColor) {
                 let overlay = outlineOverlays.get(color);
-                let catalog = centreCatalogs.get(color);
-                if (!overlay || !catalog) {
+                if (!overlay) {
                     overlay = A.graphicOverlay({
                         color,
                         lineWidth: OUTLINE_LINE_WIDTH,
                         name: `${OUTLINE_OVERLAY_PREFIX}-${color}`,
                     });
-                    catalog = A.catalog({
-                        name: `${CENTRE_CATALOG_PREFIX}-${color}`,
-                        color,
-                        sourceSize: CENTRE_SOURCE_SIZE,
-                        shape: 'square',
-                    });
                     outlineOverlays.set(color, overlay);
-                    centreCatalogs.set(color, catalog);
                     aladin.addOverlay(overlay);
-                    aladin.addCatalog(catalog);
                 }
                 overlay.addFootprints(
                     cells.map((cell) => shapeFor(cell, color, OUTLINE_LINE_WIDTH)),
                 );
-                catalog.addSources(cells.map((cell) => A.source(...centreOf(cell))));
             }
-            showDetail(currentFov);
+            if (!outlinesShown) outlineOverlays.forEach((o) => o.hide());
+        },
+        async showCoverage(mocUrl) {
+            // MOCFromURL only reads FITS; ours is JSON, so it is fetched and handed over parsed.
+            const moc = await (await fetch(mocUrl)).json();
+            const options = { name: MOC_NAME, color: MOC_COLOR, opacity: MOC_OPACITY, fill: true };
+            aladin.addMOC(A.MOCFromJSON(moc, options));
         },
         setHighlight(skycells) {
             highlight.removeAll();

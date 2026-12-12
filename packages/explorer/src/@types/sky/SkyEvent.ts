@@ -4,4 +4,6 @@ import type { SkyPolygon } from './SkyPolygon';
 export type SkyEvent =
     | { kind: 'hover'; skycell: string | null }
     | { kind: 'click'; skycell: string | null }
-    | { kind: 'area'; polygon: SkyPolygon };
+    | { kind: 'area'; polygon: SkyPolygon }
+    /** The live view, degrees; `radius` is half the view diagonal. Never stored: sagas read it as it passes. */
+    | { kind: 'view'; center: [number, number]; radius: number };

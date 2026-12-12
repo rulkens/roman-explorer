@@ -9,21 +9,16 @@ declare module 'aladin-lite' {
         show(): void;
     };
 
-    export type AladinSource = { readonly __source: unique symbol };
-
-    export type AladinCatalog = {
-        addSources(sources: AladinSource[]): void;
-        removeAll(): void;
-        hide(): void;
-        show(): void;
-    };
+    export type AladinMoc = { readonly __moc: unique symbol };
 
     export type AladinSelection = { x: number; y: number; w: number; h: number };
 
     export type AladinInstance = {
         addOverlay(overlay: AladinOverlay): void;
-        addCatalog(catalog: AladinCatalog): void;
+        addMOC(moc: AladinMoc): void;
+        getRaDec(): [number, number];
         on(event: 'zoomChanged', callback: (fovDeg: number) => void): void;
+        on(event: 'positionChanged', callback: () => void): void;
         on(
             event: 'mouseMove',
             callback: (e: { ra: number | null; dec: number | null }) => void,
@@ -62,13 +57,10 @@ declare module 'aladin-lite' {
         init: Promise<void>;
         aladin(element: HTMLElement, options: AladinOptions): AladinInstance;
         graphicOverlay(options: ShapeOptions & { name?: string }): AladinOverlay;
-        catalog(options: {
-            name?: string;
-            color?: string;
-            sourceSize?: number;
-            shape?: 'circle' | 'square';
-        }): AladinCatalog;
-        source(ra: number, dec: number): AladinSource;
+        MOCFromJSON(
+            moc: Record<string, number[]>,
+            options: { name?: string; color?: string; opacity?: number; fill?: boolean },
+        ): AladinMoc;
         polygon(vertices: [number, number][], options?: ShapeOptions): AladinShape;
     };
     export default A;

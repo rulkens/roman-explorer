@@ -1,6 +1,6 @@
 import FilterCountLegend from './components/FilterCountLegend/FilterCountLegend';
 import HoverCardContainer from './components/containers/HoverCardContainer';
-import IndexNoticeContainer from './components/containers/IndexNoticeContainer';
+import SkycellsNoticeContainer from './components/containers/SkycellsNoticeContainer';
 import SelectToolButtonContainer from './components/containers/SelectToolButtonContainer';
 import SkyViewContainer from './components/containers/SkyViewContainer';
 
@@ -11,7 +11,7 @@ export function App() {
             <HoverCardContainer />
             <FilterCountLegend />
             <SelectToolButtonContainer />
-            <IndexNoticeContainer />
+            <SkycellsNoticeContainer />
         </div>
     );
 }
