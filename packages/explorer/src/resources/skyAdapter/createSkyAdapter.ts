@@ -48,7 +48,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
     const emit = (e: SkyEvent) => listeners.forEach((l) => l(e));
 
     const outlines = createOutlineLayer(aladin, () => pointer.clearHover());
-    const pointer = watchPointer(aladin, outlines.cellAt, emit);
+    const pointer = watchPointer(host, aladin, outlines.cellAt, emit);
     const area = createAreaSelect(aladin, emit);
     const setHighlight = createHighlightLayer(aladin);
     const coverage = createCoverageLayer(aladin);

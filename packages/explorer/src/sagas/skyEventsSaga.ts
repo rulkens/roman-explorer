@@ -1,11 +1,16 @@
 import { eventChannel } from 'redux-saga';
 import type { EventChannel, Task } from 'redux-saga';
-import { call, cancel, delay, fork, put, take } from 'redux-saga/effects';
+import { call, cancel, delay, fork, put, select, take } from 'redux-saga/effects';
+import type { Selection } from '../@types/selection/Selection';
 import type { SkyEvent } from '../@types/sky/SkyEvent';
+import type { RootState } from '../@types/store/RootState';
+import { getSkycellCache } from '../resources/skycellCache';
 import { getSkyAdapter } from '../resources/skyAdapter/skyAdapterHolder';
 import { selectionChanged } from '../store/selection/selectionSlice';
 import { coverageFailed } from '../store/skycells/skycellsSlice';
 import { hoverChanged, viewSettled } from '../store/sky/skySlice';
+import { resolveSelection } from '../utils/selection/resolveSelection';
+import { selectionAfterClick } from '../utils/selection/click/selectionAfterClick';
 import { polygonCircle } from '../utils/selection/polygonCircle';
 import { OUTLINE_MAX_RADIUS_DEG, VIEW_DEBOUNCE_MS } from '../utils/sky/sky.constants';
 import { viewCover } from '../utils/sky/viewCover';
@@ -25,6 +30,17 @@ function* showCoverageSaga() {
     } catch {
         yield put(coverageFailed(COVERAGE_HINT));
     }
+}
+
+function* selectClickedSkycell(name: string, additive: boolean) {
+    const { current, tooWide }: { current: Selection; tooWide: boolean } = yield select(
+        (state: RootState) => ({
+            current: state.selection.current,
+            tooWide: state.skycells.area.status === 'tooWide',
+        }),
+    );
+    const areaNames = resolveSelection(current, getSkycellCache(), tooWide).map((c) => c.name);
+    yield put(selectionChanged(selectionAfterClick(current, name, additive, areaNames)));
 }
 
 /** Bridges the adapter's events into the store and the fetch sagas; it starts once the sky is ready. */
@@ -55,7 +71,6 @@ export function* skyEventsSaga() {
                       'area',
                   )) as Task)
                 : null;
-        } else if (event.skycell)
-            yield put(selectionChanged({ kind: 'skycell', name: event.skycell }));
+        } else if (event.skycell) yield call(selectClickedSkycell, event.skycell, event.additive);
     }
 }

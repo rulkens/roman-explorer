@@ -9,10 +9,8 @@ export function resolveSelection(
     cache: SkycellCache,
     areaTooWide: boolean,
 ): Skycell[] {
-    if (selection.kind === 'skycell') {
-        const cell = cache.byName.get(selection.name);
-        return cell ? [cell] : [];
-    }
+    if (selection.kind === 'skycells')
+        return selection.names.flatMap((name) => cache.byName.get(name) ?? []);
     if (selection.kind === 'area' && !areaTooWide)
         return selectSkycellsInPolygon([...cache.byName.values()], selection.polygon);
     return [];

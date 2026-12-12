@@ -1,6 +1,7 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { runSaga } from 'redux-saga';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Selection } from '../../src/@types/selection/Selection';
 import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
 import type { SkyEvent } from '../../src/@types/sky/SkyEvent';
 import type { SkyPolygon } from '../../src/@types/sky/SkyPolygon';
@@ -38,6 +39,7 @@ const box = (ra: number): SkyPolygon => [
 
 let emit: (e: SkyEvent) => void;
 let showCoverage: () => Promise<void>;
+let state: { selection: { current: Selection }; skycells: { area: { status: string } } };
 let dispatched: { type: string; payload?: unknown }[];
 
 function start() {
@@ -49,7 +51,10 @@ function start() {
         showCoverage: () => showCoverage(),
     } as unknown as SkyAdapter;
     setSkyAdapter(adapter);
-    const task = runSaga({ dispatch: (a) => dispatched.push(a as never) }, skyEventsSaga);
+    const task = runSaga(
+        { dispatch: (a) => dispatched.push(a as never), getState: () => state },
+        skyEventsSaga,
+    );
     return task;
 }
 const until = async (done: () => boolean) => {
@@ -59,6 +64,7 @@ const until = async (done: () => boolean) => {
 const has = (type: string) => dispatched.some((a) => a.type === type);
 
 beforeEach(() => {
+    state = { selection: { current: { kind: 'none' } }, skycells: { area: { status: 'ready' } } };
     dispatched = [];
     showCoverage = async () => {};
 });
@@ -124,5 +130,27 @@ test('a missing coverage file reports a coverage error naming build-index', asyn
     expect(JSON.stringify(dispatched.find((a) => a.type === coverageFailed.type))).toContain(
         'npm run build-index',
     );
+    task.cancel();
+});
+
+const lastSelection = () =>
+    dispatched.filter((a) => a.type === selectionChanged.type).at(-1)?.payload;
+
+test('a click selects one skycell; shift-click from an area adds to the area cells; shift-click off the last gives none', async () => {
+    getSkycellCache().byName.set(cell.name, cell);
+    const task = start();
+    emit({ kind: 'click', skycell: 'x', additive: false });
+    await until(() => has(selectionChanged.type));
+    expect(lastSelection()).toEqual({ kind: 'skycells', names: ['x'] });
+
+    state.selection.current = { kind: 'area', polygon: box(10.03) };
+    emit({ kind: 'click', skycell: 'x', additive: true });
+    await until(() => dispatched.length === 2);
+    expect(lastSelection()).toEqual({ kind: 'skycells', names: ['c', 'x'] });
+
+    state.selection.current = { kind: 'skycells', names: ['x'] };
+    emit({ kind: 'click', skycell: 'x', additive: true });
+    await until(() => dispatched.length === 3);
+    expect(lastSelection()).toEqual({ kind: 'none' });
     task.cancel();
 });

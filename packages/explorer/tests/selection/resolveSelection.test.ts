@@ -16,11 +16,25 @@ const a: Skycell = {
 };
 const cache: SkycellCache = { byName: new Map([['a', a]]), fetchedRanges: [] };
 
+const b: Skycell = { ...a, name: 'b' };
+const cache2: SkycellCache = {
+    byName: new Map([
+        ['a', a],
+        ['b', b],
+    ]),
+    fetchedRanges: [],
+};
+
 describe('resolveSelection', () => {
     it('resolves a name, and gives [] for an unknown name', () => {
-        expect(resolveSelection({ kind: 'skycell', name: 'a' }, cache, false)).toEqual([a]);
-        expect(resolveSelection({ kind: 'skycell', name: 'nope' }, cache, false)).toEqual([]);
+        expect(resolveSelection({ kind: 'skycells', names: ['a'] }, cache, false)).toEqual([a]);
+        expect(resolveSelection({ kind: 'skycells', names: ['nope'] }, cache, false)).toEqual([]);
         expect(resolveSelection({ kind: 'none' }, cache, false)).toEqual([]);
+    });
+
+    it('resolves several names and skips unknown ones', () => {
+        const names = ['nope', 'b', 'a'];
+        expect(resolveSelection({ kind: 'skycells', names }, cache2, false)).toEqual([b, a]);
     });
 
     it('resolves an area to the skycells it overlaps', () => {
