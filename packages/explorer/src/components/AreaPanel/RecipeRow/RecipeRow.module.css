@@ -1,22 +1,30 @@
+/* Labels in the first column, fields and their actions in the second, so every field and the
+   Save as… name field start on one line. */
 .root {
     display: grid;
-    gap: var(--space-3);
-}
-
-.line {
-    display: flex;
-    flex-wrap: wrap;
+    grid-template-columns: auto 1fr;
+    gap: var(--space-3) var(--space-4);
     align-items: center;
-    gap: var(--space-4);
 }
 
 .label {
-    composes: label from './fieldChrome.module.css';
-    flex: 1 1 auto;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: center;
+    color: var(--color-fg-dim);
 }
 
 .select {
     composes: field from './fieldChrome.module.css';
+}
+
+.line {
+    grid-column: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
 }
 
 .modified {
@@ -24,8 +32,8 @@
 }
 
 .status {
+    grid-column: 2;
     margin: 0;
-    min-height: 1lh;
     display: flex;
     align-items: center;
     gap: var(--space-3);
@@ -33,6 +41,7 @@
 }
 
 .issues {
+    grid-column: 1 / -1;
     margin: 0;
     padding-left: var(--space-8);
     color: var(--color-status-bad);

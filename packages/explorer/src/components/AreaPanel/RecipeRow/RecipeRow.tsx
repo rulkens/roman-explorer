@@ -82,34 +82,32 @@ function RecipeRow({
 
     return (
         <div className={styles.root}>
-            <div className={styles.line}>
-                <label className={styles.label}>
-                    {RECIPE_LABEL}
-                    <select
-                        className={styles.select}
-                        value={currentId}
-                        onChange={(e) => onChoose(e.target.value)}
-                    >
-                        {orphan && <option value={orphan.id}>{orphan.name}</option>}
-                        <optgroup label={PRESETS_GROUP}>
-                            {presets.map(({ id, name }) => (
+            <label className={styles.label}>
+                {RECIPE_LABEL}
+                <select
+                    className={styles.select}
+                    value={currentId}
+                    onChange={(e) => onChoose(e.target.value)}
+                >
+                    {orphan && <option value={orphan.id}>{orphan.name}</option>}
+                    <optgroup label={PRESETS_GROUP}>
+                        {presets.map(({ id, name }) => (
+                            <option key={id} value={id}>
+                                {name}
+                            </option>
+                        ))}
+                    </optgroup>
+                    {saved.length > 0 && (
+                        <optgroup label={SAVED_GROUP}>
+                            {saved.map(({ id, name }) => (
                                 <option key={id} value={id}>
                                     {name}
                                 </option>
                             ))}
                         </optgroup>
-                        {saved.length > 0 && (
-                            <optgroup label={SAVED_GROUP}>
-                                {saved.map(({ id, name }) => (
-                                    <option key={id} value={id}>
-                                        {name}
-                                    </option>
-                                ))}
-                            </optgroup>
-                        )}
-                    </select>
-                </label>
-            </div>
+                    )}
+                </select>
+            </label>
             <div className={styles.line}>
                 {modified && <span className={styles.modified}>{MODIFIED_TEXT}</span>}
                 {modified && !orphan && (

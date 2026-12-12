@@ -1,17 +1,17 @@
 import type { CSSProperties, ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { MosaicState } from '../../../@types/store/MosaicState';
-import { MAX_MOSAIC_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
+import { MAX_FLOAT_SKYCELLS, MAX_MOSAIC_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
 import {
     LOST_TEXT,
     NO_DEV_SERVER_TEXT,
-    PREVIEWS_ONLY_TEXT,
     PROGRESS_LABEL,
     RESTART_LABEL,
     RETRY_LABEL,
     cappedText,
     failedText,
     loadingText,
+    previewsOnlyText,
 } from './MosaicStatus.constants';
 import styles from './MosaicStatus.module.css';
 
@@ -34,7 +34,7 @@ function MosaicStatus({
     const { status, done, total, failed, gpu } = mosaic;
     const loading = status === 'loading';
     const fraction = loading && total > 0 ? done / total : 0;
-    const previewsOnlyText = devServer ? PREVIEWS_ONLY_TEXT : NO_DEV_SERVER_TEXT;
+    const previewsOnly = devServer ? previewsOnlyText(MAX_FLOAT_SKYCELLS) : NO_DEV_SERVER_TEXT;
     // Counter and bar are always laid out, so the panel does not jump when a build starts or ends;
     // each note (capped, failures) is its own line and stays once shown. The counter changes up to
     // 64 times a build, so it is not a live region: the bar carries progress, status speaks the note.
@@ -61,7 +61,7 @@ function MosaicStatus({
             )}
             {status === 'previewsOnly' && (
                 <p className={styles.text} role="status">
-                    {previewsOnlyText}
+                    {previewsOnly}
                 </p>
             )}
             {failed > 0 && (

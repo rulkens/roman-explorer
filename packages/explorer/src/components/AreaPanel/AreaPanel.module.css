@@ -1,5 +1,6 @@
+/* The header stays put; only the body scrolls, so the count and Close stay on screen. */
 .root {
-    composes: panel padded from '../shared/floating.module.css';
+    composes: panel from '../shared/floating.module.css';
     top: var(--corner-offset);
     right: var(--corner-offset);
     display: flex;
@@ -7,18 +8,82 @@
     gap: var(--space-5);
     width: min(var(--panel-width), calc(100vw - 2 * var(--corner-offset)));
     max-height: calc(100vh - 2 * var(--corner-offset));
-    overflow-y: auto;
 }
 
-/* Narrow screens: the panel starts below the search box instead of beside it. */
+/* Narrow screens: the panel spans the width below the search box and keeps the lower sky clear. */
 @media (max-width: 640px) {
     .root {
         top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
+        left: var(--corner-offset);
+        width: auto;
         max-height: 40vh;
     }
 }
 
+/* Its own inline padding keeps the controls' focus rings inside the scroll box's clip. */
+.body {
+    --fade-length: var(--space-12);
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 var(--space-8) var(--space-6);
+    scroll-padding-block: var(--fade-length);
+}
+
+/* An edge with more content past it fades, so a row cut there reads as "scroll on", not as broken. */
+@supports (animation-timeline: scroll()) {
+    .body {
+        mask-image: linear-gradient(
+            to bottom,
+            transparent,
+            black var(--fade-top),
+            black calc(100% - var(--fade-bottom)),
+            transparent
+        );
+        animation:
+            fadeTop linear both,
+            fadeBottom linear both;
+        animation-timeline: scroll(self), scroll(self);
+        animation-range:
+            0 var(--fade-length),
+            calc(100% - var(--fade-length)) 100%;
+    }
+}
+
+@property --fade-top {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@property --fade-bottom {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes fadeTop {
+    from {
+        --fade-top: 0;
+    }
+    to {
+        --fade-top: var(--fade-length);
+    }
+}
+
+@keyframes fadeBottom {
+    from {
+        --fade-bottom: var(--fade-length);
+    }
+    to {
+        --fade-bottom: 0;
+    }
+}
+
 .header {
+    padding: var(--space-6) var(--space-8) 0;
     display: flex;
     align-items: center;
     justify-content: space-between;

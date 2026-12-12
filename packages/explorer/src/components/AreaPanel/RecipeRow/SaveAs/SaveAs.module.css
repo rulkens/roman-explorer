@@ -8,8 +8,11 @@
     flex-basis: 100%;
 }
 
+/* The label sits over the field, so the field starts on the recipe select's left edge. */
 .label {
-    composes: label from '../fieldChrome.module.css';
+    display: grid;
+    gap: var(--space-1);
+    color: var(--color-fg-dim);
 }
 
 /* 16px stops iOS zooming the page when the name field takes focus. */

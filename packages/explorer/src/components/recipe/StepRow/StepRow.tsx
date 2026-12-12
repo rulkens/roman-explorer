@@ -2,9 +2,10 @@
  * StepRow — one render step in the step editor: on/off (or a tick for a required step), its
  * label and summary, and its fields when open. Escape closes an open row before the section
  * around it sees the key, and focus returns to the row's toggle so the next key still works.
+ * An opened row scrolls into the panel's view, so its fields never open below the fold.
  */
 
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import cx from 'classnames';
 import { REQUIRED_LABEL } from './StepRow.constants';
@@ -33,6 +34,11 @@ function StepRow({
     children,
 }: StepRowProps): ReactNode {
     const toggle = useRef<HTMLButtonElement>(null);
+    const root = useRef<HTMLDivElement>(null);
+
+    useEffect(() => {
+        if (open) root.current?.scrollIntoView({ block: 'nearest' });
+    }, [open]);
 
     function onKeyDown(event: KeyboardEvent) {
         if (event.key !== 'Escape' || event.repeat || !open) return;
@@ -48,7 +54,7 @@ function StepRow({
         </>
     );
     return (
-        <div className={styles.root} onKeyDown={onKeyDown}>
+        <div ref={root} className={styles.root} onKeyDown={onKeyDown}>
             {required ? (
                 <span className={styles.mark} role="img" aria-label={REQUIRED_LABEL}>
                     ✓

@@ -77,58 +77,60 @@ function AreaPanel({
                     {CLOSE_LABEL}
                 </Button>
             </header>
-            {kind ? (
-                <p className={styles.message} role="status">
-                    {AREA_MESSAGES[kind]}
-                </p>
-            ) : (
-                <>
-                    <FilterChart
-                        coverage={coverage}
-                        skycellCount={skycellCount}
-                        mix={mix}
-                        colours={colours}
-                        onPick={onPick}
-                    />
-                    {mix.length === 0 ? (
-                        <p className={styles.message} role="status">
-                            {MIX_EMPTY_HINT}
-                        </p>
-                    ) : (
-                        <MixLegend
-                            colors={Object.entries(colours).map(([filter, color]) => ({
-                                filter,
-                                color,
-                            }))}
-                        />
-                    )}
-                    <p className={styles.meta}>
-                        {programs.length > 0 && programsText(programs)}
-                        {exposure}
-                        {EXPOSURE_UNIT}
+            <div className={styles.body}>
+                {kind ? (
+                    <p className={styles.message} role="status">
+                        {AREA_MESSAGES[kind]}
                     </p>
-                    {gpuMissing ? (
-                        <p className={styles.message} role="status">
-                            {NO_WEBGPU_TEXT}
+                ) : (
+                    <>
+                        <FilterChart
+                            coverage={coverage}
+                            skycellCount={skycellCount}
+                            mix={mix}
+                            colours={colours}
+                            onPick={onPick}
+                        />
+                        {mix.length === 0 ? (
+                            <p className={styles.message} role="status">
+                                {MIX_EMPTY_HINT}
+                            </p>
+                        ) : (
+                            <MixLegend
+                                colors={Object.entries(colours).map(([filter, color]) => ({
+                                    filter,
+                                    color,
+                                }))}
+                            />
+                        )}
+                        <p className={styles.meta}>
+                            {programs.length > 0 && programsText(programs)}
+                            {exposure}
+                            {EXPOSURE_UNIT}
                         </p>
-                    ) : (
-                        recipeControls
-                    )}
-                    <MosaicStatus
-                        mosaic={mosaic}
-                        skycellCount={skycellCount}
-                        devServer={devServer}
-                        onRetry={onRetry}
-                        onRestart={onRestart}
-                    />
-                    {!gpuMissing && (
-                        <CollapsibleSection title={STEPS_TITLE}>{steps}</CollapsibleSection>
-                    )}
-                    <div className={styles.fineOnly}>
-                        <p className={styles.hint}>{SELECT_HINT}</p>
-                    </div>
-                </>
-            )}
+                        {gpuMissing ? (
+                            <p className={styles.message} role="status">
+                                {NO_WEBGPU_TEXT}
+                            </p>
+                        ) : (
+                            recipeControls
+                        )}
+                        <MosaicStatus
+                            mosaic={mosaic}
+                            skycellCount={skycellCount}
+                            devServer={devServer}
+                            onRetry={onRetry}
+                            onRestart={onRestart}
+                        />
+                        {!gpuMissing && (
+                            <CollapsibleSection title={STEPS_TITLE}>{steps}</CollapsibleSection>
+                        )}
+                        <div className={styles.fineOnly}>
+                            <p className={styles.hint}>{SELECT_HINT}</p>
+                        </div>
+                    </>
+                )}
+            </div>
         </section>
     );
 }
