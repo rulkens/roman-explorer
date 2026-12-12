@@ -9,13 +9,17 @@ export type MosaicLayer = {
     clear(): void;
 };
 
-type Placed = { layer: string; image: AladinImage; url: string };
+// `settled` once Aladin has loaded or refused the image; `stale` once clear() ran before that.
+type Placed = { layer: string; image: AladinImage; settled: boolean; stale: boolean };
 
 export function createMosaicLayer(aladin: AladinInstance): MosaicLayer {
     let placed: Placed[] = [];
     let counter = 0;
     let opacity = 1;
     let queued = false;
+    // Aladin registers a layer (and so can only remove it) a microtask after its success callback, and
+    // never when the load failed. A macrotask later is past that gap, and the removal is harmless if nothing is there.
+    const removeSoon = (layer: string) => setTimeout(() => aladin.removeImageLayer(layer));
     return {
         // Resolves once Aladin has loaded (or refused) every tile, so batches queue behind each other.
         show(tiles, initial) {
@@ -26,16 +30,24 @@ export function createMosaicLayer(aladin: AladinInstance): MosaicLayer {
                         new Promise<void>((resolve) => {
                             const url = URL.createObjectURL(tile.image);
                             const layer = `${MOSAIC_LAYER_PREFIX}${counter++}`;
+                            const settle = () => {
+                                entry.settled = true;
+                                URL.revokeObjectURL(url);
+                                if (entry.stale) removeSoon(layer);
+                                resolve();
+                            };
                             const image = A.image(url, {
                                 name: tile.name,
                                 imgFormat: 'png',
                                 wcs: tile.wcs,
                                 opacity,
-                                successCallback: () => resolve(),
-                                errorCallback: () => resolve(),
+                                successCallback: settle,
+                                errorCallback: settle,
                             });
                             aladin.setOverlayImageLayer(image, layer);
-                            placed.push({ layer, image, url });
+                            // Callbacks fire later, so `entry` exists by then.
+                            const entry: Placed = { layer, image, settled: false, stale: false };
+                            placed.push(entry);
                         }),
                 ),
             ).then(() => undefined);
@@ -51,9 +63,10 @@ export function createMosaicLayer(aladin: AladinInstance): MosaicLayer {
             });
         },
         clear() {
-            for (const { layer, url } of placed) {
-                aladin.removeImageLayer(layer);
-                URL.revokeObjectURL(url);
+            for (const entry of placed) {
+                if (aladin.removeImageLayer(entry.layer) !== -1) continue;
+                entry.stale = true;
+                if (entry.settled) removeSoon(entry.layer);
             }
             placed = [];
         },

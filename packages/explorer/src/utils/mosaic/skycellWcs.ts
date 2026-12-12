@@ -1,7 +1,6 @@
+import { DEG } from '@roman-explorer/data/skycells.constants';
 import type { WcsHeader } from '../../@types/mosaic/WcsHeader';
 import { PREVIEW_CORNER_ORDER } from './mosaic.constants';
-
-const RAD = Math.PI / 180;
 
 /**
  * A TAN header laying a `sizePx` square preview over a skycell's `corners` ([ra, dec] deg).
@@ -11,23 +10,23 @@ const RAD = Math.PI / 180;
  */
 export function skycellWcs(corners: [number, number][], sizePx: number): WcsHeader {
     const unit = corners.map(([ra, dec]) => [
-        Math.cos(dec * RAD) * Math.cos(ra * RAD),
-        Math.cos(dec * RAD) * Math.sin(ra * RAD),
-        Math.sin(dec * RAD),
+        Math.cos(dec * DEG) * Math.cos(ra * DEG),
+        Math.cos(dec * DEG) * Math.sin(ra * DEG),
+        Math.sin(dec * DEG),
     ]);
     const sum = [0, 1, 2].map((k) => unit.reduce((s, u) => s + u[k], 0));
-    const crval1 = (Math.atan2(sum[1], sum[0]) / RAD + 360) % 360;
-    const crval2 = Math.atan2(sum[2], Math.hypot(sum[0], sum[1])) / RAD;
-    const [a0, d0] = [crval1 * RAD, crval2 * RAD];
+    const crval1 = (Math.atan2(sum[1], sum[0]) / DEG + 360) % 360;
+    const crval2 = Math.atan2(sum[2], Math.hypot(sum[0], sum[1])) / DEG;
+    const [a0, d0] = [crval1 * DEG, crval2 * DEG];
 
     const tangent = ([ra, dec]: [number, number]) => {
-        const [a, d] = [ra * RAD, dec * RAD];
+        const [a, d] = [ra * DEG, dec * DEG];
         const cosc = Math.sin(d0) * Math.sin(d) + Math.cos(d0) * Math.cos(d) * Math.cos(a - a0);
         return [
-            (Math.cos(d) * Math.sin(a - a0)) / cosc / RAD,
+            (Math.cos(d) * Math.sin(a - a0)) / cosc / DEG,
             (Math.cos(d0) * Math.sin(d) - Math.sin(d0) * Math.cos(d) * Math.cos(a - a0)) /
                 cosc /
-                RAD,
+                DEG,
         ];
     };
 

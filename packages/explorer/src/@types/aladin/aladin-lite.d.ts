@@ -33,7 +33,8 @@ declare module 'aladin-lite' {
         getBaseImageLayer(): AladinImage;
         addMOC(moc: AladinMoc): void;
         setOverlayImageLayer(image: AladinImage, layer: string): void;
-        removeImageLayer(layer: string): void;
+        /** -1 when no such layer is registered yet (a layer registers only after it has loaded). */
+        removeImageLayer(layer: string): number;
         getRaDec(): [number, number];
         gotoObject(
             name: string,
