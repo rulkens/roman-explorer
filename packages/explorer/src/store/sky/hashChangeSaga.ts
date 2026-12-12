@@ -10,9 +10,15 @@ function moveToHashView(adapter: SkyAdapter) {
     if (link) adapter.setView(link);
 }
 
-/** A view link pasted into the open tab moves the sky; writeViewHashSaga uses replaceState, which never fires hashchange. */
+/**
+ * Points the sky at the view link in the address bar (`#ra=…&dec=…&fov=…`): the one the page was
+ * opened on, then any pasted into the open tab. writeViewHashSaga uses replaceState, which never
+ * fires hashchange. Dispatches nothing: the move's own view event marks the view as moving, and a
+ * link equal to the current view emits none.
+ */
 export function* hashChangeSaga() {
     const adapter = yield* contextSaga('skyAdapter');
+    yield call(moveToHashView, adapter);
     const changes: EventChannel<true> = eventChannel((emit) => {
         const onChange = () => emit(true);
         window.addEventListener('hashchange', onChange);
