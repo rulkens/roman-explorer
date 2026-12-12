@@ -1,6 +1,17 @@
 import { ROW_CAP } from '../api.constants';
 
 /**
+ * `a OR b OR c …` as a balanced tree of parentheses. SQLite parses a flat chain left-deep, and D1
+ * refuses an expression tree deeper than 100 ("Expression tree is too large"), which a chain of
+ * about 60 ranges already exceeds; a balanced tree of 128 is 8 deep.
+ */
+function orBalanced(terms: string[]): string {
+    if (terms.length === 1) return terms[0];
+    const half = Math.ceil(terms.length / 2);
+    return `(${orBalanced(terms.slice(0, half))} OR ${orBalanced(terms.slice(half))})`;
+}
+
+/**
  * The four reads of one /api/skycells request, run as one batch. The ranges are validated
  * integers (`parseHpRanges`) and inlined, because D1 allows only 100 bound parameters. Both
  * reads of names stop at ROW_CAP + 1: past the cap the answer is `tooWide` and the rest is
@@ -12,7 +23,7 @@ export function skycellQueries(ranges: [number, number][]): {
     coadds: string;
     programs: string;
 } {
-    const inRanges = ranges.map(([a, b]) => `hp BETWEEN ${a} AND ${b}`).join(' OR ');
+    const inRanges = orBalanced(ranges.map(([a, b]) => `hp BETWEEN ${a} AND ${b}`));
     const names = `SELECT name FROM skycell WHERE ${inRanges} LIMIT ${ROW_CAP + 1}`;
     return {
         seeded: 'SELECT 1 AS seeded FROM skycell LIMIT 1',

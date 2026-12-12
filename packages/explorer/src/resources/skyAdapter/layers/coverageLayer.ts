@@ -10,7 +10,17 @@ export type CoverageLayer = {
 export function createCoverageLayer(aladin: AladinInstance): CoverageLayer {
     let moc: AladinMoc | null = null;
     let scale = 1;
-    const apply = () => moc?.setOpacity(MOC_OPACITY * scale);
+    let queued = false;
+    // View events fire inside Aladin's wasm call, and its MOC setter re-enters wasm ("recursive
+    // use of an object"), so the write waits for the next frame; that also coalesces a zoom's burst.
+    const apply = () => {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => {
+            queued = false;
+            if (moc) moc.opacity = MOC_OPACITY * scale; // an accessor; MOCs have no setOpacity
+        });
+    };
     return {
         // MOCFromURL only reads FITS; ours is JSON, so it is fetched and handed over parsed.
         async show(mocUrl) {

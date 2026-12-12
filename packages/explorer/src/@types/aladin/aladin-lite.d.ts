@@ -9,7 +9,7 @@ declare module 'aladin-lite' {
         show(): void;
     };
 
-    export type AladinMoc = { readonly __moc: unique symbol; setOpacity(opacity: number): void };
+    export type AladinMoc = { readonly __moc: unique symbol; opacity: number };
 
     export type AladinSelection = { x: number; y: number; w: number; h: number };
 
