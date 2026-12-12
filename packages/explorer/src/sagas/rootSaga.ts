@@ -4,6 +4,7 @@ import { areaSelectSaga } from './areaSelectSaga';
 import { coverageOpacitySaga } from './coverageOpacitySaga';
 import { drawOutlinesSaga } from './drawOutlinesSaga';
 import { guarded } from './guarded';
+import { searchSaga } from './searchSaga';
 import { skyEventsSaga } from './skyEventsSaga';
 
 /** Every saga below drives the sky adapter, so none starts before `skyReady`; early keys and clicks are ignored. */
@@ -13,4 +14,5 @@ export function* rootSaga() {
     yield fork(guarded, drawOutlinesSaga);
     yield fork(guarded, areaSelectSaga);
     yield fork(guarded, coverageOpacitySaga);
+    yield fork(guarded, searchSaga);
 }

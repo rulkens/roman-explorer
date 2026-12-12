@@ -4,6 +4,7 @@ import type { SkyEvent } from '../../@types/sky/SkyEvent';
 import { createAreaSelect } from './areaSelect';
 import { createCoverageLayer } from './layers/coverageLayer';
 import { BACKDROP_SURVEY, INITIAL_FOV_DEG, SKY_PROJECTION } from './createSkyAdapter.constants';
+import { makeGotoName } from './gotoName';
 import { createHighlightLayer } from './layers/highlightLayer';
 import { createOutlineLayer } from './layers/outlineLayer';
 import { watchPointer } from './pointerEvents';
@@ -64,6 +65,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         setHighlight,
         beginAreaSelect: area.begin,
         endAreaSelect: area.end,
+        gotoName: makeGotoName(aladin),
         subscribe(listener) {
             listeners.add(listener);
             return () => listeners.delete(listener);
