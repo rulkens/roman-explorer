@@ -9,15 +9,14 @@ import { programIds } from '../../utils/selection/programIds';
 import { resolveRgb } from '../../utils/color/resolveRgb';
 import { resolveSelection } from '../../utils/selection/resolveSelection';
 import { typicalExposure } from '../../utils/selection/typicalExposure';
+import { NO_RGB } from '../../utils/color/rgb.constants';
 import AreaPanel from '../AreaPanel/AreaPanel';
-
-// Nothing to pick from while the panel shows a message instead of controls.
-const NO_RGB = { r: '', g: '', b: '' };
 
 function AreaPanelContainer(): ReactNode {
     const dispatch = useAppDispatch();
     const selection = useAppSelector((state) => state.selection.current);
-    const tooWide = useAppSelector((state) => state.skycells.area.status === 'tooWide');
+    const areaStatus = useAppSelector((state) => state.skycells.area.status);
+    const tooWide = areaStatus === 'tooWide';
     const { override, opacity } = useAppSelector((state) => state.color);
     const mosaic = useAppSelector((state) => state.mosaic);
     const cache = useSkycellCache();
@@ -34,7 +33,7 @@ function AreaPanelContainer(): ReactNode {
     const hasColour = !tooWide && coverage.length > 0;
     return (
         <AreaPanel
-            tooWide={tooWide}
+            areaStatus={areaStatus}
             skycellCount={skycells.length}
             coverage={coverage}
             programs={programIds(skycells)}

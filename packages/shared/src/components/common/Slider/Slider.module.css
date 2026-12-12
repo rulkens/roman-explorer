@@ -88,11 +88,9 @@
  * (shared.module.css). A darker well, the
  * fill gone and a caret say "type here" without changing a single dimension.
  */
-.editing {
-    composes: control from '../shared.module.css';
-}
-
 .root.editing {
+    color: var(--color-fg-base);
+    font-family: var(--font-family-mono);
     cursor: text;
     border-color: var(--border-hover);
     background: var(--surface-soft);

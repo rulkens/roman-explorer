@@ -155,6 +155,22 @@ invisible string handshake between two files that nothing checks. Any time
 you're tempted to write `:global(.foo)` in a module so another component's CSS
 can reach in, the answer is a shared class composed in instead.
 
+### 5b-2. Never race a composed property (CSS-module order)
+
+`composes` copies the shared class onto the element; it does not put the shared rule
+_after_ yours. Two single-class rules on one property tie on specificity, and the
+production build may emit either first (dev and build can differ). So:
+
+- A class never redeclares a property a class it `composes` sets, shorthand and longhand
+  included (`border` vs `border-color`, `margin` vs `margin-block-end`), even in a `@media` block.
+- A modifier class applied beside a composing class (`cx(styles.root, armed && styles.armed)`)
+  never redeclares what the base's composed classes set.
+
+Vary through custom properties the shared class reads (`border: 1px solid var(--panel-border, …)`,
+then `.invalid { --panel-border: … }`), or through an opt-in class (`.passive`, `.padded`) the
+element composes only when it wants it. `:hover` / `:focus-within` rules win on specificity and are
+fine. `tests/conventions/cssComposes.test.ts` enforces both cases.
+
 ### 5c. Compose `className` with `cx`, never string templates
 
 Any `className` that joins more than one class — or applies one conditionally —

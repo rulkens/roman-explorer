@@ -11,6 +11,14 @@
     overflow-y: auto;
 }
 
+/* Narrow screens: the select button drops under the search box, so the panel drops one row further. */
+@media (max-width: 640px) {
+    .root {
+        top: calc(var(--corner-offset) + 2 * (var(--touch-target) + var(--space-4)));
+        max-height: 40vh;
+    }
+}
+
 .header {
     display: flex;
     align-items: center;
@@ -26,6 +34,7 @@
     color: var(--color-fg-dim);
 }
 
+.hint,
 .meta {
     margin: 0;
     font-size: var(--font-size-md);

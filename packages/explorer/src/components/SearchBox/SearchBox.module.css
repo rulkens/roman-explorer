@@ -1,6 +1,6 @@
 .root {
     composes: panel topLeft from '../shared/floating.module.css';
-    width: 260px;
+    width: var(--panel-width-narrow);
     max-width: calc(100vw - 2 * var(--corner-offset));
     min-height: var(--touch-target);
     padding-inline: var(--space-8);
@@ -26,11 +26,11 @@
 }
 
 .root:focus-within {
-    border-color: var(--border-hover);
+    --panel-border: var(--border-hover);
 }
 
 .invalid {
-    border-color: var(--color-status-bad);
+    --panel-border: var(--color-status-bad);
 }
 
 .error {
