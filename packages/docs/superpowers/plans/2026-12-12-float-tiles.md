@@ -1772,7 +1772,7 @@ Spread hues and Fixed hues keep balance off (owner ruling 2).
 ### File map additions
 
 ```
-packages/data/src/utils/codec/{encodeF32Chunk,decodeF32Chunk,encodeF16Chunk,decodeF16Chunk,codec.constants}.ts   (E0g; F32 pair moved from utils/levels/)
+packages/data/src/utils/codec/{encodeF32Chunk,decodeF32Chunk,encodeF16Chunk,decodeF16Chunk,readChunkHeader,writeChunkHeader,codec.constants}.ts   (E0g; F32 pair moved from utils/levels/)
 packages/data/src/utils/noise/{robustSky,skyGrid}.ts · @types/levels/{SkyGrid,F16Chunk}.ts · tests/fixtures/levels/abell3128-f213-L5.rxl1
 packages/shared/src/@types/recipe/steps/{LocalContrastStep,BalanceStep}.ts
 packages/explorer/src/recipes/steps/{localContrast,balance}Step.constants.ts · recipes/recipeRules.constants.ts
@@ -1816,7 +1816,8 @@ packages/data/src/
   @types/levels/{TanWcs,ChunkKey,LevelChunk,LevelImage,Histogram,LevelManifest,CoaddRef}.ts   (T2–T4)
   @types/devServer/{RangeReader,LevelStore,BuildQueue,LevelRoute}.ts      (T5, T6)
   utils/asdf/{parseBlockIndex,parseBlockHeader,decodeLz4Block,decodeLz4Chunks,parseAsdfTree,asdf.constants}.ts
-  utils/levels/{cutEdges,binLevel,finiteBlockMean,chunkLevel,levelChunkSides,encodeChunk,decodeChunk,levelHistogram,mergeHistograms,histogramPercentile,levels.constants}.ts
+  utils/levels/{cutEdges,binLevel,finiteBlockMean,chunkLevel,levelChunkSides,levelHistogram,mergeHistograms,histogramPercentile,levels.constants}.ts
+  utils/codec/{encodeF32Chunk,decodeF32Chunk,encodeF16Chunk,decodeF16Chunk,readChunkHeader,writeChunkHeader,codec.constants}.ts   (T2, E0g)
   utils/source/{cropCore,saturatedPixels,source.constants}.ts           (T3, T21b: the 5000² source before the pyramid)
   utils/geometry/{tanPixelToSky,pixelScaleDeg}.ts
   devServer/levels/{buildCoaddLevels,levelStore,httpRangeReader,buildQueue,levelRoutes,levelsPlugin,levels.constants}.ts
@@ -1848,7 +1849,7 @@ tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md,page/{nanBilinearChe
 
 **Deliverables:**
 
-- Pure decoder and pyramid in `packages/data/src/utils/asdf/`, `utils/source/` and `utils/levels/` (`parseBlockIndex`, `parseBlockHeader`, `decodeLz4Chunks`, `parseAsdfTree`, `cropCore`, `saturatedPixels`, `cutEdges`, `binLevel`, `chunkLevel`, `encodeChunk`, `decodeChunk`, `levelHistogram`, `mergeHistograms`, `histogramPercentile`).
+- Pure decoder and pyramid in `packages/data/src/utils/asdf/`, `utils/source/`, `utils/levels/` and `utils/codec/` (`encodeF32Chunk`, `decodeF32Chunk`, `encodeF16Chunk`, `decodeF16Chunk`; `parseBlockIndex`, `parseBlockHeader`, `decodeLz4Chunks`, `parseAsdfTree`, `cropCore`, `saturatedPixels`, `cutEdges`, `binLevel`, `chunkLevel`, `levelHistogram`, `mergeHistograms`, `histogramPercentile`).
 - Dev plugins `levelsPlugin` (`/levels`, 202 + `Retry-After`, disk cache, `cache:clear`) and `recipesPlugin` (`/recipes`), both `apply: 'serve'`, wired in `vite.config.ts`.
 - Recipe format in `packages/shared/src/@types/recipe/`; `STEP_REGISTRY`, `PREP_ROWS`, `parseRecipe`; presets Spread hues (default), Fixed hues, NASA Carina, MAST-like as tracked JSON.
 - `services/gpu`, `services/mosaicOverlay`, `services/levelSource`, `services/recipeFiles`; `SagaContext` holds `mosaicOverlay`, `levelSource`, `recipeFiles`.
