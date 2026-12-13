@@ -5,7 +5,7 @@ the mosaic the app actually draws, not a screenshot judged by eye. It needs a ru
 dev server (which builds the float levels), the skycell API and a GPU, so it is not in CI.
 
 ```bash
-npm run seam-check -- --url http://[::1]:5173 [--shots <dir>]
+npm run seam-check -- --url http://[::1]:5183 [--shots <dir>]
 ```
 
 It opens the app in headless Chromium on the real GPU (`tools/shot/launchGpuChromium`), logs the

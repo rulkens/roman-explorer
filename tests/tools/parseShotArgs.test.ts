@@ -1,10 +1,15 @@
 import { expect, test } from 'vitest';
 import { parseShotArgs } from '../../tools/shot/parseShotArgs';
+import { URL_REQUIRED } from '../../tools/shot/shot.constants';
 
-test('no arguments shoot the default server whole-sky at the defaults', () => {
-    expect(parseShotArgs([])).toMatchObject({
+test('missing --url throws', () => {
+    expect(() => parseShotArgs([])).toThrow(URL_REQUIRED);
+});
+
+test('only --url given shoots whole-sky at the defaults', () => {
+    expect(parseShotArgs(['--url', 'http://localhost:5176'])).toMatchObject({
         hash: '',
-        url: 'http://localhost:5173',
+        url: 'http://localhost:5176',
         width: 1728,
         height: 1000,
         dpr: 2,
@@ -34,8 +39,10 @@ test('a view link, with or without #, and the flags', () => {
 });
 
 test('a .png --out implies PNG; --png with another extension is refused', () => {
-    expect(parseShotArgs(['--out', 'a.png']).format).toBe('png');
-    expect(() => parseShotArgs(['--png', '--out', 'a.jpg'])).toThrow(/conflicts/);
+    expect(parseShotArgs(['--url', 'http://x', '--out', 'a.png']).format).toBe('png');
+    expect(() => parseShotArgs(['--url', 'http://x', '--png', '--out', 'a.jpg'])).toThrow(
+        /conflicts/,
+    );
 });
 
 test.each([
@@ -47,5 +54,6 @@ test.each([
     [['--url', 'http://x/#a']],
     [['ra=1&dec=2&fov=1', 'ra=1&dec=2&fov=2']],
 ])('bad arguments %j throw', (argv) => {
-    expect(() => parseShotArgs(argv)).toThrow();
+    const withUrl = argv.includes('--url') ? argv : ['--url', 'http://x', ...argv];
+    expect(() => parseShotArgs(withUrl)).toThrow();
 });

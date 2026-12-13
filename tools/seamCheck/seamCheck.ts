@@ -14,7 +14,7 @@ import type { Page } from 'playwright';
 import type { GpuCheckResult } from '../gpuCheck/@types/GpuCheckResult';
 import { assertWebGpu } from '../shot/assertWebGpu';
 import { launchGpuChromium } from '../shot/launchGpuChromium';
-import { APP_TITLE, DEFAULT_URL } from '../shot/shot.constants';
+import { APP_TITLE, URL_REQUIRED } from '../shot/shot.constants';
 import type { DrawnState } from './@types/DrawnState';
 import type { SeamArgs } from './@types/SeamArgs';
 import {
@@ -40,8 +40,9 @@ function parseArgs(args: string[]): SeamArgs {
             throw new Error(USAGE);
         options[args[i]] = args[i + 1];
     }
+    if (options['--url'] === undefined) throw new Error(`${URL_REQUIRED}\n${USAGE}`);
     return {
-        url: (options['--url'] ?? DEFAULT_URL).replace(/\/$/, ''),
+        url: options['--url'].replace(/\/$/, ''),
         shots: options['--shots'] ?? null,
     };
 }

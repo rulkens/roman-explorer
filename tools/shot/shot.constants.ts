@@ -1,4 +1,7 @@
-export const DEFAULT_URL = 'http://localhost:5173';
+/** Why the three tools refuse to guess: the old default :5173 was answered by another checkout, whose app ran under this
+ * checkout's check pages, and the title check cannot tell two copies of the same app apart. */
+export const URL_REQUIRED =
+    "--url is required: the dev server serving this checkout (several worktrees run their own; :5173 may be another's)";
 export const DEFAULT_SIZE = '1728x1000';
 export const DEFAULT_DPR = 2;
 export const DEFAULT_TIMEOUT_S = 60;
@@ -13,7 +16,7 @@ export const SOFTWARE_RENDERER = /swiftshader|llvmpipe|software/i;
 export const GPU_ARGS = ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'];
 
 export const USAGE =
-    'usage: npm run shot -- [ra=141.18&dec=26.75&fov=0.5] [--url URL] [--out FILE] ' +
+    'usage: npm run shot -- --url URL [ra=141.18&dec=26.75&fov=0.5] [--out FILE] ' +
     '[--size WxH] [--dpr N] [--png] [--timeout SECONDS]';
 /** The page title of the explorer: a shot of any other server on the port is refused. */
 export const APP_TITLE = 'Roman Explorer';

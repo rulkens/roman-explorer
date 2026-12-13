@@ -7,15 +7,15 @@
  */
 import { fileURLToPath } from 'node:url';
 import { assertWebGpu } from '../shot/assertWebGpu';
-import { APP_TITLE, DEFAULT_DPR, DEFAULT_URL } from '../shot/shot.constants';
+import { APP_TITLE, DEFAULT_DPR, URL_REQUIRED } from '../shot/shot.constants';
 import { launchGpuChromium } from '../shot/launchGpuChromium';
 import type { GpuCheckResult } from './@types/GpuCheckResult';
 import { PAGE_CHECKS, USAGE } from './gpuCheck.constants';
 
 async function main(): Promise<void> {
     const [flag, value] = process.argv.slice(2);
-    if (flag !== undefined && (flag !== '--url' || value === undefined)) throw new Error(USAGE);
-    const url = (value ?? DEFAULT_URL).replace(/\/$/, '');
+    if (flag !== '--url' || value === undefined) throw new Error(`${URL_REQUIRED}\n${USAGE}`);
+    const url = value.replace(/\/$/, '');
     const browser = await launchGpuChromium();
     try {
         // A retina page: the projection check's error is in device px.

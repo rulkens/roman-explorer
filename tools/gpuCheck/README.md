@@ -5,7 +5,7 @@ compares the result with values worked out by hand. The shaders have no unit tes
 their test. It needs a running explorer dev server and a GPU, so it is not in CI.
 
 ```bash
-npm run gpu-check -- --url http://[::1]:5173
+npm run gpu-check -- --url http://[::1]:5183
 ```
 
 It opens the app origin in headless Chromium on the real GPU (`tools/shot/launchGpuChromium`),

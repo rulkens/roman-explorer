@@ -6,8 +6,8 @@ stderr; exit 1 if the page did not settle, the coverage file failed to load, the
 explorer (the page title is checked) or the shot failed.
 
 ```bash
-npm run shot                                              # whole sky, from :5173
-npm run shot -- 'ra=141.18&dec=26.75&fov=0.5'             # NGC 2862, 0.5 deg across
+npm run shot -- --url 'http://[::1]:5183'                                 # whole sky
+npm run shot -- --url 'http://[::1]:5183' 'ra=141.18&dec=26.75&fov=0.5'   # NGC 2862, 0.5 deg across
 npm run shot -- --url http://localhost:5176 --out /tmp/a.png
 ```
 
@@ -16,7 +16,7 @@ The optional link is a view hash (`ra`, `dec`, `fov` in degrees, optional `rot` 
 
 | flag        | default                 | meaning                                  |
 | ----------- | ----------------------- | ---------------------------------------- |
-| `--url`     | `http://localhost:5173` | Running server to shoot; never started.  |
+| `--url`     | required                | Running server to shoot; never started.  |
 | `--out`     | `shots/shot-<time>.jpg` | Output file (`.png` implies PNG).        |
 | `--size`    | `1728x1000`             | Viewport, CSS pixels.                    |
 | `--dpr`     | `2`                     | Device pixel ratio; image is size x dpr. |

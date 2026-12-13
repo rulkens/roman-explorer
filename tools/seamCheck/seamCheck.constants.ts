@@ -4,7 +4,7 @@ import type { SeamMode } from './@types/SeamMode';
 import type { SeamZoom } from './@types/SeamZoom';
 
 export const USAGE =
-    'usage: npm run seam-check -- [--url http://[::1]:<port>] [--shots <dir>]   (a running explorer dev server)';
+    'usage: npm run seam-check -- --url http://[::1]:<port> [--shots <dir>]   (a running explorer dev server)';
 
 /** A 2x2 block beside NGC 2862 (program 1020) whose cells all carry the three mixed filters. The y39 row is
  * visit 3 and the y40 row visit 4, so the horizontal boundaries cross a change of visit (and of sky). */
