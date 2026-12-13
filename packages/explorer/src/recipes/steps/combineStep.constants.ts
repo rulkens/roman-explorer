@@ -1,8 +1,6 @@
 import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const COMBINE_STEP: StepDef<'combine'> = {
-    kind: 'combine',
-    order: 5,
     required: true,
     label: 'Combine',
     defaults: { kind: 'combine', mode: 'lupton' },
