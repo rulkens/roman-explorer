@@ -5,7 +5,7 @@ import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import type { DiskStatus } from '../../@types/recipe/DiskStatus';
 import type { RecipeIssue } from '../../@types/recipe/RecipeIssue';
-import { STEP_REGISTRY } from '../../recipes/recipes.constants';
+import { STEP_KINDS, STEP_REGISTRY } from '../../recipes/recipes.constants';
 import { PRESETS, RECIPE_INITIAL_STATE } from './recipe.constants';
 
 // Shared, not cloned: immer edits a copy, so a patched step never writes through to the registry.
@@ -36,7 +36,7 @@ export const recipeSlice = createSlice({
             if (STEP_REGISTRY[kind].required || has === on) return;
             state.current.steps = on
                 ? [...steps, defaultStep(kind)].sort(
-                      (a, b) => STEP_REGISTRY[a.kind].order - STEP_REGISTRY[b.kind].order,
+                      (a, b) => STEP_KINDS.indexOf(a.kind) - STEP_KINDS.indexOf(b.kind),
                   )
                 : steps.filter((s) => s.kind !== kind);
         },
