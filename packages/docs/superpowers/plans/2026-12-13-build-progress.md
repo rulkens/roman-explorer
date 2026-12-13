@@ -223,14 +223,14 @@ export const selectPrepStages: (state: RootState) => PrepStageProgress[] | null;
 
 ### Task 10: `followBuildsSaga`, forked per scene · review: yes
 
-**Files:** `packages/explorer/src/store/builds/followBuildsSaga.ts` (create), `packages/explorer/src/store/mosaic/mosaicSaga/showPlanSaga.ts` (modify), root saga only if sagas register by slice (check `rootSaga`), `packages/explorer/tests/sagas/followBuildsSaga.test.ts` (create)
+**Files:** `packages/explorer/src/store/builds/followBuildsSaga.ts` (create), `packages/explorer/src/store/mosaic/mosaicSaga/showPlanSaga.ts` (modify), root saga only if sagas register by slice (check `rootSaga`), `packages/explorer/tests/store/followBuildsSaga.test.ts` (create; `tests/sagas/` is at the folder-size limit), `tests/sagas/mosaicSaga.test.ts` (modify)
 
 **Behaviour:** `followBuildsSaga(coadds: string[])` puts `buildsWatched(coadds)`; with names and a non-null `buildProgressSource` it subscribes through an `eventChannel`, puts each `buildArrived`, and unsubscribes in `finally` (cancellation). `showPlanSaga` forks it first thing for every plan: names = `planCoadds(plan)` fileSetNames when the plan streams floats and `levelSource` exists, else `[]` (so capped, empty and previews-only scenes clear the slice). `mosaicSaga`'s cancel of the run closes the stream.
 
-- [ ] Test `followBuildsSaga watches the plan's coadds and forwards events` (fake source: emit two events → two `buildArrived`).
-- [ ] Test `cancelling followBuildsSaga unsubscribes` (fake source records the unsubscribe).
-- [ ] Test `a previews-only scene watches nothing` (through `showPlanSaga` with the existing mosaic saga harness, `buildsWatched([])`).
-- [ ] Commit.
+- [x] Test `followBuildsSaga watches the plan's coadds and forwards events` (fake source: emit two events → two `buildArrived`).
+- [x] Test `cancelling followBuildsSaga unsubscribes` (fake source records the unsubscribe).
+- [x] Test `a previews-only scene watches nothing` (through `showPlanSaga` with the existing mosaic saga harness, `buildsWatched([])`).
+- [x] Commit.
 
 ### Task 11: The manifest wait ends on settled
 

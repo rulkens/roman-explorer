@@ -7,6 +7,7 @@ import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
+import { buildsWatched } from '../../src/store/builds/actions';
 import { fetchPreviewGrey } from '../../src/services/previewCache/previewCache';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { mosaicCapped, mosaicReady } from '../../src/store/mosaic/actions';
@@ -77,12 +78,14 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
         mosaic: MOSAIC_INITIAL_STATE,
     };
     const dispatched: string[] = [];
+    const actions: Action[] = [];
     const channel = stdChannel();
     const task = runSaga(
         {
             channel,
             dispatch: (action: Action) => {
                 dispatched.push(action.type);
+                actions.push(action);
                 state.mosaic = mosaicSlice.reducer(state.mosaic, action);
             },
             getState: () => state,
@@ -104,7 +107,17 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
         state.processingRecipe = processingRecipeSlice.reducer(state.processingRecipe, action);
         channel.put(action);
     };
-    return { channel, task, overlay, levelSource, state, dispatched, select, putProcessingRecipe };
+    return {
+        channel,
+        task,
+        overlay,
+        levelSource,
+        state,
+        dispatched,
+        actions,
+        select,
+        putProcessingRecipe,
+    };
 }
 
 test('16 skycells stream floats after their previews; 17 give previews only; 65 cap', async () => {
@@ -219,5 +232,12 @@ test('previews fetch and decode at most PREVIEW_CONCURRENCY at a time, and all o
         await tick();
     expect(live.peak).toBe(PREVIEW_CONCURRENCY);
     expect(overlay.uploadPreview).toHaveBeenCalledTimes(40);
+    task.cancel();
+});
+
+test('a previews-only scene watches nothing', async () => {
+    const { task, actions, select } = start(cellsOf(17));
+    await select();
+    expect(actions).toContainEqual(buildsWatched([]));
     task.cancel();
 });

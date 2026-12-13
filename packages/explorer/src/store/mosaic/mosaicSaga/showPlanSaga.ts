@@ -1,14 +1,16 @@
-import { call, put, select } from 'redux-saga/effects';
+import { call, fork, put, select } from 'redux-saga/effects';
 import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
 import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { MosaicPlan } from '../../../@types/mosaic/MosaicPlan';
 import { areaCoadds } from '../../../utils/mosaic/areaCoadds';
+import { planCoadds } from '../../../utils/mosaic/planCoadds';
 import { recordsInArea } from '../../../utils/mosaic/recordsInArea';
 import { streamsFloats } from '../../../utils/mosaic/streamsFloats';
 import { toScene } from '../../../utils/mosaic/toScene';
 import { contextSaga } from '../../@global/sagas/contextSaga';
 import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
+import { followBuildsSaga } from '../../builds/followBuildsSaga';
 import { mosaicCapped, mosaicCleared, mosaicReady } from '../actions';
 import { currentMixSaga } from './currentMixSaga';
 import { currentSkycellsSaga } from './currentSkycellsSaga';
@@ -23,9 +25,14 @@ import { withManifests } from './utils/withManifests';
  * change here, whether or not a stream runs, or a later scene would skip chunks whose textures are gone.
  * `known` keeps the manifests of the area's coadds, filters off included, so the scene draws their floats at once: a coadd
  * without its manifest falls back to a preview levelled without a histogram, which renders black.
+ * The builds of the coadds it streams are followed for the scene's life; any other scene watches none.
  */
 export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known: KnownManifests) {
     const overlay = yield* contextSaga('mosaicOverlay');
+    const levelSource = yield* contextSaga('levelSource');
+    const floats = Boolean(overlay && levelSource) && streamsFloats(plan);
+    const watched = floats ? planCoadds(plan).map(({ fileSetName }) => fileSetName) : [];
+    yield fork(followBuildsSaga, watched);
     if (plan.status === 'capped' || plan.tiles.length === 0) {
         if (overlay) yield call(overlay.clear);
         resident.ids = residentInScene(resident.ids, null);
@@ -45,7 +52,6 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     const display: MosaicDisplay = yield select(selectMosaicDisplay, mix);
     yield call(overlay.setDisplay, display);
     yield call(showPreviewsSaga, overlay, scene);
-    const levelSource = yield* contextSaga('levelSource');
-    if (!levelSource || !streamsFloats(plan)) yield put(mosaicReady());
+    if (!floats) yield put(mosaicReady());
     else yield call(streamLevelsSaga, scene, resident, known);
 }
