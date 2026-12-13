@@ -1,12 +1,5 @@
 import { mixChanged } from '../color/actions';
-import {
-    libraryLoaded,
-    recipeChosen,
-    recipeStored,
-    stepEnabled,
-    stepPatched,
-    stepReset,
-} from '../recipe/actions';
+import { CURRENT_WRITERS } from '../recipe/recipeWriters.constants';
 import { selectionChanged, selectionCleared } from '../selection/actions';
 import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
 import { mosaicRetried, offsetsMeasured, statsMeasured } from './actions';
@@ -28,12 +21,7 @@ export const RETRY_WRITERS: string[] = [selectionChanged.type, mosaicRetried.typ
 
 /** What restyles the mosaic without rebuilding it: every change to the current recipe, the mix and the measured facts. */
 export const DISPLAY_WRITERS: string[] = [
-    recipeChosen.type,
-    stepPatched.type,
-    stepEnabled.type,
-    stepReset.type,
-    recipeStored.type,
-    libraryLoaded.type,
+    ...CURRENT_WRITERS,
     mixChanged.type,
     statsMeasured.type,
     offsetsMeasured.type,

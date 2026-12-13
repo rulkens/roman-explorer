@@ -1,20 +1,11 @@
 import { call, debounce, takeEvery } from 'redux-saga/effects';
-import {
-    recipeChosen,
-    recipeDeleted,
-    recipeRestored,
-    recipeSaved,
-    recipeSavedAs,
-    recipeStored,
-    stepEnabled,
-    stepPatched,
-    stepReset,
-} from './actions';
+import { recipeDeleted, recipeRestored, recipeSaved, recipeSavedAs, recipeStored } from './actions';
 import {
     RECIPE_CURRENT_DEBOUNCE_MS,
     RECIPE_CURRENT_STORAGE_KEY,
     RECIPES_STORAGE_KEY,
 } from './recipe.constants';
+import { CURRENT_WRITERS } from './recipeWriters.constants';
 import { deleteSaga } from './recipePersistenceSaga/deleteSaga';
 import { hydrateSaga } from './recipePersistenceSaga/hydrateSaga';
 import { rememberSaga } from './recipePersistenceSaga/rememberSaga';
@@ -32,7 +23,7 @@ export function* recipePersistenceSaga() {
     yield call(hydrateSaga);
     yield debounce(
         RECIPE_CURRENT_DEBOUNCE_MS,
-        [recipeChosen.type, stepPatched.type, stepEnabled.type, stepReset.type, recipeStored.type],
+        CURRENT_WRITERS,
         rememberSaga,
         RECIPE_CURRENT_STORAGE_KEY,
         selectCurrentRecipe,
