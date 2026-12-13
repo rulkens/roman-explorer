@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
+import CollapsibleSection from '@roman-explorer/shared/components/common/CollapsibleSection/CollapsibleSection';
 import type { MixLayer } from '../../@types/color/MixLayer';
 import type { MixPick } from '../../@types/color/MixPick';
 import type { MosaicState } from '../../@types/store/MosaicState';
@@ -16,18 +17,19 @@ import {
     EXPOSURE_UNIT,
     MIX_EMPTY_HINT,
     NO_SELECTION_HEADING,
+    NO_WEBGPU_TEXT,
     PANEL_LABEL,
+    STEPS_TITLE,
     programsText,
     skycellsHeading,
 } from './AreaPanel.constants';
 import styles from './AreaPanel.module.css';
 import MixLegend from './MixLegend/MixLegend';
 import MosaicStatus from './MosaicStatus/MosaicStatus';
-import OpacitySlider from './OpacitySlider/OpacitySlider';
 
 /**
  * Props of the selected-area panel: the selection's skycells, filters and colour mix.
- * `exposure` is preformatted (e.g. '1.2 ks'), the median exposure per filter.
+ * `exposure` is preformatted (e.g. '1.2 ks'): the median over every skycell's filters.
  * `mix` is the mix resolved for this area, empty when there is nothing to colour.
  */
 export type AreaPanelProps = {
@@ -39,10 +41,15 @@ export type AreaPanelProps = {
     readonly mix: MixLayer[];
     /** Each mixed filter's colour under the recipe; a filter it leaves out draws nothing. */
     readonly colours: Record<FilterId, Vec3>;
-    readonly opacity: number;
     readonly mosaic: MosaicState;
+    /** The recipe row and exposure controls; WebGPU's absence replaces them with a notice. */
+    readonly recipeControls: ReactNode;
+    /** The step editor, folded under the status line; it goes with the controls when WebGPU is missing. */
+    readonly steps: ReactNode;
+    readonly devServer: boolean;
     readonly onPick: (filter: string, pick: MixPick) => void;
-    readonly onOpacity: (opacity: number) => void;
+    readonly onRetry: () => void;
+    readonly onRestart: () => void;
     readonly onClose: () => void;
 };
 
@@ -54,13 +61,17 @@ function AreaPanel({
     exposure,
     mix,
     colours,
-    opacity,
     mosaic,
+    recipeControls,
+    steps,
+    devServer,
     onPick,
-    onOpacity,
+    onRetry,
+    onRestart,
     onClose,
 }: AreaPanelProps): ReactNode {
     const kind = areaMessageKind(areaStatus, skycellCount);
+    const gpuMissing = mosaic.gpu === 'unsupported';
     return (
         <section className={styles.root} aria-label={PANEL_LABEL}>
             <header className={styles.header}>
@@ -71,43 +82,60 @@ function AreaPanel({
                     {CLOSE_LABEL}
                 </Button>
             </header>
-            {kind ? (
-                <p className={styles.message} role="status">
-                    {AREA_MESSAGES[kind]}
-                </p>
-            ) : (
-                <>
-                    <FilterChart
-                        coverage={coverage}
-                        skycellCount={skycellCount}
-                        mix={mix}
-                        colours={colours}
-                        onPick={onPick}
-                    />
-                    {mix.length === 0 ? (
-                        <p className={styles.message} role="status">
-                            {MIX_EMPTY_HINT}
-                        </p>
-                    ) : (
-                        <MixLegend
-                            colors={Object.entries(colours).map(([filter, color]) => ({
-                                filter,
-                                color,
-                            }))}
-                        />
-                    )}
-                    <p className={styles.meta}>
-                        {programs.length > 0 && programsText(programs)}
-                        {exposure}
-                        {EXPOSURE_UNIT}
+            <div className={styles.body}>
+                {kind ? (
+                    <p className={styles.message} role="status">
+                        {AREA_MESSAGES[kind]}
                     </p>
-                    <MosaicStatus mosaic={mosaic} skycellCount={skycellCount} />
-                    <OpacitySlider opacity={opacity} onChange={onOpacity} />
-                    <div className={styles.fineOnly}>
-                        <p className={styles.hint}>{SELECT_HINT}</p>
-                    </div>
-                </>
-            )}
+                ) : (
+                    <>
+                        <FilterChart
+                            coverage={coverage}
+                            skycellCount={skycellCount}
+                            mix={mix}
+                            colours={colours}
+                            onPick={onPick}
+                        />
+                        {mix.length === 0 ? (
+                            <p className={styles.message} role="status">
+                                {MIX_EMPTY_HINT}
+                            </p>
+                        ) : (
+                            <MixLegend
+                                colors={Object.entries(colours).map(([filter, color]) => ({
+                                    filter,
+                                    color,
+                                }))}
+                            />
+                        )}
+                        <p className={styles.meta}>
+                            {programs.length > 0 && programsText(programs)}
+                            {exposure}
+                            {EXPOSURE_UNIT}
+                        </p>
+                        {gpuMissing ? (
+                            <p className={styles.message} role="status">
+                                {NO_WEBGPU_TEXT}
+                            </p>
+                        ) : (
+                            recipeControls
+                        )}
+                        <MosaicStatus
+                            mosaic={mosaic}
+                            skycellCount={skycellCount}
+                            devServer={devServer}
+                            onRetry={onRetry}
+                            onRestart={onRestart}
+                        />
+                        {!gpuMissing && (
+                            <CollapsibleSection title={STEPS_TITLE}>{steps}</CollapsibleSection>
+                        )}
+                        <div className={styles.fineOnly}>
+                            <p className={styles.hint}>{SELECT_HINT}</p>
+                        </div>
+                    </>
+                )}
+            </div>
         </section>
     );
 }

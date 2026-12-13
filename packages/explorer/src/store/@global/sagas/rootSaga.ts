@@ -6,6 +6,7 @@ import { guardedSaga } from './guardedSaga';
 import { layersSaga } from '../../layers/layersSaga';
 import { measureSaga } from '../../mosaic/measureSaga';
 import { mosaicSaga } from '../../mosaic/mosaicSaga';
+import { recipePersistenceSaga } from '../../recipe/recipePersistenceSaga';
 import { searchSaga } from '../../search/searchSaga';
 import { debugHashSaga } from '../../debug/debugHashSaga';
 import { hashChangeSaga } from '../../sky/hashChangeSaga';
@@ -14,6 +15,8 @@ import { skyEventsSaga } from './skyEventsSaga';
 
 /** Every saga below drives the sky adapter, so none starts before `skyReady`; early keys and clicks are ignored. */
 export function* rootSaga() {
+    // Touches no sky: the recipe library loads while Aladin starts.
+    yield fork(guardedSaga, recipePersistenceSaga);
     yield take(skyReady.type);
     yield fork(guardedSaga, skyEventsSaga);
     yield fork(guardedSaga, hashChangeSaga);

@@ -1,0 +1,5 @@
+/* One slider per row at every width: on the phone panel too, each slider takes the full width (spec). */
+.root {
+    display: grid;
+    gap: var(--space-4);
+}

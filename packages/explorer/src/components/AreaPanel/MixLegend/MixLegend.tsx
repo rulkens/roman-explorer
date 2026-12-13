@@ -3,13 +3,13 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { useId } from 'react';
 import type { FilterColor } from '../../../@types/color/FilterColor';
-import { cssRgb } from '../../../utils/color/cssRgb';
+import { cssRgb } from '../../../utils/color/css/cssRgb';
 import { MIX_LEGEND_LABEL } from './MixLegend.constants';
 import styles from './MixLegend.module.css';
 
 /**
  * Props of the mix legend: one swatch per entry of `colors`.
- * `colors` come from `mixColors`, so automatic hues are already resolved.
+ * `colors` are each filter's colour under the recipe (`layerColours`): mode and picks resolved.
  */
 export type MixLegendProps = {
     readonly colors: FilterColor[];

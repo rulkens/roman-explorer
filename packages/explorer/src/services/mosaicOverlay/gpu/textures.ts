@@ -17,7 +17,12 @@ export function createTextures(device: GPUDevice) {
         cache.delete(id);
     }
 
-    function put(id: string, owner: string, { width, height, data }: LevelImage | GreyImage): void {
+    function put(
+        id: string,
+        owner: string,
+        { width, height, data }: LevelImage | GreyImage,
+        previewSky: number | null,
+    ): void {
         drop(id);
         const texture = device.createTexture({
             size: [width, height],
@@ -31,7 +36,7 @@ export function createTextures(device: GPUDevice) {
             { bytesPerRow: width * 4 },
             [width, height],
         );
-        cache.set(id, { id, owner, texture, bindGroup: null, boundTo: null });
+        cache.set(id, { id, owner, texture, bindGroup: null, boundTo: null, previewSky });
     }
 
     function dropWhere(gone: (texture: OverlayTexture) => boolean): void {
@@ -39,12 +44,14 @@ export function createTextures(device: GPUDevice) {
     }
 
     return {
-        uploadLevel: (chunk: LevelChunk) => put(chunkId(chunk.key), chunk.key.fileSetName, chunk),
+        uploadLevel: (chunk: LevelChunk) =>
+            put(chunkId(chunk.key), chunk.key.fileSetName, chunk, null),
         uploadPreview(cell: string, filter: FilterId, grey: GreyImage): void {
             const id = previewId(cell, filter);
-            put(id, id, grey);
+            put(id, id, grey, grey.sky);
         },
         has: (id: string) => cache.has(id),
+        previewSky: (id: string) => cache.get(id)?.previewSky ?? null,
         evict: (ids: string[]) => ids.forEach(drop),
         /** Keeps only the textures whose owner is in `owners`. */
         retain: (owners: Set<string>) => dropWhere((t) => !owners.has(t.owner)),

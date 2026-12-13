@@ -1,0 +1,79 @@
+/**
+ * StepField — one editable field of a recipe step, drawn from its FieldSpec. The exposure
+ * controls and the step editor share it, so a field looks and behaves the same in both.
+ * The two per-filter spec types need a mix, so the editor draws those itself.
+ */
+
+import { useId } from 'react';
+import type { ReactNode } from 'react';
+import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
+import type { FieldSpec } from '../../../@types/recipe/FieldSpec';
+import { toThreeSignificant } from '../../../utils/recipe/toThreeSignificant';
+import { LOG_DISPLAYED, LOG_SLIDER_STEPS } from './StepField.constants';
+import styles from './StepField.module.css';
+
+/**
+ * Props of one step field, drawn by its FieldSpec's type.
+ * `value` is the step's current param; a number spec given a non-number draws nothing.
+ * A log-scale number reaches `onChange` rounded to three significant figures.
+ */
+export type StepFieldProps = {
+    readonly spec: FieldSpec;
+    readonly value: unknown;
+    readonly onChange: (value: unknown) => void;
+};
+
+function StepField({ spec, value, onChange }: StepFieldProps): ReactNode {
+    const selectId = useId();
+    if (spec.type === 'choice') {
+        return (
+            <div className={styles.root}>
+                <label className={styles.label} htmlFor={selectId}>
+                    {spec.label}
+                </label>
+                <select
+                    id={selectId}
+                    className={styles.select}
+                    value={String(value)}
+                    onChange={(e) => onChange(e.target.value)}
+                >
+                    {spec.options.map(({ value: option, label }) => (
+                        <option key={option} value={option}>
+                            {label}
+                        </option>
+                    ))}
+                </select>
+            </div>
+        );
+    }
+    if (spec.type !== 'number' || typeof value !== 'number') return null;
+    if (spec.scale === 'linear') {
+        return (
+            <Slider
+                label={spec.label}
+                value={value}
+                min={spec.min}
+                max={spec.max}
+                step={spec.step}
+                format={spec.unit ? (v) => `${v}${spec.unit}` : undefined}
+                onChange={onChange}
+            />
+        );
+    }
+    const min = Math.log10(spec.min);
+    const max = Math.log10(spec.max);
+    return (
+        <Slider
+            label={spec.label}
+            value={Math.log10(value)}
+            min={min}
+            max={max}
+            step={(max - min) / LOG_SLIDER_STEPS}
+            format={(position) => `${toThreeSignificant(10 ** position)}${spec.unit ?? ''}`}
+            displayed={LOG_DISPLAYED}
+            onChange={(position) => onChange(toThreeSignificant(10 ** position))}
+        />
+    );
+}
+
+export default StepField;

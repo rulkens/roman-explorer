@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { mixChanged } from '../../store/color/actions';
-import { stepPatched } from '../../store/recipe/actions';
+import { mosaicRetried } from '../../store/mosaic/actions';
 import { selectionCleared } from '../../store/selection/actions';
 import { useAppDispatch, useAppSelector, useSkycellCache } from '../../store/hooks';
 import { layerColours } from '../../utils/color/layerColours';
@@ -13,9 +13,12 @@ import { programIds } from '../../utils/selection/programIds';
 import { resolveSelection } from '../../utils/selection/resolveSelection';
 import { typicalExposure } from '../../utils/selection/typicalExposure';
 import AreaPanel from '../AreaPanel/AreaPanel';
+import ExposureControlsContainer from './ExposureControlsContainer';
+import RecipeRowContainer from './RecipeRowContainer';
+import StepEditorContainer from './StepEditorContainer';
 import { selectMix } from '../../store/color/selectors';
 import { selectMosaic } from '../../store/mosaic/selectors';
-import { selectColourStep, selectDisplayStep } from '../../store/recipe/selectors';
+import { selectColourStep } from '../../store/recipe/selectors';
 import { selectCurrentSelection } from '../../store/selection/selectors';
 import { selectAreaStatus, selectGeneration } from '../../store/skycells/selectors';
 
@@ -26,7 +29,6 @@ function AreaPanelContainer(): ReactNode {
     const tooWide = areaStatus === 'tooWide';
     const mix = useAppSelector(selectMix);
     const colourStep = useAppSelector(selectColourStep);
-    const { opacity } = useAppSelector(selectDisplayStep);
     const mosaic = useAppSelector(selectMosaic);
     const cache = useSkycellCache();
     // The cache is one mutable object: the generation it was read at is what tells memo to redo.
@@ -54,15 +56,21 @@ function AreaPanelContainer(): ReactNode {
             exposure={formatExposure(typicalExposure(skycells))}
             mix={shown}
             colours={colours}
-            opacity={opacity}
             mosaic={mosaic}
+            recipeControls={
+                <>
+                    <RecipeRowContainer />
+                    <ExposureControlsContainer />
+                </>
+            }
+            steps={<StepEditorContainer mix={shown} />}
+            devServer={import.meta.env.DEV}
             // A pick edits the person's mix, so picked filters this area lacks survive it.
             onPick={(filter, pick) =>
                 dispatch(mixChanged(mixAfterPick(mix ?? shown, filter, pick)))
             }
-            onOpacity={(value) =>
-                dispatch(stepPatched({ kind: 'display', patch: { opacity: value } }))
-            }
+            onRetry={() => dispatch(mosaicRetried())}
+            onRestart={() => location.reload()}
             onClose={() => dispatch(selectionCleared())}
         />
     );

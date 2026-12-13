@@ -4,6 +4,7 @@ import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import type { FieldSpec } from '../../@types/recipe/FieldSpec';
 import type { RecipeIssue } from '../../@types/recipe/RecipeIssue';
 import { ORDERED_PARAMS, STEP_KINDS, STEP_REGISTRY } from '../../recipes/recipes.constants';
+import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -11,10 +12,8 @@ const isRecord = (v: unknown): v is Record<string, unknown> =>
 /** Missing params fall back to the registry, so adding a param needs no version bump; colour's defaults depend on its mode. */
 function withDefaults(kind: StepKind, raw: Record<string, unknown>): Step {
     const defaults: Record<string, unknown> = { ...STEP_REGISTRY[kind].defaults };
-    if (kind === 'colour') {
-        if (raw.mode === 'fixed') Object.assign(defaults, { mode: 'fixed', colours: {} });
-        if (raw.mode === 'colormap') Object.assign(defaults, { mode: 'colormap', map: 'afmhot' });
-    }
+    if (kind === 'colour' && (raw.mode === 'fixed' || raw.mode === 'colormap'))
+        Object.assign(defaults, COLOUR_MODES[raw.mode]);
     return { ...defaults, ...raw, kind } as Step;
 }
 

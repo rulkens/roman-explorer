@@ -1,6 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
+import { hasCounts } from '@roman-explorer/data/utils/levels/hasCounts';
 import { mergeHistograms } from '@roman-explorer/data/utils/levels/mergeHistograms';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { MosaicProgress } from '../../@types/mosaic/MosaicProgress';
@@ -37,16 +38,18 @@ export const mosaicSlice = createSlice({
         mosaicCleared(state): MosaicState {
             return selectionReset(state, 'idle');
         },
-        // The pooled guard lives here, so a manifest fetched again is never counted twice.
+        // The pooled guard lives here, so a manifest fetched again is never counted twice. An empty histogram is
+        // pooled but never stored: every reader of stats takes percentiles of it.
         statsMeasured(
             state,
             action: PayloadAction<{ fileSetName: string; filter: FilterId; histogram: Histogram }>,
         ) {
             const { fileSetName, filter, histogram } = action.payload;
             if (state.pooled.includes(fileSetName)) return;
+            state.pooled.push(fileSetName);
+            if (!hasCounts(histogram)) return;
             const pooled = state.stats[filter];
             state.stats[filter] = pooled ? mergeHistograms(pooled, histogram) : histogram;
-            state.pooled.push(fileSetName);
         },
         offsetsMeasured(state, action: PayloadAction<Record<string, number>>) {
             state.offsets = action.payload;

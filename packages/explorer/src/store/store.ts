@@ -2,6 +2,7 @@ import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 import type { SagaContext } from '../@types/store/SagaContext';
 import { createLevelSource } from '../services/levelSource/levelSource';
+import { createRecipeFiles } from '../services/recipeFiles/recipeFiles';
 import { createSkycellCache } from '../services/skycellCache/skycellCache';
 import { levelEdgesArrived } from './mosaic/actions';
 import { skycellsSlice } from './skycells/skycellsSlice';
@@ -19,7 +20,11 @@ export const skycellCache = createSkycellCache();
 
 // The adapter and the overlay join the context later: SkyViewContainer sets them before it dispatches skyReady.
 export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
-    context: { skycellCache, levelSource: import.meta.env.DEV ? createLevelSource() : null },
+    context: {
+        skycellCache,
+        levelSource: import.meta.env.DEV ? createLevelSource() : null,
+        recipeFiles: import.meta.env.DEV ? createRecipeFiles() : null,
+    },
 });
 
 export const store = configureStore({

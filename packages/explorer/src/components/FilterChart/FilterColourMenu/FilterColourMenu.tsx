@@ -8,7 +8,7 @@ import type { CSSProperties, KeyboardEvent, ReactNode, ToggleEvent } from 'react
 import { useRef } from 'react';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { MixPick } from '../../../@types/color/MixPick';
-import { cssRgb } from '../../../utils/color/cssRgb';
+import { cssRgb } from '../../../utils/color/css/cssRgb';
 import { pickName } from '../../../utils/color/pickName';
 import { samePick } from '../../../utils/color/samePick';
 import {

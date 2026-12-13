@@ -3,15 +3,16 @@ import type { DiskStatus } from '../recipe/DiskStatus';
 import type { RecipeIssue } from '../recipe/RecipeIssue';
 
 /**
- * The recipe slice: the recipe being edited and the visitor's saved recipes.
- * `sourceId` names the preset or saved recipe `current` started from.
- * `saved` holds the visitor's recipes by id; the presets are not in it.
- * `issues` are why parts of the loaded library could not be used.
+ * The recipe slice: the recipe being edited, the saved ones, and how the last save went.
+ * `current`'s id names the preset or saved recipe it started from.
+ * `saved` holds the user's recipes by id; the presets are not among them.
+ * `issues` are the bad entries the library load skipped.
  */
 export type RecipeState = {
     current: Recipe;
-    sourceId: string;
     saved: Record<string, Recipe>;
     disk: DiskStatus;
+    /** The server's answer when `disk` is 'failed'; null otherwise. */
+    diskReason: string | null;
     issues: RecipeIssue[];
 };

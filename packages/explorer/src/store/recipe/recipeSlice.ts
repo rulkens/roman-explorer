@@ -1,11 +1,11 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, original } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import type { DiskStatus } from '../../@types/recipe/DiskStatus';
-import type { RecipeIssue } from '../../@types/recipe/RecipeIssue';
-import { STEP_KINDS, STEP_REGISTRY } from '../../recipes/recipes.constants';
+import type { DiskStatusChange } from '../../@types/recipe/DiskStatusChange';
+import type { RecipeLibrary } from '../../@types/recipe/RecipeLibrary';
+import { ORDERED_PARAMS, STEP_KINDS, STEP_REGISTRY } from '../../recipes/recipes.constants';
 import { PRESETS, RECIPE_INITIAL_STATE } from './recipe.constants';
 
 // Shared, not cloned: immer edits a copy, so a patched step never writes through to the registry.
@@ -19,7 +19,9 @@ export const recipeSlice = createSlice({
             const recipe = PRESETS[action.payload] ?? state.saved[action.payload];
             if (!recipe) return;
             state.current = recipe;
-            state.sourceId = action.payload;
+            // The last save's outcome belongs to the recipe it saved, not to this one.
+            state.disk = 'unknown';
+            state.diskReason = null;
         },
         stepPatched(
             state,
@@ -27,7 +29,13 @@ export const recipeSlice = createSlice({
         ) {
             const { kind, patch } = action.payload;
             const step = state.current.steps.find((s) => s.kind === kind);
-            if (step) Object.assign(step, patch, { kind });
+            if (!step) return;
+            const next: Record<string, unknown> = { ...step, ...patch };
+            // A crossed ORDERED_PARAMS pair would not parse back (parseRecipe), so the slider stops short of it.
+            const crossed = ORDERED_PARAMS.some(
+                (p) => p.kind === kind && (next[p.low] as number) >= (next[p.high] as number),
+            );
+            if (!crossed) Object.assign(step, patch, { kind });
         },
         stepEnabled(state, action: PayloadAction<{ kind: StepKind; on: boolean }>) {
             const { kind, on } = action.payload;
@@ -48,8 +56,8 @@ export const recipeSlice = createSlice({
         recipeStored(state, action: PayloadAction<Recipe>) {
             state.saved[action.payload.id] = action.payload;
             state.current = action.payload;
-            state.sourceId = action.payload.id;
             state.disk = 'saving';
+            state.diskReason = null;
         },
         recipeDeleted(state, action: PayloadAction<string>) {
             delete state.saved[action.payload];
@@ -58,23 +66,18 @@ export const recipeSlice = createSlice({
             state.saved[action.payload.id] = action.payload;
         },
         // A persisted current keeps its source's id: a preset's, or a saved recipe's.
-        libraryLoaded(
-            state,
-            action: PayloadAction<{
-                saved: Record<string, Recipe>;
-                current: Recipe | null;
-                issues: RecipeIssue[];
-            }>,
-        ) {
+        libraryLoaded(state, action: PayloadAction<RecipeLibrary>) {
             const { saved, current, issues } = action.payload;
             state.saved = saved;
             state.issues = issues;
-            if (!current) return;
-            state.current = current;
-            state.sourceId = current.id;
+            // An edit or a pick made while the library loaded is newer than the stored current.
+            if (current && original(state.current) === RECIPE_INITIAL_STATE.current)
+                state.current = current;
         },
-        diskStatusChanged(state, action: PayloadAction<DiskStatus>) {
-            state.disk = action.payload;
+        diskStatusChanged(state, action: PayloadAction<DiskStatusChange>) {
+            const { status, reason } = action.payload;
+            state.disk = status;
+            state.diskReason = status === 'failed' ? (reason ?? null) : null;
         },
     },
 });

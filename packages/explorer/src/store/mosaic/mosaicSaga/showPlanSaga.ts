@@ -1,5 +1,6 @@
 import { call, put, select } from 'redux-saga/effects';
 import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
+import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { MosaicPlan } from '../../../@types/mosaic/MosaicPlan';
 import { MAX_FLOAT_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
 import { toScene } from '../../../utils/mosaic/toScene';
@@ -14,7 +15,7 @@ import { streamLevelsSaga } from './streamLevelsSaga';
  * Puts a plan on the GPU: previews first, then float levels for up to MAX_FLOAT_SKYCELLS cells while the
  * dev server serves them; a capped or empty plan clears the overlay.
  */
-export function* showPlanSaga(plan: MosaicPlan) {
+export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks) {
     const overlay = yield* contextSaga('mosaicOverlay');
     if (plan.status === 'capped' || plan.tiles.length === 0) {
         if (overlay) yield call(overlay.clear);
@@ -31,5 +32,5 @@ export function* showPlanSaga(plan: MosaicPlan) {
     yield call(showPreviewsSaga, overlay, scene);
     const levelSource = yield* contextSaga('levelSource');
     if (!levelSource || plan.tiles.length > MAX_FLOAT_SKYCELLS) yield put(mosaicPreviewsOnly());
-    else yield call(streamLevelsSaga, scene);
+    else yield call(streamLevelsSaga, scene, resident);
 }

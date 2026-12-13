@@ -1,6 +1,6 @@
 /** MAST's public S3 bucket; a coadd is `<base>/<program>/L3/<fileSetName>_coadd.asdf`. */
 export const COADD_BASE_URL = 'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public';
-/** The `#ASDF BLOCK INDEX` sits in the file's last bytes; 16 KB covers it (spike-verified). */
+/** The `#ASDF BLOCK INDEX` sits in the file's last bytes; 16 KB covers it (measured on real coadds). */
 export const TAIL_BYTES = 16384;
 export const SOURCE_COMPRESSION = 'lz4';
 
@@ -24,7 +24,7 @@ export const LEVEL_PATTERN = /^\d$/;
 export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
 
 export const BUILD_LIMIT = 3;
-/** A hung S3 read would hold a build slot forever; 2 min still fits the ~65 MB science block on a slow link. */
+/** A hung S3 read would hold a build slot forever; 2 min still fits the ~100 MB science block on a slow link. */
 export const RANGE_READ_TIMEOUT_MS = 120_000;
 export const RETRY_AFTER_S = 2;
 /** Relative to this folder: `packages/data/cache/levels`, gitignored; `npm run cache:clear` removes it. */

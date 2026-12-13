@@ -1,4 +1,4 @@
-import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import type { ChunkKey } from '../../@types/levels/ChunkKey';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
@@ -32,23 +32,20 @@ export function createLevelStore(root: string): LevelStore {
     const chunkPath = ({ fileSetName, level, cx, cy }: ChunkKey) =>
         join(dirOf(fileSetName), `${LEVEL_DIR_PREFIX}${level}`, `${cx}_${cy}${CHUNK_EXTENSION}`);
     return {
-        // A corrupt manifest throws rather than reading as absent, so its reason reaches the client.
-        async hasManifest(fileSetName) {
+        // Only a missing file is absent; a corrupt one throws so its reason reaches the client.
+        async readManifest(fileSetName) {
             const path = join(dirOf(fileSetName), MANIFEST_FILE);
-            if (
-                !(await access(path).then(
-                    () => true,
-                    () => false,
-                ))
-            )
-                return false;
-            const manifest = JSON.parse(await readFile(path, 'utf8'));
-            return Object.entries(LEVEL_BUILD_FIELDS).every(
-                ([key, value]) => manifest[key] === value,
+            const text = await readFile(path, 'utf8').catch((error) => {
+                if (error.code === 'ENOENT') return null;
+                throw error;
+            });
+            const manifest = text === null ? null : JSON.parse(text);
+            // One built with other build constants (a version or gutter change) is absent: it rebuilds.
+            const current = Object.entries(LEVEL_BUILD_FIELDS).every(
+                ([key, value]) => manifest?.[key] === value,
             );
+            return current ? manifest : null;
         },
-        readManifest: async (fileSetName) =>
-            JSON.parse(await readFile(join(dirOf(fileSetName), MANIFEST_FILE), 'utf8')),
         readChunk: async (key) => readFile(chunkPath(key)),
         readEdges: async (fileSetName) => readFile(join(dirOf(fileSetName), EDGES_FILE)),
         async write(manifest, chunks, edges) {

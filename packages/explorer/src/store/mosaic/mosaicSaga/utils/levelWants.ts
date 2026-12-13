@@ -12,13 +12,14 @@ import { requestId } from './requestId';
 /**
  * Everything the run still has to fetch, most wanted first: every coadd's manifest, cells nearest the
  * view first, then edges of coadds whose manifest arrived (the server has none before), then `chunks`
- * (from `wantedChunks`, so only coadds with a manifest) not already resident.
+ * (from `wantedChunks`, so only coadds with a manifest) not already `resident` (chunk ids).
  */
 export function levelWants(
     scene: OverlayScene,
     view: OverlayView,
     chunks: ChunkKey[],
     run: StreamRun,
+    resident: readonly string[],
 ): LevelRequest[] {
     const centre = toUnitVector(view.centre[0], view.centre[1]);
     // Summed corner cosines rank cells by distance from the view centre: cells are all one size.
@@ -29,14 +30,14 @@ export function levelWants(
         .sort((a, b) => nearness.get(b)! - nearness.get(a)!)
         .flatMap(({ coadds }) => coadds);
     const refs = new Map(coadds.map(({ ref }) => [ref.fileSetName, ref]));
-    const resident = new Set(run.resident);
+    const uploaded = new Set(resident);
     const wants: LevelRequest[] = [
         ...coadds.map(({ ref }): LevelRequest => ({ kind: 'manifest', coadd: ref })),
         ...coadds
             .filter(({ ref }) => run.manifests[ref.fileSetName])
             .map(({ ref }): LevelRequest => ({ kind: 'edges', coadd: ref })),
         ...chunks
-            .filter((key) => !resident.has(chunkId(key)))
+            .filter((key) => !uploaded.has(chunkId(key)))
             .map((key): LevelRequest => ({
                 kind: 'chunk',
                 coadd: refs.get(key.fileSetName)!,

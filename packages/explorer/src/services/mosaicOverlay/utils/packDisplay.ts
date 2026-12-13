@@ -7,6 +7,7 @@ import {
     CURVE_CODES,
     DISPLAY_BYTES,
     LAYER_STRIDE_FLOATS,
+    MIN_FILTER_GAIN,
     MIN_SPREAD,
     MIN_STRETCH_SPAN,
 } from '../mosaicOverlay.constants';
@@ -15,7 +16,8 @@ import { previewLevels } from './previewLevels';
 /**
  * The display row both passes bind, and one Layer record per draw at the dynamic-offset stride (layouts:
  * overlayShaders.constants). A preview carries its sky, spread and tile offset in preview units (`previewLevels`),
- * from its coadd's histogram once the layer is measured. A draw whose filter has no layer stays zero (weight 0: it adds nothing).
+ * from its coadd's histogram once the layer is measured, else from its own sky. `planDraws` plans no draw whose filter
+ * has no layer; the guard below only narrows the type.
  */
 export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
     const { curve, black, white, softness } = display.stretch;
@@ -31,13 +33,19 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     );
 
     const layers = new Float32Array(draws.length * LAYER_STRIDE_FLOATS);
-    draws.forEach(({ anchor, filter, fileSetName, histogram, preview }, k) => {
+    draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
         const offset = display.offsets[fileSetName] ?? 0;
         const spread = Math.max(layer.spread, MIN_SPREAD);
+        const preview = previewSky !== null;
         const [sky, scale] = preview
-            ? previewLevels(layer.sky + offset, spread, layer.measured ? histogram : null)
+            ? previewLevels(
+                  layer.sky + offset,
+                  spread,
+                  layer.measured ? histogram : null,
+                  previewSky,
+              )
             : [layer.sky, spread];
         layers.set(
             [
@@ -46,7 +54,7 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
                 ...layer.weight,
                 sky,
                 scale,
-                layer.gain,
+                Math.max(layer.gain, MIN_FILTER_GAIN),
                 preview ? 1 : 0,
             ],
             k * LAYER_STRIDE_FLOATS,

@@ -40,3 +40,14 @@ test('a smaller selection keeps the stats', () => {
     }
     expect(capped.status).toBe('capped');
 });
+
+// An edge-of-footprint coadd can have no finite pixel at level 2; a percentile of its histogram throws.
+test('an all-zero histogram never enters stats', () => {
+    const empty = { ...coadd, histogram: { min: 0, max: 1, counts: [0, 0, 0] } };
+    const state = reducer(undefined, statsMeasured(empty));
+    expect(state.stats.F158).toBeUndefined();
+    expect(state.pooled).toEqual([coadd.fileSetName]);
+
+    const other = { ...coadd, fileSetName: 'r01020_p_v04003001005001_142p27x60y40_f158' };
+    expect(reducer(state, statsMeasured(other)).stats.F158.counts).toEqual([1, 2, 3]);
+});

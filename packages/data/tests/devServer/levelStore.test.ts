@@ -24,7 +24,7 @@ test('a fileSetName outside the root is refused and writes nothing', async () =>
     const edges = { width: 1, height: 1, data: new Float32Array(1) };
 
     await expect(store.write(manifest, [chunk], edges)).rejects.toThrow(/outside/);
-    await expect(store.hasManifest('..')).rejects.toThrow(/outside/);
+    await expect(store.readManifest('..')).rejects.toThrow(/outside/);
     expect(readdirSync(parent)).toEqual([]);
 });
 
@@ -37,11 +37,11 @@ test('a manifest built with other build constants counts as absent', async () =>
     const built = { ...LEVEL_BUILD_FIELDS, coadd: { program: 1020, fileSetName } };
 
     await store.write(built as LevelManifest, chunks, edges);
-    expect(await store.hasManifest(fileSetName)).toBe(true);
+    expect(await store.readManifest(fileSetName)).not.toBeNull();
     await store.write(
         { ...built, chunkPx: LEVEL_BUILD_FIELDS.chunkPx + 1 } as LevelManifest,
         chunks,
         edges,
     );
-    expect(await store.hasManifest(fileSetName)).toBe(false);
+    expect(await store.readManifest(fileSetName)).toBeNull();
 });

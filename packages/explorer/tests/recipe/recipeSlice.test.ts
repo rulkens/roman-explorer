@@ -3,7 +3,15 @@ import type { RootState } from '../../src/@types/store/RootState';
 import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
 import { mixChanged } from '../../src/store/color/actions';
 import { colorSlice } from '../../src/store/color/colorSlice';
-import { recipeChosen, stepEnabled, stepPatched, stepReset } from '../../src/store/recipe/actions';
+import {
+    diskStatusChanged,
+    libraryLoaded,
+    recipeChosen,
+    stepEnabled,
+    stepPatched,
+    stepReset,
+} from '../../src/store/recipe/actions';
+import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 import { selectIsModified } from '../../src/store/recipe/selectors';
 
@@ -30,6 +38,26 @@ describe('recipe slice', () => {
         );
     });
 
+    it('a patch that puts black at or above white is ignored, so the recipe still parses', () => {
+        const at = reducer(undefined, stepPatched({ kind: 'stretch', patch: { white: 0.5 } }));
+        const crossed = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.5 } }));
+        expect(crossed.current).toEqual(at.current);
+        const below = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.4 } }));
+        expect(below.current.steps.find((s) => s.kind === 'stretch')).toMatchObject({
+            black: 0.4,
+            white: 0.5,
+        });
+    });
+
+    it('a stored current loads only if nothing changed the current before the library did', () => {
+        const stored = { ...RECIPE_INITIAL_STATE.current, name: 'Stored' };
+        const library = { saved: {}, current: stored, issues: [] };
+        expect(reducer(undefined, libraryLoaded(library)).current.name).toBe('Stored');
+        const edited = reducer(undefined, stepPatched({ kind: 'stretch', patch: { white: 0.5 } }));
+        const loaded = reducer(edited, libraryLoaded(library));
+        expect(loaded.current).toEqual(edited.current);
+    });
+
     it('a required step cannot be disabled', () => {
         const initial = reducer(undefined, { type: '@@init' });
         expect(reducer(initial, stepEnabled({ kind: 'stretch', on: false }))).toEqual(initial);
@@ -42,6 +70,12 @@ describe('recipe slice', () => {
         expect(modified(there)).toBe(true);
         const back = reducer(there, stepPatched({ kind: 'display', patch: { opacity: 0.8 } }));
         expect(modified(back)).toBe(false);
+    });
+
+    it("choosing another recipe clears the last save's outcome", () => {
+        const failed = reducer(undefined, diskStatusChanged({ status: 'failed', reason: 'no' }));
+        const chosen = reducer(failed, recipeChosen('fixed-hues'));
+        expect([chosen.disk, chosen.diskReason]).toEqual(['unknown', null]);
     });
 });
 

@@ -110,7 +110,7 @@ test('an aborted request still finishes its build', async () => {
     release();
 
     const store = createLevelStore(root);
-    await until(() => store.hasManifest(coadd.fileSetName));
+    await until(async () => (await store.readManifest(coadd.fileSetName)) !== null);
 });
 
 test('a path outside the patterns answers 400', async () => {
@@ -138,6 +138,16 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     expect(reason).not.toContain(root);
 });
 
+test('a version-1 manifest on disk counts as absent and rebuilds', async () => {
+    const { root, origin } = await serve(fakeReader(syntheticAsdf()));
+    mkdirSync(join(root, coadd.fileSetName));
+    writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), JSON.stringify({ version: 1 }));
+
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
+    await builtManifest(origin);
+    expect((await (await fetch(`${origin}${base}/manifest.json`)).json()).version).toBe(2);
+});
+
 test('a failure is not reported once the coadd has been built since', async () => {
     let failed!: () => void;
     const failing = new Promise<void>((resolve) => (failed = resolve));
@@ -148,7 +158,8 @@ test('a failure is not reported once the coadd has been built since', async () =
     const { root, origin } = await serve(broken);
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
     await failing;
-    await buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), createLevelStore(root));
+    const quiet = { info() {}, warn() {} };
+    await buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), createLevelStore(root), quiet);
 
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
 });

@@ -82,8 +82,9 @@ function levelsMiddleware(
         const started = performance.now();
         try {
             // A request that saw no manifest just before a build landed it must not start a second one.
-            if (await store.hasManifest(fileSetName)) return await store.readManifest(fileSetName);
-            const manifest = await buildCoaddLevels(coadd, reader, store);
+            const cached = await store.readManifest(fileSetName);
+            if (cached) return cached;
+            const manifest = await buildCoaddLevels(coadd, reader, store, logger);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);
             logger.info(`levels: built ${fileSetName} in ${seconds} s, ${memoryLine()}`);
             return manifest;
@@ -102,16 +103,14 @@ function levelsMiddleware(
             const reason = failures.get(fileSetName);
             failures.delete(fileSetName);
             // A build that landed since the failure wins: the reason is stale.
-            if (await store.hasManifest(fileSetName)) {
-                const manifest = JSON.stringify(await store.readManifest(fileSetName));
-                return send(req, res, 200, 'application/json', manifest);
-            }
+            const manifest = await store.readManifest(fileSetName);
+            if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
             if (reason !== undefined) return send(req, res, 500, 'text/plain', reason);
             queue.ensure(route.coadd).catch(() => {}); // `build` keeps the reason for the next poll
             res.setHeader('Retry-After', RETRY_AFTER_S);
             return send(req, res, 202, 'text/plain', '');
         }
-        if (!(await store.hasManifest(fileSetName))) return send(req, res, 404, 'text/plain', '');
+        if (!(await store.readManifest(fileSetName))) return send(req, res, 404, 'text/plain', '');
         const bytes =
             route.kind === 'chunk'
                 ? await store.readChunk(route.key)

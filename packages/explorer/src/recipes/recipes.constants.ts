@@ -1,5 +1,6 @@
 import { CORE_PX, CROP_PX } from '@roman-explorer/data/utils/levels/levels.constants';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
+import type { ExposureField } from '../@types/recipe/ExposureField';
 import type { PrepRow } from '../@types/recipe/PrepRow';
 import type { StepDef } from '../@types/recipe/StepDef';
 import { BACKGROUND_STEP } from './steps/backgroundStep.constants';
@@ -31,6 +32,14 @@ export const PREP_ROWS: PrepRow[] = [
 ];
 
 export const DEFAULT_RECIPE_ID = 'spread-hues';
+
+/** The few step fields worth a slider on the panel itself; the editor holds the rest. */
+export const EXPOSURE_FIELDS: ExposureField[] = [
+    { kind: 'stretch', key: 'black' },
+    { kind: 'stretch', key: 'white' },
+    { kind: 'stretch', key: 'softness' },
+    { kind: 'display', key: 'opacity' },
+];
 
 /** Number params that must sit strictly below another of the same step: the shader divides by their span. */
 export const ORDERED_PARAMS = [

@@ -7,6 +7,7 @@ import { call, fork, put, race, select, take } from 'redux-saga/effects';
 import type { LevelRequest } from '../../../@types/levels/LevelRequest';
 import type { LevelResult } from '../../../@types/levels/LevelResult';
 import type { LevelSource } from '../../../@types/levels/LevelSource';
+import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
@@ -92,6 +93,7 @@ function* manifestArrivedSaga(
  */
 function* chunkArrivedSaga(
     run: StreamRun,
+    resident: ResidentChunks,
     chunk: LevelChunk,
     onScreen: ChunkKey[],
     overlay: MosaicOverlay,
@@ -100,12 +102,12 @@ function* chunkArrivedSaga(
     try {
         yield call(overlay.uploadLevel, chunk);
         const touched = touchResident(
-            run.resident,
+            resident.ids,
             id,
             RESIDENT_CHUNK_LIMIT,
             new Set(onScreen.map(chunkId)),
         );
-        run.resident = touched.resident;
+        resident.ids = touched.resident;
         if (touched.evicted.length > 0) yield call(overlay.evict, touched.evicted.map(chunkKeyOf));
     } catch {
         run.failed += 1;
@@ -119,18 +121,22 @@ function* chunkArrivedSaga(
 /**
  * Streams one scene's float levels coarse to fine: after every arrival and every settled view it
  * recomputes what is wanted, aborts what no longer is, and starts what fits the two lanes
- * (`nextRequests`). Cancelling it (a new scene) aborts everything in flight.
+ * (`nextRequests`). Cancelling it (a new scene) aborts everything in flight. `resident` is shared
+ * across runs; it is first pruned to the scene, as `setScene` pruned the overlay's textures.
  */
-export function* streamLevelsSaga(initial: OverlayScene) {
+export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunks) {
     const source = yield* contextSaga('levelSource');
     const overlay = yield* contextSaga('mosaicOverlay');
     const { overlayHost } = yield* contextSaga('skyAdapter');
     if (!source || !overlay) return;
+    const inScene = new Set(
+        initial.cells.flatMap(({ coadds }) => coadds.map(({ ref }) => ref.fileSetName)),
+    );
+    resident.ids = resident.ids.filter((id) => inScene.has(chunkKeyOf(id).fileSetName));
     // The previews' counts go on: a progress from zero would hide a failed preview from Retry.
     const { done, failed }: MosaicState = yield select(selectMosaic);
     const run: StreamRun = {
         manifests: {},
-        resident: [],
         inFlight: new Map(),
         finished: new Set(),
         failed,
@@ -141,17 +147,20 @@ export function* streamLevelsSaga(initial: OverlayScene) {
     let scene = initial;
     let view = overlayHost.readView();
     let complete = false;
+    // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
+    // Fine chunks are not, as the spec's throttle asks; a cold build would otherwise show the previews' full bar.
+    let report = true;
     try {
         while (true) {
             const chunks = wantedChunks(scene, view);
-            const wants = levelWants(scene, view, chunks, run);
+            const wants = levelWants(scene, view, chunks, run, resident.ids);
             abortUnwanted(run, wants);
             run.total = run.done + wants.length;
-            if (wants.length === 0 && !complete) {
+            if (report || complete !== (wants.length === 0))
                 yield put(mosaicProgress(progressOf(run)));
-                yield put(mosaicReady());
-            }
+            if (wants.length === 0 && !complete) yield put(mosaicReady());
             complete = wants.length === 0;
+            report = false;
             for (const request of nextRequests(wants, run.inFlight)) {
                 const abort = new AbortController();
                 run.inFlight.set(requestId(request), abort);
@@ -168,12 +177,16 @@ export function* streamLevelsSaga(initial: OverlayScene) {
             const id = requestId(result.request);
             if (!run.inFlight.delete(id)) continue;
             run.done += 1;
-            if (result.kind !== 'chunk') run.finished.add(id);
+            if (result.kind !== 'chunk') {
+                run.finished.add(id);
+                report = true;
+            }
             if (result.kind === 'manifest')
                 scene = yield* manifestArrivedSaga(run, initial, result.manifest, overlay);
             else if (result.kind === 'chunk')
                 yield* chunkArrivedSaga(
                     run,
+                    resident,
                     result.chunk,
                     wantedChunks(scene, overlayHost.readView()),
                     overlay,
@@ -185,10 +198,7 @@ export function* streamLevelsSaga(initial: OverlayScene) {
                         edges: result.edges,
                     }),
                 );
-            else {
-                run.failed += 1;
-                yield put(mosaicProgress(progressOf(run)));
-            }
+            else run.failed += 1;
         }
     } finally {
         for (const abort of run.inFlight.values()) abort.abort();

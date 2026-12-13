@@ -1,5 +1,4 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
-import { histogramPercentile } from '@roman-explorer/data/utils/levels/histogramPercentile';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { MixLayer } from '../../@types/color/MixLayer';
@@ -7,6 +6,7 @@ import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { balanceWeights } from '../color/balanceWeights';
 import { layerColours } from '../color/layerColours';
+import { measuredRange } from './measuredRange';
 import { UNMEASURED_SKY, UNMEASURED_SPREAD } from './recipe.constants';
 import { stepOf } from './stepOf';
 
@@ -30,16 +30,13 @@ export function mosaicDisplay(
         if (!weights[filter]) return [];
         const set = normalise.perFilter[filter] ?? {};
         const histogram = stats[filter];
-        const low = histogram ? histogramPercentile(histogram, normalise.low) : UNMEASURED_SKY;
-        const high = histogram
-            ? histogramPercentile(histogram, normalise.high)
-            : low + UNMEASURED_SPREAD;
+        const measured = histogram && measuredRange(histogram, normalise.low, normalise.high);
         return [
             {
                 filter,
                 weight: weights[filter],
-                sky: set.sky ?? low,
-                spread: set.spread ?? high - low,
+                sky: set.sky ?? measured?.sky ?? UNMEASURED_SKY,
+                spread: set.spread ?? measured?.spread ?? UNMEASURED_SPREAD,
                 gain: set.gain ?? 1,
                 measured: histogram !== undefined,
             },

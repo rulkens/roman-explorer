@@ -1,15 +1,15 @@
 import type { Action } from '@reduxjs/toolkit';
-import { put, select } from 'redux-saga/effects';
-import type { MosaicState } from '../../../@types/store/MosaicState';
+import { put } from 'redux-saga/effects';
 import { levelManifestArrived, statsMeasured } from '../actions';
-import { selectMosaic } from '../selectors';
 
-/** Merges each coadd's histogram into its filter's pooled stats once per session; a coadd seen before adds nothing. */
+/** Hands each coadd's histogram to its filter's pooled stats; the reducer ignores a coadd it has seen. */
 export function* poolStatsSaga(batch: Action[]) {
-    for (const action of batch.filter(levelManifestArrived.match)) {
-        const { coadd, filter, histogram } = action.payload;
-        const { pooled }: MosaicState = yield select(selectMosaic);
-        if (!pooled.includes(coadd.fileSetName))
-            yield put(statsMeasured({ fileSetName: coadd.fileSetName, filter, histogram }));
-    }
+    for (const { payload } of batch.filter(levelManifestArrived.match))
+        yield put(
+            statsMeasured({
+                fileSetName: payload.coadd.fileSetName,
+                filter: payload.filter,
+                histogram: payload.histogram,
+            }),
+        );
 }

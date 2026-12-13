@@ -110,7 +110,7 @@ async function main(): Promise<void> {
             if (shots) await shoot(page, shots, zoom.name, 'off');
             await inPage(page, 'seamBackground', true);
         }
-        console.log(`offsets (MJy/sr): ${JSON.stringify(await inPage(page, 'seamOffsets'))}`);
+        console.log(`offsets (MJy/sr): ${JSON.stringify(await inPage(page, 'drawnOffsets'))}`);
         report([await showZoom(page, SWITCH_ZOOM)]);
         await inPage(page, 'seamMeasure', SWITCH_ZOOM.name, true);
         report(await inPage(page, 'seamLevelSwitch', 'fine', SWITCH_ZOOM.name));

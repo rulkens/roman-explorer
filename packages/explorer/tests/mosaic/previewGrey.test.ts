@@ -23,3 +23,11 @@ test('previewGrey marks edge-joined white as NaN and keeps an enclosed white cor
     expect(at(1, 1)).toBeCloseTo(3 / 17, 6);
     expect(at(3, 3)).toBeCloseTo(3 / 17, 6);
 });
+
+// A preview is its coadd stretched p2 -> 0, p98 -> 1, so its median is that coadd's sky on the same scale.
+test("previewGrey's sky is the median of its pixels with data", () => {
+    // Ten pixels with data: eight at 3/17 and the enclosed core's two at 1; the corner white is no data.
+    const grey = previewGrey(image(['WWWW', 'Wooo', 'oWWo', 'oooW']));
+    expect(grey.sky).toBeCloseTo(3 / 17, 6);
+    expect(previewGrey(image(['WW', 'WW'])).sky).toBe(0);
+});

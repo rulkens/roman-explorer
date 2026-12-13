@@ -4,7 +4,7 @@ import type { NeighbourPair } from '../../@types/levels/NeighbourPair';
 import { sameNumbers } from './sameNumbers';
 import { SKYCELL_STEP_PX } from './seams.constants';
 
-/** B's crpix is smaller by one step on the axis where B follows A (pc = diag(-1, 1), spike-verified). */
+/** B's crpix is smaller by one step on the axis where B follows A (pc = diag(-1, 1), measured on real coadds). */
 function sideOf(dx: number, dy: number): EdgeSide | null {
     if (dy === 0 && dx === -SKYCELL_STEP_PX) return 'xHigh';
     if (dy === 0 && dx === SKYCELL_STEP_PX) return 'xLow';

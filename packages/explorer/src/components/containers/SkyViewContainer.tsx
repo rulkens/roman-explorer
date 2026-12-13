@@ -13,7 +13,13 @@ function SkyViewContainer(): ReactNode {
     const onReady = useCallback(
         async (adapter: SkyAdapter) => {
             // After A.aladin(): the overlay's frame loop must run after Aladin's in every frame.
-            const mosaicOverlay = await createMosaicOverlay(adapter.overlayHost).catch(() => null);
+            const mosaicOverlay = await createMosaicOverlay(adapter.overlayHost).catch(
+                (reason: unknown) => {
+                    // A failed adapter or device request reads as "no WebGPU" in the panel; the reason goes here.
+                    console.warn('WebGPU overlay unavailable:', reason);
+                    return null;
+                },
+            );
             sagaMiddleware.setContext({ skyAdapter: adapter, mosaicOverlay });
             dispatch(gpuStatusChanged(mosaicOverlay ? 'ready' : 'unsupported'));
             void mosaicOverlay?.lost.then(() => {

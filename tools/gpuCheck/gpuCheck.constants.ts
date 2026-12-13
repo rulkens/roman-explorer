@@ -28,13 +28,15 @@ export const CHECK_VIEW: OverlayView = {
     size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
     dpr: 1,
 };
-/** A preview draw (no gutter: the 2x2 texture is the whole image) without a histogram, so its sky and spread are the preview constants. */
+/** Any sky works: the expected sample normalises by the same one. */
+export const CHECK_PREVIEW_SKY = 0.25;
+/** A preview draw (no gutter: the 2x2 texture is the whole image) without a histogram, so it levels from its own sky and the preview spread. */
 export const CHECK_DRAW: OverlayDraw = {
     anchor: [1, 0, 0],
     filter: 'F158',
     fileSetName: 'check',
     histogram: null,
-    preview: true,
+    previewSky: CHECK_PREVIEW_SKY,
 };
 /** Lupton: the accumulate pass writes the normalised sample unstretched, so add mode's per-layer stretch goes unexercised. */
 export const CHECK_DISPLAY: MosaicDisplay = {
@@ -63,7 +65,7 @@ export const PROJECTION_TARGET: Vec2 = [141.18, 26.75];
 export const PROJECTION_FETCH_RADIUS_DEG = 1;
 export const PROJECTION_FOVS_DEG = [2, 0.5, 0.05, 0.01];
 export const PROJECTION_ROTATIONS_DEG = [0, 30];
-/** Device px; the overlay spike measured at most 0.32. */
+/** Device px; 0.5 is the limit; the first spike measured at most 0.32. */
 export const PROJECTION_TOLERANCE_PX = 0.5;
 /** The view centre sits this far (fractions of the fov, east and north) from a skycell corner, so that corner
  * is measured off-centre even at the smallest fov. */
