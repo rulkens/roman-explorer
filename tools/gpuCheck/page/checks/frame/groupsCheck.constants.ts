@@ -28,9 +28,10 @@ export const LUPTON_GROUPS_CASE: GroupsCase = {
     resolved: 0.85358,
 };
 
-/** groupsCheck, screen: two groups of one filter each, W 0.5 grey, linear 0 -> 1, resolved at gain 1, opacity 1 into
- * rgba32float. 0.6 and 0.4 screen to 1 - (1 - 0.3)(1 - 0.2) = 0.44 linear, sRGB 0.6944. With the 0.4 member NaN only
- * the first group covers the pixel (alpha 0.5): 1 - exp(-(-ln 0.7) / 0.5) = 1 - 0.7^2 = 0.51, sRGB 0.7419. */
+/** groupsCheck, screen: two groups of one filter each, W 0.5 grey, linear 0 -> 1, resolved and output at gain 1,
+ * opacity 1 into rgba32float. 0.6 and 0.4 screen to 1 - (1 - 0.3)(1 - 0.2) = 0.44 linear, sRGB 0.6944. With the 0.4
+ * member NaN only the first group covers the pixel (alpha 0.5): 1 - exp(-(-ln 0.7) / 0.5) = 1 - 0.7^2 = 0.51, sRGB
+ * 0.7419. */
 export const SCREEN_DISPLAY: MosaicDisplay = {
     ...GROUPS_DISPLAY,
     layers: GROUPS_DISPLAY.layers.map((layer, group) => ({ ...layer, group })),
@@ -46,9 +47,9 @@ export const SCREEN_CASES: GroupsCase[] = [
     { name: 'screen-missing-group', values: [0.6, NaN], expected: 0.7419 },
 ];
 
-/** groupsCheck, luminance: one colour group of W 1 at n 0.25 plus a luminance layer, linear 0 -> 1, add, resolved into
- * rgba32float. Amount 1 sets the luma to 0.5 (sRGB 0.7354), amount 0.5 to 0.375 (0.6461); a luminance texel with no
- * data leaves the colour alone, 0.25 (0.5371). */
+/** groupsCheck, luminance: one colour group of W 1 at n 0.25 plus a luminance layer, linear 0 -> 1, add, resolved
+ * and output into rgba32float. Amount 1 sets the luma to 0.5 (sRGB 0.7354), amount 0.5 to 0.375 (0.6461); a
+ * luminance texel with no data leaves the colour alone, 0.25 (0.5371). */
 export const LUMINANCE_DISPLAY: MosaicDisplay = {
     ...CHECK_DISPLAY,
     layers: [

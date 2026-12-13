@@ -6,39 +6,29 @@
  * land on hand values.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import {
-    COMPOSITE_TARGET,
-    LUMINANCE_TARGET,
-    SOFTNESS_TARGET,
-} from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
+import { CHECK_OUTPUT_FORMAT, CHECK_TEXEL, READBACK_ROW_BYTES } from '../../../gpuCheck.constants';
 import { FINISH_CASES, FINISH_TOLERANCE } from './finishCheck.constants';
-import { clearedTexture } from '../../harness/clearedTexture';
-import { resolvePair } from '../../harness/resolvePair';
+import { checkPipelines } from '../../harness/checkPipelines';
+import { resolveTexel } from '../../harness/resolveTexel';
 
 /** Each case's resolved sRGB against its hand values; a WGSL or validation error fails them all. */
 export async function finishCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
+    const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
+    const [tx, ty] = CHECK_TEXEL;
+    const at = (ty * READBACK_ROW_BYTES) / 4 + tx * 4;
     const ran: number[][] = [];
     for (const {
         rgb: [r, g, b],
         display,
     } of FINISH_CASES) {
-        const encoder = device.createCommandEncoder();
-        const pair = [
-            clearedTexture(encoder, device, COMPOSITE_TARGET.format, { r, g, b, a: 1 }),
-            clearedTexture(encoder, device, SOFTNESS_TARGET.format, { r: 0, g: 0, b: 0, a: 0 }),
-        ];
-        // No luminance sample (g 0): the colour stands alone.
-        const luminance = clearedTexture(encoder, device, LUMINANCE_TARGET.format, {
-            r: 0,
-            g: 0,
-            b: 0,
-            a: 0,
-        });
-        device.queue.submit([encoder.finish()]);
-        ran.push(await resolvePair(device, display, pair, luminance));
+        const texel = { summed: { r, g, b, a: 1 }, softness: 0, display };
+        const rows = new Float32Array(
+            await resolveTexel(device, pipelines, texel, CHECK_OUTPUT_FORMAT),
+        );
+        ran.push(Array.from(rows.subarray(at, at + 3)));
     }
     const error = await device.popErrorScope();
     return FINISH_CASES.map(({ name, expected }, k) => {

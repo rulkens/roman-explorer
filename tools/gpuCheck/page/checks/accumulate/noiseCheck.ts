@@ -8,6 +8,7 @@ import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initG
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import {
+    CHECK_OUTPUT_FORMAT,
     FADE_DISPLAY,
     FADE_EXPECTED,
     FADE_VALUE,
@@ -18,14 +19,18 @@ import {
     SOFTEN_EXPECTED_SOFTNESS,
     SOFTEN_VALUE,
 } from '../../../gpuCheck.constants';
+import { checkPipelines } from '../../harness/checkPipelines';
 import { groupOnce } from '../../harness/groupOnce';
 
 /** Fade and noise softness against their hand values at CHECK_TEXEL; a WGSL or validation error fails both. */
 export async function noiseCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
+    const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
     const run = (value: number, display: MosaicDisplay) =>
-        groupOnce(device, display, [[{ values: [value, value, value, value], draw: NOISE_DRAW }]]);
+        groupOnce(device, pipelines, display, [
+            [{ values: [value, value, value, value], draw: NOISE_DRAW }],
+        ]);
     const faded = await run(FADE_VALUE, FADE_DISPLAY);
     const softened = await run(SOFTEN_VALUE, SOFTEN_DISPLAY);
     const error = await device.popErrorScope();

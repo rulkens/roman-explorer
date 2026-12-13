@@ -79,7 +79,7 @@ export function startFrameLoop(
             [sized.members, sized.sums, sized.softnesses, sized.luminance, sized.display].forEach(
                 (t) => t.destroy(),
             );
-        const [members, sums, softnesses, luminance, display] = [
+        const [members, sums, softnesses, luminance, displayTarget] = [
             GROUP_TARGET,
             COMPOSITE_TARGET,
             SOFTNESS_TARGET,
@@ -112,7 +112,7 @@ export function startFrameLoop(
             layout: output.getBindGroupLayout(0),
             entries: [
                 { binding: 0, resource: { buffer: displayBuffer } },
-                { binding: 1, resource: display.createView() },
+                { binding: 1, resource: displayTarget.createView() },
             ],
         });
         return {
@@ -120,7 +120,7 @@ export function startFrameLoop(
             sums,
             softnesses,
             luminance,
-            display,
+            display: displayTarget,
             compositeGroup,
             resolveGroup,
             outputGroup,

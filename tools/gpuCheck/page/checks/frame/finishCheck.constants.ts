@@ -4,9 +4,9 @@ import { monotoneTangents } from '../../../../../packages/explorer/src/utils/dis
 import type { FinishCase } from '../../../@types/FinishCase';
 import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 
-/** finishCheck: the resolve over a cleared composite texel (add, linear, gain 1, opacity 1, luminance 0) into
- * rgba32float, so the comparison is in resolved sRGB. With every finishing step absent it must equal the resolve
- * without them: the colour scaled by 1 / max(1, peak), clamped, sRGB-encoded. Grey cases: OKLab L of linear grey g is
+/** finishCheck: the resolve and output pass over a cleared composite texel (add, linear, gain 1, opacity 1,
+ * luminance 0) into rgba32float, so the comparison is in resolved sRGB. With every finishing step absent it must equal
+ * the resolve without them: the colour scaled by 1 / max(1, peak), clamped, sRGB-encoded. Grey cases: OKLab L of linear grey g is
  * g^(1/3). */
 const FINISH_DISPLAY: MosaicDisplay = { ...CHECK_DISPLAY, combine: 'add' };
 const FINISH_CURVE = [0, 0.35, 0.6, 0.8, 1];

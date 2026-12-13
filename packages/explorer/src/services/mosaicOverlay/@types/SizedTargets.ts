@@ -5,6 +5,6 @@ export type SizedTargets = Pick<
     FramePasses,
     'members' | 'sums' | 'softnesses' | 'luminance' | 'display' | 'compositeGroup' | 'resolveGroup'
 > & {
-    /** The output pass's bind group 0 (`OutputPasses.group`): the display row and `display`. */
+    /** The output pass's bind group 0: the display row and `display`. */
     outputGroup: GPUBindGroup;
 };

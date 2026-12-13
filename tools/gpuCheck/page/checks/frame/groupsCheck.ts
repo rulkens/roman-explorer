@@ -9,7 +9,7 @@ import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initG
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { CompositeTexel } from '../../../@types/CompositeTexel';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
-import { HALF_FLOAT_TOLERANCE, NOISE_DRAW } from '../../../gpuCheck.constants';
+import { CHECK_OUTPUT_FORMAT, HALF_FLOAT_TOLERANCE, NOISE_DRAW } from '../../../gpuCheck.constants';
 import {
     GROUPS_CASES,
     GROUPS_DISPLAY,
@@ -20,6 +20,7 @@ import {
     SCREEN_CASES,
     SCREEN_DISPLAY,
 } from './groupsCheck.constants';
+import { checkPipelines } from '../../harness/checkPipelines';
 import { groupOnce } from '../../harness/groupOnce';
 
 /** A chunk draw of `value` in `display`'s k-th layer's filter. */
@@ -33,24 +34,25 @@ const member = (display: MosaicDisplay, value: number, k: number) => ({
 export async function groupsCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
+    const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
     const grouped: CompositeTexel[] = [];
     for (const { values } of GROUPS_CASES) {
         const members = values.map((v, k) => member(GROUPS_DISPLAY, v, k));
-        grouped.push(await groupOnce(device, GROUPS_DISPLAY, [members]));
+        grouped.push(await groupOnce(device, pipelines, GROUPS_DISPLAY, [members]));
     }
-    const lupton = await groupOnce(device, LUPTON_GROUPS_DISPLAY, [
+    const lupton = await groupOnce(device, pipelines, LUPTON_GROUPS_DISPLAY, [
         LUPTON_GROUPS_CASE.values.map((v, k) => member(LUPTON_GROUPS_DISPLAY, v, k)),
     ]);
     const screened: number[][] = [];
     for (const { values } of SCREEN_CASES) {
         const groups = values.map((v, k) => [member(SCREEN_DISPLAY, v, k)]);
-        screened.push((await groupOnce(device, SCREEN_DISPLAY, groups)).rgb);
+        screened.push((await groupOnce(device, pipelines, SCREEN_DISPLAY, groups)).rgb);
     }
     const lit: number[][] = [];
     for (const { values, amount } of LUMINANCE_CASES) {
         const shown = { ...LUMINANCE_DISPLAY, luminance: amount };
         const [colour, luminance] = values.map((v, k) => member(shown, v, k));
-        lit.push((await groupOnce(device, shown, [[colour]], [luminance])).rgb);
+        lit.push((await groupOnce(device, pipelines, shown, [[colour]], [luminance])).rgb);
     }
     const groupCases = [...GROUPS_CASES, LUPTON_GROUPS_CASE];
     const error = await device.popErrorScope();

@@ -1,15 +1,14 @@
 import { encodeOutput } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeOutput';
-import { outputPipeline } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 
-/** Runs in the page: the overlay's own output pass after a resolve into `display`, onto `target` (its format). */
+/** Runs in the page: the overlay's own output pass after a resolve into `display`, onto `target` (`output`'s format). */
 export function outputOnto(
     device: GPUDevice,
     encoder: GPUCommandEncoder,
+    output: GPURenderPipeline,
     displayRow: GPUBuffer,
     display: GPUTexture,
     target: GPUTexture,
 ): void {
-    const output = outputPipeline(device, target.format);
     const group = device.createBindGroup({
         layout: output.getBindGroupLayout(0),
         entries: [

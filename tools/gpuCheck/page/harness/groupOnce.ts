@@ -1,10 +1,5 @@
 import { encodeFrame } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFrame';
 import {
-    accumulatePipeline,
-    compositePipeline,
-    resolvePipeline,
-} from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
-import {
     COMPOSITE_TARGET,
     DISPLAY_TARGET,
     GROUP_TARGET,
@@ -17,6 +12,7 @@ import { packView } from '../../../../packages/explorer/src/services/mosaicOverl
 import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import type { MosaicDisplay } from '../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { AccumulateMember } from '../../@types/AccumulateMember';
+import type { CheckPipelines } from '../../@types/CheckPipelines';
 import type { CompositeTexel } from '../../@types/CompositeTexel';
 import {
     CHECK_OUTPUT_FORMAT,
@@ -48,6 +44,7 @@ function halfToFloat(bits: number): number {
  */
 export async function groupOnce(
     device: GPUDevice,
+    { accumulate, composite, resolve, output }: CheckPipelines,
     shown: MosaicDisplay,
     groups: AccumulateMember[][],
     luminance: AccumulateMember[] = [],
@@ -64,10 +61,7 @@ export async function groupOnce(
     const softnesses = sized(SOFTNESS_TARGET.format, readable);
     const lit = sized(LUMINANCE_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
     const resolved = sized(DISPLAY_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
-    const output = sized(CHECK_OUTPUT_FORMAT, GPUTextureUsage.COPY_SRC);
-    const accumulate = accumulatePipeline(device, GROUP_TARGET);
-    const composite = compositePipeline(device);
-    const resolve = resolvePipeline(device);
+    const target = sized(CHECK_OUTPUT_FORMAT, GPUTextureUsage.COPY_SRC);
 
     const sources = [...groups.flat(), ...luminance];
     const packed = packDisplay(
@@ -76,7 +70,7 @@ export async function groupOnce(
     );
     const uniform = (data: Float32Array<ArrayBuffer>) =>
         gpuBuffer(device, data, GPUBufferUsage.UNIFORM);
-    const display = uniform(packed.display);
+    const displayRow = uniform(packed.display);
     const records = uniform(packed.layers);
     const view = uniform(
         packView(viewBasis(CHECK_VIEW.centre, CHECK_VIEW.rotationDeg), CHECK_VIEW),
@@ -93,10 +87,10 @@ export async function groupOnce(
         accumulate,
         composite,
         resolve,
-        frameGroup: bind(accumulate, [{ buffer: view }, { buffer: display }]),
-        compositeGroup: bind(composite, [{ buffer: display }, members.createView()]),
+        frameGroup: bind(accumulate, [{ buffer: view }, { buffer: displayRow }]),
+        compositeGroup: bind(composite, [{ buffer: displayRow }, members.createView()]),
         resolveGroup: bind(resolve, [
-            { buffer: display },
+            { buffer: displayRow },
             sums.createView(),
             softnesses.createView(),
             lit.createView(),
@@ -119,12 +113,12 @@ export async function groupOnce(
             }),
         sourceMesh: () => quad,
     });
-    outputOnto(device, encoder, display, resolved, output);
+    outputOnto(device, encoder, output, displayRow, resolved, target);
     device.queue.submit([encoder.finish()]);
 
     const [tx, ty] = CHECK_TEXEL;
     const [pair, soft, out] = await Promise.all(
-        [sums, softnesses, output].map((t) => readTexture(device, t)),
+        [sums, softnesses, target].map((t) => readTexture(device, t)),
     );
     const rgba = new Uint16Array(pair, ty * READBACK_ROW_BYTES + tx * 8, 4);
     const rgb = new Float32Array(out, ty * READBACK_ROW_BYTES + tx * 16, 3);

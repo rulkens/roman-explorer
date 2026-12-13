@@ -27,6 +27,8 @@ export const CHECK_TEXEL: Vec2 = [1, 1];
 export const CHECK_TOLERANCE = 1e-4;
 /** The output pass's target in the checks: float, so a hand value is compared before the canvas's 8-bit rounding. */
 export const CHECK_OUTPUT_FORMAT: GPUTextureFormat = 'rgba32float';
+/** The resolve check's target: the canvas's 8 bits, so its cases compare bytes. */
+export const CHECK_BYTES_FORMAT: GPUTextureFormat = 'rgba8unorm';
 /** `copyTextureToBuffer` needs rows padded to 256 bytes. */
 export const READBACK_ROW_BYTES = 256;
 /** Centre (0, 0) at rotation 0 makes the view basis the identity, so the layer's anchor +x is the view centre.
@@ -107,7 +109,7 @@ export const HALF_FLOAT_TOLERANCE = 1e-3;
 /** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by
  * alpha too. A case's softness texel is the weighted sum, as the composite pass writes it. */
 export const RESOLVE_CASES: ResolveCase[] = [
-    // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25),
+    // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the output pass must scale it to (1, 0.5, 0.25),
     // keeping the hue. sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel
     // gives (255, 255, 225) instead.
     {
