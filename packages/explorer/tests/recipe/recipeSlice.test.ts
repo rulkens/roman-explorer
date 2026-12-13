@@ -79,4 +79,17 @@ describe('recipe slice', () => {
         expect(same.current.mix).toBeNull();
         expect(modified(same)).toBe(false);
     });
+
+    it('Off on a band marks modified; Auto back on it clears modified', () => {
+        const initial = reducer(undefined, { type: '@@init' });
+        const coverage = ['F106', 'F129', 'F158'].map((filter) => ({ filter }) as FilterCoverage);
+        const off = reducer(initial, mixChanged(mixAfterPick(null, coverage, 'F106', 'off')));
+        expect(modified(off)).toBe(true);
+        const back = reducer(
+            off,
+            mixChanged(mixAfterPick(off.current.mix, coverage, 'F106', 'auto')),
+        );
+        expect(back.current.mix).toBeNull();
+        expect(modified(back)).toBe(false);
+    });
 });
