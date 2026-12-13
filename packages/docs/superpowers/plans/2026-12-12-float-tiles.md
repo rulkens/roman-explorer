@@ -972,6 +972,311 @@ tools/gpuCheck/page/noiseCheck.ts
 - A finer σ grid.
 - Sky steps between exposures inside one coadd: NGC 2862's F213 has a 45° exposure box +0.56σ above its surroundings (F062 −0.25σ), which reads as a diagonal hue edge once black sits at p5. Every filter is finite on both sides, so it is not a coverage edge, and a per-tile offset cannot remove it. It belongs to a later sky-surface background step (look round 1, finding 8).
 
+## Phase D — press-look steps
+
+Spec: "Phase D: press-look steps". Tasks D1–D11 run after Phase C (Tasks 27–31 and its fix waves, HEAD 5649469). D1–D2 pay two Phase C debts; D3 is the ground preparation and lands before D4. Task 26's close-out already ran; Phase D's scoped review re-runs `comment-audit` and `deletion-audit` over D1–D10, and D4 adds the group passes and the identity-when-absent rule to ADR 0002 (recipe-as-data) as a dated note. **D11 waits for the owner's answer** to the spec's open question; stop before it.
+
+- Ruling: each task appends its own display-row fields (D7 → 64 B, D8 → 128 B) rather than one task laying out the whole row — no field exists before its feature — cost: two `packDisplay` test edits.
+- Ruling: `planDraws` returns a `DrawPlan` (`{ groups }` in D4, `luminance` added in D7) rather than a new `drawPasses` helper — `services/mosaicOverlay/utils/` is at 11 entries and `planDraws` already reads the layers — cost: none.
+- Ruling: the two-point `balance` step is deferred to Phase E and `normalise.skyFrom: 'neutral'` takes its place in D — look round 1 found NASA's casts are chosen gains (already `perFilter.gain`), and the one cast gains cannot fix is a sky that lands at a different level per filter: at Abell 3128 n_sky is 0.007–0.030 at low p5 (look round 1's pooled percentiles), ≈ (37, 43, 53)/255 under NASA's map. Neutral sky fixes that on the CPU with no shader change and no CPU twin of `stretch()` — cost if wrong: a cast neutral sky plus gains cannot fix brings balance back (Phase E list).
+- Ruling (entanglement-radar over this text): a step that draws nothing says why through one registry row field, `StepDef.idle(step, DrawFacts)`, used by Fade (D2) and Luminance (D7), instead of per-kind branches in `StepEditorContainer` or `drawnStep` returning null; `measuredRanges` takes the normalise step without `perFilter`, so "overrides apply after" is a type, not a reminder; the `--url` message is one constant — cost: one optional registry field.
+- Ruling: no LMC preset in D10 — program 1008's coadds 404 (the `groupSkycells` mirroring bug, `preview-404-report.md`), so it cannot be checked against NASA's image — cost: one JSON file once the LMC renders.
+
+### Review focus additions
+
+10. **Nothing per tile or per viewport.** `measuredRanges` (neutral sky) reads only `MosaicState.stats` and the recipe. No readback, no framebuffer statistic, no per-cell anchor in D4–D8. Grep the diff for `mapAsync`/`copyTextureToBuffer` outside `tools/`.
+11. **Missing filters never darken, at both levels.** Within a group: the mean over finite members (count in the group target's `.g`). Across groups: divide by the coverage `a`; Screen divides its log-sum. The `groups` and `screen` checks cover a NaN member (D4, D5).
+12. **Absent means identity.** Every Phase D step absent → identity uniforms → output equals Phase C's within 1e-3 (`finish` check, D8). Spread hues and Fixed hues render as before (D4 📸 diff).
+13. **Byte layouts move in step** (extends 9). The layer record shrinks to 48 B (`weight` leaves; `stretchSigma` @32, `fadeSigma` @36), a group record is added, and the display row grows in D7 and D8. The `overlayShaders.constants.ts` comment, `packDisplay`, the WGSL structs and the `packDisplay` test change together.
+14. **One writer per measured fact.** The editor's measured sky/spread and the GPU's come from the same `measuredRanges` call (D6); overrides still apply after it, only in `mosaicDisplay`.
+
+### Task D1: The check tools take the dev server's URL
+
+**Files:** `tools/shot/{shot.constants,parseShotArgs,shot}.ts`, `tools/gpuCheck/{gpuCheck,gpuCheck.constants}.ts`, `tools/seamCheck/{seamCheck,seamCheck.constants}.ts`, `tools/{shot,gpuCheck,seamCheck}/README.md` (modify).
+
+**Behaviour:** `DEFAULT_URL` is deleted. `shot`, `gpu-check` and `seam-check` exit 1 with their usage line when `--url` is missing; the message is one constant, `URL_REQUIRED` in `shot.constants.ts`: "--url is required: the dev server serving this checkout (several worktrees run their own; :5173 may be another's)". Why: the default `:5173` answered from another checkout, whose app code then ran under this checkout's check pages, and the title check cannot tell them apart (same app).
+
+- [ ] No new test (argument plumbing; the first run without `--url` fails loudly).
+- [ ] `npm run gpu-check` with no `--url` exits 1 with the message; with `-- --url 'http://[::1]:5183'` → all PASS.
+- [ ] Commit.
+
+### Task D2: A step that draws nothing says why — the Fade row without float data
+
+**Files:** `packages/explorer/src/@types/recipe/StepDef.ts`, `packages/explorer/src/@types/mosaic/DrawFacts.ts` (create; `@types/recipe/` is at its cap), `packages/explorer/src/utils/fields/fieldState.ts`, `packages/explorer/src/recipes/steps/fadeStep.constants.ts`, `packages/explorer/src/components/containers/StepEditorContainer.tsx`, `packages/explorer/src/components/recipe/{StepEditor,StepFields,StepRow}/*.tsx` (modify as needed), `packages/explorer/tests/recipe/fieldState.test.ts` (modify). Load `create-component` and `ui-ux.md` first.
+
+**Contract:**
+
+```ts
+type DrawFacts = { sigmaAvailable: boolean; mixed: FilterId[] };   // what the GPU has to draw with right now
+type StepDef<K> = { …as today; idle?: (step: Extract<Step, { kind: K }>, facts: DrawFacts) => string | null };   // why an enabled step draws nothing now; null = it draws
+fieldState(spec, read, readDrawn, idle: boolean): FieldState        // every field of an idle step is 'disabled'; showWhen rule unchanged otherwise
+```
+
+**Behaviour:** `FADE_STEP.idle = (_, f) => f.sigmaAvailable ? null : 'needs float data · nothing fades yet'`. An enabled idle step's row summary appends ` · ${note}`, and its open fields are disabled with the note under them, the same look as the Sigmas slider's `disabledNote`. The registry row says when its step is idle; no container branches on kind. D7 adds the luminance step's `idle`. Why: the fade reads the drawn level's pooled σ, and without it `accumulate.wgsl` skips the fade, so a live slider did nothing and said nothing (ui-ux.md: a dead control says why). `drawnStep` keeps its one job (noise softening draws as fixed without σ).
+
+- [ ] Test `every field of an idle step is disabled` (fieldState with idle true → 'disabled' for a field with and without showWhen); the existing cases pass with idle false.
+- [ ] **📸** at 1728 and 400, previews-only (no level source) with Fade on and open; then with floats: the note is gone.
+- [ ] Commit.
+
+### Task D3: Ground preparation — step types into `recipe/steps/`, display uniforms into `utils/display/`
+
+Two commits, one per move.
+
+**Files:** `packages/shared/src/@types/recipe/{BackgroundStep,NormaliseStep,FadeStep,StretchStep,ColourStep,CombineStep,DisplayStep}.ts` → `packages/shared/src/@types/recipe/steps/` (move); `packages/shared/src/@types/recipe/Step.ts`; `packages/explorer/src/utils/recipe/{mosaicDisplay,measuredRange}.ts` → `packages/explorer/src/utils/display/` (move); `packages/explorer/src/utils/recipe/recipe.constants.ts` → `packages/explorer/src/utils/display/display.constants.ts` (move, same two exports); every importer in `packages/explorer/src/`, `packages/explorer/tests/`, `packages/data/` and `tools/` (repoint).
+
+**Result:** `recipe/` holds `Recipe`, `Step`, `StepKind`, `ColourMode`, `FilterNormalise` and `steps/` (6 entries). `utils/recipe/` keeps the recipe format (8 entries); `utils/display/` holds what turns a recipe into GPU uniforms (3 entries; D4, D6 and D8 add to it). Tests stay in `tests/recipe/` (`tests/` is at its cap).
+
+- [ ] Grep afterwards: no import of `@types/recipe/(Background|Normalise|Fade|Stretch|Colour|Combine|Display)Step` and none of `utils/recipe/(mosaicDisplay|measuredRange|recipe.constants)`.
+- [ ] No new test (moves); suite, typecheck and build green.
+- [ ] Commit (×2).
+
+### Task D4: Hue groups — one stretch per group, drawn in group passes
+
+**review: yes** · **📸 screenshot milestone** (regression: nothing moved)
+
+**Files:** `packages/explorer/src/utils/display/layerGroups.ts` (create), `packages/explorer/src/@types/mosaic/LayerGroups.ts` (create), `packages/explorer/src/utils/color/balanceWeights.ts`, `packages/explorer/src/utils/display/mosaicDisplay.ts`, `packages/explorer/src/@types/overlay/LayerParams.ts`, `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/services/mosaicOverlay/shaders/{accumulate,composite,resolve}.wgsl` (`composite.wgsl` create), `packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants.ts` (`COMPOSITE_WGSL`, layout comment), `packages/explorer/src/services/mosaicOverlay/gpu/{pipelines,frameLoop,textures}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/{packDisplay,planDraws}.ts`, `packages/explorer/src/services/mosaicOverlay/@types/{PackedDisplay,DrawPlan}.ts` (`DrawPlan` create), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`GROUP_RECORD_BYTES = 16`, `LAYER_RECORD_BYTES = 48`), `packages/docs/adrs/0002-recipe-as-data.md` (dated Phase D note), tests: `packages/explorer/tests/recipe/{layerGroups,mosaicDisplay}.test.ts`, `packages/explorer/tests/color/balanceWeights.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/overlay/planDraws.test.ts` (create), `tools/gpuCheck/{gpuCheck.constants.ts,page/groupsCheck.ts}` (modify/create), every caller of `planDraws`/`balanceWeights` (`tools/gpuCheck/page/*`, `tools/seamCheck/page/*`).
+
+**Contract:**
+
+```ts
+type LayerGroups = { groupOf: Record<FilterId, number>; colours: Vec3[] };    // colours[g]: the group's sRGB colour
+layerGroups(colours: Record<FilterId, Vec3>, mix: MixLayer[]): LayerGroups    // equal sRGB (exact) → one group, numbered in mix order
+balanceWeights(colours: Vec3[]): Vec3[]                                       // was keyed by filter; now one entry per group, same rule
+type LayerParams = { filter; group: number; sky; spread; gain; measured; sigmas };   // `weight` leaves
+type MosaicDisplay = { …as Phase C; groupWeights: Vec3[] };                   // linear, balanced over groups; index = LayerParams.group
+type DrawPlan = { groups: DrawSource[][] };                                   // index = group; D7 adds `luminance`
+planDraws(scene: OverlayScene, view: OverlayView, layers: LayerParams[], isResident: (id: string) => boolean): DrawPlan
+packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay      // PackedDisplay gains `groups: Float32Array` (one record per group, 256 B stride)
+```
+
+| Binding | Contents |
+|---|---|
+| accumulate g1 b0 layer | 48 B: anchor vec3f @0, tileOffset @12, sky @16, spread @20, filterGain @24, preview @28, stretchSigma @32, fadeSigma @36 |
+| accumulate target = **group target** | rgba16float, cleared per group, blend one/one: r Σn, g Σ1 (finite members), b Σsoft, a 0 |
+| composite g0 b0 / g0 b1 | the display row (the same buffer) / the group target (`textureLoad` at the fragment position) |
+| composite g1 b0 group record | 16 B at a 256 B stride, dynamic offset: weight vec3f @0 |
+| composite targets | the Phase C pair (rgba16float rgb + a; r16float softness), cleared once per frame, blend one/one |
+| resolve | bindings unchanged |
+
+**Semantics:**
+- **Accumulate:** `n` and `soft` as Phase C (offset, sky, spread, gain, fade, pooled-σ softening); out `(n, 1, soft, 0)`. No stretch runs here any more.
+- **Composite:** `s = load`; `s.g ≤ 0` → discard; `N = s.r / s.g`, `soft = s.b / s.g`. Add: rgb `W · stretch(N, soft)`. Lupton: rgb `W · N`. Either: alpha `mean(W)`, softness target `soft · mean(W)`.
+- **Resolve:** unchanged.
+- **Frame:** clear the pair; for each group with draws, a render pass that clears the group target and draws that group's sources, then a composite pass that loads the pair; then resolve. A group with no draws is skipped.
+- **`mosaicDisplay`:** `layerGroups(layerColours(…), mix)` → `groupWeights = balanceWeights(groups.colours)`; each layer's `group = groupOf[filter]`. Per-group gains stay `perFilter.gain` on each member.
+
+- [ ] Test `layerGroups groups equal colours in mix order`: NASA Carina's fixed colours over F062…F213 (7 filters) → 3 groups, `groupOf` F062 = F087 = 0, F106 = F129 = 1, F158 = F184 = F213 = 2; spread over 5 filters → 5 groups. Property: every mixed filter is in exactly one group.
+- [ ] Update the `balanceWeights` tests to arrays; same assertions (three primaries unchanged, five spread colours sum per component to 1, blue + red leaves G at 0 with no NaN).
+- [ ] Test `mosaicDisplay weights groups, not filters`: Carina → `groupWeights` `[[0,0,1],[0,1,0],[1,0,0]]`; spread over 3 filters → the weights the per-filter rule gave.
+- [ ] Test `every drawn source lands in its layer's group pass` (planDraws: 2 cells × 3 filters in 2 groups → passes of sizes 4 and 2, ids unchanged).
+- [ ] Test `packDisplay lays the 48 B layer record and a weight-only group record`: `stretchSigma`/`fadeSigma` at record floats 8–9; group k's weight at floats `k·64 … k·64+2`.
+- [ ] GPU check `groups` (`tools/gpuCheck/page/groupsCheck.ts`), reading back the composite target. Two filters in one group, sky 0, spread 1, asinh, black 0, white 1, softness 0.1, add, W `[1,1,1]`:
+  - Values 0.2 and 0.6 → rgb `asinh(4)/asinh(10)` = 0.69865, not the mean of the two stretches (0.65630), ± 1e-3.
+  - Where the 0.2 member is NaN → `asinh(6)/asinh(10)` = 0.83109.
+  - `npm run gpu-check -- --url …` → all checks PASS.
+- [ ] **📸 Capture** (NGC 2862, floats ready). Spread hues, then Fixed hues with combine switched to add through the store, each before (D3 HEAD) and after; pixel diff ≤ 1/255 everywhere. MAST-like before/after: log the share of pixels that moved (expected only where a member clips). NASA Carina over Carina's 7 filters with combine add, before/after at 1:1 (the reds stretch as one). Rerun `seam-check` (three modes, 56/56 each) and log the frame GPU time at 4K with 7 groups in the ledger.
+- [ ] Commit.
+
+### Task D5: Screen combine
+
+**review: yes**
+
+**Files:** `packages/shared/src/@types/recipe/steps/CombineStep.ts`, `packages/explorer/src/recipes/steps/combineStep.constants.ts` (option "Screen"), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`COMBINE_CODES.screen = 2`, `SCREEN_MAX = 0.999`), `packages/explorer/src/services/mosaicOverlay/shaders/{display,composite,resolve}.wgsl`, `packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants.ts` (prepends `SCREEN_MAX`, layout comment), `packages/explorer/src/utils/recipe/parseRecipe.ts`, `packages/explorer/tests/recipe/parseRecipe.test.ts`, `tools/gpuCheck/page/groupsCheck.ts` (modify all).
+
+**Contract:** `type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' | 'screen' }`. Composite, screen: rgb `−log(1 − min(W · stretch(N, soft), SCREEN_MAX))`, alpha `mean(W)`. Resolve, screen: `c = 1 − exp(−rgb / a)`. The colormap rule becomes "colormap needs add" (rejects lupton and screen; message unchanged: "Colour map needs Combine set to Add").
+
+- [ ] Test `screen parses` and `colormap with screen is rejected on the colour step`.
+- [ ] GPU check `screen` (in `groupsCheck.ts`; resolve into an rgba32float target, gain 1, opacity 1). Two groups of one filter each, W `[0.5,0.5,0.5]` each, linear 0→1, values 0.6 and 0.4 → linear `1 − 0.7·0.8` = 0.44, sRGB 0.6944 ± 1e-3. With the 0.4 member NaN: `1 − exp(−(−ln 0.7)/0.5)` = 0.51, sRGB 0.7419 ± 1e-3 (coverage renormalised).
+- [ ] Commit.
+
+### Task D6: Neutral sky on the normalise step
+
+**review: yes** · **📸 screenshot milestone** (Abell 3128's sky)
+
+**Files:** `packages/shared/src/@types/recipe/steps/NormaliseStep.ts`, `packages/explorer/src/recipes/steps/normaliseStep.constants.ts`, `packages/explorer/src/utils/display/measuredRange.ts` → `measuredRanges.ts` (rename + rewrite), `packages/explorer/src/@types/recipe/MeasuredRange.ts` (unchanged shape), `packages/explorer/src/utils/display/mosaicDisplay.ts`, `packages/explorer/src/components/containers/StepEditorContainer.tsx`, tests: `packages/explorer/tests/recipe/{measuredRanges,parseRecipe}.test.ts` (`measuredRanges` create).
+
+**Contract:**
+
+```ts
+type NormaliseStep = { kind: 'normalise'; low: number; high: number; skyFrom: 'low' | 'neutral'; perFilter: Record<FilterId, FilterNormalise> };
+measuredRanges(normalise: Omit<NormaliseStep, 'kind' | 'perFilter'>, filters: FilterId[], stats: Record<FilterId, Histogram>): Record<FilterId, MeasuredRange>
+  // 'low': each measured filter's sky = pct(low), spread = pct(high) − pct(low) (as measuredRange did)
+  // 'neutral': spread as 'low'; t = mean over the measured filters of (pct(50) − pct(low)) / spread; sky = pct(50) − t · spread
+  // filters without a histogram are absent; overrides apply after, in mosaicDisplay (the type keeps perFilter out)
+```
+
+- **Registry:** a choice field `skyFrom` ("Sky", options `low` "low percentile" | `neutral` "neutral"), default `'low'`, so saved recipes parse unchanged. Summary appends `· neutral sky` under `'neutral'`.
+- **Callers:** `mosaicDisplay` and `StepEditorContainer` (the measured sky/spread it shows) both call `measuredRanges` once over the mix's filters; the single-filter `measuredRange` goes.
+
+- [ ] Test `neutral sky lands every filter's median at one level` (by hand, synthetic histograms or stubbed percentiles): A p5 1, p50 1.2, p99.5 3 (spread 2, n 0.1); B p5 2, p50 2.6, p99.5 5 (spread 3, n 0.2) → t 0.15, sky A 0.9, B 2.15, spreads unchanged (± one histogram bin).
+- [ ] Test `'low' gives each filter its own low percentile` (the old `measuredRange` result) and `a filter with no histogram is absent`.
+- [ ] Test `a normalise without skyFrom parses to 'low'`.
+- [ ] **📸 Capture.** Abell 3128 (program 1061, F062, F106, F158, F213) with NASA's Abell map set through the store (fixed: F062 blue, F106 green, F158 + F213 red; add): `skyFrom` low vs neutral at 1728, next to `S/look1/nasa-abell-crop.jpg` (S = this session's scratchpad). Log the per-channel sky medians (8-bit) and the sky's OKLab hue/chroma for both and for NASA's crop. Neutral: the three channel medians within 2/255. Rerun `seam-check` with neutral on (56/56).
+- [ ] Commit.
+
+### Task D7: The luminance layer
+
+**review: yes** · **📸 screenshot milestone** (Fornax A, luminance on/off)
+
+**Files:** `packages/shared/src/@types/recipe/steps/LuminanceStep.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/luminanceStep.constants.ts` (create), `packages/explorer/src/recipes/steps/displayStep.constants.ts` (order 10; D8 slots in at 8–9 with no renumbering), `packages/explorer/src/recipes/recipes.constants.ts` (registry), `packages/explorer/src/utils/color/layerColours.ts`, `packages/explorer/src/utils/display/{layerGroups,mosaicDisplay}.ts`, `packages/explorer/src/utils/recipe/parseRecipe.ts`, `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/services/mosaicOverlay/@types/DrawPlan.ts`, `packages/explorer/src/services/mosaicOverlay/utils/{planDraws,packDisplay}.ts`, `packages/explorer/src/services/mosaicOverlay/gpu/{pipelines,frameLoop,textures}.ts` (luminance target), `packages/explorer/src/services/mosaicOverlay/shaders/{display,resolve}.wgsl`, `overlayShaders.constants.ts`, `mosaicOverlay.constants.ts` (`DISPLAY_BYTES = 64`, `LUMA = [0.2126, 0.7152, 0.0722]`, `LUMA_MIN = 1e-5`), `packages/explorer/src/components/containers/{AreaPanelContainer,StepEditorContainer}.tsx`, `packages/explorer/src/components/AreaPanel/MixLegend/MixLegend.tsx` (load `create-component` first), tests: `packages/explorer/tests/recipe/{layerColours,layerGroups,mosaicDisplay,parseRecipe}.test.ts`, `packages/explorer/tests/overlay/{planDraws,packDisplay}.test.ts`, `tools/gpuCheck/page/groupsCheck.ts`.
+
+**Contract:**
+
+```ts
+type LuminanceStep = { kind: 'luminance'; filter: FilterId; amount: number };   // amount 0–1: 0 = the colour's own luminance, 1 = the layer's
+layerColours(colour: ColourStep, mix: MixLayer[], luminance: FilterId | null): Record<FilterId, Vec3>   // the luminance filter takes no hue
+type LayerParams = { …; group: number | 'luminance' };
+type MosaicDisplay = { …; luminance: number };                                  // amount; 0 when the step is absent or its filter is not mixed
+type DrawPlan = { groups: DrawSource[][]; luminance: DrawSource[] };
+```
+
+Fields: `filter` (choice, options = the ids of `IMAGING_FILTERS`), `amount` (0–1, step 0.05). Summary: `` `${filter} · ${Math.round(amount * 100)} %` ``. ``LUMINANCE_STEP.idle = (s, f) => f.mixed.includes(s.filter) ? null : `${s.filter} is not in the mix` `` (D2's mechanism: the row says so and its fields disable). Registry default `{ filter: 'F146', amount: 1 }`. `parseRecipe` rejects luminance under `colormap` on the luminance step: "Luminance needs Colour set to Spread or Fixed".
+
+**Behaviour:**
+- **The luminance filter takes no hue.** `spread` spreads over the mix without it; `fixed` and overrides ignore it; `mosaicDisplay` adds it as a layer with group `'luminance'` even when `fixed` does not name it.
+- **Its draws** render after the colour groups into a luminance target (rgba16float, the group target's layout) with the accumulate pipeline and no composite. The resolve binds it at g0 b3.
+- **Resolve, after the combine:** `l = load(lum)`. When `amount > 0` and `l.g > 0`: `Y_L = stretch(l.r/l.g, l.b/l.g)`; `Y = dot(c, LUMA)`; `Yt = mix(Y, Y_L, amount)`; `c = Y > LUMA_MIN ? c · Yt / Y : vec3(Yt)`. Colour coverage `a = 0` stays transparent. Display row: `lumAmount @48` (64 B).
+- **Panel:** the chart's legend shows the luminance filter as "Luminance", with a white swatch and no colour choices (`AreaPanelContainer` passes the step's filter to `layerColours`).
+
+- [ ] Test `the luminance filter takes no hue`: spread over F062, F146, F213 with luminance F146 → F062 blue, F213 red (the two-filter spread), F146 absent; under `fixed` naming F146, F146 is still absent.
+- [ ] Test `the luminance layer gets its own group; amount 0 when its filter is not mixed` (mosaicDisplay).
+- [ ] Test `luminance sources land in the luminance pass` (planDraws), `packDisplay writes lumAmount at byte 48`, and `luminance with a colour map is rejected`.
+- [ ] GPU check `luminance` (in `groupsCheck.ts`). One colour group of W `[1,1,1]` at N 0.25 (linear 0→1) plus a luminance layer at N 0.5:
+  - amount 1 → grey 0.5 linear, sRGB 0.7354 ± 1e-3.
+  - amount 0.5 → 0.375, sRGB 0.6461.
+  - A luminance texel with no data → the colour alone (0.25 → sRGB 0.5371).
+- [ ] **📸 Capture.** Fornax A: program 1060 around NGC 1316 (RA 50.674°, Dec −37.208°), a 4×4 block, mix F062, F158, F213 and F146; NASA's Fornax map (F062 blue, F158 green, F213 red), Screen, neutral sky, set through the store (its preset lands in D10). Luminance off and on at 1728, plus 1:1 crops of the galaxy's outskirts: with luminance on, faint structure keeps its colour with less chroma noise.
+- [ ] Commit.
+
+### Task D8: Tone and saturation in OKLab
+
+**review: yes**
+
+**Files:** `packages/shared/src/@types/recipe/steps/{ToneStep,SaturationStep}.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/{toneStep,saturationStep}.constants.ts` (create; `CURVE_KNOTS = 5` in `toneStep.constants.ts`), `packages/explorer/src/recipes/recipes.constants.ts`, `packages/explorer/src/@types/recipe/FieldSpec.ts` (`curve` variant), `packages/explorer/src/@types/mosaic/{ToneParams,MosaicDisplay}.ts`, `packages/explorer/src/utils/display/{monotoneTangents,mosaicDisplay}.ts`, `packages/explorer/src/utils/recipe/parseRecipe.ts`, `packages/explorer/src/services/mosaicOverlay/shaders/{finish.wgsl (create),display.wgsl,resolve.wgsl,overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/utils/packDisplay.ts`, `mosaicOverlay.constants.ts` (`DISPLAY_BYTES = 128`, `CONTRAST_PIVOT = 0.5`, `CHROMA_MAX = 0.33`), tests: `packages/explorer/tests/recipe/{monotoneTangents,parseRecipe,mosaicDisplay}.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `tools/gpuCheck/{gpuCheck.constants.ts,page/finishCheck.ts}`.
+
+**Contract:**
+
+```ts
+type ToneStep = { kind: 'tone'; contrast: number; curve: number[] };     // curve: CURVE_KNOTS output levels at OKLab L = 0, ¼, ½, ¾, 1; non-decreasing, each 0–1
+type SaturationStep = { kind: 'saturation'; saturation: number; vibrance: number };
+type ToneParams = { contrast: number; curve: number[]; tangents: number[] };   // identity: 1, [0, .25, .5, .75, 1], [1, 1, 1, 1, 1]
+type MosaicDisplay = { …; tone: ToneParams; saturation: { saturation: number; vibrance: number } };   // identity / (1, 0) when absent
+monotoneTangents(ys: number[], h: number): number[]                       // Fritsch–Carlson; h = 1 / (CURVE_KNOTS − 1)
+type FieldSpec = … | { type: 'curve'; key: string; label: string };
+```
+
+Registry orders: tone 8, saturation 9. Fields: tone `contrast` (Contrast, 0.5–2, log, step 0.01), `curve` (Curve); saturation `saturation` (0–2, step 0.01), `vibrance` (0–1, step 0.01). Summaries: `` `contrast ${contrast}` `` + `' · curve'` when the curve is not identity; `` `saturation ${saturation} · vibrance ${vibrance}` ``.
+
+**Resolve, after luminance and the colormap:**
+1. Clip hue-preservingly: negatives → 0, then `c /= max(1, max(c))`.
+2. Convert to OKLab (Ottosson's M1/M2 and inverses in `finish.wgsl`).
+3. Contrast: `L < p ? p·(L/p)^k : 1 − (1−p)·((1−L)/(1−p))^k`, with p = `CONTRAST_PIVOT`.
+4. Curve: Hermite on segment `floor(L·4)` with the knots and tangents. `(a, b) *= L′/L` when L > 0.
+5. Saturation: `C′ = C · saturation · (1 + vibrance · (1 − min(C/CHROMA_MAX, 1)))`.
+6. Back to linear sRGB; gamut: negatives → 0, `÷ max` when it exceeds 1.
+7. Display gain, clamp, sRGB, opacity.
+
+Display row: `curveY vec4f @64`, `curveM vec4f @80`, `curveY4 @96`, `curveM4 @100`, `contrast @104`, `saturation @108`, `vibrance @112` (128 B). `parseRecipe`: a `curve` field must be `CURVE_KNOTS` numbers, each 0–1 and non-decreasing, else the issue "Tone: Curve points must rise from left to right, each from 0 to 1".
+
+- [ ] Test `identity knots give unit tangents` and `tangents keep any rising curve monotone` (property, random non-decreasing knots): every tangent ≥ 0; each segment with secant d > 0 has `(m_k/d)² + (m_{k+1}/d)² ≤ 9`; a flat segment has zero tangents at both ends.
+- [ ] Test `a falling curve is rejected on the tone step` and `a curve of four points is rejected`.
+- [ ] Test `tone and saturation are identity without their steps` (mosaicDisplay) and `packDisplay writes the curve at bytes 64 and 80, contrast at 104`.
+- [ ] GPU check `finish` (`page/finishCheck.ts`, resolve into rgba32float):
+  - (1) **Identity.** Every Phase D step absent: six colours (including over-range and one-channel ones) equal the Phase C resolve within 1e-3, where the Phase C value is `clamp` + sRGB of the composite (Review focus 12).
+  - (2) **Saturation 0.** Linear (0.5, 0.2, 0.1), OKLab L 0.6433 → grey L³ ≈ 0.2663 linear, ± 2e-3.
+  - (3) **Curve.** Knots `[0, .35, .6, .8, 1]` on grey 0.125 (L 0.5) → 0.216 linear (L 0.6).
+  - (4) **Contrast 2** on grey 0.015625 (L 0.25) → 0.001953 linear.
+- [ ] Commit.
+
+### Task D9: The press steps in the editor
+
+**📸 screenshot milestone** (editor)
+
+Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning a press look, I need to set the sky, luminance, contrast, a curve and saturation where the other steps are, so that I can match a NASA image without leaving the panel. The surface is the Steps section of the area panel. Its states: each new step off and on, the curve at identity and bent, the luminance filter not mixed, widths 1728 and 400.
+
+**Files:** `packages/explorer/src/components/recipe/CurveField/{CurveField.tsx,CurveField.module.css,CurveField.constants.ts}` (create), `packages/explorer/src/components/recipe/StepField/StepField.tsx` (modify: the `curve` branch), `packages/explorer/src/components/recipe/StepFields/StepFields.tsx` and `StepEditor/StepEditor.tsx` (modify only if the new rows need it; they are registry-driven).
+
+**Behaviour:**
+- **The `CurveField` graph.** An SVG square, full panel width at 400 px and 160 px at 1728, with a diagonal guide.
+- **Its handles.** Five handles at fixed x, dragged vertically, each clamped between its neighbours' values so the curve cannot fall.
+- **Its keyboard.** Each handle is `role="slider"` with `aria-valuetext` `"input 25 %: output 0.31"`. Arrow keys move it by ±0.01, Shift by ±0.1.
+- **Its target.** The visible handle is ≥ 24 px. "Reset step" restores the identity.
+- **The Luminance row** shows a native `<select>` of filters and an Amount slider; when its filter is not mixed, the summary says so (D7).
+
+- [ ] No unit test (layout; the rules live in `parseRecipe` and `monotoneTangents`).
+- [ ] **📸 Capture** at 1728 and 400, NASA Carina recipe (store) with floats ready: Steps open with Normalise open (Sky neutral), Tone open with the curve bent, Luminance open (Fornax A recipe, and with F146 unmixed), Saturation open. Then keyboard only: Tab to a curve handle, arrow it, and check that the image changes with no request.
+- [ ] Commit.
+
+### Task D10: NASA's Roman colour maps as presets, side by side with NASA
+
+**📸 screenshot milestone** (the parity check)
+
+**Files:** `packages/explorer/src/recipes/presets/{nasa-galactic-centre,nasa-abell-3128,nasa-fornax-a}.json` (create), `packages/explorer/src/recipes/presets/nasa-carina.json` (modify), `packages/explorer/src/recipes/presets/presets.constants.ts` (modify: order, and a comment naming each map's source).
+
+**Presets** (ids = filenames; `version` 1; `updatedAt` `2026-12-13T00:00:00.000Z`). Every one has background on, normalise high 99.5, stretch asinh with black 0, white 20, `soften: 'noise'`, combine `screen` and display opacity 1. Colours are sRGB: blue `[0,0,1]`, green `[0,1,0]`, red `[1,0,0]`. Per-group gains are `normalise.perFilter[f].gain` on every member of the group. Starting numbers (look round 1, tuned in (c)):
+
+| id | name | `fixed` colours | luminance | normalise low · skyFrom | gains · display gain | noiseSigmas (start) | source |
+|---|---|---|---|---|---|---|---|
+| `nasa-carina` | NASA Carina | F062, F087 blue; F106, F129 green; F158, F184, F213 red | — | 2 · low | blue ×0.85, red ×1.3 · 1.15 | 7 (≈ fixed 0.05) | STScI Carina page, direct |
+| `nasa-galactic-centre` | NASA Galactic Centre | F062, F106 blue; F158 green; F184, F213 red | — | 2 · low | 1 · 1 | 7 | NASA asset page, direct |
+| `nasa-abell-3128` | NASA Abell 3128 | F062 blue; F106 green; F158, F213 red | F146, amount 1 | 5 · neutral | 1 · 1 | 40 (≈ fixed 0.3) | search extract |
+| `nasa-fornax-a` | NASA Fornax A | F062 blue; F158 green; F213 red | F146, amount 1 | 5 · neutral | 1 · 1 | 40 | search extract |
+
+`PRESET_RECIPES` order: spread-hues, fixed-hues, the four NASA presets in table order, mast-like.
+
+- [ ] The existing `every preset parses` test covers the files; add no preset-value test.
+- [ ] **📸 Capture** (headless GPU Chromium, scratchpad script; every pick through the UI or the store, all of each preset's filters mixed, opacity 1, 1728 × 1000):
+  - **(a) Carina.** A 4×4 block in program 1059 (inside RA 158.5–160.6°, Dec −59.3…−57.8°; log its centre). NASA's STScI 25 % JPEG (0.44″/px) does not register onto our block (look round 1), so compare tone and colour on a cavity-rim crop at the same scale: our render next to `S/look1/nasa-carina-region.jpg`, plus two 1:1 crop pairs (nebulosity, star field).
+  - **(b) Abell 3128 and Fornax A** (programs 1061, 1060) next to NASA's JPEGs (`S/look1/nasa-abell-crop.jpg`; Fornax A from `science.nasa.gov` as in look round 1). Galactic Centre (1054) beside NASA's asset image if a quick download finds it.
+  - **(c) Tune.** Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
+  - **(d) Seams.** Rerun `seam-check` (three modes) on the Carina block with the tuned preset, numbers in the ledger.
+- [ ] Commit.
+
+### Task D11: Picking a NASA preset sets the mix (owner's answer pending — do not start)
+
+**Status:** blocked on the spec's open question. If the owner answers "no", this task is deleted and the DoD's deferred list keeps "auto-setting the mix". If "yes", the task is written in full (contract: which saga reacts to a preset pick, the filters taken from the preset's `fixed` colours plus its luminance filter, intersected with the area's filters; a user's later mix edit is not undone) and runs after D10.
+
+### File map additions
+
+```
+packages/shared/src/@types/recipe/steps/{Background,Normalise,Fade,Stretch,Colour,Combine,Display,Luminance,Tone,Saturation}Step.ts   (D3 move + D7–D8)
+packages/explorer/src/recipes/steps/{luminance,tone,saturation}Step.constants.ts · recipes/presets/nasa-{galactic-centre,abell-3128,fornax-a}.json
+packages/explorer/src/utils/display/{mosaicDisplay,measuredRanges,display.constants,layerGroups,monotoneTangents}.ts   (D3 move; utils/recipe/recipe.constants.ts and measuredRange.ts gone)
+packages/explorer/src/@types/mosaic/{LayerGroups,ToneParams}.ts
+packages/explorer/src/services/mosaicOverlay/{shaders/{composite,finish}.wgsl, @types/DrawPlan.ts}
+packages/explorer/src/components/recipe/CurveField/
+tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
+```
+
+### Definition of Done additions
+
+**Deliverables:**
+- `shot`, `gpu-check` and `seam-check` require `--url`.
+- `StepDef.idle` + `DrawFacts`; the Fade row's "needs float data" note.
+- Group passes (group target, composite pass, group records); the 48 B layer record without `weight`.
+- `CombineStep` `screen`; `NormaliseStep.skyFrom`; `LuminanceStep`, `ToneStep`, `SaturationStep` in the registry, in order 7–9; `FieldSpec` `curve`.
+- `layerGroups`, `measuredRanges`, `monotoneTangents`; `MosaicDisplay` carries `groupWeights`, `luminance`, `tone`, `saturation`.
+- `CurveField`.
+- Presets NASA Galactic Centre, Abell 3128 and Fornax A; NASA Carina on Screen with per-group gains, the map sources named in `presets.constants.ts`.
+- GPU checks `groups`, `screen`, `luminance`, `finish`.
+
+**Observable behaviours:**
+- Spread hues and Fixed hues look as before (D4 diff ≤ 1/255).
+- **NASA Carina over all seven filters reads as the press image's tone and colour:** Screen-blended hues, NASA's warm cast from the group gains, no seam across cells (seam-check logged).
+- **Abell 3128 under its preset has a neutral sky** (channel medians within 2/255).
+- **The new steps answer within a frame with no request:** switching combine to Screen or sky to neutral, toggling luminance, tone or saturation, dragging a curve handle.
+- Fornax A with F146 mixed: luminance on vs off visibly changes faint-structure noise; with F146 not mixed the row says so and the image is unchanged.
+- Fade without float data says why it does nothing.
+- A saved Phase C recipe loads and looks the same.
+
+**Deferred (do not chase):**
+- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213); two-point balance; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
+- An LMC preset (until program 1008 renders); an Orion preset (no published map).
+- SCNR; per-target filter drops; artefact repair (bloom, ghosts, the worm).
+- Auto-setting the mix from a preset, unless the owner answers yes (D11).
+- Making the default preset press-like (the look-iteration loop decides).
+- An editable curve x (knots stay at fixed x).
+
 ### Task 26: Close-out
 
 **Files:** `packages/docs/adrs/<n>-webgpu-overlay-above-aladin.md`, `packages/docs/adrs/<n+1>-recipe-as-data.md` (via the `adr` skill), whatever the audits touch.

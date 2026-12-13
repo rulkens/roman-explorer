@@ -389,6 +389,81 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 
 **Deferred:** err, weight and context arrays; a depth view; a σ from the err array if the data-estimated σ proves too coarse.
 
+## Phase D: press-look steps
+
+**Owner goals (2026-12-12):** seamless mosaics, and parity with NASA's press images ([research report](../../research/reports/Press%20image%20parity%20for%20Roman%20mosaics.md)). Phase C's fix wave already re-anchored the stretch (normalise low p5, white 20 on a 0.01–100 log range, softness 0.15, noiseSigmas 20) and fixed Lupton's black, which closed most of look round 1's gap. Phase D adds the report's remaining cheap, per-pixel steps: hue groups stretched as one, a Screen combine, a neutral-sky option on normalise, an optional luminance layer, NASA's published Roman colour maps as presets with per-group gains, and finishing (contrast, a curve, saturation and vibrance in OKLab). All are render steps: uniforms only, nothing fetched, in the fixed order.
+
+**Seamlessness invariant.** Nothing is computed per tile or per viewport. The only per-tile number stays the measured background offset; every other parameter is a global uniform from the recipe and the session-pooled `MosaicState.stats`/`sigmas`. No framebuffer reduction, no per-cell anchor, no auto-levels from what is on screen.
+
+**Ground preparation** (`refactor-ground`; prep commits first):
+1. `packages/shared/src/@types/recipe/` is at its 12-entry cap. The seven step types move to `recipe/steps/` (6 entries above, 10 in `steps/` after Phase D).
+2. `packages/explorer/src/utils/recipe/` (11 entries) mixes the recipe *format* (parse, library, bake, summaries) with turning a recipe into GPU uniforms. The second concern moves to `utils/display/`: `mosaicDisplay`, `measuredRange` (becoming `measuredRanges`) and the `UNMEASURED_*` constants (`display.constants.ts`; `recipe.constants.ts` goes). Phase D's new pure helpers land there.
+3. **Groups are the missing joint.** Every filter accumulates `weight · stretch(n)` in one pass, so a stretch can only run per filter (add) or on the shared intensity (lupton). Grouped stretch, Screen and luminance need a per-group sum *before* the curve. The accumulate pass therefore draws **one colour group at a time** into a group target, and a new composite pass stretches the group, applies its weight and blends it into the Phase C target pair. The weight moves from the per-filter layer record to a group record. With distinct colours every group is one filter, so add and lupton draw as before.
+
+**Order and spaces** (fixed; ✚ = new in Phase D):
+
+| # | Kind | Space | Params (defaults) |
+|---|---|---|---|
+| 1 | `background` | linear, per filter (accumulate) | as Phase C |
+| 2 | `normalise` | linear, per filter | ✚ `skyFrom`: `'low'` \| `'neutral'` (default `'low'`) |
+| 3 | `fade` | linear, per filter | as Phase C |
+| 4 | `stretch` | per group (composite); lupton: intensity (resolve) | as Phase C |
+| 5 | `colour` | groups: filters with an equal sRGB colour | as today |
+| 6 | `combine` | display-referred linear (composite + resolve) | `mode`: lupton \| add \| ✚screen |
+| 7 | ✚`luminance` (opt.) | display-referred linear | `filter` F146, `amount` 1 |
+| 8 | ✚`tone` (opt.) | OKLab L | `contrast` 1, `curve` [0, .25, .5, .75, 1] |
+| 9 | ✚`saturation` (opt.) | OKLab C | `saturation` 1, `vibrance` 0 |
+| 10 | `display` | output | as today (gain runs after saturation) |
+
+- **Hue groups.** A group is the set of mixed filters that share an sRGB colour, numbered in mix order. *Controller's call:* no toggle; with distinct colours a group is one filter, and stretching same-hue filters separately is not a press look. Within a group the members' normalised values are averaged over the members with a finite sample, so a missing filter never darkens its group; across groups the resolve divides by the summed weight of the groups present, as today. **Per-group gains** need no new field: `normalise.perFilter[f].gain` on every member scales the group's mean (look round 1: NASA's warmth is a chosen gain, not a neutral balance). `colormap` gives every filter [1, 1, 1], so it becomes one group and the map shows the stretched mean flux. For MAST-like (linear, clamped) that differs from the old mean of clamped stretches only where a member clips; D4's 📸 measures it.
+- **Screen**: 1 − Π(1 − W_g·s_g), s_g the stretched group. The composite sums −ln(1 − min(W_g·s_g, 0.999)) additively and the resolve takes 1 − exp(−Σ / a); no new blend state, and dividing by the coverage `a` keeps "never darkens". Screen uses the same balanced group weights as add and lupton. Where hues overlap (more than three groups) Screen's white falls short of 1; display gain compensates (a white reference is Phase E's two-point balance). `colormap` needs `add`.
+- **Neutral sky** (`normalise.skyFrom: 'neutral'`). With `'low'` each filter's black is its own `low` percentile, so the sky median lands at a different normalised level per filter: at Abell 3128 (look round 1's pooled percentiles, low 5) n_sky is F062 0.030, F106 0.020, F158 0.007, F213 0.024, and under NASA's Abell map the sky draws ≈ (37, 43, 53)/255, a blue cast that gains cannot remove without moving the whites. With `'neutral'`, every measured filter keeps its spread (`pct(high) − pct(low)`) and gets the sky `p50_f − t · spread_f`, where t is the mean over the mixed measured filters of `(p50_f − pct_f(low)) / spread_f`: every filter's sky median lands at the same n = t, so the sky draws neutral grey at the same overall level. Computed on the CPU from pooled stats (`measuredRanges`), no shader change; `perFilter.sky` still overrides. *Controller's call (evidence above):* this is the cheap neutral-sky option, and it replaces the draft's two-point `balance` for Phase D; balance (sky and white anchors through a CPU twin of the stretch) moves to Phase E. Nebula presets keep `'low'`: their p50 is nebulosity, not sky.
+- **Luminance (LRGB).** The named filter takes no hue: Spread hues spreads over the rest of the mix, and `fixed` and overrides ignore it. It accumulates as its own group into a luminance target. In the resolve, after the combine: Y_L = stretch(mean) of that group; Yt = mix(Y(c), Y_L, amount) with Rec.709 Y; c′ = c·Yt/Y(c), grey Yt where Y(c) ≈ 0. Chromaticity is kept and luminance set, as in Lupton. *Controller's call:* NASA does not publish how F146 was blended; this is the hue-preserving reading. If the filter is not in the mix, the step draws nothing and its row says so (the "a dead control says why" rule). `colormap` rejects a luminance step (a map has no chromaticity to keep). Where colour coverage is 0 the pixel stays transparent.
+- **Tone and saturation** act on display-referred linear colour, first clipped hue-preservingly (÷ max when it exceeds 1). In OKLab, contrast is a power curve about L = 0.5; the curve is a monotone cubic (Fritsch–Carlson; tangents on the CPU) through 5 knots at fixed x, its end knots the output black and white. (a, b) scale by L′/L, so tone changes lightness, not saturation. Then C′ = C·saturation·(1 + vibrance·(1 − min(C/0.33, 1))). A gamut clip, display gain, sRGB and opacity follow. *Controller's call:* the input black and white are `stretch.black`/`white`, the output ones the curve's end knots; no third Black slider.
+
+**Recipe format.** `version` stays 1. The new steps are optional kinds, `screen` and `skyFrom` are new choices with defaults, so every saved recipe parses unchanged (existing defaults policy). `curve` is validated as 5 numbers, each 0–1 and non-decreasing. The one look change is add mode with repeated colours, which now stretches per group; no saved preset used it, so *controller's call:* no version bump.
+
+**GPU.** Per frame: clear the composite pair. For each colour group with draws, render it into the group target (rgba16float, cleared: Σn, Σ finite members, Σ softness) and composite it (add: W·stretch(N, soft); screen: −ln(1 − W·s); lupton: W·N; alpha mean(W); softness target soft·mean(W)). Then render the luminance group into its own target, then resolve. Draws per frame are unchanged; the extra cost is one clear and one fullscreen composite per group (≤ 8).
+
+| Uniform | Layout (bytes) |
+|---|---|
+| layer record (accumulate, 256 B stride) | 48 B: anchor vec3f @0, tileOffset @12, sky @16, spread @20, filterGain @24, preview @28, stretchSigma @32, fadeSigma @36 (`weight` leaves) |
+| group record (composite, 256 B stride) | 16 B: weight vec3f @0 |
+| display row | Phase C @0–44; lumAmount @48 (64 B, D7); curveY vec4f @64, curveM vec4f @80, curveY4 @96, curveM4 @100, contrast @104, saturation @108, vibrance @112 (128 B, D8) |
+
+Absent steps write identity values (amount 0, identity knots, contrast 1, saturation 1, vibrance 0): one shader path, no branch per step.
+
+**Presets** (stretch asinh, background on). Spread hues, Fixed hues and MAST-like are unchanged. The NASA presets carry NASA's published maps, Screen, opacity 1 (a press image shows only Roman's light) and per-group gains; their numbers start from look round 1 and are tuned against NASA's images in D10 (📸).
+
+| Preset | Groups (blue → red) | Luminance | `skyFrom` | Starting numbers | Map source |
+|---|---|---|---|---|---|
+| NASA Carina | F062+F087 · F106+F129 · F158+F184+F213 | — | low | low 2; red ×1.3, blue ×0.85; display gain 1.15 | STScI page, direct |
+| NASA Galactic Centre | F062+F106 · F158 · F184+F213 | — | low | low 2 | NASA asset page, direct |
+| NASA Abell 3128 | F062 · F106 · F158+F213 | F146 | neutral | low 5 | search extract |
+| NASA Fornax A | F062 · F158 · F213 | F146 | neutral | low 5 | search extract |
+
+*Controller's call:* no LMC preset yet. Its program-1008 coadds 404 (the `groupSkycells` mirroring bug in `preview-404-report.md`), so the preset could not be checked; it returns when the LMC renders. Orion has no published map. `tone` and `saturation` enter a NASA preset only where the side-by-side shows they close a visible gap.
+
+**Testing** (only what can break): `layerGroups` (equal colours → one group, the luminance filter alone); `measuredRanges` neutral skies by hand; `monotoneTangents` (Fritsch–Carlson criterion on random knots); `parseRecipe` (curve rules, Screen + colormap and luminance + colormap rejected, an old recipe unchanged); `packDisplay` offsets; GPU checks `groups`, `screen`, `luminance` and `finish` against hand values, including "every new step absent = Phase C output".
+
+**Risks.**
+- **Pass cost.** Eight groups at 4K come to ~1 GB/frame of composite bandwidth, measured at D4. The overlay redraws only on change.
+- **The neutral sky moves with the mix and the session.** t is a mean over the mixed filters' pooled stats, so adding a filter or panning to new coadds shifts every filter's black slightly, the same for every tile (no seam).
+- **The F146 blend is unpublished**, so the luminance mix is a reading, not a copy.
+- **Search-extract maps.** Abell 3128 and Fornax A may be wrong in a filter; the side-by-side is the check.
+- **What a global curve cannot do.** Look round 1's largest remaining gap is local contrast (Fornax A's rings, Carina's dust edges), and NGC 2862's diagonal colour patches are sky steps inside the F062/F213 coadds. Both are Phase E.
+- **Retouching parity is out of reach** (bloom, ghosts, the worm).
+
+**Phase E candidates** (neighbourhood and data-side ops, not now):
+- **Multiscale local contrast / HDR** (starlet base compression, star-masked): look round 1's largest remaining gap.
+- **Sky-surface background**: an optional per-coadd coarse sky-median grid, built server-side like the σ grid and subtracted bilinearly; off for nebula presets. It removes the exposure-box sky steps inside coadds (NGC 2862: F213 +0.56σ, F062 −0.25σ), which no per-tile offset can.
+- **Two-point balance** (pooled sky → neutral grey, a white reference → white, through a CPU twin of `stretch()`), if neutral sky plus gains leave a cast.
+- σ-guided denoise (starlet threshold K·σ_j on the pooled σ, linear, per group); star reduction; saturated-core fill; OKLab chroma-noise filtering.
+
+From the report's halo analysis, a J-scale starlet reaches 2(2^J − 1) px (14 px for 3 scales, 254 for 7), too deep for 600 px chunks, so the neighbourhood ops run in screen space on the composited framebuffer, padded by the kernel radius; radii in arcseconds, coarse scales from pyramid levels, thresholds from global stats only, normalised convolution Σw·v/Σw so NaN and unloaded neighbours fade out.
+
+**Open question (owner):** should picking a NASA preset also set the chart's mix to that preset's filters (those the area has)? Today recipes never touch the mix; look round 1 found the Carina map over Fornax A's filters turns magenta (no green group). Recommended yes. Plan Task D11 waits for the answer.
+
 ## Open questions
 
-None open. *Controller's call (owner AFK):* saving a recipe captures what the visitor sees: the mix's per-filter colour picks are baked into the recipe as `fixed` colours for those filters (one data format, reusable); loading a recipe clears the overrides.
+One open: Phase D's, above (does picking a NASA preset set the mix?). *Controller's call (owner AFK):* saving a recipe captures what the visitor sees: the mix's per-filter colour picks are baked into the recipe as `fixed` colours for those filters (one data format, reusable); loading a recipe clears the overrides.
