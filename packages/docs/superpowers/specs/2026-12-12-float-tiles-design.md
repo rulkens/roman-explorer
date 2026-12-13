@@ -763,6 +763,10 @@ The view row is unchanged: each view (main, base) packs its own. Absent steps wr
 - Galactic Centre: tone top capped, curve [0, 0.32, 0.6, 0.74, 0.76], saturation 1.2, F062/F106/F158 gains 0.55: 156/66/32, saturated 0.36 % (was 3.81 %; NASA 0.27 %), C 0.112 / 31°. The cap flattens star cores (Lp99 0.753 vs NASA 0.842), the price of the saturation.
 - σ-less fallback: at or under 0.09 % saturated, no single-channel blowout.
 
+**E5 part 3 landed (Carina chroma, per region against the registered NASA crop).** Owner verdict on part 2 was a bit bland: NASA's cavity sky is blue, its dust warmer orange. Mix gains moved (blue F062/F087 ×1.2, green F106/F129 ×1.25, red F158/F184/F213 ×1.55), saturation 1.1, display gain 0.95; tone, balance and noise sigmas unchanged.
+- Cavity C 0.040 / 263° (NASA 0.040 / 254°), dust C 0.030 / 16° (NASA 0.029 / 11°), global C 0.024 / 360° (NASA 0.022 / 352°), Lp50 0.731 (NASA 0.722), saturated 0.27 %.
+- The green gain was the lever for the cavity (NASA's G is 20 above R; ours was level). Noise sigmas above 7 darken the frame and cannot be recovered with gain; the denser faint-star grain stays open without local contrast. Our dust is more chromatic than NASA's (mean C 0.049 vs 0.036).
+
 ### Pooling per area
 
 **Decided (owner ruling, 2026-12-13): stretch pooling is per area.** `mosaic.stats` and `sigmas` pool the streamed coadds of the selected skycells alone, whichever filters the mix draws now (`measureBatchSaga`, re-pooled when a manifest arrives or the area changes), so the same area under the same recipe looks the same whatever was selected before, and balance's anchors are the area's own (Phase E review I2). Why, measured in E5 (Galactic Centre, NASA preset, same view, fresh browser each): alone, sky 151/76/18, C 0.102/45°, 2.5 % saturated; after visiting Carina first, 229/135/0, C 0.160/59°, 8.7 % saturated (F062 p84 0.61 → 1.67, F184 p50 12.5 → 4.7 MJy/sr). The alone value equals D11d's, so pooling does not explain the D10 → D11d drift (143/70/19 → 151/76/18, likely the v4 histograms).
