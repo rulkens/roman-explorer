@@ -354,21 +354,20 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 | 5–7 | `colour`, `combine`, `display` | render | none |
 
 - *Controller's call:* the noise-aware stretch is a **stretch option, not a separate step**. Softness is one fact, so it gets one writer; a separate step that overrides `stretch.softness` would give it two.
-- `FieldSpec` (number) gains `showWhen?: { key; equals }`, so the editor and the exposure controls show Softness under `fixed` and Sigmas under `noise`. Where there is no σ, noise mode draws with Softness, so Softness shows and Sigmas shows disabled with its `disabledNote`, "needs float data · using Softness" (*coordinator ruling*: a control that does nothing says why).
+- `FieldSpec` (number) gains `showWhen?: { key; equals }`, so the editor and the exposure controls show Softness under `fixed` and Sigmas under `noise`. Until the filter's σ is pooled, noise mode draws with Softness, so Softness shows and Sigmas shows disabled with its `disabledNote`, "needs float data · using Softness" (*coordinator ruling*: a control that does nothing says why).
 - `StretchCurve` folds into `StretchStep['curve']`, because `packages/shared/src/@types/recipe/` is at the 12-entry cap and `FadeStep` needs the slot.
 - A missing `soften` parses to `'fixed'`, so a user-saved recipe keeps its look. No version bump: per the existing policy, new params take their defaults.
 - **Fade stays off** in every preset (it hides real faint light; the visitor opts in).
 - **Noise softening goes on** in Spread hues, Fixed hues and NASA Carina. MAST-like stays `fixed`. *Controller's call:* it now costs no download, and making cells of unequal depth look alike is what the feature is for. `noiseSigmas` is 20 in the registry and the three presets: measured at NGC 2862 and Abell 3128, noise mode at 20σ lands within 0.01 sky L of the fixed look at softness 0.15, so previews, which draw with `softness`, look like the floats that replace them.
 
 **GPU.**
-- **σ textures:** one r32float texture per coadd × level, 6 × 6, built from `manifest.sigma` (null → NaN) when `setScene` sees a manifest. A scene coadd already carries its manifest, so the overlay API does not change.
-- A chunk draw binds the σ texture for its own level at accumulate `@group(1) @binding(2)` (the fade's) and level 0's at `@binding(3)` (the stretch's, see Risks). A preview, or a level the σ grid lacks, binds one shared 1×1 NaN texture.
-- The σ texture is sampled with the existing `sampleFinite` at gutter 0: bilinear between cell centres, taps clamped at the edges, NaN cells skipped. The sample point is `coreUv`, the chunk's interior uv mapped onto the core through a per-draw `coreRect`.
-- **Uniforms:** the display row gains `soften` u32, `noiseSigmas`, `fade` u32 and `fadeK` (32 → 48 B). The layer record gains `coreRect: vec4f` at byte 48 (48 → 64 B, still under the 256-B stride).
+- **One pooled σ per filter and level** (*coordinator ruling*, Phase C fix S1): the store pools the finite cells of every coadd's σ grid per filter and level when its manifest arrives (`poolSigma`, behind the same never-pooled-twice guard as the histograms), and `mosaicDisplay` hands each layer their medians (`sigmaMedians`, NaN where a level has none). The whole mosaic softens and fades by one number per filter, so no step appears where two cells meet; a per-cell σ differed by up to 1.5× across a boundary and drew one (seam-check, noise and fade modes).
+- `packDisplay` writes two floats into each layer record, σ over the layer's MJy/sr spread so it is in the same normalised units as n: `stretchSigma` from level 0 (see Risks) and `fadeSigma` from the drawn level. A preview softens by the same pooled σ, so it looks like the floats that replace it, and draws no fade (`fadeSigma` NaN). NaN, or σ ≤ 0, falls back to `softness` and no fade. No σ texture, no extra binding: accumulate group 1 is the layer record and the values texture, as before.
+- **Uniforms:** the display row gains `soften` u32, `noiseSigmas`, `fade` u32 and `fadeK` (32 → 48 B). The layer record gains `stretchSigma` @44 and `fadeSigma` @48 (still 64 B, under the 256-B stride).
 - **Lupton** stretches the summed intensity in the resolve pass, so the per-pixel softness has to reach that pass. The accumulate pass writes a second target, `r16float`, holding Σ softness·mean(weight). The resolve pass divides it by the weight sum, which gives the weight-mean softness, and `stretch()` takes that softness as an argument. In fixed mode the target holds `display.softness` everywhere, so there is one code path with no branch on the mode.
 - Taking the weight-mean of the layers' softness, rather than combining their σ in quadrature, overestimates the intensity's noise by up to √N; `noiseSigmas` absorbs that constant.
 
-**The cold placeholder.** Previews carry no σ, so they draw as before: fixed softness, no fade. σ arrives with the manifest, before any chunk can draw, so a float chunk always has its σ. There is no half-noise-aware state. Noise mode falls back to `softness` wherever there is no σ (previews only, a production build with no level source, floats not yet arrived), and the panel then shows Softness with Sigmas disabled (*coordinator ruling*).
+**The cold placeholder.** σ arrives with the manifest, before any chunk can draw, so a float chunk always has its filter's pooled σ, and previews soften by it too; they never fade. Noise mode falls back to `softness` only until a filter's σ is pooled (a production build with no level source, the first manifests not yet arrived), and the panel then shows Softness with Sigmas disabled (*coordinator ruling*).
 
 **Testing** (only what can break):
 - `robustSigma` by hand and on seeded Gaussian noise with outliers.
@@ -377,12 +376,16 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 - A checksum mismatch fails the build and writes no manifest.
 - A v1 manifest rebuilds.
 - `parseRecipe` defaults for the new fields.
-- `packDisplay` offsets.
-- GPU check `noise`: fade and noise softness against hand values, and σ sampled at the chunk's own core point (`noise-placement`); the resolve's Lupton reads the softness target and applies black first (`lupton-softness`, `lupton-black`).
+- `poolSigma` and `sigmaMedians` by hand; the reducer pools a coadd's σ once.
+- `packDisplay` offsets and the σ floats over the spread.
+- GPU check `noise`: fade and noise softness against hand values, each reading σ from its own level; the resolve's Lupton reads the softness target and applies black first (`lupton-softness`, `lupton-black`).
+- seam-check in fixed, noise and fade (k 2) modes, each boundary in four stretches.
 
 **Risks.**
-- **A visible jump at each level swap.** A finer level's σ is larger than its coarser neighbour's (binning averages noise down), so the drawn level's softness rises when a finer level replaces a coarser one; measured 1.2–1.7 per step. The stretch therefore reads level 0's grid (b3), while the fade keeps the drawn level's σ, since that is the S/N test on the value drawn.
-- **Very crowded cells.** In crowded fields, clipping leaves a σ biased high, so the softness is too soft there. A null cell falls back to its neighbours through the NaN-skipping bilinear.
+- **A visible jump at each level swap.** A finer level's σ is larger than its coarser neighbour's (binning averages noise down), so the drawn level's softness rises when a finer level replaces a coarser one; measured 1.2–1.7 per step. The stretch therefore reads the filter's pooled level-0 σ, while the fade keeps the drawn level's, since that is the S/N test on the value drawn.
+- **Very crowded cells.** In crowded fields, clipping leaves a σ biased high; the median over every pooled cell keeps a few such cells from moving the filter's σ, and a null cell simply adds nothing.
+- **One σ hides depth changes.** A pooled σ softens a deep cell and a shallow one alike, so a shallow cell's noise shows a little more. The alternative, a σ per cell, drew a visible step wherever two cells of unequal depth met.
+- **The pooled σ drifts with the session.** Like the histograms, it pools every coadd seen so far, so panning to new coadds of a filter can nudge its σ and the softness with it.
 
 **Deferred:** err, weight and context arrays; a depth view; a σ from the err array if the data-estimated σ proves too coarse.
 

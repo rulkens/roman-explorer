@@ -781,9 +781,9 @@ Spec: "Phase C: noise from the data, checksums on download". Tasks 27–31 run a
 
 ### Review focus additions
 
-6. **σ for the wrong level.** The σ texture a chunk binds must be the drawn chunk's level. A level-0 σ on a level-3 chunk makes the softness 2–8× off with no error. Check `planDraws` and the bind-group cache key (Task 30).
+6. **σ for the wrong level.** The fade's σ must be the drawn chunk's level (since fix wave S1, `fadeSigma` from `OverlayDraw.level`). A level-0 σ on a level-3 chunk makes the softness 2–8× off with no error. Check `planDraws` and the bind-group cache key (Task 30).
 7. **The MD5 covers exactly the used bytes.** The hash covers bytes `[6 + headerSize, 6 + headerSize + usedSize)` of the block: not the header, and not `allocatedSize`. A mismatch must leave no manifest (Task 27 test).
-8. **null in JSON, NaN on the GPU.** `JSON.stringify(NaN)` writes `null`. The build writes `null` explicitly, and the overlay maps `null` back to NaN when it fills the σ texture, never to 0: a σ of 0 divides by zero in the fade (Tasks 28, 30).
+8. **null in JSON, NaN on the GPU.** `JSON.stringify(NaN)` writes `null`. The build writes `null` explicitly, and the client drops `null` cells when it pools σ, never reading them as 0: a σ of 0 divides by zero in the fade (Tasks 28, 30).
 9. **Byte layouts move in step.** The `overlayShaders.constants.ts` contract comment, `packDisplay`, `display.wgsl` and `accumulate.wgsl` change together. The `packDisplay` test pins the new offsets (Task 30).
 
 ### Task 27: Block checksums are verified on download
@@ -904,6 +904,8 @@ sigmaTexels(grid: SigmaGrid, level: number): Float32Array          // cells×cel
 - The overlay fills the σ textures in `setScene` from each `SceneCoadd.manifest.sigma`, one per level. They are cached in `createCache` under `` `${fileSetName}|σ${level}` `` and dropped with the coadd.
 - A chunk's bind group key includes the level, so a chunk can never bind another level's σ (Review focus 6).
 
+**Fix wave S1 (coordinator ruling), supersedes the σ textures above.** A per-cell σ drew a step wherever two cells of unequal depth met, so σ is pooled: one number per filter and level, the median of the finite cells of every coadd seen (`poolSigma`, `sigmaMedians`, `mosaic.sigmas`). The layer record carries `stretchSigma` @44 (level 0) and `fadeSigma` @48 (the drawn level), both over the spread, NaN when not pooled; a preview softens by them and draws no fade. Removed: the σ textures and their upload and cache, g1 b2/b3, `sigmaTexels`, `coreRect`, `PREVIEW_CORE_RECT`, the `noise-placement` gpu-check. `OverlayDraw` carries `level` in place of `coreRect`.
+
 - [ ] Test `packDisplay writes the 48-byte display row and coreRect at layer byte 48`: soften `noise` → u32 1 at float 8, noiseSigmas at 9, fade k at 11 with u32 1 at 10. A chunk draw's `coreRect` lands at record floats 12–15, and a preview's is `(0, 0, 1, 1)`.
 - [ ] Test `sigmaTexels maps null to NaN`: a grid with one null → that texel `Number.isNaN`, the rest copied row-major.
 - [ ] GPU check `noise` (`tools/gpuCheck/page/noiseCheck.ts`), a 2×2 r32float data texture with every value equal, and a 6×6 σ texture of 0.1:
@@ -940,7 +942,7 @@ Load `create-component` and `ui-ux.md` first.
 ```
 packages/data/src/@types/levels/SigmaGrid.ts · @types/devServer/{BuildLogger,SourceBlock}.ts · utils/noise/{robustSigma,sigmaGrid,sortFloats,noise.constants}.ts · devServer/levels/blockMd5.ts
 packages/shared/src/@types/recipe/FadeStep.ts; StretchCurve.ts deleted
-packages/explorer/src/recipes/steps/fadeStep.constants.ts · services/mosaicOverlay/utils/sigmaTexels.ts
+packages/explorer/src/recipes/steps/fadeStep.constants.ts · utils/levels/{poolSigma,sigmaMedians}.ts (fix wave S1; sigmaTexels removed)
 tools/gpuCheck/page/noiseCheck.ts
 ```
 
@@ -950,7 +952,7 @@ tools/gpuCheck/page/noiseCheck.ts
 - `parseBlockHeader` reads the checksum, and the build verifies block MD5s.
 - `robustSigma`, `sigmaGrid`, `SigmaGrid`; `LevelManifest` v2 carries `sigma`.
 - `FadeStep`; `StretchStep.soften`/`noiseSigmas`; `FieldSpec.showWhen`.
-- The σ textures, the softness target and the 48/64-B layouts.
+- The pooled σ per filter and level in the layer record (fix wave S1), the softness target and the 48/64-B layouts.
 - GPU check `noise`.
 
 **Observable behaviours:**
