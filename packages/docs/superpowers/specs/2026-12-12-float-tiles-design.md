@@ -88,7 +88,7 @@ Steps run in a **fixed order**; they toggle and tune, never reorder. A recipe li
 | C NASA Carina | asinh | `fixed`: blue F062+F087, green F106+F129, red F158+F184+F213 | lupton |
 | MAST-like | linear; `normalise` 2 → 98 | `colormap` afmhot | add |
 
-Spread and Fixed hues use low p5, white 20 and softness 0.15; NASA Carina low p2, white 20 and softness 0.05 (a nebula fills the field, so its sky sits lower). MAST-like uses pooled stats, so it shows MAST's stretch character without MAST's seams.
+Spread and Fixed hues use low p5, white 20 and softness 0.15; NASA Carina low p2, white 20 and softness 0.05 (a nebula fills the field, so its sky sits lower). Phase D supersedes the Carina row and adds three NASA presets (see Phase D, Presets). MAST-like uses pooled stats, so it shows MAST's stretch character without MAST's seams.
 
 ## Contracts
 
@@ -97,19 +97,24 @@ Spread and Fixed hues use low p5, white 20 and softness 0.15; NASA Carina low p2
 ```ts
 type FilterId = string;                         // 'F158'
 type Recipe = { version: 1; id: string; name: string; updatedAt: string; steps: Step[] };
-type Step = BackgroundStep | NormaliseStep | StretchStep | ColourStep | CombineStep | DisplayStep;
+type Step = BackgroundStep | NormaliseStep | FadeStep | StretchStep | ColourStep | CombineStep
+  | LuminanceStep | ToneStep | SaturationStep | DisplayStep;   // Phase C adds fade, Phase D the optional three
 type StepKind = Step['kind'];
 type BackgroundStep = { kind: 'background' };                  // match neighbours; offsets are measured, not authored
 type NormaliseStep = { kind: 'normalise'; low: number; high: number; perFilter: Record<FilterId, FilterNormalise> };
 type FilterNormalise = { sky?: number; spread?: number; gain?: number };
-type StretchStep = { kind: 'stretch'; curve: StretchCurve; black: number; white: number; softness: number };
-type StretchCurve = 'asinh' | 'linear' | 'log';
+type FadeStep = { kind: 'fade'; k: number };                   // σ
+type StretchStep = { kind: 'stretch'; curve: 'asinh' | 'linear' | 'log'; black: number; white: number;
+  softness: number; soften: 'fixed' | 'noise'; noiseSigmas: number };
 type ColourStep = { kind: 'colour' } & ColourMode;
 type ColourMode =
   | { mode: 'spread' }                                          // chromaticColors over the mix
   | { mode: 'fixed'; colours: Record<FilterId, Vec3> }          // sRGB 0–1, the mix override's shape
   | { mode: 'colormap'; map: 'afmhot' | 'grey' };
-type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' };
+type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' | 'screen' };
+type LuminanceStep = { kind: 'luminance'; filter: FilterId; amount: number };
+type ToneStep = { kind: 'tone'; contrast: number; curve: number[] };      // five knots at L = 0, ¼, ½, ¾, 1
+type SaturationStep = { kind: 'saturation'; saturation: number; vibrance: number };
 type DisplayStep = { kind: 'display'; gain: number; opacity: number };
 ```
 
@@ -129,7 +134,7 @@ type FieldSpec =
 type RecipeIssue = { step: number | null; message: string };   // reader's words, shown beside the cause
 ```
 
-Pure utils (one per file): `parseRecipe(json: unknown): Recipe | RecipeIssue[]` (unknown version or kind, or colormap + lupton → issues, the file untouched; a missing param → registry default, so adding params needs no version bump; a breaking change bumps `version` with one migration); `layerColours(colour, mix, overrides): Record<FilterId, Vec3>` (sRGB; `spread` delegates to `chromaticColors`; the chart's dropdown reads it too); `balanceWeights(colours): Record<FilterId, Vec3>` (linearise, white-balance); `mosaicDisplay(recipe, mix, stats, offsets): MosaicDisplay` (the body of `selectMosaicDisplay`).
+Pure utils (one per file): `parseRecipe(json: unknown): Recipe | RecipeIssue[]` (unknown version or kind, or colormap + lupton → issues, the file untouched; a missing param → registry default, so adding params needs no version bump; a breaking change bumps `version` with one migration); `layerColours(colour, mix, overrides): Record<FilterId, Vec3>` (sRGB; `spread` delegates to `chromaticColors`; the chart's dropdown reads it too); `balanceWeights(colours): Record<FilterId, Vec3>` (linearise, white-balance; Phase D: one entry per colour group, `Vec3[]`); `mosaicDisplay(recipe, mix, stats, offsets): MosaicDisplay` (the body of `selectMosaicDisplay`).
 
 **Level wire format.** A coadd's core (4800 px after crop) is binned into levels 0–5 (4800 … 150 px, exact halvings) and cut into chunks of at most 600 px: 8×8 chunks at level 0, 4×4, 2×2, then one each for levels 3–5 (*controller's call*: 600 = 4800/8 keeps every chunk 1.4 MB and lets deep zoom fetch only what is on screen). Each chunk carries a 1-px gutter from its neighbours (NaN past the core) so the manual bilinear needs no cross-texture taps.
 
@@ -149,10 +154,11 @@ type ChunkKey = { fileSetName: string; level: number; cx: number; cy: number };
 type TanWcs = { crval: Vec2; crpix: Vec2; cd: Mat2 };          // degrees; crpix 0-based on the cropped core
 type Histogram = { min: number; max: number; counts: number[] }; // fixed bins on asinh(v); mergeable by adding counts
 type LevelManifest = {
-  format: 'rx-levels'; version: 1; coadd: CoaddRef; filter: FilterId;
+  format: 'rx-levels'; version: 3; coadd: CoaddRef; filter: FilterId;
   corePx: number; chunkPx: number; gutterPx: number; levels: number;
   wcs: TanWcs; histogram: Histogram;                            // level 2 (1200 px): p99.5 within ~3 % of full res
   edgeBin: number;                                              // 8: overlap strips binned 8x, see the edges file
+  sigma: SigmaGrid;                                             // Phase C: each level's sky noise
 };
 type LevelChunk = { key: ChunkKey; width: number; height: number; gutter: number; data: Float32Array };
 type GreyImage = { width: number; height: number; data: Float32Array };   // a decoded preview, 0–1, NaN = no data
@@ -191,10 +197,15 @@ type SceneCell = { name: string; corners: Vec2[]; coadds: SceneCoadd[] };   // c
 type SceneCoadd = { filter: FilterId; ref: CoaddRef; wcs: TanWcs | null };  // null until its manifest arrives
 type MosaicDisplay = {                              // prep 3's one row, grown
   layers: LayerParams[];                            // one per mixed filter, any number
+  groupWeights: Vec3[];                             // linear, balanced over colour groups; index = LayerParams.group
   stretch: Omit<StretchStep, 'kind'>; combine: CombineStep['mode']; colormap: 'afmhot' | 'grey' | null;
-  offsets: Record<string, number>; gain: number; opacity: number;   // fileSetName → MJy/sr; {} when background is off
+  offsets: Record<string, number>; fade: number | null; gain: number; opacity: number;   // offsets: fileSetName → MJy/sr, {} when background is off
+  luminance: number;                                // the luminance step's amount; 0 absent or unmixed
+  tone: ToneParams; saturation: Omit<SaturationStep, 'kind'>;   // identity when absent
 };
-type LayerParams = { filter: FilterId; weight: Vec3; sky: number; spread: number; gain: number };   // weight: linear, balanced
+type LayerParams = { filter: FilterId; group: number | 'luminance'; sky: number; spread: number; gain: number;
+  measured: boolean; sigmas: number[] };            // sigmas: pooled σ per level, MJy/sr
+type ToneParams = { contrast: number; curve: number[]; tangents: number[] };   // tangents: monotoneTangents of curve
 type GpuStatus = 'pending' | 'ready' | 'unsupported' | 'lost';
 ```
 
@@ -224,7 +235,7 @@ type MosaicState = MosaicProgress & {
 | Pooled histograms, neighbour offsets, progress, GPU status, disk status | Measured facts (descriptors) | `mosaic`, `recipe` slices | one saga each → selectors |
 | Float chunks, GPU textures, preview images, live view | Resource | `levelSource`, `mosaicOverlay`, Aladin | services; sagas orchestrate |
 
-*Controller's call*: pooled histograms and solved offsets are dispatched as measured facts (≈ 2 KB per filter, one number per tile), so percentiles and the display row stay pure selectors over the store, and the chunks never enter it.
+*Controller's call*: pooled histograms and solved offsets are dispatched as measured facts (≈ 40 KB of manifest per coadd, most of it the 16 384-bin histogram; one number per tile), so percentiles and the display row stay pure selectors over the store, and the chunks never enter it.
 
 - **`mosaicSaga`** (store/mosaic): writers = selection, cache merges, the mix's filters (not its colours). Signature = cells + mixed filters, so a render edit or colour pick never restarts it. On change: `setScene`, previews for every cell × mixed filter, then `streamLevelsSaga` when the plan has at most 16 cells (`previewsOnly` above that, `capped` above 64).
 - **Previews:** `previewCache` fetches each `_preview.png`; `previewValue` inverts afmhot and `noDataMask` marks white joined to the edge as NaN; `uploadPreview`. A preview draws in its cell × filter until that filter's float level is drawable there, stretched like the floats. Its values are its own coadd's 2–98 % stretch, so once that coadd's manifest (and so its level-2 histogram) is known, its sky and spread are re-expressed per cell in preview units, tile offset included, and it lands on the shared float normalisation with no seam and no jump when the floats replace it. Before the manifest arrives, and in previews-only mode (17–64 cells), constants measured from NGC 2862 F158 stand in, and MAST's per-file seams can show. It covers the full 5000 px, so it is cropped to the core like the floats (UV inset 100/5000).
@@ -358,7 +369,7 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 - `StretchCurve` folds into `StretchStep['curve']`, because `packages/shared/src/@types/recipe/` is at the 12-entry cap and `FadeStep` needs the slot.
 - A missing `soften` parses to `'fixed'`, so a user-saved recipe keeps its look. No version bump: per the existing policy, new params take their defaults.
 - **Fade stays off** in every preset (it hides real faint light; the visitor opts in).
-- **Noise softening goes on** in Spread hues, Fixed hues and NASA Carina. MAST-like stays `fixed`. *Controller's call:* it now costs no download, and making cells of unequal depth look alike is what the feature is for. `noiseSigmas` is 20 in the registry and the three presets: measured at NGC 2862 and Abell 3128, noise mode at 20σ lands within 0.01 sky L of the fixed look at softness 0.15, so previews, which draw with `softness`, look like the floats that replace them.
+- **Noise softening goes on** in Spread hues, Fixed hues and NASA Carina. MAST-like stays `fixed`. *Controller's call:* it now costs no download, and making cells of unequal depth look alike is what the feature is for. `noiseSigmas` is 20 in the registry, Spread hues and Fixed hues: measured at NGC 2862 and Abell 3128, noise mode at 20σ lands within 0.01 sky L of the fixed look at softness 0.15, so previews, which draw with `softness`, look like the floats that replace them. (Phase D: all four NASA presets soften at noise, Carina and Galactic Centre at 7, Abell 3128 and Fornax A at 40, each with a `softness` tuned to match on previews.)
 
 **GPU.**
 - **One pooled σ per filter and level** (*coordinator ruling*, Phase C fix S1): the store pools the finite cells of every coadd's σ grid per filter and level when its manifest arrives (`poolSigma`, behind the same never-pooled-twice guard as the histograms), and `mosaicDisplay` hands each layer their medians (`sigmaMedians`, NaN where a level has none). The whole mosaic softens and fades by one number per filter, so no step appears where two cells meet; a per-cell σ differed by up to 1.5× across a boundary and drew one (seam-check, noise and fade modes).
@@ -417,7 +428,7 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 
 - **Hue groups.** A group is the set of mixed filters that share an sRGB colour, numbered in mix order. *Controller's call:* no toggle; with distinct colours a group is one filter, and stretching same-hue filters separately is not a press look. Within a group the members' normalised values are averaged over the members with a finite sample, so a missing filter never darkens its group; across groups the resolve divides by the summed weight of the groups present, as today. **Per-group gains** need no new field: `normalise.perFilter[f].gain` on every member scales the group's mean (look round 1: NASA's warmth is a chosen gain, not a neutral balance). `colormap` gives every filter [1, 1, 1], so it becomes one group and the map shows the stretched mean flux. For MAST-like (linear, clamped) that differs from the old mean of clamped stretches only where a member clips; D4's 📸 measures it.
 - **Screen**: 1 − Π(1 − W_g·s_g), s_g the stretched group. The composite sums −ln(1 − min(W_g·s_g, 0.999)) additively and the resolve takes 1 − exp(−Σ / a); no new blend state, and dividing by the coverage `a` keeps "never darkens". Screen uses the same balanced group weights as add and lupton. Where hues overlap (more than three groups) Screen's white falls short of 1; display gain compensates (a white reference is Phase E's two-point balance). `colormap` needs `add`.
-- **Exact sky percentiles, then neutral sky** (*coordinator ruling*, after D6). A CPU-only neutral sky (each filter's pooled p50 moved to one normalised level) was built and reverted (D6, f73f1a1 → 482c765): at Abell 3128 it drew the sky yellow (8-bit 29/28/18 vs 24/27/30 with the `low` anchor; NASA 16/11/19), because the pooled histogram's bins are ~0.015 MJy/sr (~7σ) wide at the sky and F062 puts 83 % of its counts in one bin, so p5 and p50 are guesses inside one bin. That makes **every** percentile anchor near the sky a guess (normalise `low`, the defaults, preset tuning), so Phase D fixes the stats first (D7b): the manifest histogram gets bins fine enough that pooled p5 and p50 land within 0.1σ of the exact percentiles (the manifest version bumps, caches rebuild, pooling is unchanged). With exact percentiles the neutral formula drew 18/19/20, so it re-lands (D7c) if the fine stats reproduce that. The two-point `balance` stays deferred: look round 1 found NASA's casts are chosen per-group gains, which `perFilter.gain` already holds.
+- **Exact sky percentiles, then neutral sky** (*coordinator ruling*, after D6). A CPU-only neutral sky (each filter's pooled p50 moved to one normalised level) was built and reverted (D6, f73f1a1 → 482c765): at Abell 3128 it drew the sky yellow (8-bit 29/28/18 vs 24/27/30 with the `low` anchor; NASA 16/11/19), because the pooled histogram's bins are ~0.015 MJy/sr (~7σ) wide at the sky and F062 puts 83 % of its counts in one bin, so p5 and p50 are guesses inside one bin. That makes **every** percentile anchor near the sky a guess (normalise `low`, the defaults, preset tuning), so Phase D fixes the stats first (D7b): the manifest histogram gets bins fine enough that pooled p5 and p50 land within 0.1σ of the exact percentiles (the manifest version bumps, caches rebuild, pooling is unchanged). With exact percentiles the neutral formula drew 18/19/20. D7c re-landed it; the phase review removed it. Under noise softening it tints the sky (D10: each filter's normalised median sits a different number of σ above black, so Abell 3128 drew green, 146°, and Fornax A cyan, 229°, while `low` stayed grey), so a neutral sky returns with Phase E's two-point balance through the CPU stretch twin. Every preset uses the `low` anchor. The two-point `balance` stays deferred: look round 1 found NASA's casts are chosen per-group gains, which `perFilter.gain` already holds.
 - **Luminance (LRGB).** The named filter takes no hue: Spread hues spreads over the rest of the mix, and `fixed` and overrides ignore it. It accumulates as its own group into a luminance target. In the resolve, after the combine: Y_L = stretch(mean) of that group; Yt = mix(Y(c), Y_L, amount) with Rec.709 Y; c′ = c·Yt/Y(c), grey Yt where Y(c) ≈ 0. Chromaticity is kept and luminance set, as in Lupton. *Controller's call:* NASA does not publish how F146 was blended; this is the hue-preserving reading. If the filter is not in the mix, the step draws nothing and its row says so (the "a dead control says why" rule). `colormap` rejects a luminance step (a map has no chromaticity to keep). Where colour coverage is 0 the pixel stays transparent.
 - **Tone and saturation** act on display-referred linear colour, first clipped hue-preservingly (÷ max when it exceeds 1). In OKLab, contrast is a power curve about L = 0.5; the curve is a monotone cubic (Fritsch–Carlson; tangents on the CPU) through 5 knots at fixed x, its end knots the output black and white. (a, b) scale by L′/L, so tone changes lightness, not saturation. Then C′ = C·saturation·(1 + vibrance·(1 − min(C/0.33, 1))). A gamut clip, sRGB and opacity follow. Display gain runs *before* the first clip (*controller's ruling*, D8 review): it is an exposure control, and after the clip a gain below 1 could no longer bring back a clipped core, so with every finishing step absent the output would differ from Phase C's. *Controller's call:* the input black and white are `stretch.black`/`white`, the output ones the curve's end knots; no third Black slider.
 
@@ -433,7 +444,7 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 
 Absent steps write identity values (amount 0, identity knots, contrast 1, saturation 1, vibrance 0): one shader path, no branch per step.
 
-**Presets** (stretch asinh, background on). Spread hues, Fixed hues and MAST-like are unchanged. The NASA presets carry NASA's published maps, Screen, opacity 1 (a press image shows only Roman's light) and per-group gains; their numbers start from look round 1 and are tuned against NASA's images in D10 (📸).
+**Presets** (stretch asinh, background on). Spread hues, Fixed hues and MAST-like are unchanged. The NASA presets carry NASA's published maps, Screen, opacity 1 (a press image shows only Roman's light) and per-group gains; their numbers start from look round 1 and are tuned against NASA's images in D10 (📸). The table holds the starting numbers; the tuned ones are in the preset JSON and the D10 tuning log (Carina's gains, for one, moved from blue ×0.85 to green ×0.85).
 
 | Preset | Groups (blue → red) | Luminance | Starting numbers | Map source |
 |---|---|---|---|---|
@@ -444,20 +455,23 @@ Absent steps write identity values (amount 0, identity knots, contrast 1, satura
 
 *Controller's call:* no LMC preset yet. Its program-1008 coadds 404 (the `groupSkycells` mirroring bug in `preview-404-report.md`), so the preset could not be checked; it returns when the LMC renders. Orion has no published map. `tone` and `saturation` enter a NASA preset only where the side-by-side shows they close a visible gap.
 
-**Testing** (only what can break): `layerGroups` (equal colours → one group, the luminance filter alone); `monotoneTangents` (Fritsch–Carlson criterion on random knots); `parseRecipe` (curve rules, Screen + colormap and luminance + colormap rejected, an old recipe unchanged); `packDisplay` offsets; GPU checks `groups`, `screen`, `luminance` and `finish` against hand values, including "every new step absent = Phase C output".
+**Testing** (only what can break): `layerGroups` (equal colours → one group, the luminance filter alone); `monotoneTangents` (the sampled Hermite never falls, on random knots); `parseRecipe` (curve rules, Screen + colormap and luminance + colormap rejected, an old recipe unchanged); `packDisplay` offsets; GPU checks `groups`, `screen`, `luminance` and `finish` against hand values, including "every new step absent = Phase C output".
 
 **Risks.**
 - **Pass cost.** Eight groups at 4K come to ~1 GB/frame of composite bandwidth, measured at D4. The overlay redraws only on change.
-- **Finer bins cost manifest size and a cold rebuild.** More bins enlarge every manifest's histogram (measured in D7b) and the version bump rebuilds every cached coadd once.
+- **Finer bins cost manifest size and a cold rebuild.** More bins enlarge every manifest's histogram (measured in D7b: ~7 KB → ~40 KB) and the version bump rebuilds every cached coadd once.
 - **The F146 blend is unpublished**, so the luminance mix is a reading, not a copy.
 - **Search-extract maps.** Abell 3128 and Fornax A may be wrong in a filter; the side-by-side is the check.
 - **What a global curve cannot do.** Look round 1's largest remaining gap is local contrast (Fornax A's rings, Carina's dust edges), and NGC 2862's diagonal colour patches are sky steps inside the F062/F213 coadds. Both are Phase E.
 - **Retouching parity is out of reach** (bloom, ghosts, the worm).
+- **Known gap: previews draw NASA Carina's sky bluer than floats** (8-bit 108/92/139 against 118/99/114; NASA 112/100/116). One fixed `softness` cannot match per-filter noise knees, and the public build is previews-only, so visitors see the bluer sky. Phase E, beside the Galactic Centre chroma gap.
+- **Known: five near-black pixels flip hue** in Carina under Spread hues (half-float precision in the group target). Noted, no change.
 
 **Phase E candidates** (neighbourhood and data-side ops, not now):
 - **Multiscale local contrast / HDR** (starlet base compression, star-masked): look round 1's largest remaining gap.
 - **Sky-surface background**: an optional per-coadd coarse sky-median grid, built server-side like the σ grid and subtracted bilinearly; off for nebula presets. It removes the exposure-box sky steps inside coadds (NGC 2862: F213 +0.56σ, F062 −0.25σ), which no per-tile offset can.
-- **Two-point balance** (sky → neutral grey, a white reference → white, through a CPU twin of `stretch()`), if neutral sky plus gains leave a cast.
+- **Two-point balance** (sky → neutral grey, a white reference → white, through a CPU twin of `stretch()`): the presets use the `low` sky plus group gains, and this is where a neutral sky returns.
+- **Cross-step rules the editor can read** (`recipeConflicts(steps): RecipeIssue[]`, pure, called by `parseRecipe`): today "a colour map needs Add" and "luminance needs Spread or Fixed" live in `parseRecipe` alone, so the editor offers the conflicting choice and the parse issue explains it afterwards (by design for Phase D). The editor would disable the choice with the issue as its note. It lands in the `utils/recipe` subfolder Phase E's ground prep plans.
 - σ-guided denoise (starlet threshold K·σ_j on the pooled σ, linear, per group); star reduction; saturated-core fill; OKLab chroma-noise filtering.
 
 From the report's halo analysis, a J-scale starlet reaches 2(2^J − 1) px (14 px for 3 scales, 254 for 7), too deep for 600 px chunks, so the neighbourhood ops run in screen space on the composited framebuffer, padded by the kernel radius; radii in arcseconds, coarse scales from pyramid levels, thresholds from global stats only, normalised convolution Σw·v/Σw so NaN and unloaded neighbours fade out.

@@ -215,7 +215,7 @@ histogramPercentile(h: Histogram, percent: number): number         // percent 0�
 | 12 | u32 LE | gutter px per side |
 | 16 | f32 LE × width × height | MJy/sr, row-major, row 0 = array row 0; NaN = no data |
 
-Histogram constants: `HISTOGRAM_BINS = 1024`, `HISTOGRAM_ASINH_MIN = -5`, `HISTOGRAM_ASINH_MAX = 10` (v ≈ −74 … 11 000 MJy/sr). Data exports gain the patterns `"./@types/levels/*"`, `"./@types/asdf/*"`, `"./utils/levels/*"`, and one `"./geometry/*"` pattern over `src/utils/geometry/` replaces the explicit geometry entries (one import path per module).
+Histogram constants: `HISTOGRAM_BINS = 16384` (1024 until D7b), `HISTOGRAM_ASINH_MIN = -5`, `HISTOGRAM_ASINH_MAX = 10` (v ≈ −74 … 11 000 MJy/sr). Data exports gain the patterns `"./@types/levels/*"`, `"./@types/asdf/*"`, `"./utils/levels/*"`, and one `"./geometry/*"` pattern over `src/utils/geometry/` replaces the explicit geometry entries (one import path per module).
 
 - [ ] Test `decodeChunk(encodeChunk(x)) round-trips NaN and -0`: a 3×2 chunk with gutter 1 holding `NaN`, `-0`, `1e-30`, `600`; values compared bitwise (`Object.is`).
 - [ ] Test `the header is little-endian RXL1` (on-disk contract): bytes 0–3 spell `RXL1`, bytes 4–7 of a width-3 chunk are `03 00 00 00`.
@@ -845,7 +845,7 @@ type LevelManifest = { …as today; version: 2; sigma: SigmaGrid }
 
 **review: yes**
 
-**Files:** `packages/shared/src/@types/recipe/FadeStep.ts` (create), `packages/shared/src/@types/recipe/{Step,StretchStep}.ts` (modify), `packages/shared/src/@types/recipe/StretchCurve.ts` (delete; the folder is at its 12-entry cap, and importers read `StretchStep['curve']` as they already read `CombineStep['mode']`), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (modify: `CURVE_CODES` key type), `packages/explorer/src/recipes/steps/fadeStep.constants.ts` (create), `packages/explorer/src/recipes/steps/{background,normalise,stretch,colour,combine,display}Step.constants.ts` (modify: `order`, stretch fields), `packages/explorer/src/recipes/recipes.constants.ts` (modify: registry entry, `EXPOSURE_FIELDS`), `packages/explorer/src/@types/recipe/FieldSpec.ts` (modify), `packages/explorer/src/recipes/presets/*.json` (modify), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/utils/recipe/mosaicDisplay.ts` (modify), `packages/explorer/tests/recipe/{parseRecipe,mosaicDisplay}.test.ts` (modify).
+**Files:** `packages/shared/src/@types/recipe/FadeStep.ts` (create; D3 moves the step types to `recipe/steps/`), `packages/shared/src/@types/recipe/{Step,StretchStep}.ts` (modify), `packages/shared/src/@types/recipe/StretchCurve.ts` (delete; the folder is at its 12-entry cap, and importers read `StretchStep['curve']` as they already read `CombineStep['mode']`), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (modify: `CURVE_CODES` key type), `packages/explorer/src/recipes/steps/fadeStep.constants.ts` (create), `packages/explorer/src/recipes/steps/{background,normalise,stretch,colour,combine,display}Step.constants.ts` (modify: `order`, stretch fields), `packages/explorer/src/recipes/recipes.constants.ts` (modify: registry entry, `EXPOSURE_FIELDS`), `packages/explorer/src/@types/recipe/FieldSpec.ts` (modify), `packages/explorer/src/recipes/presets/*.json` (modify), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/utils/recipe/mosaicDisplay.ts` (modify), `packages/explorer/tests/recipe/{parseRecipe,mosaicDisplay}.test.ts` (modify).
 
 **Contract:**
 
@@ -941,7 +941,7 @@ Load `create-component` and `ui-ux.md` first.
 
 ```
 packages/data/src/@types/levels/SigmaGrid.ts · @types/devServer/{BuildLogger,SourceBlock}.ts · utils/noise/{robustSigma,sigmaGrid,sortFloats,noise.constants}.ts · devServer/levels/blockMd5.ts
-packages/shared/src/@types/recipe/FadeStep.ts; StretchCurve.ts deleted
+packages/shared/src/@types/recipe/FadeStep.ts (recipe/steps/ after D3); StretchCurve.ts deleted
 packages/explorer/src/recipes/steps/fadeStep.constants.ts · utils/levels/{poolSigma,sigmaMedians}.ts (fix wave S1; sigmaTexels removed)
 tools/gpuCheck/page/noiseCheck.ts
 ```
@@ -980,6 +980,9 @@ Spec: "Phase D: press-look steps". Tasks D1–D11 run after Phase C (Tasks 27–
 - Ruling: `planDraws` returns a `DrawPlan` (`{ groups }` in D4, `luminance` added in D7) rather than a new `drawPasses` helper — `services/mosaicOverlay/utils/` is at 11 entries and `planDraws` already reads the layers — cost: none.
 - Ruling: the two-point `balance` step is deferred to Phase E — look round 1 found NASA's casts are chosen gains, already `perFilter.gain` — cost if wrong: a cast gains cannot fix brings it back.
 - Coordinator ruling (after D6): the pooled histogram is ~7σ coarse at the sky, so every percentile anchor near the sky is a guess. D7b makes the pooled stats exact at the sky before any preset tuning; D7c re-lands neutral sky if it then reproduces the exact-percentile result (18/19/20 at Abell 3128). D6's code was built (f73f1a1) and reverted (482c765) and is what D7c restores.
+- Ruling (phase review, fix wave): neutral sky is removed end to end — under noise softening, which every non-MAST preset uses, a shared normalised median sits a different number of σ above black per filter and tints the sky (D10: Abell green, Fornax cyan), and no preset uses it — cost if wrong: it returns with Phase E's two-point balance through the CPU stretch twin.
+- Ruling (phase review, fix wave): `gpu/encodeFrame.ts` holds the frame's pass sequence, and both `frameLoop` and gpu-check's `groupOnce` call it, so gpu-check proves the app's pass order, not a copy (this also answers frameLoop's size) — cost: one `FramePasses` bag of bindings.
+- Ruling (phase review, fix wave): the cross-step rules (a colour map needs Add, luminance needs a hue mode) stay in `parseRecipe` for Phase D; the editor offers the choice and the parse issue explains it. A pure `recipeConflicts` the editor reads is a Phase E item — cost: one after-the-fact issue.
 - Ruling (entanglement-radar over this text): a step that draws nothing says why through one registry row field, `StepDef.idle(step, DrawFacts)`, used by Fade (D2) and Luminance (D7), instead of per-kind branches in `StepEditorContainer` or `drawnStep` returning null; the `--url` message is one constant — cost: one optional registry field.
 - Ruling: no LMC preset in D10 — program 1008's coadds 404 (the `groupSkycells` mirroring bug, `preview-404-report.md`), so it cannot be checked against NASA's image — cost: one JSON file once the LMC renders.
 
@@ -1147,6 +1150,8 @@ The manifest version bumps to 3, so `levelStore` rebuilds every cached coadd on 
 
 ### Task D7c: Neutral sky re-lands on exact stats
 
+*Landed, then removed by the phase review's fix wave (see the rulings above).*
+
 **review: yes** · **📸 screenshot milestone** (Abell 3128's sky)
 
 Runs only after D7b. Restore D6 with `git revert 482c765` (it re-applies f73f1a1: `NormaliseStep.skyFrom: 'low' | 'neutral'`, `utils/display/measuredRanges.ts`, its test, the registry field, `mosaicDisplay` and `StepEditorContainer` both calling `measuredRanges`), then fix D6's two concerns in the same commit:
@@ -1209,7 +1214,7 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 **Files:** `packages/explorer/src/components/recipe/CurveField/{CurveField.tsx,CurveField.module.css,CurveField.constants.ts}` (create), `packages/explorer/src/components/recipe/StepField/StepField.tsx` (modify: the `curve` branch), `packages/explorer/src/components/recipe/StepFields/StepFields.tsx` and `StepEditor/StepEditor.tsx` (modify only if the new rows need it; they are registry-driven).
 
 **Behaviour:**
-- **The `CurveField` graph.** An SVG square, full panel width at 400 px and 160 px at 1728, with a diagonal guide.
+- **The `CurveField` graph.** An SVG square, 160 px, the panel's width when narrower, with a diagonal guide.
 - **Its handles.** Five handles at fixed x, dragged vertically, each clamped between its neighbours' values so the curve cannot fall.
 - **Its keyboard.** Each handle is `role="slider"` with `aria-valuetext` `"input 25 %: output 0.31"`. Arrow keys move it by ±0.01, Shift by ±0.1.
 - **Its target.** The visible handle is ≥ 24 px. "Reset step" restores the identity.
@@ -1225,7 +1230,7 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 
 **Files:** `packages/explorer/src/recipes/presets/{nasa-galactic-centre,nasa-abell-3128,nasa-fornax-a}.json` (create), `packages/explorer/src/recipes/presets/nasa-carina.json` (modify), `packages/explorer/src/recipes/presets/presets.constants.ts` (modify: order, and a comment naming each map's source).
 
-**Presets** (ids = filenames; `version` 1; `updatedAt` `2026-12-13T00:00:00.000Z`). Every one has background on, normalise high 99.5, stretch asinh with black 0, white 20, `soften: 'noise'`, combine `screen` and display opacity 1. Colours are sRGB: blue `[0,0,1]`, green `[0,1,0]`, red `[1,0,0]`. Per-group gains are `normalise.perFilter[f].gain` on every member of the group. Starting numbers (look round 1, tuned in (c)):
+**Presets** (ids = filenames; `version` 1; `updatedAt` `2026-12-13T00:00:00.000Z`). Every one has background on, normalise high 99.5, stretch asinh with black 0, white 20, `soften: 'noise'`, combine `screen` and display opacity 1. Colours are sRGB: blue `[0,0,1]`, green `[0,1,0]`, red `[1,0,0]`. Per-group gains are `normalise.perFilter[f].gain` on every member of the group. Starting numbers (look round 1, tuned in (c); the tuned numbers are in the preset JSON and the ledger's D10 tuning log):
 
 | id | name | `fixed` colours | luminance | normalise low | gains · display gain | noiseSigmas (start) | source |
 |---|---|---|---|---|---|---|---|
@@ -1234,13 +1239,13 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 | `nasa-abell-3128` | NASA Abell 3128 | F062 blue; F106 green; F158, F213 red | F146, amount 1 | 5 | 1 · 1 | 40 (≈ fixed 0.3) | search extract |
 | `nasa-fornax-a` | NASA Fornax A | F062 blue; F158 green; F213 red | F146, amount 1 | 5 | 1 · 1 | 40 | search extract |
 
-`PRESET_RECIPES` order: spread-hues, fixed-hues, the four NASA presets in table order, mast-like. If D7c landed, NASA Abell 3128 and NASA Fornax A set `normalise.skyFrom: 'neutral'` (their p50 is sky; the nebula and Galactic Centre presets keep `'low'`).
+`PRESET_RECIPES` order: spread-hues, fixed-hues, the four NASA presets in table order, mast-like. Every preset keeps the `low` sky: D10 measured neutral drawing Abell 3128 green and Fornax A cyan under noise softening, and the phase review then removed neutral sky.
 
 - [ ] The existing `every preset parses` test covers the files; add no preset-value test.
 - [ ] **📸 Capture** (headless GPU Chromium, scratchpad script; every pick through the UI or the store, all of each preset's filters mixed, opacity 1, 1728 × 1000):
   - **(a) Carina.** A 4×4 block in program 1059 (inside RA 158.5–160.6°, Dec −59.3…−57.8°; log its centre). NASA's STScI 25 % JPEG (0.44″/px) does not register onto our block (look round 1), so compare tone and colour on a cavity-rim crop at the same scale: our render next to `S/look1/nasa-carina-region.jpg`, plus two 1:1 crop pairs (nebulosity, star field).
   - **(b) Abell 3128 and Fornax A** (programs 1061, 1060) next to NASA's JPEGs (`S/look1/nasa-abell-crop.jpg`; Fornax A from `science.nasa.gov` as in look round 1). Galactic Centre (1054) beside NASA's asset image if a quick download finds it.
-  - **(c) Tune.** Without neutral sky (D7c not landed), Abell 3128's sky reads slightly cool at `low` (24/27/30 at D6's view; NASA 16/11/19): close it with the group gains, not a new step. Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
+  - **(c) Tune.** (As briefed; D7c had landed, and D10 kept `low`, see above.) Without neutral sky, Abell 3128's sky reads slightly cool at `low` (24/27/30 at D6's view; NASA 16/11/19): close it with the group gains, not a new step. Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
   - **(d) Seams.** Rerun `seam-check` (three modes) on the Carina block with the tuned preset, numbers in the ledger.
 - [ ] Commit.
 
@@ -1253,7 +1258,8 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 ```
 packages/shared/src/@types/recipe/steps/{Background,Normalise,Fade,Stretch,Colour,Combine,Display,Luminance,Tone,Saturation}Step.ts   (D3 move + D7–D8)
 packages/explorer/src/recipes/steps/{luminance,tone,saturation}Step.constants.ts · recipes/presets/nasa-{galactic-centre,abell-3128,fornax-a}.json
-packages/explorer/src/utils/display/{mosaicDisplay,measuredRange,display.constants,layerGroups,monotoneTangents}.ts   (D3 move; utils/recipe/recipe.constants.ts gone)
+packages/explorer/src/utils/display/{mosaicDisplay,measuredRanges,display.constants,layerGroups,monotoneTangents,curveSamples}.ts   (D3 move; utils/recipe/recipe.constants.ts gone)
+packages/explorer/src/services/mosaicOverlay/gpu/encodeFrame.ts · @types/{FramePasses,SizedTargets}.ts   (fix wave: the frame's passes, shared with gpu-check)
 packages/explorer/src/@types/mosaic/{LayerGroups,ToneParams}.ts
 packages/explorer/src/services/mosaicOverlay/{shaders/{composite,finish}.wgsl, @types/DrawPlan.ts}
 packages/explorer/src/components/recipe/CurveField/
@@ -1266,7 +1272,7 @@ tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
 - `shot`, `gpu-check` and `seam-check` require `--url`.
 - `StepDef.idle` + `DrawFacts`; the Fade row's "needs float data" note.
 - Group passes (group target, composite pass, group records); the 48 B layer record without `weight`.
-- Manifest v3 with sky-exact histograms (D7b); `NormaliseStep.skyFrom` + `measuredRanges` if D7c passed.
+- Manifest v3 with sky-exact histograms (D7b); `measuredRanges` (D7c's neutral sky re-landed, then the phase review removed it).
 - `CombineStep` `screen`; `LuminanceStep`, `ToneStep`, `SaturationStep` in the registry, in order 7–9; `FieldSpec` `curve`.
 - `layerGroups`, `monotoneTangents`; `MosaicDisplay` carries `groupWeights`, `luminance`, `tone`, `saturation`.
 - `CurveField`.
@@ -1282,7 +1288,9 @@ tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
 - A saved Phase C recipe loads and looks the same.
 
 **Deferred (do not chase):**
-- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213); two-point balance; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
+- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213); two-point balance (where a neutral sky returns); `recipeConflicts` for the editor; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
+- **Phase E ground prep, first:** five folders sit at the 12-entry cap, so the next file in any of them fails `tests/conventions`: `packages/explorer/src/utils/recipe`, `packages/explorer/src/@types/recipe`, `packages/explorer/src/utils/color`, `packages/data/src/utils/levels`, `packages/explorer/tests/sagas` (and `packages/explorer/tests/color`, at 12 after the fix wave). Plan their subfolders before Phase E lands its first helper.
+- Known gaps: previews draw NASA Carina's sky bluer than floats (one fixed softness for per-filter knees; the public build shows previews); Galactic Centre chroma; Carina's five near-black hue-flip px (half floats, noted only).
 - An LMC preset (until program 1008 renders); an Orion preset (no published map).
 - SCNR; per-target filter drops; artefact repair (bloom, ghosts, the worm).
 - Auto-setting the mix from a preset, unless the owner answers yes (D11).

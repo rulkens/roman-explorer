@@ -28,6 +28,8 @@ Not decided here: editable prep (crop, a prep hash, rebuilds), reordering, recip
 
 The colour step now also decides how filters are grouped: mixed filters with an exactly equal sRGB colour form one group, numbered in mix order (`layerGroups`), and the stretch runs once per group on the mean of its members with data. The weight is balanced over groups, not filters, and moves from the per-filter layer record to a per-group record. No recipe field changed and `version` stays 1; the one look change is add mode with repeated colours (and `colormap`, whose filters are all white and so one group), which no saved preset relied on. Spec: "Phase D: press-look steps".
 
+Phase D also grows the step list and the presets. The kinds, in order, are now background, normalise, fade, stretch, colour, combine, luminance, tone, saturation, display; fade (Phase C), luminance, tone and saturation are optional, and combine gains `screen`. There are seven preset files: Spread hues, Fixed hues, MAST-like and four NASA maps (Carina, Galactic Centre, Abell 3128, Fornax A). A colour map rejects a luminance step, as it rejects any combine but Add: a map has no chromaticity for a luminance layer to keep. Every preset lists every param, so a changed registry default cannot quietly change a preset (the "every preset parses" test holds each file to its own steps).
+
 ## Consequences
 
 ### Positive
