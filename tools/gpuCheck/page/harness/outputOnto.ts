@@ -1,4 +1,5 @@
 import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
+import { outputBindGroup } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
 import {
     LOCAL_CONTRAST_BYTES,
     LOCAL_CONTRAST_SAMPLER,
@@ -26,15 +27,14 @@ export function outputOnto(
         size: LOCAL_CONTRAST_BYTES,
         usage: GPUBufferUsage.UNIFORM,
     });
-    const group = device.createBindGroup({
-        layout: output.getBindGroupLayout(0),
-        entries: [
-            { binding: 0, resource: { buffer: displayRow } },
-            { binding: 1, resource: display.createView() },
-            { binding: 2, resource: { buffer: contrastRow } },
-            { binding: 3, resource: base.createView() },
-            { binding: 4, resource: device.createSampler(LOCAL_CONTRAST_SAMPLER) },
-        ],
-    });
+    const group = outputBindGroup(
+        device,
+        output,
+        displayRow,
+        display,
+        contrastRow,
+        base,
+        device.createSampler(LOCAL_CONTRAST_SAMPLER),
+    );
     encodeFullscreen(encoder, [{ pipeline: output, group, target }]);
 }

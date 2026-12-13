@@ -7,6 +7,7 @@ import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initG
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/blurPasses';
 import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
+import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
 import { LOCAL_CONTRAST_SAMPLER } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packContrast } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packContrast';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
@@ -86,16 +87,15 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             packDisplay(shown, []).display,
             GPUBufferUsage.UNIFORM,
         );
-        const group = device.createBindGroup({
-            layout: pipelines.output.getBindGroupLayout(0),
-            entries: [
-                { binding: 0, resource: { buffer: displayRow } },
-                { binding: 1, resource: screen.createView() },
-                { binding: 2, resource: { buffer: contrastRow } },
-                { binding: 3, resource: blur[1].target.createView() },
-                { binding: 4, resource: device.createSampler(LOCAL_CONTRAST_SAMPLER) },
-            ],
-        });
+        const group = outputBindGroup(
+            device,
+            pipelines.output,
+            displayRow,
+            screen,
+            contrastRow,
+            blur[1].target,
+            device.createSampler(LOCAL_CONTRAST_SAMPLER),
+        );
         const encoder = device.createCommandEncoder();
         encodeFullscreen(encoder, [...blur, { pipeline: pipelines.output, group, target }]);
         device.queue.submit([encoder.finish()]);

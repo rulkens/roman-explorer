@@ -27,6 +27,7 @@ import { viewBasis } from '../utils/viewBasis';
 import { blurPasses } from './blurPasses';
 import { createAnchorPass } from './createAnchorPass';
 import { encodeFrame } from './encodeFrame';
+import { outputBindGroup } from './outputBindGroup';
 import { encodeFullscreen } from './encodeFullscreen';
 import {
     accumulatePipeline,
@@ -123,16 +124,15 @@ export function startFrameLoop(
         const contrast = display?.localContrast ?? LOCAL_CONTRAST_IDENTITY;
         const views = frameViews(view, contrast);
         views.forEach((v, k) => resize(k, devicePx(v)));
-        outputGroup ??= device.createBindGroup({
-            layout: output.getBindGroupLayout(0),
-            entries: [
-                { binding: 0, resource: { buffer: displayBuffer } },
-                { binding: 1, resource: sized[0].display.createView() },
-                { binding: 2, resource: { buffer: contrastBuffer } },
-                { binding: 3, resource: blur[1].target.createView() },
-                { binding: 4, resource: sampler },
-            ],
-        });
+        outputGroup ??= outputBindGroup(
+            device,
+            output,
+            displayBuffer,
+            sized[0].display,
+            contrastBuffer,
+            blur[1].target,
+            sampler,
+        );
 
         // Both views share the centre and rotation (contrastFrame), so one basis and one anchor per mesh.
         const m = viewBasis(view.centre, view.rotationDeg);
