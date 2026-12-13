@@ -1,23 +1,25 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): filters drawn by the real accumulate shader into the group
  * target and composited by the real composite shader. A group stretches the mean of its members with data, so a
- * missing member never darkens it; screen sums −ln(1 − W·s) over groups and the real resolve takes 1 − exp(−Σ / a),
+ * missing member never darkens it; under Lupton the composite writes the weighted mean unstretched and the resolve
+ * stretches it. Screen sums −ln(1 − W·s) over groups and the real resolve takes 1 − exp(−Σ / a),
  * so a missing group never darkens the rest. Luminance: a layer summed into its own target sets the resolved luma.
  */
 import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
 import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { CompositeTexel } from '../@types/CompositeTexel';
 import type { GpuCheckResult } from '../@types/GpuCheckResult';
+import { HALF_FLOAT_TOLERANCE, NOISE_DRAW } from '../gpuCheck.constants';
 import {
     GROUPS_CASES,
     GROUPS_DISPLAY,
-    HALF_FLOAT_TOLERANCE,
     LUMINANCE_CASES,
     LUMINANCE_DISPLAY,
-    NOISE_DRAW,
+    LUPTON_GROUPS_CASE,
+    LUPTON_GROUPS_DISPLAY,
     SCREEN_CASES,
     SCREEN_DISPLAY,
-} from '../gpuCheck.constants';
+} from './groupsCheck.constants';
 import { groupOnce } from './harness/groupOnce';
 
 /** A chunk draw of `value` in `display`'s k-th layer's filter. */
@@ -26,8 +28,8 @@ const member = (display: MosaicDisplay, value: number, k: number) => ({
     draw: { ...NOISE_DRAW, filter: display.layers[k].filter },
 });
 
-/** Groups: composite rgb, alpha mean(W) = 1, softness 0.1 · mean(W). Screen, luminance: resolved sRGB. All against
- * hand values. */
+/** Groups: composite rgb, alpha mean(W) = 1, softness 0.1 · mean(W) (Lupton: and its resolved sRGB). Screen,
+ * luminance: resolved sRGB. All against hand values. */
 export async function groupsCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
@@ -36,6 +38,9 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
         const members = values.map((v, k) => member(GROUPS_DISPLAY, v, k));
         grouped.push(await groupOnce(device, GROUPS_DISPLAY, [members]));
     }
+    const lupton = await groupOnce(device, LUPTON_GROUPS_DISPLAY, [
+        LUPTON_GROUPS_CASE.values.map((v, k) => member(LUPTON_GROUPS_DISPLAY, v, k)),
+    ]);
     const screened: number[][] = [];
     for (const { values } of SCREEN_CASES) {
         const groups = values.map((v, k) => [member(SCREEN_DISPLAY, v, k)]);
@@ -47,9 +52,10 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
         const [colour, luminance] = values.map((v, k) => member(shown, v, k));
         lit.push((await groupOnce(device, shown, [[colour]], [luminance])).rgb);
     }
+    const groupCases = [...GROUPS_CASES, LUPTON_GROUPS_CASE];
     const error = await device.popErrorScope();
     if (error)
-        return [...GROUPS_CASES, ...SCREEN_CASES, ...LUMINANCE_CASES].map(({ name }) => ({
+        return [...groupCases, ...SCREEN_CASES, ...LUMINANCE_CASES].map(({ name }) => ({
             name,
             pass: false,
             detail: error.message,
@@ -59,15 +65,20 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
         Math.max(...rgb.map((c) => Math.abs(c - expected)));
     const softness = GROUPS_DISPLAY.stretch.softness;
     return [
-        ...GROUPS_CASES.map(({ name, expected }, k) => {
-            const { rgba, softness: soft } = grouped[k];
+        ...[...grouped, lupton].map(({ rgba, softness: soft, rgb }, k) => {
+            const { name, expected, resolved } = groupCases[k];
+            const sRgb =
+                resolved === undefined
+                    ? ''
+                    : `, resolved sRGB (${rgb.join(', ')}) expected ${resolved}`;
             return {
                 name,
                 pass:
                     off(rgba.slice(0, 3), expected) <= HALF_FLOAT_TOLERANCE &&
                     Math.abs(rgba[3] - 1) <= HALF_FLOAT_TOLERANCE &&
-                    Math.abs(soft - softness) <= HALF_FLOAT_TOLERANCE,
-                detail: `rgba (${rgba.join(', ')}), softness ${soft}; expected rgb ${expected}, alpha 1, softness ${softness} ±${HALF_FLOAT_TOLERANCE}`,
+                    Math.abs(soft - softness) <= HALF_FLOAT_TOLERANCE &&
+                    (resolved === undefined || off(rgb, resolved) <= HALF_FLOAT_TOLERANCE),
+                detail: `rgba (${rgba.join(', ')}), softness ${soft}; expected rgb ${expected}, alpha 1, softness ${softness}${sRgb} ±${HALF_FLOAT_TOLERANCE}`,
             };
         }),
         ...SCREEN_CASES.map(({ name, expected }, k) => ({

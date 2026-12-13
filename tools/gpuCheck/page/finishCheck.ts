@@ -1,10 +1,15 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): the real resolve over a composite texel a clear writes, so
  * the colour reaches the finishing steps (tone and saturation in OKLab) exactly as given, read back from rgba32float.
- * Absent steps must give back the Phase C resolve; saturation 0, a curve knot and contrast 2 land on hand values.
+ * Absent steps must give back the resolve without finishing steps; saturation 0, vibrance, the curve and contrast 2
+ * land on hand values.
  */
 import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
-import { SOFTNESS_TARGET } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import {
+    COMPOSITE_TARGET,
+    LUMINANCE_TARGET,
+    SOFTNESS_TARGET,
+} from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import type { GpuCheckResult } from '../@types/GpuCheckResult';
 import { FINISH_CASES, FINISH_TOLERANCE } from './finishCheck.constants';
 import { clearedTexture } from './harness/clearedTexture';
@@ -21,11 +26,11 @@ export async function finishCheck(): Promise<GpuCheckResult[]> {
     } of FINISH_CASES) {
         const encoder = device.createCommandEncoder();
         const pair = [
-            clearedTexture(encoder, device, 'rgba16float', { r, g, b, a: 1 }),
+            clearedTexture(encoder, device, COMPOSITE_TARGET.format, { r, g, b, a: 1 }),
             clearedTexture(encoder, device, SOFTNESS_TARGET.format, { r: 0, g: 0, b: 0, a: 0 }),
         ];
         // No luminance sample (g 0): the colour stands alone.
-        const luminance = clearedTexture(encoder, device, 'rgba16float', {
+        const luminance = clearedTexture(encoder, device, LUMINANCE_TARGET.format, {
             r: 0,
             g: 0,
             b: 0,

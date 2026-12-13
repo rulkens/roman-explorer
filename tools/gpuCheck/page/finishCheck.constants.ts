@@ -5,8 +5,9 @@ import type { FinishCase } from '../@types/FinishCase';
 import { CHECK_DISPLAY } from '../gpuCheck.constants';
 
 /** finishCheck: the resolve over a cleared composite texel (add, linear, gain 1, opacity 1, luminance 0) into
- * rgba32float, so the comparison is in resolved sRGB. With every Phase D step absent it must equal the Phase C resolve:
- * the colour scaled by 1 / max(1, peak), clamped, sRGB-encoded. Grey cases: OKLab L of linear grey g is g^(1/3). */
+ * rgba32float, so the comparison is in resolved sRGB. With every finishing step absent it must equal the resolve
+ * without them: the colour scaled by 1 / max(1, peak), clamped, sRGB-encoded. Grey cases: OKLab L of linear grey g is
+ * g^(1/3). */
 const FINISH_DISPLAY: MosaicDisplay = { ...CHECK_DISPLAY, combine: 'add' };
 const FINISH_CURVE = [0, 0.35, 0.6, 0.8, 1];
 /** In range, grey, over range ((2, 1, 0.5) -> (1, 0.5, 0.25)), one channel over and one alone, a negative channel,
@@ -36,7 +37,7 @@ export const FINISH_CASES: FinishCase[] = [
         display: FINISH_DISPLAY,
         expected: FINISH_IDENTITY_SRGB[k],
     })),
-    // Gain runs before the clip, as in Phase C: (2, 1, 0.5) · 0.5 = (1, 0.5, 0.25), not a clipped core dimmed.
+    // Gain runs before the clip: (2, 1, 0.5) · 0.5 = (1, 0.5, 0.25), not a clipped core dimmed.
     {
         name: 'finish-identity-gain-0.5',
         rgb: [2, 1, 0.5],
@@ -49,6 +50,14 @@ export const FINISH_CASES: FinishCase[] = [
         rgb: [0.5, 0.2, 0.1],
         display: { ...FINISH_DISPLAY, saturation: { saturation: 0, vibrance: 0 } },
         expected: [0.5528, 0.5528, 0.5528],
+    },
+    // Vibrance 0.5 lifts chroma by 1 + 0.5 · (1 − C / 0.33): (0.5, 0.25, 0.125) is L 0.6705, C 0.08101, so ×1.37725
+    // (saturation 1.5 would be ×1.5). Back to linear (0.58097, 0.22669, 0.07191), sRGB (0.78636, 0.51344, 0.29730).
+    {
+        name: 'finish-vibrance-half',
+        rgb: [0.5, 0.25, 0.125],
+        display: { ...FINISH_DISPLAY, saturation: { saturation: 1, vibrance: 0.5 } },
+        expected: [0.78636, 0.51344, 0.2973],
     },
     // Grey 0.125 is L 0.5, the middle knot: L 0.6, 0.216 linear, sRGB 0.5021.
     {

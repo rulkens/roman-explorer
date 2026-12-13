@@ -1,4 +1,9 @@
-import { SOFTNESS_TARGET } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import {
+    COMPOSITE_TARGET,
+    FULLSCREEN_VERTICES,
+    LUMINANCE_TARGET,
+    SOFTNESS_TARGET,
+} from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import type { ResolveCase } from '../../@types/ResolveCase';
 import { READBACK_ROW_BYTES } from '../../gpuCheck.constants';
@@ -13,7 +18,7 @@ export async function resolveOnce(
     { summed, softness, display: shown }: ResolveCase,
 ): Promise<number[]> {
     const encoder = device.createCommandEncoder();
-    const sums = clearedTexture(encoder, device, 'rgba16float', summed);
+    const sums = clearedTexture(encoder, device, COMPOSITE_TARGET.format, summed);
     const soft = clearedTexture(encoder, device, SOFTNESS_TARGET.format, {
         r: softness,
         g: 0,
@@ -21,7 +26,12 @@ export async function resolveOnce(
         a: 0,
     });
     // No luminance sample (g 0): the resolve keeps the colour.
-    const lum = clearedTexture(encoder, device, 'rgba16float', { r: 0, g: 0, b: 0, a: 0 });
+    const lum = clearedTexture(encoder, device, LUMINANCE_TARGET.format, {
+        r: 0,
+        g: 0,
+        b: 0,
+        a: 0,
+    });
     const target = device.createTexture({
         size: [1, 1],
         format: 'rgba8unorm',
@@ -49,7 +59,7 @@ export async function resolveOnce(
     });
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, frame);
-    pass.draw(3);
+    pass.draw(FULLSCREEN_VERTICES);
     pass.end();
     encoder.copyTextureToBuffer(
         { texture: target },
