@@ -28,7 +28,7 @@ export type FilterColourMenuProps = {
     readonly filter: string;
     /** The selected option. */
     readonly pick: MixPick;
-    /** What Auto draws under the recipe (a preset may fix it), shown as Auto's swatch. */
+    /** What Auto draws (the spread hue, or white under a colour map), shown as Auto's swatch. */
     readonly autoColour?: Vec3;
     /** The luminance step's filter: it takes no hue, so every option but Off is disabled, and the menu says why. */
     readonly luminance?: boolean;

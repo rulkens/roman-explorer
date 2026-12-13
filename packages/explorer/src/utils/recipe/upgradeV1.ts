@@ -1,5 +1,4 @@
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-    typeof v === 'object' && v !== null && !Array.isArray(v);
+import { isRecord } from '../fields/isRecord';
 const stepOfKind = (steps: unknown[], kind: string) =>
     steps.find((s): s is Record<string, unknown> => isRecord(s) && s.kind === kind);
 

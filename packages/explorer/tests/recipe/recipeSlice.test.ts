@@ -11,6 +11,7 @@ import {
 } from '../../src/store/recipe/actions';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 import { selectIsModified } from '../../src/store/recipe/selectors/selectIsModified';
+import type { FilterCoverage } from '../../src/@types/selection/FilterCoverage';
 import { mixAfterPick } from '../../src/utils/color/mixAfterPick';
 
 const { reducer } = recipeSlice;
@@ -58,18 +59,24 @@ describe('recipe slice', () => {
     it("a band pick marks the recipe modified; Auto back to the source's state does not", () => {
         // Abell 3128 holds F146 uncoloured (its luminance filter).
         const abell = reducer(undefined, recipeChosen('nasa-abell-3128'));
-        const red = reducer(abell, mixChanged(mixAfterPick(abell.current.mix!, 'F146', [1, 0, 0])));
+        const red = reducer(
+            abell,
+            mixChanged(mixAfterPick(abell.current.mix!, [], 'F146', [1, 0, 0])),
+        );
         expect(modified(red)).toBe(true);
-        const auto = reducer(red, mixChanged(mixAfterPick(red.current.mix!, 'F146', 'auto')));
+        const auto = reducer(red, mixChanged(mixAfterPick(red.current.mix!, [], 'F146', 'auto')));
         expect(modified(auto)).toBe(false);
     });
 
-    it("a pick on the area's default mix marks the recipe modified", () => {
+    it("a pick on the area's default mix marks the recipe modified; Auto again does not", () => {
         const initial = reducer(undefined, { type: '@@init' });
         expect(initial.current.mix).toBeNull();
-        const shown = [{ filter: 'F106' }, { filter: 'F129' }, { filter: 'F158' }];
-        expect(modified(reducer(initial, mixChanged(mixAfterPick(shown, 'F158', 'auto'))))).toBe(
-            true,
-        );
+        const coverage = ['F106', 'F129', 'F158'].map((filter) => ({ filter }) as FilterCoverage);
+        const picked = mixAfterPick(null, coverage, 'F158', [1, 0, 0]);
+        const red = reducer(initial, mixChanged(picked));
+        expect(modified(red)).toBe(true);
+        const same = reducer(initial, mixChanged(mixAfterPick(null, coverage, 'F158', 'auto')));
+        expect(same.current.mix).toBeNull();
+        expect(modified(same)).toBe(false);
     });
 });

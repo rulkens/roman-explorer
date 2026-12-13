@@ -73,10 +73,9 @@ function AreaPanelContainer(): ReactNode {
             }
             steps={<StepEditorContainer mix={shown} />}
             devServer={import.meta.env.DEV}
-            // A pick edits the recipe's whole mix, so entries this area lacks survive it; a null
-            // mix (the area's default) becomes the default shown, then takes the pick.
+            // A pick edits the recipe's whole mix, so entries this area lacks survive it.
             onPick={(filter, pick) =>
-                dispatch(mixChanged(mixAfterPick(mix ?? shown, filter, pick)))
+                dispatch(mixChanged(mixAfterPick(mix, coverage, filter, pick)))
             }
             onRetry={() => dispatch(mosaicRetried())}
             onRestart={() => location.reload()}

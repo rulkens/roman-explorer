@@ -8,9 +8,7 @@ import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
 import { CURVE_KNOTS } from '../../recipes/steps/toneStep.constants';
 import { IMAGING_FILTERS } from '../filters/filters.constants';
 import { upgradeV1 } from './upgradeV1';
-
-const isRecord = (v: unknown): v is Record<string, unknown> =>
-    typeof v === 'object' && v !== null && !Array.isArray(v);
+import { isRecord } from '../fields/isRecord';
 
 /** Missing params fall back to the registry, so adding a param needs no version bump; colour's defaults depend on its mode. */
 function withDefaults(kind: StepKind, raw: Record<string, unknown>): Step {

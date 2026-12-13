@@ -52,7 +52,6 @@ export function mosaicDisplay(
 
     const layers = mix.flatMap(({ filter }): LayerParams[] => {
         const group = groups.groupOf[filter];
-        if (group === undefined) return [];
         const set = perFilter[filter] ?? {};
         const measured = ranges[filter];
         return [

@@ -25,8 +25,8 @@ export const recipeSlice = createSlice({
             state.diskReason = null;
         },
         // Callers pass filter-id order (mixAfterPick keeps it), the order parseRecipe gives a source.
-        // Never null: a pick materialises the area's default first.
-        mixChanged(state, action: PayloadAction<MixLayer[]>) {
+        // Null only when a pick lands back on the area's default.
+        mixChanged(state, action: PayloadAction<MixLayer[] | null>) {
             state.current.mix = action.payload;
         },
         stepPatched(
