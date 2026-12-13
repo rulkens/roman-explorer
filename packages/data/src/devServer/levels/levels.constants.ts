@@ -38,6 +38,14 @@ export const RANGE_PART_MIN_BYTES = 4 * 1024 * 1024;
 export const MAX_CONCURRENT_PARTS = 24;
 /** A hung S3 read would hold a build slot forever; 2 min still fits the ~100 MB science block on a slow link. */
 export const RANGE_READ_TIMEOUT_MS = 120_000;
+/**
+ * A part that fails on a network error, timeout or 5xx is retried this many times (delay grows
+ * per attempt): 3 of 56 builds once died on one undici "fetch failed", each costing a ~100 MB redo.
+ */
+export const RANGE_RETRIES = 2;
+/** `Error.name` marking a fault no retry can fix (4xx, 200, length mismatch). */
+export const RANGE_FAULT_NAME = 'RangeFault';
+export const RANGE_RETRY_DELAY_MS = 500;
 export const RETRY_AFTER_S = 2;
 /** Stands in for the cache's absolute path in 500 bodies and logs. */
 export const CACHE_LABEL = '<levels cache>';
