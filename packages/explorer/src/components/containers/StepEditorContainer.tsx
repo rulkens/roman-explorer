@@ -14,6 +14,7 @@ import { selectMosaic } from '../../store/mosaic/selectors';
 import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
 import { selectCurrentRecipe } from '../../store/recipe/selectors';
 import { layerColours } from '../../utils/color/layerColours';
+import { drawnStep } from '../../utils/fields/drawnStep';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
 import { measuredRange } from '../../utils/recipe/measuredRange';
 import { stepOf } from '../../utils/recipe/stepOf';
@@ -52,12 +53,12 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     );
     const summaries = useMemo(() => {
         const out: Partial<Record<StepKind, string>> = Object.fromEntries(
-            recipe.steps.map((step) => [step.kind, stepSummary(step)]),
+            recipe.steps.map((step) => [step.kind, stepSummary(drawnStep(step, sigmaAvailable))]),
         );
         if (out.background)
             out.background = backgroundSummary(out.background, Object.keys(offsets).length);
         return out;
-    }, [recipe.steps, offsets]);
+    }, [recipe.steps, offsets, sigmaAvailable]);
 
     function onField(kind: StepKind, key: string, value: unknown) {
         if (kind !== 'colour' || key !== 'mode') {
