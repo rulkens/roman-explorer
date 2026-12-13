@@ -32,3 +32,9 @@ export const PREP_ROWS: PrepRow[] = [
 ];
 
 export const DEFAULT_RECIPE_ID = 'spread-hues';
+
+/** Number params that must sit strictly below another of the same step: the shader divides by their span. */
+export const ORDERED_PARAMS = [
+    { kind: 'normalise', low: 'low', high: 'high' },
+    { kind: 'stretch', low: 'black', high: 'white' },
+] as const;

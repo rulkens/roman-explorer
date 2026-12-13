@@ -20,3 +20,8 @@ export const LZ4_MIN_MATCH = 4;
 
 /** A YAML float token, used by the targeted tree extraction. */
 export const YAML_NUMBER = '[-+0-9.eE]+';
+/** The science array's `datatype` and `byteorder` that the lz4 decode and the levels build assume. */
+export const SCIENCE_ARRAY_FORMAT = [
+    ['datatype', 'float32'],
+    ['byteorder', 'little'],
+] as const;

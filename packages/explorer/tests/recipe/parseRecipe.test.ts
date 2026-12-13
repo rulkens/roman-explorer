@@ -91,6 +91,36 @@ describe('parseRecipe', () => {
         ]);
     });
 
+    it('a per-filter number that is not finite, or a spread not above 0, names the filter', () => {
+        const perFilter = { F158: { sky: 'x' }, F062: { spread: 0 }, F087: { gain: 1e999 } };
+        const out = parseRecipe(file([{ kind: 'normalise', perFilter }]));
+        expect(out).toEqual([
+            { step: 0, message: expect.stringMatching(/Normalise.*F158.*Sky/) },
+            { step: 0, message: expect.stringMatching(/Normalise.*F062.*Spread/) },
+            { step: 0, message: expect.stringMatching(/Normalise.*F087.*Gain/) },
+        ]);
+        const notTable = parseRecipe(file([{ kind: 'normalise', perFilter: [] }]));
+        expect(notTable).toEqual(
+            ['Sky', 'Spread', 'Gain'].map((f) => ({
+                step: 0,
+                message: expect.stringMatching(new RegExp(`Normalise: ${f}.*table`)),
+            })),
+        );
+    });
+
+    it('a black at or above white, or a low at or above high, is an issue', () => {
+        const out = parseRecipe(
+            file([
+                { kind: 'normalise', low: 60, high: 60 },
+                { kind: 'stretch', black: 0.8, white: 0.2 },
+            ]),
+        );
+        expect(out).toEqual([
+            { step: 0, message: expect.stringMatching(/Normalise.*Low.*High/) },
+            { step: 1, message: expect.stringMatching(/Stretch.*Black.*White/) },
+        ]);
+    });
+
     it('a name inherited from Object.prototype is an unknown step kind', () => {
         const out = parseRecipe(file([{ kind: 'constructor' }]));
         expect(out).toEqual([{ step: 0, message: expect.stringContaining('constructor') }]);

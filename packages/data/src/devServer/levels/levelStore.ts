@@ -3,6 +3,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import type { ChunkKey } from '../../@types/levels/ChunkKey';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
 import { encodeChunk } from '../../utils/levels/encodeChunk';
+import { LEVEL_BUILD_FIELDS } from '../../utils/levels/levels.constants';
 import {
     CHUNK_EXTENSION,
     EDGES_FILE,
@@ -31,11 +32,21 @@ export function createLevelStore(root: string): LevelStore {
     const chunkPath = ({ fileSetName, level, cx, cy }: ChunkKey) =>
         join(dirOf(fileSetName), `${LEVEL_DIR_PREFIX}${level}`, `${cx}_${cy}${CHUNK_EXTENSION}`);
     return {
-        hasManifest: async (fileSetName) =>
-            access(join(dirOf(fileSetName), MANIFEST_FILE)).then(
-                () => true,
-                () => false,
-            ),
+        // A corrupt manifest throws rather than reading as absent, so its reason reaches the client.
+        async hasManifest(fileSetName) {
+            const path = join(dirOf(fileSetName), MANIFEST_FILE);
+            if (
+                !(await access(path).then(
+                    () => true,
+                    () => false,
+                ))
+            )
+                return false;
+            const manifest = JSON.parse(await readFile(path, 'utf8'));
+            return Object.entries(LEVEL_BUILD_FIELDS).every(
+                ([key, value]) => manifest[key] === value,
+            );
+        },
         readManifest: async (fileSetName) =>
             JSON.parse(await readFile(join(dirOf(fileSetName), MANIFEST_FILE), 'utf8')),
         readChunk: async (key) => readFile(chunkPath(key)),

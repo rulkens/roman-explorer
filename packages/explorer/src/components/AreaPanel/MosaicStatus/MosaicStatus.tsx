@@ -4,6 +4,10 @@ import { MAX_MOSAIC_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
 import { PROGRESS_LABEL, cappedText, failedText, loadingText } from './MosaicStatus.constants';
 import styles from './MosaicStatus.module.css';
 
+/**
+ * Props of the mosaic's progress line in the area panel.
+ * `skycellCount` is the selection's size, quoted when the mosaic is capped.
+ */
 export type MosaicStatusProps = {
     readonly mosaic: MosaicState;
     readonly skycellCount: number;

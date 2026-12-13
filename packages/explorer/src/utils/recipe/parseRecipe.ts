@@ -1,8 +1,9 @@
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
+import type { FieldSpec } from '../../@types/recipe/FieldSpec';
 import type { RecipeIssue } from '../../@types/recipe/RecipeIssue';
-import { STEP_KINDS, STEP_REGISTRY } from '../../recipes/recipes.constants';
+import { ORDERED_PARAMS, STEP_KINDS, STEP_REGISTRY } from '../../recipes/recipes.constants';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -17,7 +18,27 @@ function withDefaults(kind: StepKind, raw: Record<string, unknown>): Step {
     return { ...defaults, ...raw, kind } as Step;
 }
 
-/** Number and choice params checked against the registry; a NaN or an unknown curve would reach the shader as is. */
+/** A per-filter table: each value finite and above the spec's bound; a NaN or ∞ would reach the shader as is. */
+function filterNumberIssues(
+    label: string,
+    field: Extract<FieldSpec, { type: 'filterNumbers' }>,
+    table: unknown,
+    index: number,
+): RecipeIssue[] {
+    if (!isRecord(table))
+        return [{ step: index, message: `${label}: ${field.label} must be a table of filters` }];
+    return Object.entries(table).flatMap(([filter, entry]): RecipeIssue[] => {
+        const value = isRecord(entry) ? entry[field.field] : null;
+        if (value === undefined) return [];
+        const { above = -Infinity } = field;
+        if (typeof value === 'number' && Number.isFinite(value) && value > above) return [];
+        const bound = above === -Infinity ? 'a finite number' : `a number above ${above}`;
+        const message = `${label}: ${filter}'s ${field.label} must be ${bound}`;
+        return [{ step: index, message }];
+    });
+}
+
+/** Number, choice and per-filter params checked against the registry; a NaN or an unknown curve would reach the shader as is. */
 function fieldIssues(kind: StepKind, step: Step, index: number): RecipeIssue[] {
     const { label, fields } = STEP_REGISTRY[kind];
     return fields.flatMap((field): RecipeIssue[] => {
@@ -29,10 +50,27 @@ function fieldIssues(kind: StepKind, step: Step, index: number): RecipeIssue[] {
             const message = `${label}: ${field.label} must be a number from ${field.min} to ${field.max}`;
             return [{ step: index, message }];
         }
+        if (field.type === 'filterNumbers') return filterNumberIssues(label, field, value, index);
         if (field.type !== 'choice' || field.options.some((o) => o.value === value)) return [];
         const allowed = field.options.map((o) => o.value).join(', ');
         return [{ step: index, message: `${label}: ${field.label} must be one of ${allowed}` }];
     });
+}
+
+/** Each ORDERED_PARAMS pair of this step with its low at or above its high; a non-number is fieldIssues'. */
+function orderIssues(kind: StepKind, step: Step, index: number): RecipeIssue[] {
+    const { label, fields } = STEP_REGISTRY[kind];
+    const values = step as Record<string, unknown>;
+    const labelOf = (key: string) => fields.find((f) => f.key === key)?.label ?? key;
+    return ORDERED_PARAMS.filter((p) => p.kind === kind)
+        .filter(({ low, high }) => {
+            const [a, b] = [values[low], values[high]];
+            return typeof a === 'number' && typeof b === 'number' && a >= b;
+        })
+        .map(({ low, high }) => ({
+            step: index,
+            message: `${label}: ${labelOf(low)} must be below ${labelOf(high)}`,
+        }));
 }
 
 /** Parses a persisted recipe; anything it cannot honour comes back as issues and the file is left untouched. */
@@ -69,6 +107,7 @@ export function parseRecipe(json: unknown): Recipe | RecipeIssue[] {
         } else {
             const step = withDefaults(kind as StepKind, raw);
             issues.push(...fieldIssues(kind as StepKind, step, index));
+            issues.push(...orderIssues(kind as StepKind, step, index));
             found.set(kind as StepKind, step);
             indexOf.set(kind as StepKind, index);
         }
