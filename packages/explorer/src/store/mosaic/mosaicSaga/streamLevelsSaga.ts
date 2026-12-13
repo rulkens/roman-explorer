@@ -8,6 +8,7 @@ import { call, fork, put, race, select, take } from 'redux-saga/effects';
 import type { LevelRequest } from '../../../@types/levels/LevelRequest';
 import type { LevelResult } from '../../../@types/levels/LevelResult';
 import type { LevelSource } from '../../../@types/levels/LevelSource';
+import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
@@ -78,11 +79,13 @@ function abortUnwanted({ inFlight }: StreamRun, wants: LevelRequest[]): void {
 /** Fills the coadd's manifest into the scene the overlay draws, and hands it on to be measured. */
 function* manifestArrivedSaga(
     run: StreamRun,
+    known: KnownManifests,
     initial: OverlayScene,
     manifest: LevelManifest,
     overlay: MosaicOverlay,
 ) {
     run.manifests[manifest.coadd.fileSetName] = manifest;
+    known.byFileSet[manifest.coadd.fileSetName] = manifest;
     const scene = withManifests(initial, run.manifests);
     yield call(overlay.setScene, scene);
     yield put(levelManifestArrived(manifest));
@@ -126,9 +129,13 @@ function* chunkArrivedSaga(
  * local contrast's base view): after every arrival, settled view and recipe change it recomputes what is wanted,
  * aborts what no longer is, and starts what fits the two lanes (`nextRequests`). A recipe edit that leaves the views
  * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
- * flight. `resident` is shared across runs; `showPlanSaga` has already pruned it to the scene.
+ * flight. `resident` and `known` are shared across runs; `showPlanSaga` has already pruned them to the scene.
  */
-export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunks) {
+export function* streamLevelsSaga(
+    initial: OverlayScene,
+    resident: ResidentChunks,
+    known: KnownManifests,
+) {
     const source = yield* contextSaga('levelSource');
     const overlay = yield* contextSaga('mosaicOverlay');
     const { overlayHost } = yield* contextSaga('skyAdapter');
@@ -186,7 +193,7 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
                 report = true;
             }
             if (result.kind === 'manifest')
-                scene = yield* manifestArrivedSaga(run, initial, result.manifest, overlay);
+                scene = yield* manifestArrivedSaga(run, known, initial, result.manifest, overlay);
             else if (result.kind === 'chunk')
                 yield* chunkArrivedSaga(
                     run,

@@ -128,6 +128,7 @@ function start(
         streamLevelsSaga,
         scene,
         resident,
+        { byFileSet: {} },
     );
     const open = (kind: Call['kind']) =>
         calls.filter((c) => c.kind === kind && !c.settled && !c.signal.aborted);
