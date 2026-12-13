@@ -126,7 +126,9 @@ export function parseRecipe(input: unknown): Recipe | RecipeIssue[] {
     }
     if (!Array.isArray(json.steps))
         return [{ step: null, message: 'The recipe has no steps list' }];
-    if (json.mix !== null && !Array.isArray(json.mix))
+    // No mix key reads as null, the area's default filters.
+    const listed = json.mix ?? null;
+    if (listed !== null && !Array.isArray(listed))
         return [{ step: null, message: "The recipe's mix is neither a list nor null" }];
 
     for (const key of ['id', 'name'] as const) {
@@ -134,7 +136,7 @@ export function parseRecipe(input: unknown): Recipe | RecipeIssue[] {
             return [{ step: null, message: `The recipe has no ${key}; add a text "${key}"` }];
     }
 
-    const issues: RecipeIssue[] = json.mix ? mixIssues(json.mix) : [];
+    const issues: RecipeIssue[] = listed ? mixIssues(listed) : [];
     const found = new Map<StepKind, Step>();
     const indexOf = new Map<StepKind, number>();
     json.steps.forEach((raw: unknown, index) => {
@@ -183,7 +185,7 @@ export function parseRecipe(input: unknown): Recipe | RecipeIssue[] {
         return STEP_REGISTRY[kind].required ? [STEP_REGISTRY[kind].defaults as Step] : [];
     });
     const mix =
-        (json.mix as MixLayer[] | null)
+        (listed as MixLayer[] | null)
             ?.map(({ filter, color }) => (color ? { filter, color } : { filter }))
             .sort((a, b) => (a.filter < b.filter ? -1 : 1)) ?? null;
     // Cloned so the result shares nothing with the registry defaults or the caller's input.

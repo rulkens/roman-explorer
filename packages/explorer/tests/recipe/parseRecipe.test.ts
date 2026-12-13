@@ -42,6 +42,11 @@ describe('parseRecipe', () => {
             ]);
     });
 
+    it('a recipe without a mix key gets the area default, as mix null', () => {
+        const { mix: _, ...noMix } = file([]);
+        expect(mixOf(parseRecipe(noMix))).toBeNull();
+    });
+
     it('the mix comes out in filter order', () => {
         const out = parseRecipe(file([], 2, [{ filter: 'F213' }, { filter: 'F062' }]));
         expect(mixOf(out)).toEqual([{ filter: 'F062' }, { filter: 'F213' }]);
