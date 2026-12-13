@@ -19,7 +19,7 @@ fn srgbEncode(c: vec3f) -> vec3f {
     var c = d.rgb;
     let b = textureSampleLevel(baseLuma, baseSampler, pos.xy * contrast.uvScale + contrast.uvOffset, 0.0).rg;
     // No base coverage within reach (its chunks still on the way): the pixel stands alone. The step fades out as σ
-    // drops below one base pixel, which contrastFrame makes CONTRAST_MIN_PX screen pixels there (owner ruling 5).
+    // drops below one base pixel, which contrastFrame makes LOCAL_CONTRAST_MIN_PX screen pixels there (owner ruling 5).
     if (b.g > 0.0) {
         c = localContrast(c, b.r / b.g, display, clamp(contrast.sigmaPx, 0.0, 1.0));
     }

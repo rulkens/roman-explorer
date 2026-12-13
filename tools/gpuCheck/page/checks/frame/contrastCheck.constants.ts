@@ -19,7 +19,7 @@ export const CONTRAST_ROW_BYTES = 64 * 16;
 /** (1) Identity: the step absent over a colour whose finish-identity sRGB is known (finishCheck), base an edge. */
 export const IDENTITY_DISPLAY: MosaicDisplay = {
     ...CHECK_DISPLAY,
-    contrast: { radius: CONTRAST_RADIUS, compress: 0, knee: 0.25, detail: 1 },
+    localContrast: { radius: CONTRAST_RADIUS, compress: 0, knee: 0.25, detail: 1 },
 };
 export const IDENTITY_RGB: Vec3 = [0.5, 0.25, 0.125];
 export const IDENTITY_SRGB: Vec3 = [0.7354, 0.5371, 0.3886];
@@ -28,7 +28,7 @@ export const IDENTITY_SRGB: Vec3 = [0.7354, 0.5371, 0.3886];
  * 0.5 · 2^−0.5 = 0.353553, sRGB 0.629083. The hole is the screen square within 6 px of the centre. */
 export const COMPRESS_DISPLAY: MosaicDisplay = {
     ...CHECK_DISPLAY,
-    contrast: { radius: CONTRAST_RADIUS, compress: 0.5, knee: 0.25, detail: 1 },
+    localContrast: { radius: CONTRAST_RADIUS, compress: 0.5, knee: 0.25, detail: 1 },
 };
 export const FLAT_GREY = 0.5;
 export const FLAT_SRGB = 0.629083;
@@ -38,7 +38,7 @@ export const HOLE_HALF_PX = 6;
  * 0.05 | 0.8 (log2 −4.3219 | −0.3219) it must follow −4.3219 + 4 Φ(x / σ). */
 export const BASE_DISPLAY: MosaicDisplay = {
     ...CHECK_DISPLAY,
-    contrast: { radius: CONTRAST_RADIUS, compress: 0, knee: 0.25, detail: 0 },
+    localContrast: { radius: CONTRAST_RADIUS, compress: 0, knee: 0.25, detail: 0 },
 };
 export const EDGE_GREYS = [0.05, 0.8];
 

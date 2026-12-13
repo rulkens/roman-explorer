@@ -3,7 +3,7 @@ import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import { describe, expect, it } from 'vitest';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import { contrastFrame } from '../../src/utils/display/contrastFrame';
-import { CONTRAST_SIZE_STEP } from '../../src/utils/display/display.constants';
+import { LOCAL_CONTRAST_SIZE_STEP } from '../../src/utils/display/display.constants';
 
 const DEG = Math.PI / 180;
 // 1728 × 1000 device px; zoomed out, a field of a few cells, one cell's corner.
@@ -77,11 +77,11 @@ describe('contrastFrame', () => {
                 uvOffset[1] * bh,
                 (1 - (1000 * uvScale[1] + uvOffset[1])) * bh,
             ];
-            // Each pad is 3σ, plus at most half the CONTRAST_SIZE_STEP the size rounds up to.
+            // Each pad is 3σ, plus at most half the LOCAL_CONTRAST_SIZE_STEP the size rounds up to.
             for (const pad of pads) {
                 expect(pad, `fov ${view.fovDeg}`).toBeGreaterThan(3 * sigmaPx - 1e-3);
                 expect(pad, `fov ${view.fovDeg}`).toBeLessThan(
-                    3 * sigmaPx + CONTRAST_SIZE_STEP / 2 + 1,
+                    3 * sigmaPx + LOCAL_CONTRAST_SIZE_STEP / 2 + 1,
                 );
             }
         }

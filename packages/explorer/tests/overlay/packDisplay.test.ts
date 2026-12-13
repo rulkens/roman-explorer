@@ -48,7 +48,7 @@ const display: MosaicDisplay = {
     luminance: 0,
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
-    contrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
+    localContrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
     balance: null,
 };
 const f32 = (values: number[]) => values.map(Math.fround);
@@ -147,17 +147,17 @@ describe('packDisplay', () => {
 
     it('packDisplay writes contrast at 120–128', () => {
         const contrast = { radius: 30, compress: 0.4, knee: 0.2, detail: 1.3 };
-        const row = packDisplay({ ...display, contrast }, []).display;
+        const row = packDisplay({ ...display, localContrast: contrast }, []).display;
         expect(Array.from(row.subarray(30, 33))).toEqual(f32([0.4, 0.2, 1.3]));
     });
 
     it('packDisplay writes balanceOn at 116 and one 32 B anchor record per layer', () => {
         expect(packDisplay(display, []).display[29]).toBe(0);
         expect(packDisplay(display, []).anchors.length).toBe(0);
-        const anchor = { sky: 0.4, low: 0.36, high: 1.96, sigma: 0.016 };
+        const anchor = { p50: 0.4, low: 0.36, spread: 1.6, sigma: 0.016 };
         const balance = [
-            { ...anchor, filter: 'F213', group: 1 },
-            { ...anchor, filter: 'F146', group: 'luminance' as const },
+            { ...anchor, group: 1 },
+            { ...anchor, group: 'luminance' as const },
         ];
         const { display: row, anchors } = packDisplay({ ...display, balance }, []);
         expect(row[29]).toBe(1);

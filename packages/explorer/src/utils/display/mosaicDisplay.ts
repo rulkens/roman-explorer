@@ -86,7 +86,7 @@ export function mosaicDisplay(
         luminance: luminance ? stepOf(recipe, 'luminance').amount : 0,
         tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
         saturation: { saturation, vibrance },
-        contrast: localContrast,
+        localContrast,
         balance: balanced ? anchorLayers(layers, stats, { low, high }) : null,
     };
 }

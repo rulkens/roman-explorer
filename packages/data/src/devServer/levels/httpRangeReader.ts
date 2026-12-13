@@ -1,6 +1,6 @@
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { ByteRange } from '../../@types/devServer/ByteRange';
-import { splitByteRange } from '../../utils/levels/splitByteRange';
+import { splitByteRange } from '../../utils/http/splitByteRange';
 import { createPartLimiter } from './createPartLimiter';
 import {
     MAX_CONCURRENT_PARTS,

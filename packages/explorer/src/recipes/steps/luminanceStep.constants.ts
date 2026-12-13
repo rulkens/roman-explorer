@@ -1,4 +1,4 @@
-import type { StepDef } from '../../@types/recipe/editor/StepDef';
+import type { StepDef } from '../../@types/recipe/StepDef';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
 
 export const LUMINANCE_STEP: StepDef<'luminance'> = {

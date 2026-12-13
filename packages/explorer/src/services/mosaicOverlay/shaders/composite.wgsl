@@ -15,6 +15,6 @@ struct FOut { @location(0) sum: vec4f, @location(1) softness: f32 };
     if (s.g <= 0.0) {
         discard;
     }
-    let g = groupContribution(s.r / s.g, s.b / s.g, record.weight, display);
+    let g = groupContribution(s.rgb, record.weight, display);
     return FOut(g.sum, g.softness);
 }

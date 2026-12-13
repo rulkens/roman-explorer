@@ -15,7 +15,7 @@ struct Anchor {
 // What accumulate writes for one sample: n, 1, its softness. The white anchor is the high percentile, low + spread.
 fn anchorSample(a: Anchor, white: bool) -> vec3f {
     let v = select(a.sky, a.low + a.spread, white);
-    return vec3f(normalisedSample(v, a.low, a.spread, 1.0), 1.0, sampleSoftness(a.stretchSigma, display));
+    return memberSample(normalisedSample(v, a.low, a.spread, 1.0), a.stretchSigma, display);
 }
 
 @fragment fn fs_anchor(@builtin(position) pos: vec4f) -> @location(0) vec4f {
@@ -44,7 +44,7 @@ fn anchorSample(a: Anchor, white: bool) -> vec3f {
                 members += anchorSample(anchors[j], white);
             }
         }
-        let g = groupContribution(members.x / members.y, members.z / members.y, a.weight, display);
+        let g = groupContribution(members, a.weight, display);
         sum += g.sum;
         softSum += g.softness;
     }

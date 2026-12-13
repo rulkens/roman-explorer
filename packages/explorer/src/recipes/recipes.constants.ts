@@ -2,7 +2,7 @@ import { CORE_PX, CROP_PX } from '@roman-explorer/data/utils/levels/levels.const
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import type { ExposureField } from '../@types/recipe/editor/ExposureField';
 import type { PrepRow } from '../@types/recipe/editor/PrepRow';
-import type { StepDef } from '../@types/recipe/editor/StepDef';
+import type { StepDef } from '../@types/recipe/StepDef';
 import { BACKGROUND_STEP } from './steps/backgroundStep.constants';
 import { BALANCE_STEP } from './steps/balanceStep.constants';
 import { COLOUR_STEP } from './steps/colourStep.constants';

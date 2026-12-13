@@ -1,4 +1,4 @@
-import type { StepDef } from '../../@types/recipe/editor/StepDef';
+import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const FADE_STEP: StepDef<'fade'> = {
     kind: 'fade',

@@ -1,7 +1,7 @@
 // The per-pixel math on values, not textures: the passes call it on their texels, and an anchor pass can call it on
 // uniform inputs, so both run one implementation. The display row is one uniform buffer every pass but the blur
 // binds (byte layout: overlayShaders.constants). Names it needs (isFiniteValue, SCREEN_MAX, LUMA, LUMA_MIN,
-// CONTRAST_FLOOR) come before it.
+// LOCAL_CONTRAST_FLOOR) come before it.
 struct Display {
     curve: u32,
     combine: u32,
@@ -20,7 +20,7 @@ struct Display {
     curveM: vec4f,
     curveY4: f32,
     curveM4: f32,
-    contrast: f32,
+    toneContrast: f32,
     saturation: f32,
     vibrance: f32,
     balanceOn: f32,
@@ -71,10 +71,22 @@ fn normalisedSample(v: f32, sky: f32, spread: f32, gain: f32) -> f32 {
     return (v - sky) / spread * gain;
 }
 
+// The inverse of normalisedSample: the raw sample whose normalised value is `n`, `sky` taking whatever offset the
+// caller keeps the raw value in (accumulate adds the tile offset).
+fn rawAt(n: f32, sky: f32, spread: f32, gain: f32) -> f32 {
+    return sky + n * spread / gain;
+}
+
 // Gain is an exposure on the filter: the knee stays at the filter's own noise, so gain acts as with fixed softness.
 fn sampleSoftness(stretchSigma: f32, d: Display) -> f32 {
     let noiseSoft = d.noiseSigmas * stretchSigma;
     return select(d.softness, noiseSoft, d.soften == SOFTEN_NOISE && hasSigma(stretchSigma));
+}
+
+// What one finite sample adds to its group target: n, a count of 1, its softness. Accumulate writes it and the anchor
+// pass builds the same, so a group's sum is made one way.
+fn memberSample(n: f32, stretchSigma: f32, d: Display) -> vec3f {
+    return vec3f(n, 1.0, sampleSoftness(stretchSigma, d));
 }
 
 // One group's share of the composite pair: `sum` its weighted rgb with alpha mean(W), `softness` its softness times
@@ -84,9 +96,11 @@ struct GroupSum {
     softness: f32,
 };
 
-// `n` and `soft` are the group's member means. Add and screen stretch each group here; Lupton the summed intensity
-// in the resolve.
-fn groupContribution(n: f32, soft: f32, weight: vec3f, d: Display) -> GroupSum {
+// `members` is the group target's texel (Σn, count, Σsoftness), divided here into the member means. Add and screen
+// stretch each group here; Lupton the summed intensity in the resolve.
+fn groupContribution(members: vec3f, weight: vec3f, d: Display) -> GroupSum {
+    let n = members.x / members.y;
+    let soft = members.z / members.y;
     let v = select(stretch(n, d, soft), n, d.combine == COMBINE_LUPTON);
     var rgb = weight * v;
     if (d.combine == COMBINE_SCREEN) {
@@ -129,7 +143,7 @@ fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f {
 }
 
 fn logLuma(c: vec3f) -> f32 {
-    return log2(max(dot(c, LUMA), CONTRAST_FLOOR));
+    return log2(max(dot(c, LUMA), LOCAL_CONTRAST_FLOOR));
 }
 
 // Local contrast in log2 luma (spec "Local contrast"): `b` is this pixel's base, the blurred log luma. Above the knee

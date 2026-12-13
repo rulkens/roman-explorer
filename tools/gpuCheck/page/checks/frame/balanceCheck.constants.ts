@@ -8,9 +8,9 @@ import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
  * each group's stretch), asinh black 0 white 2, add, noise softening at 2σ. MJy/sr: each filter's low percentile (its
  * layer's sky), median and high percentile; σ is a different share of each spread (D10's tint case). */
 export const BALANCE_ANCHORS: AnchorLayer[] = [
-    { filter: 'F062', group: 0, sky: 0.12, low: 0.1, high: 0.5, sigma: 0.01 },
-    { filter: 'F158', group: 1, sky: 0.33, low: 0.3, high: 1.3, sigma: 0.015 },
-    { filter: 'F213', group: 2, sky: 0.56, low: 0.5, high: 2.5, sigma: 0.04 },
+    { group: 0, p50: 0.12, low: 0.1, spread: 0.4, sigma: 0.01 },
+    { group: 1, p50: 0.33, low: 0.3, spread: 1, sigma: 0.015 },
+    { group: 2, p50: 0.56, low: 0.5, spread: 2, sigma: 0.04 },
 ];
 const LAYER: LayerParams = { ...CHECK_DISPLAY.layers[0], gain: 1, measured: true };
 /** The layers as mosaicDisplay draws the anchors' filters with no override: sky = low, spread = high − low. */
@@ -55,9 +55,9 @@ export const TWO_HUE_DISPLAY: MosaicDisplay = {
  * changes the sky anchor's hue, so the pixel at every median would no longer come out neutral. */
 export const MIXED_ANCHORS: AnchorLayer[] = [
     BALANCE_ANCHORS[0],
-    { filter: 'F087', group: 0, sky: 0.25, low: 0.2, high: 0.8, sigma: 0.024 },
+    { group: 0, p50: 0.25, low: 0.2, spread: 0.6, sigma: 0.024 },
     ...BALANCE_ANCHORS.slice(1),
-    { filter: 'F146', group: 'luminance', sky: 0.24, low: 0.2, high: 1.2, sigma: 0.02 },
+    { group: 'luminance', p50: 0.24, low: 0.2, spread: 1, sigma: 0.02 },
 ];
 export const MIXED_DISPLAY: MosaicDisplay = {
     ...BALANCE_DISPLAY,

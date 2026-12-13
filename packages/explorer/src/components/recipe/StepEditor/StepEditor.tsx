@@ -9,7 +9,7 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import type { MeasuredRange } from '../../../@types/recipe/editor/MeasuredRange';
+import type { MeasuredRange } from '../../../@types/recipe/MeasuredRange';
 import { PREP_ROWS, STEP_KINDS, STEP_REGISTRY } from '../../../recipes/recipes.constants';
 import { enableConflict } from '../../../utils/recipe/editor/enableConflict';
 import StepFields from '../StepFields/StepFields';

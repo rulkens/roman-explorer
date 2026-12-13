@@ -152,14 +152,11 @@ describe('mosaicDisplay', () => {
         expect(mosaicDisplay(spreadHues, mix, both, {}, {}).balance).toBeNull();
         expect(mosaicDisplay(balanced, mix, { F158: histogram }, {}, {}).balance).toBeNull();
         const anchors = mosaicDisplay(balanced, mix, both, {}, {}).balance;
-        expect(anchors?.map((a) => [a.filter, a.group])).toEqual([
-            ['F106', 0],
-            ['F158', 1],
-        ]);
+        expect(anchors?.map((a) => a.group)).toEqual([0, 1]);
     });
 
     it('local contrast is identity without its step, its params with it', () => {
-        expect(mosaicDisplay(spreadHues, [], {}, {}, {}).contrast).toMatchObject({
+        expect(mosaicDisplay(spreadHues, [], {}, {}, {}).localContrast).toMatchObject({
             compress: 0,
             detail: 1,
         });
@@ -171,7 +168,7 @@ describe('mosaicDisplay', () => {
             detail: 1.3,
         };
         const steps = [...spreadHues.steps, step];
-        expect(mosaicDisplay({ ...spreadHues, steps }, [], {}, {}, {}).contrast).toEqual({
+        expect(mosaicDisplay({ ...spreadHues, steps }, [], {}, {}, {}).localContrast).toEqual({
             radius: 30,
             compress: 0.4,
             knee: 0.2,

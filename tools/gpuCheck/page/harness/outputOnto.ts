@@ -1,8 +1,8 @@
-import { encodeOutput } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeOutput';
+import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import {
-    CONTRAST_BYTES,
-    CONTRAST_SAMPLER,
-    CONTRAST_TARGET,
+    LOCAL_CONTRAST_BYTES,
+    LOCAL_CONTRAST_SAMPLER,
+    LOCAL_CONTRAST_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 
 /**
@@ -19,11 +19,11 @@ export function outputOnto(
 ): void {
     const base = device.createTexture({
         size: [1, 1],
-        format: CONTRAST_TARGET.format,
+        format: LOCAL_CONTRAST_TARGET.format,
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
     const contrastRow = device.createBuffer({
-        size: CONTRAST_BYTES,
+        size: LOCAL_CONTRAST_BYTES,
         usage: GPUBufferUsage.UNIFORM,
     });
     const group = device.createBindGroup({
@@ -33,8 +33,8 @@ export function outputOnto(
             { binding: 1, resource: display.createView() },
             { binding: 2, resource: { buffer: contrastRow } },
             { binding: 3, resource: base.createView() },
-            { binding: 4, resource: device.createSampler(CONTRAST_SAMPLER) },
+            { binding: 4, resource: device.createSampler(LOCAL_CONTRAST_SAMPLER) },
         ],
     });
-    encodeOutput(encoder, [{ pipeline: output, group, target }]);
+    encodeFullscreen(encoder, [{ pipeline: output, group, target }]);
 }

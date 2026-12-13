@@ -13,7 +13,7 @@ prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fa
 Then it imports each page check (`PAGE_CHECKS`: `page/checks/accumulate/nanBilinearCheck.ts`, `page/checks/frame/resolveCheck.ts`, `page/checks/accumulate/projectionCheck.ts`, `page/checks/accumulate/noiseCheck.ts`, `page/checks/frame/groupsCheck.ts`, `page/checks/frame/finishCheck.ts`, `page/checks/frame/contrastCheck.ts`, `page/checks/frame/balanceCheck.ts`; their shared helpers sit in `page/harness/`)
 in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
 from the app's own modules, and every member texture is uploaded through the overlay's own `createTextures` (`page/harness/memberBindGroup.ts`). The groups, screen, luminance, noise and balance cases run a whole frame through the
-overlay's own `encodeFrame` then `encodeOutput` (`page/harness/groupOnce.ts`), so they prove the app's pass order, not a
+overlay's own `encodeFrame` then `encodeFullscreen` (`page/harness/groupOnce.ts`), so they prove the app's pass order, not a
 copy of it. Every resolved case reads the output pass (`page/harness/outputOnto.ts`) after the resolve's half-float
 display target, as the canvas does. The page is retina (dpr 2), so projection errors are in device px.
 

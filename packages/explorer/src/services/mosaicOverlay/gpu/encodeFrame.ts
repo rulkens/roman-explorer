@@ -1,5 +1,5 @@
 import type { FramePasses } from '../@types/FramePasses';
-import type { FullscreenPass } from '../@types/FullscreenPass';
+import { encodeFullscreen } from './encodeFullscreen';
 import {
     FULLSCREEN_VERTICES,
     GROUP_RECORD_BYTES,
@@ -19,7 +19,7 @@ const attach = (texture: GPUTexture, loadOp: GPULoadOp): GPURenderPassColorAttac
  * group target and composites that into the pair (the group's record at g · RECORD_STRIDE_BYTES); sums the luminance
  * sources into their target (cleared even when there are none); the resolve draws the pair, that target and the
  * anchors into `display`. With nothing drawn every summed alpha stays 0, and the resolve writes coverage 0 there.
- * `encodeOutput` follows it.
+ * The blur and output passes follow it.
  */
 export function encodeFrame(
     device: GPUDevice,
@@ -27,15 +27,7 @@ export function encodeFrame(
     frame: FramePasses,
 ): void {
     const { accumulate, composite, resolve, sums, softnesses } = frame;
-    /** One fullscreen draw into `target`, cleared first. */
-    const fill = ({ pipeline, group, target }: FullscreenPass) => {
-        const pass = encoder.beginRenderPass({ colorAttachments: [attach(target, 'clear')] });
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, group);
-        pass.draw(FULLSCREEN_VERTICES);
-        pass.end();
-    };
-    if (frame.anchor) fill(frame.anchor);
+    if (frame.anchor) encodeFullscreen(encoder, [frame.anchor]);
     encoder
         .beginRenderPass({ colorAttachments: [sums, softnesses].map((t) => attach(t, 'clear')) })
         .end();
@@ -74,5 +66,7 @@ export function encodeFrame(
         mix.end();
     });
     sumInto(frame.luminance, frame.luminanceCount);
-    fill({ pipeline: resolve, group: frame.resolveGroup, target: frame.display });
+    encodeFullscreen(encoder, [
+        { pipeline: resolve, group: frame.resolveGroup, target: frame.display },
+    ]);
 }

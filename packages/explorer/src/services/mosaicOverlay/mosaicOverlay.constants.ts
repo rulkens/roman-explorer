@@ -64,7 +64,7 @@ export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'no
 /** Uniform sizes in bytes (overlayShaders.constants). A draw's record sits at the dynamic-offset alignment WebGPU guarantees. */
 export const VIEW_BYTES = 64;
 export const DISPLAY_BYTES = 144;
-export const CONTRAST_BYTES = 32;
+export const LOCAL_CONTRAST_BYTES = 32;
 export const LAYER_RECORD_BYTES = 48;
 export const GROUP_RECORD_BYTES = 16;
 export const RECORD_STRIDE_BYTES = 256;
@@ -92,7 +92,7 @@ export const LUMINANCE_TARGET = GROUP_TARGET;
 export const COMPOSITE_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
 export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend: SUMMED };
 /** The resolve's target, unblended: display-linear rgb (combine, luminance, balance, gain) and alpha the coverage, 0 or 1; the
- * output pass finishes it. Half floats like the pair upstream, so the split loses no precision the frame keeps. */
+ * output pass finishes it. Half floats, like the composite pair upstream: nothing is lost here that the frame keeps. */
 export const DISPLAY_TARGET: GPUColorTargetState = { format: 'rgba16float' };
 /** The anchor pass's target: texel 0 the sky anchor's display-linear rgb, texel 1 the white's. Half floats, as the
  * composite pair the pixels it is compared with come through: rounding s and w costs ≤ 2.4e-4, under a tenth of an
@@ -101,9 +101,12 @@ export const ANCHOR_TARGET: GPUColorTargetState = { format: 'rgba16float' };
 export const ANCHOR_TARGET_SIZE: Vec2 = [2, 1];
 /** The base view's blur targets, unblended: r Σ g·w·ℓ, g Σ g·w (contrast.wgsl). Filterable, so the output pass samples
  * the base bilinearly with the hardware. */
-export const CONTRAST_TARGET: GPUColorTargetState = { format: 'rg16float' };
+export const LOCAL_CONTRAST_TARGET: GPUColorTargetState = { format: 'rg16float' };
 /** The output pass's sampler over the blurred base: clamped, so the base's outermost texels stand past its edge. */
-export const CONTRAST_SAMPLER: GPUSamplerDescriptor = { magFilter: 'linear', minFilter: 'linear' };
+export const LOCAL_CONTRAST_SAMPLER: GPUSamplerDescriptor = {
+    magFilter: 'linear',
+    minFilter: 'linear',
+};
 /** Mesh vertex buffers: location 0 the f32 offset from the anchor, location 1 the uv. */
 export const MESH_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
     { arrayStride: 12, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }] },

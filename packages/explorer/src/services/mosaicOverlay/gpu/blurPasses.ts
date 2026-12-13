@@ -1,5 +1,5 @@
 import type { FullscreenPass } from '../@types/FullscreenPass';
-import { CONTRAST_TARGET } from '../mosaicOverlay.constants';
+import { LOCAL_CONTRAST_TARGET } from '../mosaicOverlay.constants';
 
 /**
  * The base view's two blur passes over its `display` target, at its size: across into one target, down into the
@@ -22,7 +22,7 @@ export function blurPasses(
         }),
         target: device.createTexture({
             size: [display.width, display.height],
-            format: CONTRAST_TARGET.format,
+            format: LOCAL_CONTRAST_TARGET.format,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
         }),
     });

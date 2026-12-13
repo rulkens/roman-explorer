@@ -1,5 +1,5 @@
 // Local contrast's base: the base view's coverage-weighted log2 luma, blurred by a separable Gaussian of σ =
-// contrast.sigmaPx base pixels, cut at CONTRAST_PAD_SIGMAS σ (the base's pad). Across reads the base view's display
+// contrast.sigmaPx base pixels, cut at LOCAL_CONTRAST_PAD_SIGMAS σ (the base's pad). Across reads the base view's display
 // target (alpha the coverage w) and writes (Σ g·w·ℓ, Σ g·w); down blurs that pair. A tap past the target adds
 // nothing, so r / g is the normalised convolution: coverage holes and the base's own edge drop out of the mean
 // instead of pulling it toward black.
@@ -18,7 +18,7 @@ fn blur(pos: vec2f, along: vec2i, fromDisplay: bool) -> vec4f {
     let dims = vec2i(textureDimensions(source));
     let at = vec2i(pos);
     let sigma = contrast.sigmaPx;
-    let reach = i32(ceil(CONTRAST_PAD_SIGMAS * sigma));
+    let reach = i32(ceil(LOCAL_CONTRAST_PAD_SIGMAS * sigma));
     var sum = vec2f(0.0);
     for (var i = -reach; i <= reach; i++) {
         let p = at + along * i;

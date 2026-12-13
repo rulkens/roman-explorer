@@ -1,4 +1,4 @@
-import type { StepDef } from '../../@types/recipe/editor/StepDef';
+import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const LOCAL_CONTRAST_STEP: StepDef<'localContrast'> = {
     kind: 'localContrast',

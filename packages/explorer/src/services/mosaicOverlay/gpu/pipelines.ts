@@ -1,7 +1,7 @@
 import {
     ANCHOR_TARGET,
     COMPOSITE_TARGET,
-    CONTRAST_TARGET,
+    LOCAL_CONTRAST_TARGET,
     DISPLAY_TARGET,
     MESH_VERTEX_BUFFERS,
     SOFTNESS_TARGET,
@@ -10,7 +10,7 @@ import {
     ACCUMULATE_WGSL,
     ANCHOR_WGSL,
     COMPOSITE_WGSL,
-    CONTRAST_WGSL,
+    LOCAL_CONTRAST_WGSL,
     OUTPUT_WGSL,
     RESOLVE_WGSL,
 } from '../shaders/overlayShaders.constants';
@@ -98,14 +98,14 @@ export function anchorPipeline(device: GPUDevice): GPURenderPipeline {
     });
 }
 
-/** The base view's blur passes into CONTRAST_TARGET, across then down (`blurPasses` takes them in that order). */
+/** The base view's blur passes into LOCAL_CONTRAST_TARGET, across then down (`blurPasses` takes them in that order). */
 export function blurPipelines(device: GPUDevice): GPURenderPipeline[] {
-    const module = device.createShaderModule({ code: CONTRAST_WGSL });
+    const module = device.createShaderModule({ code: LOCAL_CONTRAST_WGSL });
     return ['fs_blurAcross', 'fs_blurDown'].map((entryPoint) =>
         device.createRenderPipeline({
             layout: 'auto',
             vertex: { module, entryPoint: 'vs_fullscreen' },
-            fragment: { module, entryPoint, targets: [CONTRAST_TARGET] },
+            fragment: { module, entryPoint, targets: [LOCAL_CONTRAST_TARGET] },
         }),
     );
 }

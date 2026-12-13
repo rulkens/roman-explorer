@@ -29,7 +29,7 @@ export type MosaicDisplay = {
     tone: ToneParams;
     saturation: Omit<SaturationStep, 'kind'>;
     /** Identity (compress 0, detail 1) when the step is absent. */
-    contrast: Omit<LocalContrastStep, 'kind'>;
+    localContrast: Omit<LocalContrastStep, 'kind'>;
     /** The balance step's anchors, one per mixed filter; null (the identity) without the step or a measured mix. */
     balance: AnchorLayer[] | null;
 };

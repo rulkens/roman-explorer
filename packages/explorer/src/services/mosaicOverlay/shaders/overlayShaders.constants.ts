@@ -5,7 +5,7 @@
  *   combine u32 @4 (0 lupton, 1 add, 2 screen), colormap u32 @8 (0 none, 1 afmhot, 2 grey), black @12, white @16, softness @20,
  *   gain @24, opacity @28, soften u32 @32 (0 fixed, 1 noise), noiseSigmas @36, fade u32 @40 (0 off, 1 on), fadeK @44,
  *   lumAmount @48 (0 = no luminance step), curveY vec4f @64 and curveY4 @96 (the tone knots' output L),
- *   curveM vec4f @80 and curveM4 @100 (their slopes), contrast @104, saturation @108, vibrance @112, balanceOn @116 (0 off, 1 on),
+ *   curveM vec4f @80 and curveM4 @100 (their slopes), toneContrast @104, saturation @108, vibrance @112, balanceOn @116 (0 off, 1 on),
  *   contrastCompress @120, contrastKnee @124, contrastDetail @128 (identity: 0, any, 1), padded to 144 B.
  * Layer, accumulate g1 b0, dynamic offset at a 256 B stride (48 B): anchor vec3f @0, tileOffset @12, sky @16,
  *   spread @20, filterGain @24, preview @28 (1: no gutter), stretchSigma @32 and fadeSigma @36 (the filter's pooled σ
@@ -27,8 +27,8 @@
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
 import {
     BALANCE_MIN_SPAN,
-    CONTRAST_FLOOR,
-    CONTRAST_PAD_SIGMAS,
+    LOCAL_CONTRAST_FLOOR,
+    LOCAL_CONTRAST_PAD_SIGMAS,
 } from '../../../utils/display/display.constants';
 import {
     CHROMA_MAX,
@@ -57,7 +57,7 @@ const PIXEL_WGSL = [
     `const SCREEN_MAX = ${SCREEN_MAX};`,
     `const LUMA = vec3f(${LUMA.join(', ')});`,
     `const LUMA_MIN = ${LUMA_MIN};`,
-    `const CONTRAST_FLOOR: f32 = ${CONTRAST_FLOOR};`,
+    `const LOCAL_CONTRAST_FLOOR: f32 = ${LOCAL_CONTRAST_FLOOR};`,
     pixel,
 ].join('\n');
 
@@ -80,10 +80,10 @@ export const RESOLVE_WGSL = [
     `const BALANCE_MIN_SPAN: f32 = ${BALANCE_MIN_SPAN};`,
     resolve,
 ].join('\n');
-export const CONTRAST_WGSL = [
+export const LOCAL_CONTRAST_WGSL = [
     PIXEL_WGSL,
     fullscreen,
-    `const CONTRAST_PAD_SIGMAS: f32 = ${CONTRAST_PAD_SIGMAS};`,
+    `const LOCAL_CONTRAST_PAD_SIGMAS: f32 = ${LOCAL_CONTRAST_PAD_SIGMAS};`,
     contrast,
 ].join('\n');
 export const OUTPUT_WGSL = [

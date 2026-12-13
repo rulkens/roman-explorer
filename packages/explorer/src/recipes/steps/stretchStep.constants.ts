@@ -1,4 +1,4 @@
-import type { StepDef } from '../../@types/recipe/editor/StepDef';
+import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const STRETCH_STEP: StepDef<'stretch'> = {
     kind: 'stretch',

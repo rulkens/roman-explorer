@@ -22,11 +22,10 @@ describe('anchorLayers', () => {
             },
         ];
         const [anchor] = anchorLayers(layers, { F158: histogram }, { low: 5, high: 99.5 }) ?? [];
-        expect(anchor.filter).toBe('F158');
         expect(anchor.group).toBe(0);
-        expect(anchor.sky).toBeCloseTo(1.1752012, 6);
+        expect(anchor.p50).toBeCloseTo(1.1752012, 6);
         expect(anchor.low).toBeCloseTo(0.1001668, 6);
-        expect(anchor.high).toBeCloseTo(3.5894192, 6);
+        expect(anchor.spread).toBeCloseTo(3.4892524, 6);
         expect(anchor.sigma).toBe(0.05);
     });
 

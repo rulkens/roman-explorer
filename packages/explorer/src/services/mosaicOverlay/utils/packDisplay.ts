@@ -17,7 +17,7 @@ import {
 import { previewLevels } from './previewLevels';
 
 /**
- * The display row every pass binds, one Layer record per draw and one Group record (its weight) per colour group,
+ * The display row every pass but the blur binds, one Layer record per draw and one Group record (its weight) per colour group,
  * each at the dynamic-offset stride (layouts: overlayShaders.constants). A preview carries its sky, spread and tile
  * offset in preview units (`previewLevels`), from its coadd's histogram once the layer is measured, else from its own
  * sky. σ goes over the MJy/sr spread, so it is normalised like n and a preview softens like a chunk; a preview draws
@@ -45,7 +45,7 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     const { contrast, curve: knots, tangents } = display.tone;
     row.set([...knots.slice(0, 4), ...tangents.slice(0, 4), knots[4], tangents[4]], 16);
     row.set([contrast, display.saturation.saturation, display.saturation.vibrance], 26);
-    const { compress, knee, detail } = display.contrast;
+    const { compress, knee, detail } = display.localContrast;
     row.set([compress, knee, detail], 30);
     row[29] = display.balance ? 1 : 0;
 
@@ -83,13 +83,13 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     const balance = display.balance ?? [];
     const anchors = new Float32Array(balance.length * ANCHOR_RECORD_FLOATS);
     const anchorGroups = new Int32Array(anchors.buffer);
-    balance.forEach(({ group, sky, low, high, sigma }, k) => {
+    balance.forEach(({ group, p50, low, spread, sigma }, k) => {
         const at = k * ANCHOR_RECORD_FLOATS;
         const luminance = group === 'luminance';
-        const spread = Math.max(high - low, MIN_SPREAD);
+        const clamped = Math.max(spread, MIN_SPREAD);
         anchors.set(luminance ? [0, 0, 0] : display.groupWeights[group], at);
         anchorGroups[at + 3] = luminance ? LUMINANCE_GROUP_CODE : group;
-        anchors.set([sky, low, spread, sigma / spread], at + 4);
+        anchors.set([p50, low, clamped, sigma / clamped], at + 4);
     });
     return { display: row, layers, groups, anchors };
 }

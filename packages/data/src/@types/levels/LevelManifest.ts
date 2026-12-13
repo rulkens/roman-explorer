@@ -6,8 +6,7 @@ import type { SigmaGrid } from './SigmaGrid';
 
 /**
  * What a client needs before asking for chunks; `histogram` is of `HISTOGRAM_LEVEL`, `edgeBin` the edges file's
- * binning, `sigma` each level's sky noise. Early v4 manifests also carry a `sky` grid, unread (the sky surface
- * was dropped: its node rejection could not tell sky steps from galaxy light), so it took no version bump.
+ * binning, `sigma` each level's sky noise. Early v4 manifests also carry an unread `sky`; it parses.
  */
 export type LevelManifest = {
     format: 'rx-levels';

@@ -10,9 +10,9 @@ import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/Filte
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
-import type { StepDef } from '../../../@types/recipe/editor/StepDef';
+import type { StepDef } from '../../../@types/recipe/StepDef';
 import type { FieldSpec } from '../../../@types/recipe/editor/FieldSpec';
-import type { MeasuredRange } from '../../../@types/recipe/editor/MeasuredRange';
+import type { MeasuredRange } from '../../../@types/recipe/MeasuredRange';
 import { STEP_REGISTRY } from '../../../recipes/recipes.constants';
 import { drawnStep } from '../../../utils/fields/drawnStep';
 import { fieldState } from '../../../utils/fields/fieldState';

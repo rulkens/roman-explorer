@@ -17,7 +17,7 @@ import { chunkId } from '../../../utils/levels/chunkId';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { contextSaga } from '../../@global/sagas/contextSaga';
 import { CURRENT_WRITERS } from '../../recipe/recipeWriters.constants';
-import { selectContrast } from '../../recipe/selectors/selectContrast';
+import { selectLocalContrast } from '../../recipe/selectors/selectLocalContrast';
 import { viewSettled } from '../../sky/actions';
 import { levelEdgesArrived, levelManifestArrived, mosaicProgress, mosaicReady } from '../actions';
 import { COARSE_PROGRESS_LEVEL, RESIDENT_CHUNK_LIMIT } from '../mosaicSaga.constants';
@@ -146,7 +146,7 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
     const results = channel<LevelResult>(buffers.expanding());
     let scene = initial;
     let view = overlayHost.readView();
-    let contrast: LocalContrastStep = yield select(selectContrast);
+    let contrast: LocalContrastStep = yield select(selectLocalContrast);
     let complete = false;
     // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
     // Fine chunks are not, as the spec's throttle asks; a cold build would otherwise show the previews' full bar.
@@ -174,7 +174,7 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
             ])) as (LevelResult | undefined)[];
             if (!result) {
                 view = overlayHost.readView();
-                contrast = yield select(selectContrast);
+                contrast = yield select(selectLocalContrast);
                 continue;
             }
             // Not in flight: aborted after its result was put. Dropped, so a restarted request counts once.

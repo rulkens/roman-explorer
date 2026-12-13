@@ -38,11 +38,11 @@ export async function balanceCheck(): Promise<GpuCheckResult[]> {
         const groups = shown.groupWeights.map((_, g) => of(g));
         return (await groupOnce(device, pipelines, shown, groups, of('luminance'))).linear;
     };
-    const skies = BALANCE_ANCHORS.map((a) => a.sky);
+    const skies = BALANCE_ANCHORS.map((a) => a.p50);
     const sky = await resolved(BALANCE_DISPLAY, skies);
     const white = await resolved(
         BALANCE_DISPLAY,
-        BALANCE_ANCHORS.map((a) => a.high),
+        BALANCE_ANCHORS.map((a) => a.low + a.spread),
     );
     const twoHues = await resolved(
         TWO_HUE_DISPLAY,
@@ -51,7 +51,7 @@ export async function balanceCheck(): Promise<GpuCheckResult[]> {
     const absent = await resolved({ ...BALANCE_DISPLAY, balance: null }, skies);
     const mixed = await resolved(
         MIXED_DISPLAY,
-        MIXED_ANCHORS.map((a) => a.sky),
+        MIXED_ANCHORS.map((a) => a.p50),
     );
     const error = await device.popErrorScope();
 

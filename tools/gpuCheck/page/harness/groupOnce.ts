@@ -16,7 +16,6 @@ import type { AccumulateMember } from '../../@types/AccumulateMember';
 import type { CheckPipelines } from '../../@types/CheckPipelines';
 import type { CompositeTexel } from '../../@types/CompositeTexel';
 import {
-    CHECK_OUTPUT_FORMAT,
     CHECK_TARGET_PX,
     CHECK_TEXEL,
     CHECK_VIEW,
@@ -47,7 +46,7 @@ function halfToFloat(bits: number): number {
  */
 export async function groupOnce(
     device: GPUDevice,
-    { accumulate, composite, resolve, output, anchor }: CheckPipelines,
+    { accumulate, composite, resolve, output, anchor, format }: CheckPipelines,
     shown: MosaicDisplay,
     groups: AccumulateMember[][],
     luminance: AccumulateMember[] = [],
@@ -64,7 +63,7 @@ export async function groupOnce(
     const softnesses = sized(SOFTNESS_TARGET.format, readable);
     const lit = sized(LUMINANCE_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
     const resolved = sized(DISPLAY_TARGET.format, readable);
-    const target = sized(CHECK_OUTPUT_FORMAT, GPUTextureUsage.COPY_SRC);
+    const target = sized(format, GPUTextureUsage.COPY_SRC);
 
     const sources = [...groups.flat(), ...luminance];
     const packed = packDisplay(

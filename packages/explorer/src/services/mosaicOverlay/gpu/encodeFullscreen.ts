@@ -2,11 +2,11 @@ import type { FullscreenPass } from '../@types/FullscreenPass';
 import { FULLSCREEN_VERTICES } from '../mosaicOverlay.constants';
 
 /**
- * The frame's last passes, after `encodeFrame`, in order, each clearing its target: the base view's blur when it is
- * drawn, then the output pass (local contrast, finish, sRGB, opacity). Shared by the frame loop and gpu-check, as
- * `encodeFrame` is.
+ * Draws each fullscreen pass in order into its own target, cleared first. `encodeFrame` uses it for the anchor pass and
+ * the resolve; the frame loop and gpu-check then run the base view's blur when drawn and the output pass (local
+ * contrast, finish, sRGB, opacity) through it.
  */
-export function encodeOutput(encoder: GPUCommandEncoder, passes: FullscreenPass[]): void {
+export function encodeFullscreen(encoder: GPUCommandEncoder, passes: FullscreenPass[]): void {
     for (const { pipeline, group, target } of passes) {
         const pass = encoder.beginRenderPass({
             colorAttachments: [{ view: target.createView(), loadOp: 'clear', storeOp: 'store' }],
