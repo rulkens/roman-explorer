@@ -25,7 +25,7 @@ export const DISPLAY_WRITERS: string[] = [
     offsetsMeasured.type,
 ];
 
-/** Float chunks kept on the GPU: 256 × 600² r32float is about 370 MB. */
+/** Float chunks kept on the GPU: 256 × 600² r16float is about 185 MB. */
 export const RESIDENT_CHUNK_LIMIT = 256;
 /** Progress is put on chunks of this level or coarser only: a fine level is hundreds of arrivals. */
 export const COARSE_PROGRESS_LEVEL = 3;

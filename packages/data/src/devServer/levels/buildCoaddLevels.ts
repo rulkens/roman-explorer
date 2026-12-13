@@ -10,6 +10,7 @@ import type { LevelChunk } from '../../@types/levels/LevelChunk';
 import type { LevelImage } from '../../@types/levels/LevelImage';
 import type { LevelManifest } from '../../@types/levels/LevelManifest';
 import type { SigmaGrid } from '../../@types/levels/SigmaGrid';
+import type { SkyGrid } from '../../@types/levels/SkyGrid';
 import { BLOCK_PREAMBLE_BYTES } from '../../utils/asdf/asdf.constants';
 import { decodeLz4Chunks } from '../../utils/asdf/decodeLz4Chunks';
 import { parseAsdfTree } from '../../utils/asdf/parseAsdfTree';
@@ -33,6 +34,7 @@ import {
 } from '../../utils/levels/levels.constants';
 import { SIGMA_GRID, SIGMA_MIN_COUNT, SIGMA_SAMPLE_MAX } from '../../utils/noise/noise.constants';
 import { sigmaGrid } from '../../utils/noise/sigmaGrid';
+import { skyGrid } from '../../utils/noise/skyGrid';
 import { parseFileSetName } from '../../utils/skycells/parseFileSetName';
 import { cropCore } from '../../utils/source/cropCore';
 import { saturatedPixels } from '../../utils/source/saturatedPixels';
@@ -110,16 +112,20 @@ function pyramidOf(source: CoreAndEdges, fileSetName: string) {
     const sigma: SigmaGrid = { cells: SIGMA_GRID, levels: [] };
     let sigmaMs = 0;
     let histogram: Histogram | undefined;
+    let sky: SkyGrid | undefined;
     let level = source.core;
     for (let k = 0; k < LEVEL_COUNT; k++) {
         if (k > 0) level = binLevel(level);
         chunks.push(...chunkLevel(level, fileSetName, k, CHUNK_PX, GUTTER_PX));
-        if (k === HISTOGRAM_LEVEL) histogram = levelHistogram(level);
+        if (k === HISTOGRAM_LEVEL) {
+            histogram = levelHistogram(level);
+            sky = skyGrid(level);
+        }
         const started = performance.now();
         sigma.levels.push(sigmaGrid(level, SIGMA_GRID, SIGMA_SAMPLE_MAX, SIGMA_MIN_COUNT));
         sigmaMs += performance.now() - started;
     }
-    return { edges: source.edges, chunks, histogram: histogram!, sigma, sigmaMs };
+    return { edges: source.edges, chunks, histogram: histogram!, sigma, sky: sky!, sigmaMs };
 }
 
 /**
@@ -160,7 +166,7 @@ export async function buildCoaddLevels(
         end: offsets[tree.source + 1] ?? size,
         shape: tree.shape,
     };
-    const { edges, chunks, histogram, sigma, sigmaMs } = pyramidOf(
+    const { edges, chunks, histogram, sigma, sky, sigmaMs } = pyramidOf(
         await readSource(reader, block, logger),
         fileSetName,
     );
@@ -178,6 +184,7 @@ export async function buildCoaddLevels(
         histogram,
         edgeBin: EDGE_BIN,
         sigma,
+        sky,
     };
     await store.write(manifest, chunks, edges);
     return manifest;

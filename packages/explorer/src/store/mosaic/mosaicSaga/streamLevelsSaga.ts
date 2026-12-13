@@ -1,5 +1,5 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
-import type { LevelChunk } from '@roman-explorer/data/@types/levels/LevelChunk';
+import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import { buffers, channel } from 'redux-saga';
 import type { Channel } from 'redux-saga';
@@ -94,7 +94,7 @@ function* manifestArrivedSaga(
 function* chunkArrivedSaga(
     run: StreamRun,
     resident: ResidentChunks,
-    chunk: LevelChunk,
+    chunk: F16Chunk,
     onScreen: ChunkKey[],
     overlay: MosaicOverlay,
 ) {

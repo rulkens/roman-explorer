@@ -14,3 +14,8 @@ export const SIGMA_CLIP_ITERATIONS = 5;
 export const MAD_TO_SIGMA = 1.4826;
 /** `sortFloats` digit width: three passes cover a u32, and 2048 counters stay in cache. */
 export const RADIX_BITS = 11;
+/**
+ * Sky grid nodes per side: on level 2 (1200 px) they sit 200 px apart (800 level-0 px, about 44″), each
+ * measured over the 200 × 200 window around it.
+ */
+export const SKY_NODES = 7;

@@ -5,9 +5,10 @@ export const TAIL_BYTES = 16384;
 export const SOURCE_COMPRESSION = 'lz4';
 
 export const MANIFEST_FILE = 'manifest.json';
-export const EDGES_FILE = 'edges.f32';
+/** Binary files are stored gzipped, and served as stored with `Content-Encoding: gzip`. */
+export const EDGES_FILE = 'edges.f32.gz';
 export const LEVEL_DIR_PREFIX = 'L';
-export const CHUNK_EXTENSION = '.f32';
+export const CHUNK_EXTENSION = '.f16.gz';
 export const TEMP_SUFFIX = '.tmp';
 
 /** URL patterns of `/levels/:program/:fileSetName/...`; anything else answers 400 before any disk access. */

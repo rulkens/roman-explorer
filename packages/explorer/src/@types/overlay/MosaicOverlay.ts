@@ -1,5 +1,5 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
-import type { LevelChunk } from '@roman-explorer/data/@types/levels/LevelChunk';
+import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { MosaicDisplay } from '../mosaic/MosaicDisplay';
 import type { GreyImage } from './GreyImage';
@@ -11,7 +11,7 @@ import type { OverlayScene } from './OverlayScene';
  */
 export type MosaicOverlay = {
     setScene(scene: OverlayScene): void;
-    uploadLevel(chunk: LevelChunk): void;
+    uploadLevel(chunk: F16Chunk): void;
     uploadPreview(cell: string, filter: FilterId, grey: GreyImage): void;
     evict(keys: ChunkKey[]): void;
     setDisplay(display: MosaicDisplay): void;

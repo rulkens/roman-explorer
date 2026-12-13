@@ -1,7 +1,10 @@
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
 import type { ChunkKey } from '../../@types/levels/ChunkKey';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
+import { encodeF16Chunk } from '../../utils/codec/encodeF16Chunk';
 import { encodeF32Chunk } from '../../utils/codec/encodeF32Chunk';
 import { LEVEL_MANIFEST_VERSION } from '../../utils/levels/levels.constants';
 import {
@@ -12,6 +15,8 @@ import {
     TEMP_SUFFIX,
 } from './levels.constants';
 
+const gzipAsync = promisify(gzip);
+
 /** A reader never sees a half-written file: it lands under a temp name, then is renamed. */
 async function writeAtomic(path: string, contents: Uint8Array | string): Promise<void> {
     await writeFile(path + TEMP_SUFFIX, contents);
@@ -19,8 +24,9 @@ async function writeAtomic(path: string, contents: Uint8Array | string): Promise
 }
 
 /**
- * `<root>/<fileSetName>/manifest.json`, `…/edges.f32`, `…/L<k>/<cx>_<cy>.f32`. The routes validate
- * names first; the store still refuses any name that resolves outside `root` (defence in depth).
+ * `<root>/<fileSetName>/manifest.json`, `…/edges.f32.gz`, `…/L<k>/<cx>_<cy>.f16.gz`. The routes validate
+ * names first; the store still refuses any name that resolves outside `root` (defence in depth). Files are
+ * encoded and gzipped one at a time, so a build holds one chunk's f16 and gzip bytes, never a level's.
  */
 export function createLevelStore(root: string): LevelStore {
     const dirOf = (fileSetName: string) => {
@@ -52,12 +58,15 @@ export function createLevelStore(root: string): LevelStore {
                 throw new Error(
                     `level store: a ${stray.key.fileSetName} chunk in ${fileSetName}'s write`,
                 );
+            // Whatever an older format left here goes, so no stale file outlives the rebuild.
+            await rm(dir, { recursive: true, force: true });
             for (const levelDir of new Set(chunks.map((chunk) => dirname(chunkPath(chunk.key))))) {
                 await mkdir(levelDir, { recursive: true });
             }
             for (const chunk of chunks)
-                await writeAtomic(chunkPath(chunk.key), encodeF32Chunk(chunk));
-            await writeAtomic(join(dir, EDGES_FILE), encodeF32Chunk({ ...edges, gutter: 0 }));
+                await writeAtomic(chunkPath(chunk.key), await gzipAsync(encodeF16Chunk(chunk)));
+            const edgesBytes = encodeF32Chunk({ ...edges, gutter: 0 });
+            await writeAtomic(join(dir, EDGES_FILE), await gzipAsync(edgesBytes));
             await writeAtomic(join(dir, MANIFEST_FILE), JSON.stringify(manifest));
         },
     };

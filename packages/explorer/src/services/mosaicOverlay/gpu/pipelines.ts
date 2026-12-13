@@ -13,7 +13,8 @@ import {
 
 /**
  * The accumulate pipeline into `target` (the overlay's GROUP_TARGET; the GPU check's unblended rgba32float).
- * Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'.
+ * Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'. r16float
+ * chunks bind the same way: hardware filtering would bleed NaN, so the shader filters by hand.
  */
 export function accumulatePipeline(
     device: GPUDevice,
