@@ -12,6 +12,11 @@ import cx from 'classnames';
 import { REQUIRED_LABEL } from './StepRow.constants';
 import styles from './StepRow.module.css';
 
+/**
+ * Props of one render step's row in the step editor.
+ * `required` shows a tick in place of the on/off box; `enabled` false dims the summary.
+ * `children` are the step's fields, shown while `open`.
+ */
 export type StepRowProps = {
     readonly label: string;
     readonly summary: string;

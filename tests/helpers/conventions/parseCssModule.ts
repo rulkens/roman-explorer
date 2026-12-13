@@ -5,6 +5,10 @@
  */
 import { readFileSync } from 'node:fs';
 
+/**
+ * One CSS-module class as the composes sweep sees it.
+ * Merged over every plain rule that declares it, including those inside `@media`.
+ */
 export type CssClass = {
     /** Declared property names, custom properties included. */
     readonly props: Set<string>;

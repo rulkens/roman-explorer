@@ -12,6 +12,11 @@ import type { ReactNode } from 'react';
 import cx from 'classnames';
 import styles from './CompactInfoTip.module.css';
 
+/**
+ * CompactInfoTip's props: the tip's `label` and the control it labels as children.
+ * `placement` puts the tip above or below the control.
+ * `align` lines it up with the control's centre, start or end edge.
+ */
 export type CompactInfoTipProps = {
     /**
      * Tip content. A node, not a string: consumers compose multi-part tips.

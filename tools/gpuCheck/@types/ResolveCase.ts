@@ -1,7 +1,11 @@
 import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 
-/** One resolve draw: the composite pair's texel (`summed` rgba16float, `softness` the r16float weighted
- * softness) under `display`, expected as rgba8unorm `bytes`. */
+/**
+ * One resolveCheck case: the real resolve over one texel of the composite pair (`resolveOnce`).
+ * `summed` is the rgba16float texel.
+ * `softness` is the r16float weighted softness, Σ softness · weight.
+ * `bytes` is the rgba8unorm output expected under `display`.
+ */
 export type ResolveCase = {
     name: string;
     summed: GPUColorDict;

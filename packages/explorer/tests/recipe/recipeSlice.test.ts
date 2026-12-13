@@ -3,12 +3,14 @@ import type { RootState } from '../../src/@types/store/RootState';
 import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
 import {
     diskStatusChanged,
+    libraryLoaded,
     mixChanged,
     recipeChosen,
     stepEnabled,
     stepPatched,
     stepReset,
 } from '../../src/store/recipe/actions';
+import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 import { selectIsModified } from '../../src/store/recipe/selectors/selectIsModified';
 import type { FilterCoverage } from '../../src/@types/selection/FilterCoverage';
@@ -36,6 +38,26 @@ describe('recipe slice', () => {
         expect(reset.current.steps.find((s) => s.kind === 'stretch')).toEqual(
             STEP_REGISTRY.stretch.defaults,
         );
+    });
+
+    it('a patch that puts black at or above white is ignored, so the recipe still parses', () => {
+        const at = reducer(undefined, stepPatched({ kind: 'stretch', patch: { white: 0.5 } }));
+        const crossed = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.5 } }));
+        expect(crossed.current).toEqual(at.current);
+        const below = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.4 } }));
+        expect(below.current.steps.find((s) => s.kind === 'stretch')).toMatchObject({
+            black: 0.4,
+            white: 0.5,
+        });
+    });
+
+    it('a stored current loads only if nothing changed the current before the library did', () => {
+        const stored = { ...RECIPE_INITIAL_STATE.current, name: 'Stored' };
+        const library = { saved: {}, current: stored, issues: [] };
+        expect(reducer(undefined, libraryLoaded(library)).current.name).toBe('Stored');
+        const edited = reducer(undefined, stepPatched({ kind: 'stretch', patch: { white: 0.5 } }));
+        const loaded = reducer(edited, libraryLoaded(library));
+        expect(loaded.current).toEqual(edited.current);
     });
 
     it('a required step cannot be disabled', () => {

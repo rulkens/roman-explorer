@@ -1,7 +1,10 @@
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 
-/** One block the check runs: its 2x2 skycells, the view the page opens on (near their corner, so the cells
- * reach the skycell cache), the filters it mixes and the preset it draws them with. */
+/**
+ * One block of 2x2 skycells that seam-check runs, in its own page.
+ * `view` is the hash the page opens on: near the cells' corner, so they reach the skycell cache.
+ * `filters` are the filters it mixes; `preset` the recipe it draws them with.
+ */
 export type SeamField = {
     name: string;
     cells: string[];

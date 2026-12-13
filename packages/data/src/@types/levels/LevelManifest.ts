@@ -5,8 +5,11 @@ import type { Histogram } from './Histogram';
 import type { SigmaGrid } from './SigmaGrid';
 
 /**
- * What a client needs before asking for chunks; `histogram` is of `HISTOGRAM_LEVEL`, `edgeBin` the edges file's
- * binning, `sigma` each level's sky noise. Early v4 manifests also carry an unread `sky`; it parses.
+ * The index of one coadd's float pyramid; a client reads it before asking for chunks.
+ * Sizes are in pixels; `wcs` places the core on the sky.
+ * `histogram` is of `HISTOGRAM_LEVEL`; `edgeBin` is the edges file's binning.
+ * `sigma` is each level's sky noise.
+ * Early v4 manifests also carry an unread `sky`; it parses.
  */
 export type LevelManifest = {
     format: 'rx-levels';

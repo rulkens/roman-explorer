@@ -2,8 +2,6 @@ import type { StepDef } from '../../@types/recipe/StepDef';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
 
 export const LUMINANCE_STEP: StepDef<'luminance'> = {
-    kind: 'luminance',
-    order: 7,
     required: false,
     label: 'Luminance',
     defaults: { kind: 'luminance', filter: 'F146', amount: 1 },

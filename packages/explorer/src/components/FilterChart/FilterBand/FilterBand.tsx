@@ -21,6 +21,12 @@ import {
 import { pickName } from '../../../utils/color/pickName';
 import styles from './FilterBand.module.css';
 
+/**
+ * Props of one filter's band in the FilterChart SVG.
+ * `layout` is its precomputed shape, label spot and hit box.
+ * `lit`: the skycells have this filter.
+ * Without `onPick` the band is display only.
+ */
 export type FilterBandProps = {
     readonly layout: BandLayout;
     readonly label: string;

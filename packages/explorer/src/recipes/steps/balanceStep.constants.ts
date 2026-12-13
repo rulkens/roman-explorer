@@ -1,8 +1,6 @@
 import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const BALANCE_STEP: StepDef<'balance'> = {
-    kind: 'balance',
-    order: 8,
     required: false,
     label: 'Balance',
     defaults: { kind: 'balance' },

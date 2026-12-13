@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import type { LevelManifest } from '../../src/@types/levels/LevelManifest';
+import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
 
 const chunkOf = (fileSetName: string, cx: number, values = 1) => ({
     key: { fileSetName, level: 0, cx, cy: 0 },
@@ -41,7 +42,10 @@ test('a version-3 manifest counts as absent; the rebuild leaves no v3 file', asy
     const store = createLevelStore(parent);
     expect(await store.readManifest(fileSetName)).toBeNull();
 
-    const manifest = { version: 4, coadd: { program: 1020, fileSetName } } as LevelManifest;
+    const manifest = {
+        ...LEVEL_BUILD_FIELDS,
+        coadd: { program: 1020, fileSetName },
+    } as LevelManifest;
     await store.write(manifest, [chunkOf(fileSetName, 0)], edges);
     expect(readdirSync(dir).sort()).toEqual(['L0', 'edges.f32.gz', 'manifest.json']);
     expect(readdirSync(join(dir, 'L0'))).toEqual(['0_0.f16.gz']);
@@ -51,7 +55,10 @@ test('a write that fails part-way leaves nothing behind', async () => {
     parent = mkdtempSync(join(tmpdir(), 'rx-store-'));
     const fileSetName = 'r01020_p_v04003001005001_142p27x59y40_f158';
     const store = createLevelStore(parent);
-    const manifest = { version: 4, coadd: { program: 1020, fileSetName } } as LevelManifest;
+    const manifest = {
+        ...LEVEL_BUILD_FIELDS,
+        coadd: { program: 1020, fileSetName },
+    } as LevelManifest;
     // Two values in a 1 × 1 chunk overrun its body: the second chunk throws after the first has landed.
     const broken = chunkOf(fileSetName, 1, 2);
 
@@ -66,8 +73,12 @@ test('a write that finds a current manifest keeps that folder and discards its o
     const fileSetName = 'r01020_p_v04003001005001_142p27x59y40_f158';
     const store = createLevelStore(parent);
     const coadd = { program: 1020, fileSetName };
-    const first = { version: 4, coadd, histogram: 'first' } as unknown as LevelManifest;
-    const second = { version: 4, coadd, histogram: 'second' } as unknown as LevelManifest;
+    const first = { ...LEVEL_BUILD_FIELDS, coadd, histogram: 'first' } as unknown as LevelManifest;
+    const second = {
+        ...LEVEL_BUILD_FIELDS,
+        coadd,
+        histogram: 'second',
+    } as unknown as LevelManifest;
     await store.write(first, [chunkOf(fileSetName, 0)], edges);
     const chunk = { fileSetName, level: 0, cx: 0, cy: 0 };
     const firstBytes = await store.readChunk(chunk);
@@ -76,4 +87,18 @@ test('a write that finds a current manifest keeps that folder and discards its o
     expect(await store.readManifest(fileSetName)).toEqual(first);
     expect(await store.readChunk(chunk)).toEqual(firstBytes);
     expect(readdirSync(parent)).toEqual([fileSetName]);
+});
+
+test('a manifest built with other build constants counts as absent', async () => {
+    parent = mkdtempSync(join(tmpdir(), 'rx-store-'));
+    const fileSetName = 'r01020_p_v04003001005001_142p27x59y40_f158';
+    const store = createLevelStore(parent);
+    const dir = join(parent, fileSetName);
+    const built = { ...LEVEL_BUILD_FIELDS, coadd: { program: 1020, fileSetName } };
+    await store.write(built as LevelManifest, [chunkOf(fileSetName, 0)], edges);
+    expect(await store.readManifest(fileSetName)).not.toBeNull();
+
+    const stale = { ...built, chunkPx: LEVEL_BUILD_FIELDS.chunkPx + 1 };
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify(stale));
+    expect(await store.readManifest(fileSetName)).toBeNull();
 });

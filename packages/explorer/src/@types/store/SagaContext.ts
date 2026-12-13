@@ -5,10 +5,12 @@ import type { SkyAdapter } from '../sky/SkyAdapter';
 import type { SkycellCache } from '../skycells/SkycellCache';
 
 /**
- * The services sagas reach, provided through the saga context: the cache, the level source and recipe
- * files by store.ts, the adapter and the overlay by SkyViewContainer once Aladin is up. `mosaicOverlay` is
- * null without WebGPU or after a lost device; `levelSource` and `recipeFiles` are null outside the dev
- * server, which alone serves `/levels` and `/recipes`.
+ * The services sagas reach through the saga context.
+ * store.ts provides the cache, the level source and the recipe files; SkyViewContainer adds
+ * the adapter and the overlay once Aladin is up.
+ * `mosaicOverlay` is null without WebGPU or after a lost device.
+ * `levelSource` and `recipeFiles` are null outside the dev server, which alone serves `/levels`
+ * and `/recipes`.
  */
 export type SagaContext = {
     skyAdapter: SkyAdapter;

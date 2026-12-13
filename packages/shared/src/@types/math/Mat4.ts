@@ -1,4 +1,6 @@
-/** A 4x4 matrix, flat, column-major. */
+/**
+ * A 4x4 matrix, flat, column-major.
+ */
 export type Mat4 = [
     number,
     number,

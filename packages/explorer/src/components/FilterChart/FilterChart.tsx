@@ -30,6 +30,9 @@ import {
 } from './FilterChart.constants';
 import styles from './FilterChart.module.css';
 
+/**
+ * Props of the filter chart: which filters a set of skycells has, and the colour mix.
+ */
 export type FilterChartProps = {
     /** Lit filters; any other table filter draws as a dim outline. */
     readonly coverage: FilterCoverage[];
@@ -74,6 +77,15 @@ function FilterChart({
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
                 const covered = coverage.find((c) => c.filter === layout.filter);
                 const layer = mix.find((l) => l.filter === layout.filter);
+                const noHue =
+                    layout.filter === luminance
+                        ? FILTER_COLOUR_LUMINANCE_NOTE
+                        : colormap
+                          ? FILTER_COLOUR_MAP_NOTE
+                          : null;
+                // A hue the filter cannot take draws as Auto, so the band and menu show Auto.
+                const picked = layer ? (layer.color ?? 'auto') : 'off';
+                const pick = noHue !== null && picked !== 'off' ? 'auto' : picked;
                 return (
                     <FilterBand
                         key={layout.filter}
@@ -84,15 +96,9 @@ function FilterChart({
                                 : layout.filter
                         }
                         lit={covered !== undefined}
-                        pick={layer ? (layer.color ?? 'auto') : 'off'}
-                        autoColour={layer && !layer.color ? colours?.[layer.filter] : undefined}
-                        noHue={
-                            layout.filter === luminance
-                                ? FILTER_COLOUR_LUMINANCE_NOTE
-                                : colormap
-                                  ? FILTER_COLOUR_MAP_NOTE
-                                  : null
-                        }
+                        pick={pick}
+                        autoColour={pick === 'auto' ? colours?.[layout.filter] : undefined}
+                        noHue={noHue}
                         onPick={onPick && ((pick) => onPick(layout.filter, pick))}
                     />
                 );

@@ -7,6 +7,10 @@
 import type { ReactNode } from 'react';
 import styles from './ToggleRow.module.css';
 
+/**
+ * ToggleRow's props: the row's `label` and whether its switch is `checked`.
+ * `onChange` takes no value: the owner flips its own state.
+ */
 export type ToggleRowProps = {
     readonly label: string;
     readonly checked: boolean;

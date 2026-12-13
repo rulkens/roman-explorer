@@ -21,13 +21,12 @@ import { cutEdges } from '../../utils/levels/cutEdges';
 import { levelHistogram } from '../../utils/levels/levelHistogram';
 import {
     CHUNK_PX,
-    CORE_PX,
     CROP_PX,
     EDGE_BIN,
     GUTTER_PX,
     HISTOGRAM_LEVEL,
+    LEVEL_BUILD_FIELDS,
     LEVEL_COUNT,
-    LEVEL_MANIFEST_VERSION,
     OVERLAP_PX,
     SOURCE_PX,
 } from '../../utils/levels/levels.constants';
@@ -166,17 +165,11 @@ export async function buildCoaddLevels(
     );
     logger.info(`levels: ${fileSetName} σ grids ${sigmaMs.toFixed(0)} ms`);
     const manifest: LevelManifest = {
-        format: 'rx-levels',
-        version: LEVEL_MANIFEST_VERSION,
+        ...LEVEL_BUILD_FIELDS,
         coadd,
         filter: parseFileSetName(fileSetName).filter,
-        corePx: CORE_PX,
-        chunkPx: CHUNK_PX,
-        gutterPx: GUTTER_PX,
-        levels: LEVEL_COUNT,
         wcs: tree.wcs,
         histogram,
-        edgeBin: EDGE_BIN,
         sigma,
     };
     await store.write(manifest, chunks, edges);

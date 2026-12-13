@@ -19,6 +19,11 @@ import {
 } from './CurveField.constants';
 import styles from './CurveField.module.css';
 
+/**
+ * Props of the tone curve field: the knots' output levels and the edit that replaces them.
+ * `curve` is CURVE_KNOTS output L values, each 0–1 (`ToneStep.curve`).
+ * `onChange` gets the whole curve with one knot moved, never falling (`moveCurveKnot`).
+ */
 export type CurveFieldProps = {
     readonly label: string;
     readonly curve: readonly number[];

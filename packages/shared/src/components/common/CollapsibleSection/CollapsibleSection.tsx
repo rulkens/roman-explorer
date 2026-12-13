@@ -11,6 +11,10 @@ import { useRef, useState, type KeyboardEvent, type ReactNode, type TransitionEv
 import cx from 'classnames';
 import styles from './CollapsibleSection.module.css';
 
+/**
+ * CollapsibleSection's props: the header's `title` and the body as children.
+ * `defaultOpen` only seeds the open state; it is not controlled afterwards.
+ */
 export type CollapsibleSectionProps = {
     readonly title: string;
     readonly defaultOpen?: boolean;

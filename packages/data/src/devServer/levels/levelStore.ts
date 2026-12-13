@@ -6,7 +6,7 @@ import type { ChunkKey } from '../../@types/levels/ChunkKey';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
 import { encodeF16Chunk } from '../../utils/codec/encodeF16Chunk';
 import { encodeF32Chunk } from '../../utils/codec/encodeF32Chunk';
-import { LEVEL_MANIFEST_VERSION } from '../../utils/levels/levels.constants';
+import { LEVEL_BUILD_FIELDS } from '../../utils/levels/levels.constants';
 import {
     CHUNK_EXTENSION,
     EDGES_FILE,
@@ -47,7 +47,11 @@ export function createLevelStore(root: string): LevelStore {
             throw error;
         });
         const manifest = text === null ? null : JSON.parse(text);
-        return manifest?.version === LEVEL_MANIFEST_VERSION ? manifest : null;
+        // One built with other build constants (a version or gutter change) is absent: it rebuilds.
+        const current = Object.entries(LEVEL_BUILD_FIELDS).every(
+            ([key, value]) => manifest?.[key] === value,
+        );
+        return current ? manifest : null;
     }
     return {
         readManifest,

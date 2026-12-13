@@ -2,10 +2,11 @@ import type { FullscreenPass } from './FullscreenPass';
 import type { GpuMesh } from './GpuMesh';
 
 /**
- * What `encodeFrame` binds and draws. `members` is the group target, `sums`/`softnesses` the composite pair. Sources
- * are numbered in record order from `firstRecord`: every group's, then the luminance filter's; `sourceGroup(k)` binds
- * record k's texture, the record itself read at k · RECORD_STRIDE_BYTES. A frame's views share one layer buffer, each
- * view's records after the previous view's.
+ * Everything one overlay frame binds and draws, as `encodeFrame` reads it.
+ * `members` is the group target; `sums` and `softnesses` the composite pair.
+ * Sources are numbered in record order from `firstRecord`: every group's, then the luminance filter's.
+ * `sourceGroup(k)` binds record k's texture, the record itself read at k · RECORD_STRIDE_BYTES.
+ * A frame's views share one layer buffer, each view's records after the previous view's.
  */
 export type FramePasses = {
     /** The anchor pass (balance on), run first: the resolve reads its target. Null with balance off. */

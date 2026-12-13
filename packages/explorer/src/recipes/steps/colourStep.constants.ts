@@ -9,8 +9,6 @@ export const COLOUR_MODES: { [M in ColourMode['mode']]: Extract<ColourStep, { mo
 };
 
 export const COLOUR_STEP: StepDef<'colour'> = {
-    kind: 'colour',
-    order: 5,
     required: true,
     label: 'Colour',
     defaults: COLOUR_MODES.hues,

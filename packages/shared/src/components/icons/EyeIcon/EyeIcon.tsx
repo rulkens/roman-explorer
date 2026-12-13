@@ -3,6 +3,9 @@
 import type { ReactNode } from 'react';
 import Icon, { type IconProps } from '../../Icon/Icon';
 
+/**
+ * EyeIcon's props: Icon's `size`, and `struck` to cross the eye out while its target is hidden.
+ */
 export type EyeIconProps = Pick<IconProps, 'size'> & {
     readonly struck?: boolean;
 };

@@ -1,8 +1,6 @@
 import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const LOCAL_CONTRAST_STEP: StepDef<'localContrast'> = {
-    kind: 'localContrast',
-    order: 9,
     required: false,
     label: 'Local contrast',
     defaults: { kind: 'localContrast', radius: 20, compress: 0.5, knee: 0.25, detail: 1 },

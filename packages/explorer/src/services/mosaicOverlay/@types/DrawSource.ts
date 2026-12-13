@@ -3,7 +3,10 @@ import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelMani
 import type { SceneCell } from '../../../@types/overlay/SceneCell';
 import type { SceneCoadd } from '../../../@types/overlay/SceneCoadd';
 
-/** One resident texture drawn this frame (`id`, as the texture cache keys it): a float chunk of `coadd`, or the cell's preview when `chunk` is null. */
+/**
+ * One resident texture drawn this frame: a float chunk of `coadd`, or the cell's preview.
+ * `id` is the texture cache's key: a `chunkId`, or a `previewId` when `chunk` is null.
+ */
 export type DrawSource = {
     id: string;
     coadd: SceneCoadd;

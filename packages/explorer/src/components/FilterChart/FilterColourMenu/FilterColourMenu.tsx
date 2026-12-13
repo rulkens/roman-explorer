@@ -21,6 +21,10 @@ import {
 } from './FilterColourMenu.constants';
 import styles from './FilterColourMenu.module.css';
 
+/**
+ * Props of one filter's colour menu, opened from its band.
+ * `onPick` fires once per choice; the menu then closes itself.
+ */
 export type FilterColourMenuProps = {
     /** The popover's id; the band's button names it in popoverTarget. */
     readonly id: string;
