@@ -12,7 +12,7 @@ It opens the app origin in headless Chromium on the real GPU (`tools/shot/launch
 prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fallback adapter.
 Then it imports each page check (`PAGE_CHECKS`: `page/checks/accumulate/nanBilinearCheck.ts`, `page/checks/frame/resolveCheck.ts`, `page/checks/accumulate/projectionCheck.ts`, `page/checks/accumulate/noiseCheck.ts`, `page/checks/frame/groupsCheck.ts`, `page/checks/frame/finishCheck.ts`; their shared helpers sit in `page/harness/`)
 in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
-from the app's own modules. The groups, screen, luminance and noise cases run a whole frame through the
+from the app's own modules, and every member texture is uploaded through the overlay's own `createTextures` (`page/harness/memberBindGroup.ts`). The groups, screen, luminance and noise cases run a whole frame through the
 overlay's own `encodeFrame` then `encodeOutput` (`page/harness/groupOnce.ts`), so they prove the app's pass order, not a
 copy of it. Every resolved case reads the output pass (`page/harness/outputOnto.ts`) after the resolve's half-float
 display target, as the canvas does. The page is retina (dpr 2), so projection errors are in device px.
@@ -22,6 +22,7 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `nan-bilinear`             | a 2x2 r32float texture `[1, NaN, 3, 5]` onto a 4x4 target                                                                                                          | texel (1, 1): r is the bilinear mean of 1, 3, 5 renormalised (1e-4), g (the finite count) 1 |
 | `nan-all-transparent`      | a texture of four NaN                                                                                                                                              | every target g (the finite count) is 0, so the composite discards it       |
 | `inf-white`                | the same with `[1, +Infinity, 3, 5]` (a saturated tap)                                                                                                             | the saturated tap counts as the stretch's white, not as no data (1e-4)      |
+| `nan-bilinear-f16` | f16 bits `[0x3C00, 0x7E00, 0x7C00, 0x4500]` (1, NaN, +Infinity, 5) uploaded as a level chunk's r16float through the overlay's `createTextures` | the NaN tap skipped and the +Infinity tap read as the stretch's white, as in r32float (1e-4) |
 | `highlight-hue`            | the resolve and output pass over one rgba16float texel that gain 2 lifts to linear (3, 1.5, 0.75)                                                                                  | the bytes are sRGB of (1, 0.5, 0.25), hue kept (±1)                         |
 | `lupton-black`             | the resolve and output pass, Lupton linear from black -0.1 to 0.9, over a texel of mean -0.05 (below 0, above black)                                                               | each channel less black, scaled by the stretch: sRGB of (0.08, 0.05, 0.02) (±1) |
 | `lupton-softness` | the resolve and output pass, Lupton asinh 0 to 2 at display softness 1, over a texel of mean 1 whose softness target holds 0.4 at alpha 2 | the stretch used softness 0.2: sRGB of asinh(5) / asinh(10) (±1) |

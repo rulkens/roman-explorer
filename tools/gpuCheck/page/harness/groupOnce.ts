@@ -1,9 +1,9 @@
 import { encodeFrame } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFrame';
+import { createTextures } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/textures';
 import {
     COMPOSITE_TARGET,
     DISPLAY_TARGET,
     GROUP_TARGET,
-    LAYER_RECORD_BYTES,
     LUMINANCE_TARGET,
     SOFTNESS_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
@@ -23,7 +23,7 @@ import {
 } from '../../gpuCheck.constants';
 import { checkQuad } from './checkQuad';
 import { gpuBuffer } from './gpuBuffer';
-import { memberTexture } from './memberTexture';
+import { memberBindGroup } from './memberBindGroup';
 import { outputOnto } from './outputOnto';
 import { readTexture } from './readTexture';
 
@@ -81,6 +81,7 @@ export async function groupOnce(
             entries: resources.map((resource, binding) => ({ binding, resource })),
         });
     const quad = checkQuad(device);
+    const textures = createTextures(device);
 
     const encoder = device.createCommandEncoder();
     encodeFrame(device, encoder, {
@@ -104,13 +105,7 @@ export async function groupOnce(
         groupCounts: groups.map((group) => group.length),
         luminanceCount: luminance.length,
         sourceGroup: (k) =>
-            device.createBindGroup({
-                layout: accumulate.getBindGroupLayout(1),
-                entries: [
-                    { binding: 0, resource: { buffer: records, size: LAYER_RECORD_BYTES } },
-                    { binding: 1, resource: memberTexture(device, sources[k].values).createView() },
-                ],
-            }),
+            memberBindGroup(textures, sources[k], k, accumulate.getBindGroupLayout(1), records),
         sourceMesh: () => quad,
     });
     outputOnto(device, encoder, output, displayRow, resolved, target);

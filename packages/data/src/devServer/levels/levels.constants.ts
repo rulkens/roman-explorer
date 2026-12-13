@@ -9,7 +9,9 @@ export const MANIFEST_FILE = 'manifest.json';
 export const EDGES_FILE = 'edges.f32.gz';
 export const LEVEL_DIR_PREFIX = 'L';
 export const CHUNK_EXTENSION = '.f16.gz';
+/** A write builds in `<fileSetName>.tmp<random>` and moves the folder it replaces to that name plus `.old`. */
 export const TEMP_SUFFIX = '.tmp';
+export const RETIRED_SUFFIX = '.old';
 
 /** URL patterns of `/levels/:program/:fileSetName/...`; anything else answers 400 before any disk access. */
 export const LEVELS_ROUTE_PREFIX = 'levels';

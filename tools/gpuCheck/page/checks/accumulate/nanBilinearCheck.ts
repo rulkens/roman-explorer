@@ -1,7 +1,8 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): the real accumulate shader over a 2x2 r32float
  * texture with one NaN (no data) or +Infinity (saturated) tap, drawn to a 4x4 rgba32float target and read back:
- * r the normalised sample, g 1 where it is finite (the composite averages and discards by it).
+ * r the normalised sample, g 1 where it is finite (the composite averages and discards by it). The f16 case
+ * uploads its bits as a level chunk's r16float, so the chunk path's NaN and +Infinity reach the shader too.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
 import { accumulatePipeline } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
@@ -17,16 +18,18 @@ import {
     CHECK_TARGET_PX,
     CHECK_TEXEL,
     CHECK_TOLERANCE,
+    NAN_BILINEAR_F16_BITS,
+    NAN_BILINEAR_F16_VALUES,
     NAN_BILINEAR_TEXTURE,
     READBACK_ROW_BYTES,
     SATURATED_TEXTURE,
 } from '../../../gpuCheck.constants';
 
-/** The preview draw over a 2x2 texture of `values`; the rgba rows read back. */
+/** The preview draw over a 2x2 texture of `values` (f16 bits: r16float); the rgba rows read back. */
 async function accumulatePreview(
     device: GPUDevice,
     pipeline: GPURenderPipeline,
-    values: number[],
+    values: number[] | Uint16Array,
 ): Promise<Float32Array> {
     const target = device.createTexture({
         size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
@@ -72,7 +75,7 @@ function sampleResult(name: string, rows: Float32Array, values: number[]): GpuCh
     };
 }
 
-/** The three checks; a WGSL compile or validation error fails all with its message. */
+/** The four checks; a WGSL compile or validation error fails all with its message. */
 export async function nanBilinearCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
@@ -80,13 +83,16 @@ export async function nanBilinearCheck(): Promise<GpuCheckResult[]> {
     const mixed = await accumulatePreview(device, pipeline, NAN_BILINEAR_TEXTURE);
     const empty = await accumulatePreview(device, pipeline, ALL_NAN_TEXTURE);
     const saturated = await accumulatePreview(device, pipeline, SATURATED_TEXTURE);
+    const half = await accumulatePreview(device, pipeline, NAN_BILINEAR_F16_BITS);
     const error = await device.popErrorScope();
     if (error)
-        return ['nan-bilinear', 'nan-all-transparent', 'inf-white'].map((name) => ({
-            name,
-            pass: false,
-            detail: error.message,
-        }));
+        return ['nan-bilinear', 'nan-all-transparent', 'inf-white', 'nan-bilinear-f16'].map(
+            (name) => ({
+                name,
+                pass: false,
+                detail: error.message,
+            }),
+        );
 
     const counts = empty.filter(
         (_, i) => i % 4 === 1 && i % (READBACK_ROW_BYTES / 4) < CHECK_TARGET_PX * 4,
@@ -99,5 +105,6 @@ export async function nanBilinearCheck(): Promise<GpuCheckResult[]> {
             detail: `count (g) over a texture of four NaN: ${[...counts].join(', ')}`,
         },
         sampleResult('inf-white', saturated, SATURATED_TEXTURE),
+        sampleResult('nan-bilinear-f16', half, NAN_BILINEAR_F16_VALUES),
     ];
 }

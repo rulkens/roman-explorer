@@ -47,7 +47,7 @@ test('a version-3 manifest counts as absent; the rebuild leaves no v3 file', asy
     expect(readdirSync(join(dir, 'L0'))).toEqual(['0_0.f16.gz']);
 });
 
-test('a write that fails part-way leaves no manifest', async () => {
+test('a write that fails part-way leaves nothing behind', async () => {
     parent = mkdtempSync(join(tmpdir(), 'rx-store-'));
     const fileSetName = 'r01020_p_v04003001005001_142p27x59y40_f158';
     const store = createLevelStore(parent);
@@ -56,6 +56,24 @@ test('a write that fails part-way leaves no manifest', async () => {
     const broken = chunkOf(fileSetName, 1, 2);
 
     await expect(store.write(manifest, [chunkOf(fileSetName, 0), broken], edges)).rejects.toThrow();
-    expect(readdirSync(join(parent, fileSetName, 'L0'))).toEqual(['0_0.f16.gz']);
+    expect(readdirSync(parent)).toEqual([]);
     expect(await store.readManifest(fileSetName)).toBeNull();
+});
+
+// Two dev servers share the cache: the slower build of a coadd finds the faster one's finished folder.
+test('a write that finds a current manifest keeps that folder and discards its own', async () => {
+    parent = mkdtempSync(join(tmpdir(), 'rx-store-'));
+    const fileSetName = 'r01020_p_v04003001005001_142p27x59y40_f158';
+    const store = createLevelStore(parent);
+    const coadd = { program: 1020, fileSetName };
+    const first = { version: 4, coadd, histogram: 'first' } as unknown as LevelManifest;
+    const second = { version: 4, coadd, histogram: 'second' } as unknown as LevelManifest;
+    await store.write(first, [chunkOf(fileSetName, 0)], edges);
+    const chunk = { fileSetName, level: 0, cx: 0, cy: 0 };
+    const firstBytes = await store.readChunk(chunk);
+
+    await store.write(second, [{ ...chunkOf(fileSetName, 0), data: new Float32Array([2]) }], edges);
+    expect(await store.readManifest(fileSetName)).toEqual(first);
+    expect(await store.readChunk(chunk)).toEqual(firstBytes);
+    expect(readdirSync(parent)).toEqual([fileSetName]);
 });
