@@ -1,0 +1,40 @@
+/* No chrome at rest; the background shows only while pointed at or pressed, so the glyph reads as part of its surface. */
+.root {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    inline-size: var(--control-height);
+    block-size: var(--control-height);
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-md);
+    background: none;
+    color: var(--color-fg-muted);
+    cursor: pointer;
+    transition:
+        background 0.15s ease-out,
+        color 0.15s ease-out;
+}
+
+@media (hover: hover) {
+    .root:hover:not(:disabled) {
+        background: var(--surface-control-hover);
+        color: var(--color-fg);
+    }
+}
+
+.root:active:not(:disabled) {
+    background: var(--surface-control-active);
+    color: var(--color-fg);
+}
+
+.root:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+    color: var(--color-fg);
+}
+
+.root:disabled {
+    opacity: var(--opacity-disabled);
+    cursor: not-allowed;
+}
