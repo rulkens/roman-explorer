@@ -1,0 +1,12 @@
+import type { ChunkKey } from '../levels/ChunkKey';
+import type { CoaddRef } from '../levels/CoaddRef';
+
+/**
+ * A parsed `/levels/<program>/<fileSetName>/…` request: a manifest, one chunk or the edges file.
+ * It passed every pattern, so its segments are safe as paths and URLs.
+ * A chunk's key lies inside its level's chunk grid.
+ */
+export type LevelRoute =
+    | { kind: 'manifest'; coadd: CoaddRef }
+    | { kind: 'chunk'; coadd: CoaddRef; key: ChunkKey }
+    | { kind: 'edges'; coadd: CoaddRef };

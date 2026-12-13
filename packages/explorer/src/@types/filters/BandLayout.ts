@@ -1,4 +1,8 @@
-/** Where one filter band draws, in the chart's viewBox units. */
+/**
+ * Where one filter band draws in the filter chart, in the chart's viewBox units.
+ * `wide` marks the wide band (F146), drawn behind the narrow ones.
+ * `label` is where the band's name sits and how it is anchored there.
+ */
 export type BandLayout = {
     readonly filter: string;
     readonly wide: boolean;

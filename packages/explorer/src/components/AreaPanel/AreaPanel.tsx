@@ -24,6 +24,11 @@ import MixLegend from './MixLegend/MixLegend';
 import MosaicStatus from './MosaicStatus/MosaicStatus';
 import OpacitySlider from './OpacitySlider/OpacitySlider';
 
+/**
+ * Props of the selected-area panel: the selection's skycells, filters and colour mix.
+ * `exposure` is preformatted (e.g. '1.2 ks'), the median exposure per filter.
+ * `mix` is the mix resolved for this area, empty when there is nothing to colour.
+ */
 export type AreaPanelProps = {
     readonly areaStatus: FetchStatus;
     readonly skycellCount: number;

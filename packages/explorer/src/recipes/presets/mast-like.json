@@ -1,0 +1,38 @@
+{
+    "version": 1,
+    "id": "mast-like",
+    "name": "MAST-like",
+    "updatedAt": "2026-12-12T00:00:00.000Z",
+    "steps": [
+        {
+            "kind": "background"
+        },
+        {
+            "kind": "normalise",
+            "low": 2,
+            "high": 98,
+            "perFilter": {}
+        },
+        {
+            "kind": "stretch",
+            "curve": "linear",
+            "black": 0,
+            "white": 1,
+            "softness": 0.05
+        },
+        {
+            "kind": "colour",
+            "mode": "colormap",
+            "map": "afmhot"
+        },
+        {
+            "kind": "combine",
+            "mode": "add"
+        },
+        {
+            "kind": "display",
+            "gain": 1,
+            "opacity": 0.8
+        }
+    ]
+}

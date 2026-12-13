@@ -19,7 +19,8 @@
         "seed": "cd packages/api && wrangler d1 execute roman-index --local --file=../data/build/seed.sql",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "shot": "tsx tools/shot/shot.ts"
+        "shot": "tsx tools/shot/shot.ts",
+        "gpu-check": "tsx tools/gpuCheck/gpuCheck.ts"
     },
     "devDependencies": {
         "@types/node": "25.6.0",

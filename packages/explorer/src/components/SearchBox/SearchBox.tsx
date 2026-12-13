@@ -10,6 +10,11 @@ import {
 } from './SearchBox.constants';
 import styles from './SearchBox.module.css';
 
+/**
+ * Props of the object-name search box.
+ * `status` is the search slice's; 'notFound' shows an error under the field.
+ * `onEdit` fires on every keystroke, so the parent can clear a stale 'notFound'.
+ */
 export type SearchBoxProps = {
     readonly status: 'idle' | 'searching' | 'notFound';
     readonly onSubmit: (name: string) => void;

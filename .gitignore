@@ -12,6 +12,8 @@ packages/data/nexus/
 .claude/worktrees/
 packages/explorer/public/data/
 packages/data/build/
+packages/data/cache/
 .wrangler/
 shots/
 .superpowers/
+packages/data/recipes/saved/

@@ -5,7 +5,10 @@ import type { SkyEvent } from './SkyEvent';
 import type { SkyView } from './SkyView';
 import type { ViewLink } from './ViewLink';
 
-/** The one imperative handle on the sky widget; everything else reaches Aladin through it. */
+/**
+ * The one imperative handle on the sky widget (Aladin Lite).
+ * Everything else reaches Aladin through it; `subscribe` returns the unsubscribe.
+ */
 export type SkyAdapter = {
     /** One overlay per colour, so a filter count costs one overlay. Replaces earlier outlines. */
     drawOutlines(skycells: Skycell[], colorOf: (s: Skycell) => string): void;

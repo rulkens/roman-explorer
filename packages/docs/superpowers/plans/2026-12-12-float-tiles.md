@@ -1,0 +1,817 @@
+# Float tiles and colour recipes Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+
+**Goal:** One seamless, tunable colour image of a Roman selection: float32 levels served by a Vite dev middleware, coloured on the GPU from one set of uniforms that a recipe (typed render steps) describes, with MAST previews standing in until the floats arrive.
+
+**Architecture:** `packages/data` holds the pure ASDF decoder and pyramid (`utils/asdf/`, `utils/levels/`) and two `apply: 'serve'` plugins (levels, recipes) that do the I/O. The explorer gains `services/gpu` (device), `services/mosaicOverlay` (WebGPU canvas above Aladin, WGSL AIT projection, accumulate + resolve passes), `services/levelSource` (fetch + decode) and `services/recipeFiles`; the `recipe` slice holds intent, the `mosaic` slice holds measured facts (pooled histograms, seam offsets, GPU status), and one global selector `selectMosaicDisplay` turns both into the uniform row `overlay.setDisplay` takes. The Aladin PNG path and the chart's interim CPU compose are deleted.
+
+**Tech stack:** present only (TS 6.0.3, React 19.2.5, RTK 2.12.0, redux-saga 1.5.0, Vite 8.3.5, vitest 4.1.12, Playwright 1.59.1, Node ≥ 24). No new runtime dependency: own lz4 block decoder, targeted YAML extraction, plain WGSL via `?raw`. `packages/data` gains `vite` 8.3.5 as a devDependency for the `Plugin` type (already in the repo through the explorer). WebGPU types come from TS's `lib.dom`.
+
+**Spec:** [`../specs/2026-12-12-float-tiles-design.md`](../specs/2026-12-12-float-tiles-design.md) (approved; its "Ground preparation" section names the prep commits and the phase-2 growth this plan carries out).
+
+**Spike references** (verified code and facts; the scratchpad copies are volatile, these are the kept ones): `.superpowers/sdd/float-tiles/spikes/` in the main checkout: `seams/lib.mjs` (verified lz4 framing, block index read, NaN-aware binning), `seams/seams-report.md`, `overlay/overlay.wgsl` + `overlay/main.js` (algebraic AIT, f64 view basis, sphere roll, placement), `overlay/REPORT.md`, `fixtures/ngc2862-142p27x59y40-f158-head.bin` (first 2 MB of a real coadd: YAML only) and its `_preview.png`. Port from these; do not import them.
+
+## Phases and the rebase point
+
+| Phase | Tasks | Branch state | Depends on `feat/filter-chart` |
+|---|---|---|---|
+| A | 1–12 | `feat/float-tiles` now (HEAD c4095f0) | no: new files, plus `vite.config.ts`, `package.json`s, `.gitignore`, `tsconfig`s |
+| Rebase point | 13 | rebase onto final `feat/filter-chart` | the chart's mix slice, N-layer `PlannedTile`, interim CPU compose, colour dropdown, the three prep commits |
+| B | 14–26 | client integration on the mix slice | yes |
+
+Phase A touches **no file the chart branch changes** (colour slice, mosaic sagas, `PlannedTile`, `planMosaic`, `mosaicSignature`, `AreaPanel`, containers, `composeChannels`, `buildTile`). That is why the explorer's `CoaddRef` is not moved until Task 14 (see Global constraints).
+
+### Name map (filled at Task 13)
+
+Phase B tasks name the chart's symbols by these placeholders. Task 13 replaces each `‹…›` in this file with the landed name in one docs commit, so no implementer guesses.
+
+| Placeholder | What it is (per the chart's ledger, owner rulings 3) | Landed name |
+|---|---|---|
+| `‹mix›` | the mix slice folder under `store/` and its state key | |
+| `‹MixState›` | its state: filters in the mix + per-filter `Vec3` override (absent = auto) | |
+| `‹selectMix›` | selector(s) for the mixed filters and the overrides | |
+| `‹filterToggled›` | action adding/removing a filter from the mix | |
+| `‹colourChosen›` | action setting or clearing one filter's override | |
+| `‹layerColour›` | the colour field on a `PlannedTile` layer (`{ coadd, colour }`) | |
+| `‹interimCompose›` | the CPU weighted compose (file + test) that replaced `composeChannels` | |
+| `‹ColourDropdown›` | the per-band colour popover component and its container | |
+| `‹mixWriters›` | the action types in `MOSAIC_WRITERS` that the mix contributes | |
+
+## Global constraints
+
+- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/` (filename = symbol). No inline types. Vectors and matrices are `Vec2`–`Vec4` / `Mat2`–`Mat4` from `@roman-explorer/shared/@types/math/` (`Mat2`/`Mat3` are flat, **column-major**). Constants in `<thing>.constants.ts`, SCREAMING_SNAKE. Comments follow [`comments.md`](../conventions/comments.md).
+- Pure logic in `utils/` (no I/O, clock, randomness, globals); sagas, plugins, services and containers orchestrate. Sagas end in `Saga`, reach services through `contextSaga(key)`, and keep shared step state in an explicit object. Services are folder modules with one entry file. Caches use `createCache`. Store layout per `.claude/rules/store-layout.md`. Files ≤ 250 lines, folders ≤ 12 entries.
+- Units: float values are **MJy/sr**; sky positions are degrees `[ra, dec]`; pixel coordinates are **0-based**, row 0 = array row 0 (FITS y = 1, south), column 0 = array column 0.
+- Fixed numbers (spec): source array 5000 × 5000 float32 (block 0, `roman.data`); crop border 100 → core 4800; levels 0–5 = 4800, 2400, 1200, 600, 300, 150 px; chunk ≤ 600 px (8×8, 4×4, 2×2, then 1 per level 3–5); gutter 1 px; histogram from level 2; edges binned 8×; ≤ 3 builds at once; manifests + edges ≤ 2 in flight, chunks ≤ 4; float cap `MAX_FLOAT_SKYCELLS = 16`, preview cap `MAX_MOSAIC_SKYCELLS = 64` (kept).
+- Source URL: `https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/<program>/L3/<fileSetName>_coadd.asdf` (the bucket `previewUrl` already uses, `_coadd.asdf` instead of `_preview.png`).
+- Tests: [`testing.md`](../conventions/testing.md). Hand-computed values, round trips and properties; no mirrors, no restated constants, no type tests. `npx vitest run <path>`; all with `npm test`. Test homes: `packages/data/tests/<area>/`, `packages/explorer/tests/<area>/`, `packages/shared/tests/<area>/`, `tests/tools/`.
+- **Known, bounded duplication (Task 4 → Task 14):** `packages/data/src/@types/levels/CoaddRef.ts` is created in Task 4 while `packages/explorer/src/@types/mosaic/CoaddRef.ts` still exists; Task 14 deletes the explorer copy and repoints its importers. Ruling: its importers are the chart's files, so moving it before the rebase only buys conflicts — cost if wrong: one extra conflict-free commit.
+- UI: [`ui-ux.md`](../conventions/ui-ux.md) read first; `create-component` loaded before any `components/**` edit; tokens only; props-only components import nothing from the store.
+- Screenshots and GPU checks: **headless GPU Chromium only**, never headed. `npm run shot -- '<hash>' --url 'http://[::1]:<port>' --out <file>`, or a throwaway Playwright script in the session scratchpad reusing `tools/shot/launchGpuChromium.ts`, logging the WebGPU adapter (`requestAdapter().info`) and failing on a software adapter. Leave the dev server running. NGC 2862: `ra=141.18&dec=26.75&fov=0.5`; its F158 coadd is `r01020_p_v04003001005001_142p27x59y40_f158` (program 1020).
+- **📸 screenshot milestone** tasks end with the capture listed; the controller sends the images to the owner (`show_images`) before the next dispatch.
+- Commits: one per task, staged by path, message in the plan's voice, ending `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push.
+
+## Rulings made while planning (controller's calls; the spec is silent or measured otherwise)
+
+- Ruling: block offsets come from the tail's `#ASDF BLOCK INDEX` (`parseBlockIndex`), not a head scan for `\xd3BLK` — a real coadd's YAML head is over 2 MB (the NGC 2862 2 MB head holds no block magic), the index costs one 16 KB read and is the spike-verified path — cost if wrong: a file without an index fails its build with a clear reason; a head-scan fallback is one function.
+- Ruling: the tree is read by targeted extraction of `roman.data` (`source`, `shape`) and the `fitswcs_imaging` transform (`crpix`, `crval`, `cdelt`, `pc`), no `yaml` package — five values from a multi-MB document; the fixture test pins the extraction — cost if wrong: swap in `yaml` behind the same signature.
+- Ruling: shaders are plain `.wgsl` imported with Vite's `?raw`, and a pipeline's source is the `join('\n')` of its parts in `overlayShaders.constants.ts`; no WESL — the parts share two functions, `?raw` gives the same flat string as `?static` with no dependency and no plugin — cost if wrong: port skymap's `weslStaticPlugin` (77 lines + 3 deps).
+- Ruling: `LayerParams` gains `measured: boolean` (false until that filter's pooled stats exist; the overlay then draws its preview only) — an explicit flag beats a NaN sentinel in `sky` — cost: one field.
+- Ruling: `MosaicOverlay` gains `readonly lost: Promise<void>` (resolves on `device.lost`) so `SkyViewContainer` can dispatch `gpuStatusChanged('lost')` — the spec's API has no other way to report it — cost: one field.
+- Ruling: "Restart" after a lost GPU reloads the page — the view lives in the URL hash and the recipe in localStorage, so nothing is lost; recreating the overlay in place is code for a rare event — cost if wrong: an in-place recreate later.
+- Ruling: `statsMeasured({ fileSetName, filter, histogram })` merges in the reducer and ignores a coadd already in `pooled` — the "never merged twice" guard then lives in one pure place — cost: none.
+- Ruling: saving bakes the mix's overrides in the saga (`bakeColours`), which then dispatches `recipeStored(recipe)`; the mix clears its overrides on `recipeStored` and `recipeChosen` — the recipe reducer cannot see the mix — cost: one action beyond the spec's list.
+- Ruling: the recipes plugin validates only `id` (`/^[a-z0-9-]{1,64}$/`, equal to the path segment) and that the body is a JSON object with a numeric `version`; full validation is `parseRecipe` on the client when the library loads — the plugin must never write outside `saved/` and must not import explorer code — cost if wrong: a junk file shows as a parse issue in the panel.
+- Ruling (pre-flight radar): one display uniform buffer is bound in both GPU passes; the per-draw record holds only per-layer facts (`combine` left it) — `add` stretches in the accumulate pass, which had no stretch parameters, and two partial copies of the display row would drift — cost: none.
+- Ruling (pre-flight radar): `SceneCoadd` carries its `manifest` (not a copied `wcs`) and `wantedChunks(scene, view)` takes no separate manifest map, as the spec signs it; fetch and draw share `visibleChunks` — one fact, one home — cost: none.
+- Ruling (pre-flight radar): `filter` is not a parameter of `buildCoaddLevels` / `BuildQueue.ensure`; the build derives it from the file set name, its only source — cost: none. `program` stays beside `fileSetName` in `CoaddRef` (landed shape, the chart uses it); a mismatched program only makes the S3 read fail with a reason.
+- Ruling (pre-flight radar): `EDGE_SIDES` and `EdgeSide` live in `packages/data` beside `cutEdges`, and derived pixel constants are expressions over `SOURCE_PX`/`CROP_PX`; the explorer reads them rather than restating `100 / 5000` — cost: none.
+- Ruling (pre-flight radar, kept): colormap + lupton stays a validator rejection, not an unrepresentable type — the persisted format is the approved spec's — cost if wrong: one rejected combination users can still assemble by hand.
+- Ruling (Phase A, folder size): `packages/explorer/src/@types/` holds 12 folders after Task 9, the ratchet's cap. Task 10 moves `NeighbourPair` and `PairOffset` from `@types/seams/` into the new `@types/overlay/` (seam offsets exist only to become the overlay's per-tile `tileOffset`), and Task 12 puts `GpuContext` there too (the overlay is the device's only user) — cost: one folder that mixes measuring and drawing types. Phase B adds five overlay types (13 files) and `@types/levels/`: Task 13 rules on the split once Task 20's deletions (PNG mosaic types, `MosaicLayer`) are known.
+- Ruling: a failed build answers the next manifest request `500` with the reason, then forgets the failure so a retry rebuilds — "Retry" in the panel must mean something — cost: none.
+
+## Review focus
+
+1. **Path traversal through the dev endpoints.** `:fileSetName`, `:program`, `:level`, `:cx_:cy` and recipe `:id` come from the URL and become file paths and an S3 URL. Anything outside the strict patterns answers 400 and touches no disk (Task 6, Task 8 tests).
+2. **A selection change shrinks nothing it should keep.** `mosaicCleared`/`mosaicCapped` today return the initial state; after Task 14 they must keep `stats`, `pooled` and `gpu`, or every new box re-pools and the colours jump (Task 14 test).
+3. **Two-filter spread has no green.** `chromaticColors` gives blue and red; `balanceWeights` can only balance components with a non-zero total, so "a flat spectrum reads white" holds per lit component, not for every mix. Expected: no NaN, no divide by zero, the image is magenta-white, not black (Task 9 test).
+4. **Neighbours across filters or visits.** Only same-filter coadds with equal `crval` and `cd` and a crpix step of exactly ±4800 on one axis pair; anything else (other projection region, other visit with a different `crval`) is not a pair and gets offset 0 (Task 9 test).
+5. **Memory in the dev server.** Three concurrent builds hold ~65 MB compressed + 100 MB floats + the pyramid each; buffers must not outlive their build (no module-level retention of decoded arrays), or the Vite process grows per coadd (Task 5 review; Task 6 logs RSS at build end).
+
+---
+
+## Phase A — no dependency on the chart branch
+
+### Task 1: ASDF block access and the lz4 decoder
+
+**review: yes**
+
+**Files:** `packages/data/src/utils/asdf/{parseBlockIndex,parseBlockHeader,decodeLz4Block,decodeLz4Chunks}.ts`, `packages/data/src/@types/asdf/BlockHeader.ts`, `packages/data/src/utils/asdf/asdf.constants.ts`, `packages/data/tests/asdf/{parseBlockIndex,parseBlockHeader,decodeLz4Chunks}.test.ts` (all create).
+
+**Contract:**
+
+```ts
+type BlockHeader = { headerSize: number; flags: number; compression: string; allocatedSize: number; usedSize: number; dataSize: number };
+parseBlockIndex(tail: Uint8Array): number[]                 // absolute block offsets, from the '#ASDF BLOCK INDEX' YAML list at the file end
+parseBlockHeader(bytes: Uint8Array): BlockHeader            // bytes start at the block magic
+decodeLz4Block(src: Uint8Array, dst: Uint8Array, dstPos: number): number   // returns the new dstPos
+decodeLz4Chunks(data: Uint8Array, rawSize: number): Uint8Array             // data = the block's used bytes after the header
+```
+
+**Block header layout** (ASDF 1.6, big-endian):
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | 4 bytes | magic `D3 42 4C 4B` (`\xd3BLK`) |
+| 4 | u16 BE | `headerSize` (48); data starts at `6 + headerSize` |
+| 6 | u32 BE | flags |
+| 10 | 4 × ASCII | compression (`lz4\0`) |
+| 14 | u64 BE | allocated size |
+| 22 | u64 BE | used size (bytes to read after the header) |
+| 30 | u64 BE | data size (decoded) |
+| 38 | 16 bytes | checksum (ignored) |
+
+**lz4 framing (verified, spike `lib.mjs` `decode`):** the used bytes are a run of chunks `[u32 BE compressed length L][u32 LE raw size][L − 4 bytes of raw lz4 block]`; the u32 BE length counts the raw-size field. Each lz4 block is standard (token: literal length high nibble, match length low nibble + 4, 15 = extended by bytes until one < 255; 2-byte LE offset; the last sequence has literals only). Overlapping matches copy byte by byte. Block 0 decodes to exactly 100 000 000 bytes; `decodeLz4Chunks` throws when the total differs from `rawSize`.
+
+- [ ] Test `parseBlockHeader reads used and data size from a synthetic header`: build 54 bytes by hand (magic, 48, flags 0, `lz4\0`, allocated 1000, used 900, data 4000) → `usedSize 900`, `dataSize 4000`, `headerSize 48`. And `throws without the block magic`.
+- [ ] Test `parseBlockIndex lists the offsets after the index marker`: tail text `…\n#ASDF BLOCK INDEX\n%YAML 1.1\n---\n- 2457600\n- 67591234\n...\n` → `[2457600, 67591234]`; a tail without the marker throws.
+- [ ] Test `decodeLz4Chunks decodes a two-chunk fixture to known floats`: hand-assemble two chunks. Chunk 1 is literals only, encoding float32 LE `[1.5, NaN, -2]` (token `0xC0`, 12 literal bytes). Chunk 2 is 4 literal bytes of `0.25` then a match of offset 4, length 12 (token `0x48`, offset `04 00`), giving four `0.25`. Expect `Float32Array` `[1.5, NaN, -2, 0.25, 0.25, 0.25, 0.25]` (NaN checked with `Number.isNaN`). Also `throws when the decoded size differs from rawSize`.
+- [ ] Implement; the lz4 block body is a port of `lz4Block` in the spike's `lib.mjs` onto `Uint8Array` (no `Buffer`).
+- [ ] Commit.
+
+### Task 2: The tree: science block, shape and TAN WCS on the core
+
+**review: yes**
+
+**Files:** `packages/data/src/utils/asdf/parseAsdfTree.ts`, `packages/data/src/@types/asdf/AsdfTree.ts`, `packages/data/src/@types/levels/TanWcs.ts`, `packages/data/src/utils/geometry/tanPixelToSky.ts`, `packages/data/tests/fixtures/asdf/ngc2862-head-excerpt.yaml`, `packages/data/tests/asdf/parseAsdfTree.test.ts`, `packages/data/tests/geometry/tanPixelToSky.test.ts` (all create).
+
+**Contract:**
+
+```ts
+type TanWcs = { crval: Vec2; crpix: Vec2; cd: Mat2 };   // degrees; crpix 0-based on the 4800 core; cd column-major, cd = pc scaled by cdelt per row
+type AsdfTree = { source: number; shape: Vec2; wcs: TanWcs };   // shape [rows, cols]; wcs already shifted to the core
+parseAsdfTree(yaml: string, cropPx: number): AsdfTree           // cropPx = 100
+tanPixelToSky(wcs: TanWcs, pixel: Vec2): Vec2                   // gnomonic deprojection, returns [ra, dec] degrees
+```
+
+**Extraction:** `source` and `shape` from the `roman:` → `data: !core/ndarray-1.1.0` entry (two-space indent; the fixture's line `  data: !core/ndarray-1.1.0` / `    source: 0` / `    shape: [5000, 5000]`); `crpix`, `crval`, `cdelt`, `pc` from the block after `fitswcs_imaging`. Core crpix = file crpix − `cropPx` on both axes. NGC 2862 F158: crpix `[-40700.5, 50499.5]`, crval `[141.92307692307693, 27.486426250381285]`, cdelt `1.5277777777777777e-05` both, pc `[[-1, 0], [0, 1]]`.
+
+- [ ] Cut the fixture from `spikes/fixtures/ngc2862-142p27x59y40-f158-head.bin`: its first 5 lines, the `fitswcs_imaging` transform block (around line 1663) and the `data:` entry (line 1723) with their parent keys, keeping the original indentation.
+- [ ] Test `parseAsdfTree reads source 0, shape and the core WCS of NGC 2862 F158`: `source 0`, `shape [5000, 5000]`, core crpix `[-40800.5, 50399.5]`, crval as above, `cd` column-major `[-1.5277777777777777e-05, 0, 0, 1.5277777777777777e-05]`.
+- [ ] Test `tanPixelToSky puts the core corners on the skycell's s_region` (the independent reference; also settles gwcs's crpix origin): take the four `s_region` corners of `r01020_p_v04003001005001_142p27x59y40_f158` from `packages/data/mast/inventory.jsonl` (gitignored; copy the four numbers into the test with a comment naming the source). Full-frame pixel corners `(-0.5, -0.5)`, `(4999.5, 4999.5)` etc. are core pixels `(-100.5, -100.5)` … `(4899.5, 4899.5)`; each lands within 0.2″ of its `s_region` corner. If the error is ~1 px (0.055″ … 0.08″) in a constant direction, the origin is off by one: fix `parseAsdfTree`, not the tolerance. If `python3 -I` with `asdf` + `gwcs` is available, also pin `wcs(100, 100)` from gwcs on the real file as a second literal.
+- [ ] Test `tanPixelToSky returns crval at crpix` (fixed point).
+- [ ] Commit.
+
+### Task 3: Edges, crop, NaN-aware binning and chunking
+
+**review: yes**
+
+**Files:** `packages/data/src/utils/levels/{cutEdges,cropCore,binLevel,chunkLevel}.ts`, `packages/data/src/@types/levels/{ChunkKey,LevelChunk,LevelImage}.ts`, `packages/data/src/utils/levels/levels.constants.ts`, `packages/data/tests/levels/{cutEdges,cropCore,binLevel,chunkLevel}.test.ts` (all create).
+
+**Contract:**
+
+```ts
+type LevelImage = { width: number; height: number; data: Float32Array };   // row-major, NaN = no data
+type ChunkKey = { fileSetName: string; level: number; cx: number; cy: number };
+type LevelChunk = { key: ChunkKey; width: number; height: number; gutter: number; data: Float32Array };  // width/height include the gutter
+cutEdges(full: LevelImage, overlapPx: number, bin: number): LevelImage      // overlapPx 200, bin 8 → 625 × 100, layout below
+cropCore(full: LevelImage, border: number): LevelImage                       // 5000 → 4800
+binLevel(image: LevelImage): LevelImage                                      // exact halving; throws on an odd side
+chunkLevel(image: LevelImage, fileSetName: string, level: number, chunkPx: number, gutter: number): LevelChunk[]
+```
+
+`LEVELS_CONSTANTS` in `levels.constants.ts`: `SOURCE_PX = 5000`, `CROP_PX = 100`, `CORE_PX = SOURCE_PX − 2·CROP_PX` (4800), `LEVEL_COUNT = 6`, `CHUNK_PX = 600`, `GUTTER_PX = 1`, `EDGE_BIN = 8`, `OVERLAP_PX = 2·CROP_PX` (200: a neighbour's border covers the edge of this core), `HISTOGRAM_LEVEL = 2`, `EDGE_SIDES = ['xLow', 'xHigh', 'yLow', 'yHigh']` (the edges file's row-block order; `EdgeSide` type in `packages/data/src/@types/levels/EdgeSide.ts`, created here). Derived values are written as expressions, not literals; every later `100`/`4800` in code reads these.
+
+**Binning:** each output pixel is the mean of the finite values among its 2×2 (or `bin`×`bin`) block; NaN only when all are NaN. **Edges layout:** four strips of the full 5000 array, before the crop: x-low = columns 0–199, x-high = columns 4800–4999, y-low = rows 0–199, y-high = rows 4800–4999. Each binned 8× → 25 × 625 (x strips) or 625 × 25 (y strips). The x strips are transposed (strip column → output row, strip row → output column) so all four are 625 wide; output rows 0–24 x-low, 25–49 x-high, 50–74 y-low, 75–99 y-high (row block k = `EDGE_SIDES[k]`; `cutEdges` and Task 9's `pairOffset` both index by it). **Chunks:** chunk `(cx, cy)` covers core columns `cx·600 … cx·600 + w − 1`, rows likewise (`w = min(600, side)`); the gutter ring holds the neighbouring core pixels, NaN past the core edge.
+
+- [ ] Test `binLevel averages finite values and keeps NaN only for an all-NaN block`: 4×4 input rows `[1,3,NaN,NaN]`, `[5,7,NaN,NaN]`, `[2,NaN,8,8]`, `[NaN,NaN,8,NaN]` → 2×2 `[4, NaN, 2, 8]`.
+- [ ] Test `cropCore keeps the centre`: 6×6 ramp `v = row·10 + col`, border 1 → 4×4 starting at 11, row 0 `[11,12,13,14]`.
+- [ ] Test `cutEdges transposes the x strips`: a 16×16 image `v = row·100 + col`, overlap 4, bin 2 → 8 wide × 8 tall; output row 0 (x-low, binned columns 0–1 down the rows) is `[50.5, 250.5, …]`; output row 6 (y-high, binned rows 12–13) is `[1250.5, 1252.5, …]`.
+- [ ] Test `chunk gutters equal the neighbour's edge and NaN past the core`: 8×8 ramp, chunkPx 4, gutter 1 → 4 chunks of 6×6; chunk (0,0)'s right gutter column holds core column 4 for rows 0–4 (its bottom-right gutter is core (4,4)); its top gutter row and left gutter column are all NaN.
+- [ ] Commit.
+
+### Task 4: The chunk codec, histograms and the manifest type
+
+**review: yes**
+
+**Files:** `packages/data/src/utils/levels/{encodeChunk,decodeChunk,levelHistogram,mergeHistograms,histogramPercentile}.ts`, `packages/data/src/@types/levels/{Histogram,LevelManifest,CoaddRef}.ts`, `packages/shared/src/@types/filters/FilterId.ts`, `packages/data/src/utils/levels/levels.constants.ts` (modify), `packages/data/package.json` (modify: exports), `packages/data/tests/levels/{chunkCodec,histogram}.test.ts` (create).
+
+**Contract:**
+
+```ts
+type FilterId = string;                                            // 'F158'
+type CoaddRef = { program: number; fileSetName: string };
+type Histogram = { min: number; max: number; counts: number[] };   // equal bins over [min, max] of asinh(v); mergeable by adding counts
+type LevelManifest = {
+  format: 'rx-levels'; version: 1; coadd: CoaddRef; filter: FilterId;
+  corePx: number; chunkPx: number; gutterPx: number; levels: number;
+  wcs: TanWcs; histogram: Histogram;                               // histogram of level 2 (1200 px)
+  edgeBin: number;
+};
+encodeChunk(chunk: LevelImage & { gutter: number }): Uint8Array
+decodeChunk(bytes: ArrayBuffer, key: ChunkKey): LevelChunk         // throws on a wrong magic or length
+levelHistogram(image: LevelImage): Histogram                       // finite values only, clamped into the edge bins
+mergeHistograms(a: Histogram, b: Histogram): Histogram             // throws when bins differ
+histogramPercentile(h: Histogram, percent: number): number         // percent 0–100, linear inside a bin, returns MJy/sr (sinh back)
+```
+
+**Wire format `RXL1`** (also the edges file, gutter 0):
+
+| Offset | Type | Field |
+|---|---|---|
+| 0 | 4 × ASCII | magic `RXL1` |
+| 4 | u32 LE | width, gutter included |
+| 8 | u32 LE | height, gutter included |
+| 12 | u32 LE | gutter px per side |
+| 16 | f32 LE × width × height | MJy/sr, row-major, row 0 = array row 0; NaN = no data |
+
+Histogram constants: `HISTOGRAM_BINS = 1024`, `HISTOGRAM_ASINH_MIN = -5`, `HISTOGRAM_ASINH_MAX = 10` (v ≈ −74 … 11 000 MJy/sr). Data exports gain the patterns `"./@types/levels/*"`, `"./@types/asdf/*"`, `"./utils/levels/*"`, and one `"./geometry/*"` pattern over `src/utils/geometry/` replaces the explicit geometry entries (one import path per module).
+
+- [ ] Test `decodeChunk(encodeChunk(x)) round-trips NaN and -0`: a 3×2 chunk with gutter 1 holding `NaN`, `-0`, `1e-30`, `600`; values compared bitwise (`Object.is`).
+- [ ] Test `the header is little-endian RXL1` (on-disk contract): bytes 0–3 spell `RXL1`, bytes 4–7 of a width-3 chunk are `03 00 00 00`.
+- [ ] Test `decodeChunk throws on a short body and on a wrong magic`.
+- [ ] Test `histogramPercentile on a small set`: values `[1, 1, 1, 1, 2, 2, 3, 100]` → the 50th percentile lies within one bin width of 1.5 (in v), the 0th ≈ 1, the 100th ≈ 100 (bin width at v is `Δasinh · √(1+v²)`).
+- [ ] Test `merged percentiles equal one histogram over both sets` (property): two random-seeded arrays (fixed seed, in the test), `histogramPercentile(merge(h(a), h(b)), q)` equals `histogramPercentile(h(a ∪ b), q)` exactly for q ∈ {2, 50, 98, 99.5}.
+- [ ] Test `levelHistogram ignores NaN` (count total = finite count).
+- [ ] Commit.
+
+### Task 5: Building a coadd's levels to disk
+
+**review: yes**
+
+**Files:** `packages/data/src/devServer/levels/buildCoaddLevels.ts`, `packages/data/src/devServer/levels/levelStore.ts`, `packages/data/src/devServer/levels/httpRangeReader.ts`, `packages/data/src/devServer/levels/levels.constants.ts`, `packages/data/src/@types/devServer/{RangeReader,LevelStore}.ts`, `packages/data/tests/devServer/buildCoaddLevels.test.ts` (all create), `.gitignore` (modify: `packages/data/cache/`).
+
+**Contract:**
+
+```ts
+type RangeReader = { size(url: string): Promise<number>; read(url: string, start: number, endInclusive: number): Promise<Uint8Array> };
+type LevelStore = {                                     // rooted at packages/data/cache/levels
+  hasManifest(fileSetName: string): Promise<boolean>;
+  readManifest(fileSetName: string): Promise<LevelManifest>;
+  readChunk(key: ChunkKey): Promise<Uint8Array>;         // the RXL1 bytes as written
+  readEdges(fileSetName: string): Promise<Uint8Array>;
+  write(manifest: LevelManifest, chunks: LevelChunk[], edges: LevelImage): Promise<void>;   // manifest last
+};
+createLevelStore(root: string): LevelStore
+createHttpRangeReader(): RangeReader                    // global fetch with a Range header; size from Content-Range of bytes=0-0
+buildCoaddLevels(coadd: CoaddRef, reader: RangeReader, store: LevelStore): Promise<LevelManifest>   // filter derived from coadd.fileSetName
+```
+
+**Build steps:** size → read the last 16 384 bytes → `parseBlockIndex` → read `[0, offsets[0])` → `parseAsdfTree(…, 100)` → read the science block `[offsets[source], offsets[source+1])` (to the tail start when it is the last block) → `parseBlockHeader` → `decodeLz4Chunks(data, rows·cols·4)` → `cutEdges` → `cropCore` → five `binLevel`s → `chunkLevel` each → `levelHistogram(level 2)` → `store.write`. **Disk:** `<root>/<fileSetName>/manifest.json`, `…/edges.f32`, `…/L<k>/<cx>_<cy>.f32`; files are written to a temp name and renamed, the manifest last, so its presence means everything exists. The manifest's `filter` comes from `parseFileSetName(coadd.fileSetName)` (existing, `packages/data/src/utils/`) inside the build: the file set name is its one source, so no caller passes it.
+
+- [ ] Test `a build writes every chunk, the edges and the manifest`: a fake `RangeReader` serving a synthetic ASDF in memory (a YAML head carrying the fixture's `data:` and `fitswcs_imaging` lines with `shape: [5000, 5000]`, one lz4 block whose chunks are a 16-byte literal plus one long match, so the 100 MB array is a repeating 4-float pattern and the fixture stays small, and a block index tail), a temp dir. Assert: 64 + 16 + 4 + 1 + 1 + 1 chunk files; `decodeChunk` of `L5/0_0` is 152 × 152 with gutter NaN; manifest `levels 6`, `chunkPx 600`, core crpix shifted by 100.
+- [ ] Test `an interrupted build leaves no manifest`: a store whose chunk write throws on the 10th file → `hasManifest` false.
+- [ ] Commit.
+
+### Task 6: The levels dev plugin, 202 protocol and cache clearing
+
+**review: yes** · **📸 screenshot milestone**
+
+**Files:** `packages/data/src/devServer/levels/levelsPlugin.ts`, `packages/data/src/devServer/levels/buildQueue.ts`, `packages/data/src/devServer/levels/levelRoutes.ts`, `packages/data/src/devServer/levels/levels.constants.ts` (modify), `packages/data/src/@types/devServer/{BuildQueue,LevelRoute}.ts`, `packages/data/package.json` (modify: `vite` devDependency 8.3.5, `cache:clear` script, export `./devServer/levelsPlugin`), `packages/explorer/vite.config.ts` (modify), `packages/data/tests/devServer/{levelRoutes,buildQueue,levelsPlugin}.test.ts` (create).
+
+**Contract:**
+
+```ts
+type LevelRoute =
+  | { kind: 'manifest'; coadd: CoaddRef }
+  | { kind: 'chunk'; coadd: CoaddRef; key: ChunkKey }
+  | { kind: 'edges'; coadd: CoaddRef };
+parseLevelRoute(pathname: string): LevelRoute | null     // pure; null → 400
+type BuildQueue = { ensure(coadd: CoaddRef): Promise<LevelManifest>; inFlight(): number; waiting(): number };
+createBuildQueue(build: (coadd: CoaddRef) => Promise<LevelManifest>, limit: number): BuildQueue   // dedupes per fileSetName
+levelsPlugin(options?: { root?: string; reader?: RangeReader }): Plugin   // name 'roman:levels', apply: 'serve'
+```
+
+| Request | Answer |
+|---|---|
+| `GET /levels/:program/:fileSetName/manifest.json` | 200 `LevelManifest` when on disk; else `ensure` (not awaited) and 202 with `Retry-After: 2`; a failed build: 500 + reason once, then forgotten |
+| `GET /levels/:program/:fileSetName/:level/:cx_:cy` | 200 `application/octet-stream` RXL1 bytes; 404 until the manifest exists |
+| `GET /levels/:program/:fileSetName/edges` | 200 RXL1 625 × 100; 404 until the manifest exists |
+
+Patterns (else 400, no disk access): program `^\d{1,6}$`; fileSetName `^r\d{5}_[a-z]_v\d+_\w+_f\d{3}$` and no `/` or `..`; level `0–5`; `cx_cy` integers inside that level's grid. Gzip the body when `Accept-Encoding` includes `gzip` (`node:zlib`). Limit 3 builds; a client abort never cancels a build. At server start log the cache size (`levels cache: 1.2 GB in packages/data/cache/levels`); at each build end log its time and the process RSS (Review focus 5). `npm run cache:clear -w @roman-explorer/data` removes `packages/data/cache/levels`.
+
+- [ ] Test (`levelRoutes`) `traversal and malformed segments are rejected`: `/levels/1020/..%2F..%2Fetc/manifest.json`, `/levels/1020/r01020_x/0/0_0`, level `6`, `8_0` at level 1 → `null`; the NGC 2862 manifest, chunk `0/7_7` and edges paths parse.
+- [ ] Test (`buildQueue`) `two concurrent requests build once` and `a fourth build waits until one finishes` (deferred fake builds; `inFlight() 3`, `waiting() 1`).
+- [ ] Test (`levelsPlugin`, a real `http.Server` on port 0 with the plugin's middleware, a fake reader, a temp dir) `a cold manifest answers 202, then 200 once built`; `a second request is served from disk with no read` (reader call count unchanged); `an aborted request still finishes its build` (destroy the socket, then the manifest appears).
+- [ ] Wire `levelsPlugin()` into `packages/explorer/vite.config.ts` beside `react()`.
+- [ ] **📸 Capture:** with the dev server up, `curl -sI` the NGC 2862 F158 manifest twice (202 with `Retry-After`, then 200 after ~10 s) and a chunk (`/levels/1020/r01020_p_v04003001005001_142p27x59y40_f158/3/0_0`, 200, second call instant). Then a throwaway Playwright script (GPU Chromium) that loads the app origin, fetches that level-3 chunk in page context, maps it to grey with an asinh stretch between its 50th and 99.5th percentile, draws it to a 2D canvas (NaN transparent over a checkerboard) and screenshots it: the owner's first look at a float level. Log the curl lines in the report.
+- [ ] Commit.
+
+### Task 7: The recipe format, registry, parser and presets
+
+**review: yes**
+
+**Files:** `packages/shared/src/@types/recipe/{Recipe,Step,StepKind,BackgroundStep,NormaliseStep,FilterNormalise,StretchStep,StretchCurve,ColourStep,ColourMode,CombineStep,DisplayStep}.ts`, `packages/explorer/src/@types/recipe/{StepDef,FieldSpec,RecipeIssue,PrepRow}.ts`, `packages/explorer/src/recipes/steps/{background,normalise,stretch,colour,combine,display}Step.constants.ts`, `packages/explorer/src/recipes/recipes.constants.ts` (`STEP_REGISTRY`, `PREP_ROWS`, `DEFAULT_RECIPE_ID`), `packages/explorer/src/recipes/presets/{spread-hues,fixed-hues,nasa-carina,mast-like}.json`, `packages/explorer/src/recipes/presets/presets.constants.ts` (`PRESET_RECIPES`), `packages/explorer/src/utils/recipe/parseRecipe.ts`, `packages/explorer/tsconfig.json` (modify: `resolveJsonModule`), `packages/explorer/tests/recipe/parseRecipe.test.ts` (all create unless noted).
+
+**Contract (persisted format; shared):**
+
+```ts
+type Recipe = { version: 1; id: string; name: string; updatedAt: string; steps: Step[] };
+type Step = BackgroundStep | NormaliseStep | StretchStep | ColourStep | CombineStep | DisplayStep;
+type StepKind = Step['kind'];
+type BackgroundStep = { kind: 'background' };
+type NormaliseStep = { kind: 'normalise'; low: number; high: number; perFilter: Record<FilterId, FilterNormalise> };
+type FilterNormalise = { sky?: number; spread?: number; gain?: number };
+type StretchStep = { kind: 'stretch'; curve: StretchCurve; black: number; white: number; softness: number };
+type StretchCurve = 'asinh' | 'linear' | 'log';
+type ColourStep = { kind: 'colour' } & ColourMode;
+type ColourMode =
+  | { mode: 'spread' }
+  | { mode: 'fixed'; colours: Record<FilterId, Vec3> }          // sRGB 0–1
+  | { mode: 'colormap'; map: 'afmhot' | 'grey' };
+type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' };
+type DisplayStep = { kind: 'display'; gain: number; opacity: number };
+```
+
+**Contract (explorer):**
+
+```ts
+type StepDef<K extends StepKind> = {
+  kind: K; order: number; required: boolean; label: string;
+  defaults: Extract<Step, { kind: K }>; fields: FieldSpec[];
+  summary: (step: Extract<Step, { kind: K }>) => string;
+};
+type FieldSpec =
+  | { type: 'number'; key: string; label: string; min: number; max: number; step: number; scale: 'linear' | 'log'; unit?: string }
+  | { type: 'choice'; key: string; label: string; options: { value: string; label: string }[] }
+  | { type: 'filterNumbers'; key: string; label: string; field: keyof FilterNormalise }
+  | { type: 'filterColours'; key: string; label: string };
+type RecipeIssue = { step: number | null; message: string };   // reader's words: names the step and the fix
+type PrepRow = { label: string; summary: string };
+STEP_REGISTRY: { [K in StepKind]: StepDef<K> }
+parseRecipe(json: unknown): Recipe | RecipeIssue[]
+```
+
+**Order and defaults (registry, = preset A):** 1 `background` optional, on; 2 `normalise` required, low 50, high 99.5 (field max 99.5), perFilter `{}`; 3 `stretch` required, asinh, black 0, white 1, softness 0.05; 4 `colour` required, `spread`; 5 `combine` required, `lupton`; 6 `display` required, gain 1, opacity 0.8. `PREP_ROWS`: Source "science array"; Mask "no data is transparent"; Crop "100 px border · 4800 core"; Bin "2×2 mean". Summaries follow the spec's sketch ("p50 → p99.5", "asinh · soft 0.05", "gain 1 · 80 %", "match neighbours").
+
+**`parseRecipe` rules:** unknown `version` → one issue, nothing else read; unknown step kind → issue naming it; a kind twice → issue; `colour: colormap` with `combine: lupton` → issue on the colour step ("Colour map needs Combine set to Add"); a required step missing → its registry default; a missing param → its default; steps come out in registry order. The input is never mutated.
+
+**Presets** (ids = filenames; all share normalise, display, background on; `updatedAt` `2026-12-12T00:00:00.000Z`):
+
+| id | name | stretch | colour | combine |
+|---|---|---|---|---|
+| `spread-hues` (default) | Spread hues | asinh 0 / 1 / 0.05 | `spread` | lupton |
+| `fixed-hues` | Fixed hues | asinh | `fixed`, table below | lupton |
+| `nasa-carina` | NASA Carina | asinh | `fixed`: F062, F087 `[0,0,1]`; F106, F129 `[0,1,0]`; F158, F184, F213 `[1,0,0]` | lupton |
+| `mast-like` | MAST-like | linear 0 / 1; normalise low 2, high 98 | `colormap` afmhot | add |
+
+`fixed-hues` colours (hue = 240° × (1 − ln(λ/0.62)/ln(2.125/0.62)), λ = band centre from the chart's `IMAGING_FILTERS`, HSV full saturation): F062 `[0,0,1]`, F087 `[0,1,0.9055]`, F106 `[0,1,0.26]`, F129 `[0.3855,1,0]`, F146 `[0.789,1,0]`, F158 `[1,0.9685,0]`, F184 `[1,0.465,0]`, F213 `[1,0,0]`.
+
+- [ ] Test `every preset parses` (persisted format: iterate the four JSON files, each returns a `Recipe`).
+- [ ] Test `an unknown version returns one issue and no recipe`; `an unknown step kind is named in the issue`; `colormap with lupton is rejected on the colour step` (`step` = its index).
+- [ ] Test `a missing param takes its registry default` (`stretch` without `softness` → 0.05) and `a missing required step is added in order`.
+- [ ] Test `registry invariants`: each entry's `kind` equals its key, `defaults.kind` equals the key, `order` values are distinct, labels non-empty.
+- [ ] Commit.
+
+### Task 8: The recipes dev plugin
+
+**Files:** `packages/data/src/devServer/recipes/recipesPlugin.ts`, `packages/data/src/devServer/recipes/recipeFileStore.ts`, `packages/data/src/devServer/recipes/recipes.constants.ts`, `packages/data/tests/devServer/recipesPlugin.test.ts` (create), `packages/data/package.json` (modify: export `./devServer/recipesPlugin`), `packages/explorer/vite.config.ts` (modify), `.gitignore` (modify: `packages/data/recipes/saved/`).
+
+**Contract:** `recipesPlugin(options?: { root?: string }): Plugin` (name `roman:recipes`, `apply: 'serve'`, root default `packages/data/recipes/saved`). `GET /recipes` → 200 JSON array of every `<id>.json` (unparseable files skipped and logged); `PUT /recipes/:id` → 204 after writing `<id>.json` (temp + rename), 400 with a plain reason when `id` fails `/^[a-z0-9-]{1,64}$/`, the body is not a JSON object, its `id` differs or `version` is not a number; `DELETE /recipes/:id` → 204 (also when absent).
+
+- [ ] Test `PUT then GET returns the recipe`; `DELETE removes it`; `an id with ../ or uppercase answers 400 and writes nothing` (temp dir stays empty); `a body whose id differs from the path answers 400`.
+- [ ] Commit.
+
+### Task 9: Seam offsets and layer weights
+
+**review: yes**
+
+**Files:** `packages/explorer/src/utils/seams/{neighbourPairs,pairOffset,solveOffsets}.ts`, `packages/explorer/src/@types/seams/{NeighbourPair,PairOffset}.ts`, `packages/explorer/src/utils/color/{linearise,balanceWeights}.ts`, `packages/explorer/tests/seams/{neighbourPairs,pairOffset,solveOffsets}.test.ts`, `packages/explorer/tests/color/balanceWeights.test.ts` (all create).
+
+**Contract:**
+
+```ts
+type EdgeSide = 'xLow' | 'xHigh' | 'yLow' | 'yHigh';             // packages/data (Task 3), with EDGE_SIDES
+type NeighbourPair = { a: string; b: string; side: EdgeSide };        // fileSetNames; side = the side of A that B covers
+type PairOffset = { a: string; b: string; offset: number };           // median(A − B) over the overlap, MJy/sr
+neighbourPairs(manifests: LevelManifest[]): NeighbourPair[]
+pairOffset(edgesA: LevelImage, edgesB: LevelImage, side: EdgeSide): number | null   // null when no finite pair
+solveOffsets(pairs: PairOffset[]): Record<string, number>            // o_a − o_b ≈ offset, least squares, zero mean per connected group
+linearise(srgb: Vec3): Vec3
+balanceWeights(colours: Record<FilterId, Vec3>): Record<FilterId, Vec3>
+```
+
+**Rules:** a pair needs the same `filter`, equal `crval` and `cd` (exact), and `crpixB − crpixA` of exactly `(−4800, 0)` → side `xHigh`, `(+4800, 0)` → `xLow`, `(0, −4800)` → `yHigh`, `(0, +4800)` → `yLow` (spike: B = x+1 neighbour has crpix.x 4800 smaller; `pc = diag(−1, 1)`). A's strip on `side` faces B's opposite strip, both located through `EDGE_SIDES` (Task 3), never a hand-written row offset; `pairOffset` is the median of `A − B` over positions finite in both. The shader subtracts `o` from each tile. `linearise` is the sRGB transfer (`c ≤ 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4`). `balanceWeights` linearises, then scales each RGB component so it sums to 1 over the filters; a component whose total is 0 stays 0.
+
+- [ ] Test `neighbourPairs finds x and y neighbours and skips other filters and regions`: four manifests (A; B at crpix.x − 4800; C at crpix.y − 4800; D like B but `filter` F087; E like B but another `crval`) → `[{A,B,'xHigh'}, {A,C,'yHigh'}]`.
+- [ ] Test `pairOffset recovers a known constant`: edges where B's facing strip = A's strip − 0.03 with some NaN → `0.03` (± 1e-6).
+- [ ] Test `solveOffsets on a 3-tile chain`: A–B 0.03, B–C −0.01 → A 0.016667, B −0.013333, C −0.003333 (± 1e-6).
+- [ ] Test `solveOffsets: zero mean per group, identical neighbours stay 0` (property: two disconnected groups; a group of offsets 0 → all 0).
+- [ ] Test `linearise 0.5 → 0.21404`.
+- [ ] Test `balanceWeights sums each lit component to 1`: three chromatic colours (blue, green, red) → unchanged unit vectors; five spread colours → each component total 1 (± 1e-9); two filters blue + red → G components 0, no NaN (Review focus 3).
+- [ ] Commit.
+
+### Task 10: Which chunks to fetch and which level to draw
+
+**review: yes**
+
+**Files:** `packages/explorer/src/@types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd}.ts`, `packages/explorer/src/@types/seams/{NeighbourPair,PairOffset}.ts` → `@types/overlay/` (move; folder-size ruling), `packages/explorer/src/store/mosaic/mosaicSaga/utils/wantedChunks.ts`, `packages/explorer/src/utils/levels/{visibleChunks,targetLevel}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/drawableLevel.ts`, `packages/explorer/src/utils/sky/viewRadiusOf.ts`, `packages/explorer/tests/levels/wantedChunks.test.ts` (all create).
+
+**Contract:**
+
+```ts
+type OverlayView = { centre: Vec2; fovDeg: number; rotationDeg: number; size: Vec2; dpr: number };   // size in CSS px; fovDeg across the width
+type OverlayScene = { cells: SceneCell[] };
+type SceneCell = { name: string; corners: Vec2[]; coadds: SceneCoadd[] };   // corners: full 5000 px, from the index
+type SceneCoadd = { filter: FilterId; ref: CoaddRef; manifest: LevelManifest | null };  // null until it arrives; wcs and chunk geometry live in it
+targetLevel(manifest: LevelManifest, view: OverlayView): number          // the ≤ classifier below, clamped 0 … levels − 1
+visibleChunks(manifest: LevelManifest, view: OverlayView, level: number): ChunkKey[]   // centre outwards
+wantedChunks(scene: OverlayScene, view: OverlayView): ChunkKey[]
+drawableLevel(visibleByLevel: ChunkKey[][], isResident: (key: ChunkKey) => boolean): number | null   // null → draw the preview
+```
+
+One home for "what is on screen": the fetch side (`wantedChunks`) and the draw side (the overlay builds `visibleByLevel` for `drawableLevel`, Task 16) both call `visibleChunks`, so they cannot disagree. **`wantedChunks`:** for each coadd with a manifest whose cell is in view: target level (`targetLevel`) = the coarsest `L` whose pixel (`|cd| · 2^L`, degrees) is ≤ the screen's device pixel (`fovDeg / (size.x · dpr)`); clamp to 0–5. Emit every level from 5 down to the target (coarse first); within a level (`visibleChunks`), chunks whose centre is within `viewRadius + chunkRadius` of the view centre, ordered by distance (centre outwards). Nothing out of view. `viewRadiusOf(view)` = half the view diagonal in degrees.
+**`drawableLevel`:** the finest level whose visible list is non-empty and fully resident; else null. One answer per cell × filter, so parents never double-count.
+
+- [ ] Test `the level choice is a ≤ classifier`: a view whose device pixel equals level 2's pixel exactly picks 2; a hair coarser still 2; a hair finer picks 1 (boundary distinguishes `<` from `≤`).
+- [ ] Test `coarse levels come first and nothing out of view`: a scene with one cell in view and one 5° away → only the first cell's keys, with levels in non-increasing order (5 first).
+- [ ] Test `centre outwards within a level`: level 0 at a deep zoom → the chunk under the view centre is first.
+- [ ] Commit.
+
+### Task 11: Sky meshes and the view basis
+
+**review: yes**
+
+**Files:** `packages/explorer/src/services/mosaicOverlay/utils/{chunkMesh,previewMesh,viewBasis}.ts`, `packages/explorer/src/@types/overlay/SkyMesh.ts`, `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`MESH_GRID = 8`, `PREVIEW_CORE_INSET = CROP_PX / SOURCE_PX` read from `LEVELS_CONSTANTS`), `packages/explorer/tests/overlay/{chunkMesh,previewMesh,viewBasis}.test.ts` (all create).
+
+**Contract:**
+
+```ts
+type SkyMesh = { anchor: Vec3; offsets: Float32Array; uv: Float32Array; indices: Uint32Array };   // offsets: f32 (unit vector − anchor), computed in f64
+chunkMesh(wcs: TanWcs, key: ChunkKey, chunkPx: number, corePx: number, grid: number): SkyMesh   // uv 0–1 over the chunk's interior (gutter excluded)
+previewMesh(corners: Vec2[], inset: number, grid: number): SkyMesh   // spherical bilinear over the full-cell corners, spanning [inset, 1 − inset]; uv per PREVIEW_CORNER_ORDER
+viewBasis(centre: Vec2, rotationDeg: number): Mat3                  // f64; maps a sky unit vector to view space: centre → +x, east → +y, north → +z, then Aladin's roll about +x
+```
+
+`viewBasis` is the spike's `writeView` rows (`r0`, `m1`, `m2` in `overlay/main.js`), column-major. Mesh pixel → sky goes through `tanPixelToSky` (Task 2) at level `L` pixel centres scaled by `2^L`.
+
+- [ ] Test `viewBasis maps the centre to +x and north to +z` (fixed points: centre `[141.18, 26.75]`, rotation 0 → `[1,0,0]`; the pole direction projects onto +z with no y); `a 90° roll turns north to ±y` (hand sign from the spike's `m1/m2`).
+- [ ] Test `chunkMesh offsets plus anchor are unit vectors and the corners match tanPixelToSky` (level 5 single chunk; a level-L chunk's interior corner is core pixel `cx·600·2^L − 0.5`, so the level-5 chunk's first vertex = `toUnitVector(tanPixelToSky(wcs, [-0.5, -0.5]))` within 1e-7).
+- [ ] Test `previewMesh spans the core`: its corner vertices sit 2 % in from the given corners along both edges (spherical bilinear at 0.02 / 0.98).
+- [ ] Commit.
+
+### Task 12: WebGPU device, the WGSL passes and the GPU check
+
+**📸 screenshot milestone** (Phase A's first GPU-drawn float tile)
+
+**Files:** `packages/explorer/src/services/gpu/initGpu.ts`, `packages/explorer/src/@types/overlay/GpuContext.ts`, `packages/explorer/src/services/mosaicOverlay/shaders/{projection,sampling,accumulate,resolve}.wgsl`, `packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants.ts`, `tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md}`, `tools/gpuCheck/page/nanBilinearCheck.ts`, `tools/tsconfig.json` (modify: include `gpuCheck`), `package.json` (modify: `"gpu-check": "tsx tools/gpuCheck/gpuCheck.ts"`) (create unless noted).
+
+**Contract:**
+
+```ts
+type GpuContext = { device: GPUDevice; context: GPUCanvasContext; format: GPUTextureFormat; canvas: HTMLCanvasElement };
+initGpu(canvas: HTMLCanvasElement): Promise<GpuContext>
+// throws without navigator.gpu or an adapter; asks for no optional features or limits;
+// configures alphaMode 'premultiplied' with getPreferredCanvasFormat()
+ACCUMULATE_WGSL = [projection, sampling, accumulate].join('\n');  RESOLVE_WGSL = resolve
+```
+
+**Passes** (spec "Drawing"): **accumulate**, one draw per chunk or preview × layer into an `rgba16float` target, blend `one`/`one` on colour and alpha; **resolve**, a fullscreen triangle reading that target, writing the canvas premultiplied.
+
+| Binding | Contents (WGSL, std140-style padding) |
+|---|---|
+| accumulate `@group(0) @binding(0)` view uniform | `m: mat3x3f` (= `viewBasis`), `p: vec4f` (fov rad, 0, width CSS px, height CSS px) |
+| accumulate `@group(0) @binding(1)` = resolve `@group(0) @binding(0)` | the **display** uniform, one buffer bound in both passes: `curve: u32` (0 asinh, 1 linear, 2 log), `combine: u32` (0 lupton, 1 add), `colormap: u32` (0 none, 1 afmhot, 2 grey), `black`, `white`, `softness`, `gain`, `opacity: f32` |
+| accumulate `@group(1) @binding(0)` per-draw uniform, dynamic offset, 256-byte stride | `anchor: vec3f` (= m · mesh anchor, from the CPU in f64), `tileOffset: f32`; `weight: vec3f` (linear, balanced), `sky: f32`; `spread: f32`, `filterGain: f32` (normalise step's per-filter gain), `preview: f32` (1 = already 0–1, sky 0 spread 1) |
+| accumulate `@group(1) @binding(1)` | `texture_2d<f32>`, r32float, layout `sampleType: 'unfilterable-float'` |
+| resolve `@group(0) @binding(1)` | the accumulate target |
+
+**Semantics:** `projection.wgsl` = the spike's algebraic AIT only (no TAN branch; `SKY_PROJECTION` is AIT), clip = `(-x, y · width / height)` after dividing by the reference at `fov/2`. `sampling.wgsl`: `sampleFinite(tex, uv, gutter) -> vec2f` = manual bilinear over the four `textureLoad` taps at `uv · interior + gutter − 0.5`, NaN taps skipped and the rest renormalised; `.y` = 0 when all four are NaN (fragment discards). Accumulate: `n = (v − tileOffset − sky) / spread · filterGain`; `add` and `lupton` read `combine` and the stretch from the display uniform; `add`: out `(weight · stretch(n), mean(weight))`; `lupton`: out `(weight · n, mean(weight))`. Resolve: `a == 0` → transparent; `c = rgb / a`; lupton: `I = mean(c)`, `c *= stretch(I) / I` (0 when I ≤ 0); colormap (add only): input `mean(c)` → afmhot (`r = 2t, g = 2t − 0.5, b = 2t − 1`, clipped) or grey; then `c · gain` (display gain), clamp 0–1, sRGB encode, out `(c · opacity, opacity)`. Stretch: asinh `asinh((x−black)/softness) / asinh((white−black)/softness)`; linear `(x−black)/(white−black)`; log `log(1 + (x−black)/softness) / log(1 + (white−black)/softness)`; clamped 0–1.
+
+**GPU check** (`npm run gpu-check -- --url http://[::1]:<port>`, needs the dev server; not in CI): launches `launchGpuChromium`, fails on a software adapter, loads the app origin, imports `tools/gpuCheck/page/nanBilinearCheck.ts` in page context through Vite (`/@fs/<abs path>`), which builds the accumulate pipeline from `ACCUMULATE_WGSL` over a 2×2 r32float texture `[1, NaN, 3, 5]` drawn to a 4×4 `rgba32float` target with weight `[1,1,1]`, sky 0, spread 1, add, linear identity, and reads it back. Pass: a texel between taps 1, 3, 5 equals their weight-renormalised mean within 1e-4; a texture of four NaN leaves alpha 0. Prints PASS/FAIL per check and exits non-zero on a failure.
+
+- [ ] `initGpu` and the shaders; no unit test (GPU code runs only on a GPU; the check below is the test).
+- [ ] `npm run gpu-check` → `nan-bilinear PASS`, adapter logged.
+- [ ] **📸 Capture:** a throwaway scratchpad Playwright script (GPU Chromium) that, in page context through Vite, uses `initGpu`, `ACCUMULATE_WGSL`/`RESOLVE_WGSL`, `chunkMesh`, `viewBasis` and the level-2 chunks (2×2) of the NGC 2862 F158 coadd from `/levels/…`, decoded with `decodeChunk`, into a 1000×1000 canvas with view centre = the coadd's centre, fov 0.45°, grey weight `[1,1,1]`, sky/spread from the manifest histogram's 50th/99.5th percentile, asinh preset A display. Screenshot: one seamless grey float tile from the real shaders; two crops at 1:1 near a chunk boundary show no seam.
+- [ ] Commit.
+
+---
+
+## Rebase point
+
+### Task 13: Rebase onto the finished chart branch
+
+**review: yes**
+
+**Precondition:** `feat/filter-chart` is final (its Tasks 11–14 landed and reviewed; the owner or its controller says so). Do not start on a moving branch.
+
+**Files:** this plan (Name map), whatever the conflicts touch; `packages/explorer/src/utils/mosaic/{previewValue,noDataMask}.ts` and `packages/explorer/tests/mosaic/{previewValue,noDataMask}.test.ts` (from `feat/v0-task8`).
+
+- [ ] `git rebase feat/filter-chart` on `feat/float-tiles`. The three prep commits (`290d743`, `1272406`, `0c48fe3`) are already on the chart branch as cherry-picks: drop ours where git reports them empty. Phase A should apply cleanly (new files); resolve `vite.config.ts`, `package.json`, `.gitignore` by union.
+- [ ] Cherry-pick `b96c034` and `3db8927` from `feat/v0-task8`, keeping only `previewValue.ts`, `noDataMask.ts`, their tests and the `NODATA_BYTE` constant they read; drop their `composeChannels` hunks (that file is gone on the chart branch). Review both helpers on the way in (neither was reviewed): afmhot inverse piecewise breakpoints, and the edge flood fill marking only white joined to the image edge.
+- [ ] Fill the Name map table with the chart's landed names (read its `store/`, `PlannedTile`, `AreaPanelContainer`, the dropdown component) and replace every `‹…›` in Tasks 14–26; one docs commit.
+- [ ] `npm test`, `npm run typecheck`, `npm run build` green; the app runs on the chart's interim compose.
+- [ ] No new test.
+
+---
+
+## Phase B — client integration on the mix slice
+
+### Task 14: Measured facts in the mosaic slice; `CoaddRef` moves to `packages/data`
+
+**review: yes**
+
+**Files:** `packages/explorer/src/@types/store/MosaicState.ts`, `packages/explorer/src/@types/overlay/GpuStatus.ts` (create), `packages/explorer/src/store/mosaic/{mosaicSlice,actions,mosaic.constants,selectors}.ts`, `packages/explorer/src/@types/mosaic/CoaddRef.ts` (delete) and every importer (`PlannedTile`, `planMosaic`, `previewUrl`, `mosaicSignature`, `‹interimCompose›` callers, tests), `packages/explorer/tests/store/mosaicSlice.test.ts` (create).
+
+**Contract:**
+
+```ts
+type GpuStatus = 'pending' | 'ready' | 'unsupported' | 'lost';
+type MosaicState = MosaicProgress & {
+  status: 'idle' | 'capped' | 'previewsOnly' | 'loading' | 'ready'; gpu: GpuStatus;
+  stats: Record<FilterId, Histogram>; pooled: string[];      // fileSetNames merged this session; grows only
+  offsets: Record<string, number>;
+};
+statsMeasured(payload: { fileSetName: string; filter: FilterId; histogram: Histogram })   // merges; no-op when fileSetName ∈ pooled
+offsetsMeasured(payload: Record<string, number>)                                          // replaces
+gpuStatusChanged(payload: GpuStatus)
+mosaicPreviewsOnly()                                                                      // status 'previewsOnly'
+```
+
+`mosaicCleared`, `mosaicCapped`, `mosaicPreviewsOnly` reset progress, status and offsets but keep `stats`, `pooled`, `gpu`.
+
+- [ ] Test `a re-seen coadd is not merged twice` (two `statsMeasured` with the same fileSetName → counts once).
+- [ ] Test `a smaller selection keeps the stats` (`statsMeasured`, then `mosaicCleared` and `mosaicCapped` → `stats`, `pooled`, `gpu` unchanged; Review focus 2).
+- [ ] Repoint `CoaddRef` imports to `@roman-explorer/data/@types/levels/CoaddRef`; grep `@types/mosaic/CoaddRef`: no hits.
+- [ ] Commit.
+
+### Task 15: The recipe slice and the display row
+
+**review: yes**
+
+**Files:** `packages/explorer/src/@types/store/{RecipeState,DiskStatus}.ts`, `packages/explorer/src/store/recipe/{recipeSlice,actions,recipe.constants,selectors}.ts`, `packages/explorer/src/store/store.ts` (modify), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts` (modify), `packages/explorer/src/@types/overlay/LayerParams.ts` (create), `packages/explorer/src/utils/color/layerColours.ts`, `packages/explorer/src/utils/recipe/{mosaicDisplay,stepsEqual}.ts`, `packages/explorer/src/store/@global/selectors/{selectMosaicDisplay,selectLayerColours}.ts` (create), `store/color/selectors.ts` or the chart's successor (modify: drop `selectMosaicDisplay`, `selectOpacity`), the colour/mix slice (modify: drop `opacity`, `opacityChanged`; clear overrides on `recipeChosen`, `recipeStored`), `packages/explorer/src/store/mosaic/mosaicSaga.constants.ts` (modify: `DISPLAY_WRITERS`), `OpacitySlider`'s container wiring (modify: dispatch `stepPatched` on `display.opacity`), `‹ColourDropdown›` container (modify: show `selectLayerColours`), `packages/explorer/tests/recipe/{recipeSlice,mosaicDisplay,layerColours}.test.ts` (create).
+
+**Contract:**
+
+```ts
+type RecipeState = { current: Recipe; sourceId: string; saved: Record<string, Recipe>; disk: DiskStatus; issues: RecipeIssue[] };
+type DiskStatus = 'unknown' | 'saving' | 'saved' | 'unreachable' | 'failed';
+type MosaicDisplay = {
+  layers: LayerParams[];
+  stretch: Omit<StretchStep, 'kind'>; combine: CombineStep['mode']; colormap: 'afmhot' | 'grey' | null;
+  offsets: Record<string, number>; gain: number; opacity: number;    // offsets {} when background is off
+};
+type LayerParams = { filter: FilterId; weight: Vec3; sky: number; spread: number; gain: number; measured: boolean };
+// actions
+recipeChosen(id: string); stepPatched(p: { kind: StepKind; patch: Record<string, unknown> }); stepEnabled(p: { kind: StepKind; on: boolean });
+stepReset(kind: StepKind); recipeSaved(); recipeSavedAs(name: string); recipeStored(recipe: Recipe); recipeDeleted(id: string);
+recipeRestored(recipe: Recipe); libraryLoaded(p: { saved: Record<string, Recipe>; current: Recipe | null; issues: RecipeIssue[] }); diskStatusChanged(s: DiskStatus)
+// pure
+layerColours(colour: ColourStep, mix: FilterId[], overrides: Record<FilterId, Vec3>): Record<FilterId, Vec3>   // sRGB
+mosaicDisplay(recipe: Recipe, mix: ‹MixState›, stats: Record<FilterId, Histogram>, offsets: Record<string, number>): MosaicDisplay
+selectMosaicDisplay(state: RootState): MosaicDisplay        // sagas only (fresh object)
+selectLayerColours: createSelector → Record<FilterId, Vec3>  // memoised, for the dropdown
+selectIsModified(state: RootState): boolean                  // !stepsEqual(current, source) || name differs
+```
+
+**Rules:** `layerColours`: an override wins over every mode; `spread` → `chromaticColors(sorted mix)`; `fixed` → `colours[f]`, a filter it doesn't name is absent (draws nothing); `colormap` → `[1,1,1]` for each filter (equal weights, overrides ignored). `mosaicDisplay`: per mixed filter `sky = perFilter.sky ?? p(low)`, `spread = perFilter.spread ?? p(high) − p(low)`, `gain = perFilter.gain ?? 1`, `weight = balanceWeights(layerColours(…))[f]` (absent → not a layer), `measured = f ∈ stats`; `offsets` only when `background` is in `steps`. Initial state: `current` = `spread-hues`, `sourceId` `'spread-hues'`, `disk 'unknown'`. `DISPLAY_WRITERS` = every recipe action that changes `current` + `‹colourChosen›` + `statsMeasured` + `offsetsMeasured`; `followDisplaySaga` keeps calling `adapter.setMosaicOpacity(display.opacity)` until Task 19.
+
+- [ ] Test `an override beats spread and fixed` (property over random mixes and overrides) and `colormap ignores overrides` (every filter `[1,1,1]`).
+- [ ] Test `fixed leaves an unnamed mixed filter without a layer`; `spread over one filter is white`.
+- [ ] Test `mosaicDisplay takes sky and spread from the pooled percentiles and perFilter overrides win`: a histogram of known values → `sky` ≈ its p50, `spread` ≈ p99.5 − p50; with `perFilter.F158 = { sky: 1.2 }` → 1.2.
+- [ ] Test `background off empties offsets`; `a filter without stats is not measured`.
+- [ ] Test `stepEnabled off removes an optional step; on restores its default in order`; `stepReset returns the registry default`; `a required step cannot be disabled` (no-op).
+- [ ] Commit.
+
+### Task 16: The overlay service
+
+**review: yes**
+
+**Files:** `packages/explorer/src/services/mosaicOverlay/createMosaicOverlay.ts`, `packages/explorer/src/services/mosaicOverlay/gpu/{pipelines,textures,sceneMeshes,frameLoop}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/{packDisplay,packView,chunkId}.ts`, `packages/explorer/src/@types/overlay/{OverlayHost,MosaicOverlay,GreyImage}.ts`, `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (modify), `packages/explorer/tests/overlay/packDisplay.test.ts` (create).
+
+**Contract:**
+
+```ts
+type OverlayHost = { insertCanvas(canvas: HTMLCanvasElement): void; readView(): OverlayView };
+type GreyImage = { width: number; height: number; data: Float32Array };   // 0–1, NaN = no data
+type MosaicOverlay = {
+  setScene(scene: OverlayScene): void;            // drops textures outside it
+  uploadLevel(chunk: LevelChunk): void;           // r32float, writeTexture
+  uploadPreview(cell: string, filter: FilterId, grey: GreyImage): void;
+  evict(keys: ChunkKey[]): void;
+  setDisplay(display: MosaicDisplay): void;       // uniforms only, never an upload
+  clear(): void;
+  destroy(): void;
+  readonly lost: Promise<void>;
+};
+createMosaicOverlay(host: OverlayHost): Promise<MosaicOverlay>   // rejects when WebGPU is missing
+packDisplay(display: MosaicDisplay, tileOrder: string[]): { display: Float32Array; layers: Float32Array }   // display: the one buffer both passes bind   // per-draw records at 256-byte stride
+```
+
+**Behaviour:** a canvas inserted through `host.insertCanvas`, `pointer-events: none`, sized `view.size × dpr` each frame it changes. A `requestAnimationFrame` loop (started on creation, which happens after `A.aladin()`) reads `host.readView()` and draws only when the view, scene, textures or display changed. Per cell × filter one source draws: `drawableLevel` over `visibleChunks` per level (Task 10) when the layer is `measured`, else the cell's preview for that filter (sky 0, spread 1, `preview` 1). Textures live in a `createCache` keyed by `chunkId(key)` / `cell|filter`. Never subscribes to Aladin events.
+
+- [ ] Test `packDisplay lays each layer at a 256-byte stride with weight, sky, spread, filterGain` (offsets in floats: record k starts at `k·64`; values at the WGSL table's positions).
+- [ ] No other unit test: the device code is checked by the GPU check (Task 17) and the milestone (Task 19).
+- [ ] Commit.
+
+### Task 17: The overlay over Aladin, in the saga context
+
+**review: yes**
+
+**Files:** `packages/explorer/src/services/skyAdapter/aladin/overlayHost.ts` (create), `packages/explorer/src/services/skyAdapter/createSkyAdapter.ts`, `packages/explorer/src/@types/sky/SkyAdapter.ts`, `packages/explorer/src/@types/store/SagaContext.ts`, `packages/explorer/src/components/containers/SkyViewContainer.tsx` (modify), `tools/gpuCheck/{gpuCheck.ts,page/projectionCheck.ts}` (modify/create).
+
+**Contract:** `SkyAdapter` gains `readonly overlayHost: OverlayHost`: `insertCanvas` puts the canvas before `aladin.view.catalogCanvas` (no z-index); `readView` returns `{ centre: getRaDec(), fovDeg: getFov()[0], rotationDeg: getRotation(), size: [view.width, view.height], dpr: devicePixelRatio }` (Aladin floors its div; use `view.width/height`). `SagaContext` gains `mosaicOverlay: MosaicOverlay | null` (null when unsupported or lost). `SkyViewContainer`: after the adapter resolves, `createMosaicOverlay(adapter.overlayHost)`; on success set the context and dispatch `gpuStatusChanged('ready')`; on rejection set `null` and dispatch `'unsupported'`; on `lost` set `null` and dispatch `'lost'`. Then `skyReady` as today.
+
+- [ ] GPU check gains `projection`: in the running app, overlay a scene of real skycells, compare each projected corner with `aladin.world2pix` across fov 2°, 0.5°, 0.05°, 0.01° and a 30° rotation; pass ≤ 0.5 device px (spike measured ≤ 0.32). `npm run gpu-check` → both checks PASS.
+- [ ] No unit test (wiring).
+- [ ] Commit.
+
+### Task 18: Level source and the streaming saga
+
+**review: yes**
+
+**Files:** `packages/explorer/src/services/levelSource/levelSource.ts`, `packages/explorer/src/services/levelSource/levelSource.constants.ts`, `packages/explorer/src/@types/levels/LevelSource.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/streamLevelsSaga.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/utils/{touchResident,nextRequests}.ts`, `packages/explorer/src/@types/mosaic/StreamRun.ts`, `packages/explorer/src/store/store.ts` (modify: provide `levelSource` when `import.meta.env.DEV`), `packages/explorer/src/@types/store/SagaContext.ts` (modify), `packages/explorer/tests/sagas/streamLevelsSaga.test.ts`, `packages/explorer/tests/levels/{touchResident,levelSource}.test.ts` (create).
+
+**Contract:**
+
+```ts
+type LevelSource = {
+  manifest(coadd: CoaddRef, signal: AbortSignal): Promise<LevelManifest>;   // polls 202 using Retry-After (s), doubling to 16 s; throws on 4xx/5xx with the body's reason
+  chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal): Promise<LevelChunk>;   // decodeChunk
+  edges(coadd: CoaddRef, signal: AbortSignal): Promise<LevelImage>;
+};
+createLevelSource(fetcher?: typeof fetch): LevelSource
+type StreamRun = { manifests: Record<string, LevelManifest>; resident: string[]; inFlight: Map<string, AbortController>; failed: number; done: number; total: number };
+touchResident(resident: string[], id: string, limit: number): { resident: string[]; evicted: string[] }
+streamLevelsSaga(scene: OverlayScene): Generator           // forked by mosaicSaga; one run per scene
+```
+
+**Behaviour:** one prioritised queue per run: manifests and edges for every scene coadd (visible cells first), ≤ 2 in flight; chunks from `wantedChunks`, ≤ 4 in flight, a coadd's chunks only after its manifest. On each view event (`skyEventsSaga`'s view action) and each manifest arrival: recompute wants; abort in-flight requests no longer wanted. Chunk → `overlay.uploadLevel`; `touchResident` with `RESIDENT_CHUNK_LIMIT = 256` (≈ 370 MB of r32float) → `overlay.evict`. Manifest → `SceneCoadd.manifest` filled, `overlay.setScene`; manifests and edges are also handed to `measureSaga` (Task 21) via a `levelManifestArrived` / `levelEdgesArrived` action (mosaic slice, no reducer state). `mosaicProgress` throttled to coarse-level (level ≥ 3) arrivals; a failed manifest or chunk counts in `failed`.
+
+- [ ] Test (`levelSource`, fake fetch) `a 202 is polled with Retry-After then resolves`; `an abort stops the polling`.
+- [ ] Test `touchResident evicts the least recently used past the limit`.
+- [ ] Test (saga with fakes) `never more than 2 manifests and 4 chunks in flight`; `a coadd's chunks wait for its manifest`; `a chunk scrolled out of view is aborted`.
+- [ ] Commit.
+
+### Task 19: The mosaic draws on the GPU
+
+**review: yes** · **📸 screenshot milestone** (the first float tile in the app)
+
+**Files:** `packages/explorer/src/store/mosaic/mosaicSaga.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/{currentPlanSaga,showPlanSaga,followDisplaySaga,showPreviewsSaga}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga.constants.ts`, `packages/explorer/src/@types/mosaic/PlannedTile.ts` (drop `‹layerColour›`), `packages/explorer/src/utils/mosaic/{planMosaic,mosaicSignature,mosaic.constants,toScene,previewGrey,noDataMask}.ts`, `packages/explorer/src/services/previewCache/previewCache.ts` (add `fetchPreviewGrey`), `packages/explorer/src/services/buildTile/utils/previewUrl{,.constants}.ts` → `packages/explorer/src/services/previewCache/utils/`, tests: `packages/explorer/tests/sagas/{mosaicSaga,followDisplaySaga,currentPlanSaga}.test.ts` (modify), `packages/explorer/tests/mosaic/{mosaicSignature,planMosaic,previewGrey}.test.ts` (modify/create).
+
+**Contract:**
+
+```ts
+type PlannedTile = { name: string; corners: Vec2[]; layers: { filter: FilterId; coadd: CoaddRef }[] };   // colour gone: it is a uniform now
+toScene(plan: OkMosaicPlan): OverlayScene
+previewGrey(image: ImageData, size: number): GreyImage   // previewValue / 255; NaN where noDataMask; noDataMask now takes ImageData
+fetchPreviewGrey(coadd: CoaddRef, signal: AbortSignal): Promise<GreyImage>   // decoded at PREVIEW_GREY_PX = 540
+```
+
+**Behaviour:** `mosaicSaga` signature = cells + mixed filters (`mosaicSignature` over `layers`, no colour), so a render edit or colour pick never restarts it; `MOSAIC_WRITERS` = selection, cache merges, `‹mixWriters›` minus `‹colourChosen›`. On change: `overlay.setScene(toScene(plan))`, `showPreviewsSaga` (every cell × mixed filter: `fetchPreviewGrey` → `uploadPreview`), then `streamLevelsSaga` when ≤ `MAX_FLOAT_SKYCELLS` (16) cells and `levelSource` exists; `mosaicPreviewsOnly()` for 17–64 cells or without `levelSource` (production build); `mosaicCapped()` over 64; `overlay.clear()` on an empty or capped plan. `followDisplaySaga` on `DISPLAY_WRITERS` → `overlay.setDisplay(selectMosaicDisplay)` (the only path from a render edit to the GPU); without an overlay it does nothing. The old Aladin path is no longer called (Task 20 deletes it).
+
+- [ ] Test `a render edit or colour pick calls setDisplay and fetches nothing` (saga with fake overlay, level source and preview fetcher).
+- [ ] Test `17 skycells give previews only; 65 cap`; `a mix change restarts the plan, a colour pick does not` (signature).
+- [ ] Test `previewGrey marks edge-joined white as NaN and keeps an enclosed white core` (4×4 ImageData by hand).
+- [ ] **📸 Capture:** `npm run shot -- 'ra=141.18&dec=26.75&fov=0.5'` after selecting NGC 2862's skycells (throwaway Playwright: Shift-drag a box, then wait until `mosaic.status === 'ready'` via a store read, or 120 s on a cold cache) at 1728×1000 and 400×800; plus one shot taken ~2 s after selecting (previews in the mix's colours) and one zoomed to fov 0.05° (level 0 chunks). The owner sees: previews first, then one colour float image.
+- [ ] Commit.
+
+### Task 20: Delete the Aladin PNG path and the CPU compose
+
+**Files (delete):** `packages/explorer/src/services/skyAdapter/layers/mosaicLayer{,.constants}.ts`, `packages/explorer/tests/mosaic/mosaicLayer.test.ts`, `packages/explorer/src/@types/layers/{MosaicLayer,PlacedImage}.ts`, `‹interimCompose›` + its test, `packages/explorer/src/services/buildTile/`, `packages/explorer/src/utils/mosaic/skycellWcs.ts` + `tests/mosaic/skycellWcs.test.ts`, `packages/explorer/src/@types/mosaic/{WcsHeader,MosaicTile,RgbaImage,MosaicRun}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/{flushBatchSaga,tileWorkerSaga,buildMosaicSaga}.ts` + `utils/createMosaicRun.ts` + `tests/sagas/mosaicSagaBatches.test.ts`, `NODATA_BYTE` only if `noDataMask` no longer reads it, `MOSAIC_TILE_PX`, `MOSAIC_BATCH`, `MOSAIC_CONCURRENCY`. **Modify:** `SkyAdapter` (drop `showMosaic`, `setMosaicOpacity`, `clearMosaic`), `createSkyAdapter.ts`, any remaining `opacityChanged` reference.
+
+**Kept:** `previewCache`, `previewUrl` (moved), `PREVIEW_CORNER_ORDER`, `MAX_MOSAIC_SKYCELLS`.
+
+- [ ] Grep afterwards across `packages/` (excluding `dist/`): `mosaicLayer`, `MosaicTile`, `RgbaImage`, `WcsHeader`, `skycellWcs`, `buildTile`, `showMosaic`, `clearMosaic`, `setMosaicOpacity`, `flushBatchSaga`, `tileWorkerSaga`, `buildMosaicSaga`, `opacityChanged`, `MOSAIC_TILE_PX`, `‹interimCompose›` → no hits.
+- [ ] No new test (deletion); the suite, typecheck and build stay green.
+- [ ] Commit.
+
+### Task 21: Pooled stats and matched seams
+
+**review: yes** · **📸 screenshot milestone** (seams matched)
+
+**Files:** `packages/explorer/src/store/mosaic/measureSaga.ts`, `packages/explorer/src/store/mosaic/measureSaga/{poolStatsSaga,solveSeamsSaga}.ts`, `packages/explorer/src/store/@global/sagas/rootSaga.ts` (modify), `packages/explorer/tests/sagas/measureSaga.test.ts` (create).
+
+**Behaviour:** on `levelManifestArrived` whose coadd is not in `pooled` → `statsMeasured` (the reducer merges); on `levelEdgesArrived` → keep the run's edges by fileSetName, then `neighbourPairs` over the plan's manifests, `pairOffset` per pair (skip null), `solveOffsets` → `offsetsMeasured`. Both throttled (500 ms). Floats for a filter draw once `measured` (Task 15), so previews stand in until then.
+
+- [ ] Test `a re-seen coadd dispatches nothing new` and `edges for a 3-tile chain dispatch the hand-solved offsets` (reuse Task 9's numbers through fake edges).
+- [ ] **📸 Capture:** two neighbouring NGC 2862 / program 1020 skycells with a measured offset (spike pair `156p09 x34y62 / x35y62`, F158, offset +0.030): shots with Background on and off (toggle through the store in the throwaway script until Task 24 has the checkbox), cropped 1:1 at the shared edge, stretch black lowered to show the sky. On: no step; off: a visible step.
+- [ ] Commit.
+
+### Task 22: Recipe persistence
+
+**review: yes**
+
+**Files:** `packages/explorer/src/services/recipeFiles/recipeFiles.ts`, `packages/explorer/src/@types/recipe/RecipeFiles.ts`, `packages/explorer/src/store/recipe/recipePersistenceSaga.ts`, `packages/explorer/src/store/recipe/recipePersistenceSaga/{hydrateSaga,saveSaga,deleteSaga}.ts`, `packages/explorer/src/utils/recipe/{bakeColours,newestById}.ts`, `packages/explorer/src/store/recipe/recipe.constants.ts` (modify: storage keys, debounce), `packages/explorer/src/store/store.ts` + `SagaContext.ts` (modify: `recipeFiles`), `packages/explorer/tests/sagas/recipePersistenceSaga.test.ts`, `packages/explorer/tests/recipe/bakeColours.test.ts` (create).
+
+**Contract:**
+
+```ts
+type RecipeFiles = { list(): Promise<unknown[]>; put(recipe: Recipe): Promise<void>; remove(id: string): Promise<void> };   // /recipes; rejects when unreachable
+bakeColours(recipe: Recipe, mix: FilterId[], overrides: Record<FilterId, Vec3>): Recipe   // overrides present → colour becomes fixed with layerColours(…) for the mix; else unchanged
+newestById(a: Record<string, Recipe>, b: Record<string, Recipe>): Record<string, Recipe>
+```
+
+**Behaviour:** start: read `localStorage['roman-explorer:recipes']` (saved map) and `['roman-explorer:recipe-current']`, `recipeFiles.list()`; each entry through `parseRecipe` (issues collected, entry skipped); `newestById` by `updatedAt`; `libraryLoaded`. `current` written to localStorage 500 ms after the last change. `recipeSaved` (only from a user-saved source): same id, new `updatedAt`; `recipeSavedAs(name)`: `crypto.randomUUID()`; both bake → `recipeStored` → localStorage + `put` → `diskStatusChanged('saved' | 'unreachable' | 'failed')`. `recipeDeleted` → both stores; `recipeRestored` → `put` again.
+
+- [ ] Test `a corrupt localStorage entry leaves the presets and reports an issue`.
+- [ ] Test `an unreachable server still saves locally and says so` (`disk 'unreachable'`, localStorage written).
+- [ ] Test `Save keeps the id, Save as makes a new one`; `saving bakes overrides into fixed colours` (`bakeColours`: spread over F106/F158 with F158 overridden `[1,0,1]` → fixed `{F106: [0,0,1], F158: [1,0,1]}`).
+- [ ] Commit.
+
+### Task 23: Recipe row, exposure controls and status
+
+Load `create-component` and `ui-ux.md` first. Design brief: person and job from the spec's Intent; surface = the area panel under the filter chart; states per the spec's UI list; widths 1728 and 400.
+
+**Files:** `packages/explorer/src/components/AreaPanel/RecipeRow/{RecipeRow.tsx,RecipeRow.module.css,RecipeRow.constants.ts}`, `packages/explorer/src/components/AreaPanel/ExposureControls/{ExposureControls.tsx,ExposureControls.module.css}`, `packages/explorer/src/components/recipe/StepField/{StepField.tsx,StepField.module.css}` (one field from a `FieldSpec`, reused by the editor), `packages/explorer/src/components/AreaPanel/MosaicStatus/{MosaicStatus.tsx,MosaicStatus.constants.ts}` (modify), `packages/explorer/src/components/AreaPanel/{AreaPanel.tsx,AreaPanel.module.css}` (modify), `packages/explorer/src/components/AreaPanel/OpacitySlider/` (delete: opacity is an exposure control), `packages/explorer/src/components/containers/AreaPanelContainer.tsx` (modify), `packages/explorer/src/recipes/recipes.constants.ts` (modify: `EXPOSURE_FIELDS` = stretch black, white, softness; display opacity).
+
+**Behaviour (spec UI):** native `<select>` with groups "Presets" and "Saved"; "Modified" as text when `selectIsModified`; "Reset" returns to the source; "Save" only for a modified user-saved recipe; "Save as…" opens an inline name field (Enter saves, Escape cancels, typed name kept on a click away); a saved recipe's Delete → status "Deleted · Undo" (`recipeRestored`, the deleted recipe held in the container's state), no dialog. Save status `role="status"`: "Saved" · "Saving…" · "Saved in this browser only, dev server unreachable" · "Not saved: <reason>"; parse issues `role="alert"` naming the step and the fix. Status lines: "Building 5 of 36 tiles · previews shown"; "Float tiles cover up to 16 skycells · previews shown"; "2 tiles failed · Retry"; "Colour previews need WebGPU. Open this page in Chrome or Edge." in place of the controls; "Colour previews stopped · Restart" (reload); production build: "Float tiles need the dev server · previews shown"; empty mix: "Pick a filter in the chart".
+
+- [ ] No unit test (layout; the logic is in Tasks 7, 15, 22).
+- [ ] Commit.
+
+### Task 24: The step editor
+
+**📸 screenshot milestone** (recipe editor)
+
+**Files:** `packages/explorer/src/components/recipe/StepEditor/{StepEditor.tsx,StepEditor.module.css,StepEditor.constants.ts}`, `packages/explorer/src/components/recipe/StepRow/{StepRow.tsx,StepRow.module.css}`, `packages/explorer/src/components/recipe/FilterNumbers/{FilterNumbers.tsx,FilterNumbers.module.css}`, `packages/explorer/src/components/recipe/FilterColours/{FilterColours.tsx,FilterColours.module.css}`, `packages/explorer/src/components/containers/StepEditorContainer.tsx`, `packages/explorer/src/components/AreaPanel/AreaPanel.tsx` (modify: collapsed "Steps" section via the shared `CollapsibleSection`) (create unless noted).
+
+**Behaviour (spec sketch):** "Prepare · fixed" lists `PREP_ROWS` read-only; "Render · instant" lists registry rows in order with their `summary`. Optional steps carry a checkbox (`stepEnabled`); required ones a tick, no control. One row open at a time, showing its `FieldSpec` fields via `StepField` and "Reset step". `normalise` lists the mixed filters with measured sky/spread (dim, `tabular-nums`) and an override and gain per filter; `colour` switches mode, `fixed` shows a swatch per mixed filter. Escape collapses the open row, then the section. Background row summary: "match neighbours · N offsets".
+
+- [ ] No unit test (layout).
+- [ ] **📸 Capture** (NGC 2862 selected, floats ready): the panel with Steps open and Stretch open, at 1728 and 400; the same after switching to MAST-like and to NASA Carina; a stretch slider dragged (image changes, no refetch in the network log).
+- [ ] Commit.
+
+### Task 25: Every UI state, both widths, and the self-check
+
+**📸 screenshot milestone** (all states)
+
+**Files:** none committed unless the critique finds a fix (then the touched component files). Scripts and images in the session scratchpad.
+
+| State | How to reach it in the throwaway script |
+|---|---|
+| Empty mix | toggle every band off |
+| One filter (grey to white) | a one-band mix |
+| Loading (previews in the mix's colours) | shot right after selecting, cold cache |
+| Partial (a cell lacks a mixed filter) | NGC 2862 box with F184 in the mix where a cell's F184 preview 404s (`248p46x38y37`, program 1022) or any partial cell |
+| 17–64 skycells | a wider box |
+| Capped | a box over 64 |
+| Failed tiles | answer `/levels/**/manifest.json` with 500 through Playwright routing → "N tiles failed · Retry" |
+| No WebGPU | launch Chromium with `--disable-gpu` and WebGPU off → the notice replaces the controls |
+| GPU lost | `device.destroy()` on the overlay's device from page context |
+| Production build | `npm run build && npx vite preview` → previews only + the dev-server line |
+| Longest content | 8 filters mixed, every step opened in turn |
+
+- [ ] Each state at 1728×1000 and 400×800, looked at.
+- [ ] Keyboard only: Tab through the recipe row, sliders and step rows; Enter/Escape on Save as…; Escape collapses the open row then the section; focus ring visible. At 400 nothing overflows; targets ≥ 24 px.
+- [ ] One `ui-ux.md` critique pass per section; fix major and blocking; remove one thing.
+- [ ] Report: person-and-job line, the layouts considered (spec: (a) picked), two screenshots per state, one line per self-check item.
+
+### Task 26: Close-out
+
+**Files:** `packages/docs/adrs/<n>-webgpu-overlay-above-aladin.md`, `packages/docs/adrs/<n+1>-recipe-as-data.md` (via the `adr` skill), whatever the audits touch.
+
+- [ ] ADR overlay: WebGPU canvas above Aladin, WGSL AIT with f64 anchors and sphere roll, rAF after `A.aladin()`, placement and private fields read, the spike's numbers (≤ 0.32 px, 0 stale frames, Metal f32 trig drift 0.87 px).
+- [ ] ADR recipe-as-data: fixed-order typed steps, registry, presets as JSON, version + defaults policy, why no shader generator.
+- [ ] `comment-audit`, `deletion-audit`, `/feature-done`; Q6 note: production delivery stays open (grill Q6 stands for production).
+
+## File map
+
+```
+packages/data/src/
+  @types/asdf/{BlockHeader,AsdfTree}.ts                                   (T1, T2)
+  @types/levels/{TanWcs,ChunkKey,LevelChunk,LevelImage,Histogram,LevelManifest,CoaddRef}.ts   (T2–T4)
+  @types/devServer/{RangeReader,LevelStore,BuildQueue,LevelRoute}.ts      (T5, T6)
+  utils/asdf/{parseBlockIndex,parseBlockHeader,decodeLz4Block,decodeLz4Chunks,parseAsdfTree,asdf.constants}.ts
+  utils/levels/{cutEdges,cropCore,binLevel,chunkLevel,levelChunkSides,encodeChunk,decodeChunk,levelHistogram,mergeHistograms,histogramPercentile,levels.constants}.ts
+  utils/geometry/{tanPixelToSky,pixelScaleDeg}.ts
+  devServer/levels/{buildCoaddLevels,levelStore,httpRangeReader,buildQueue,levelRoutes,levelsPlugin,levels.constants}.ts
+  devServer/recipes/{recipesPlugin,recipeFileStore,recipes.constants}.ts
+packages/shared/src/@types/{filters/FilterId,recipe/*}.ts                 (T4, T7)
+packages/explorer/src/
+  @types/recipe/{StepDef,FieldSpec,RecipeIssue,PrepRow,RecipeFiles}.ts
+  @types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd,SkyMesh,OverlayHost,MosaicOverlay,GreyImage,LayerParams,GpuStatus}.ts
+  @types/overlay/{NeighbourPair,PairOffset,GpuContext}.ts · @types/levels/LevelSource.ts (folder slot: see the folder-size ruling)
+  @types/mosaic/{MosaicDisplay (grown),PlannedTile (colour dropped),StreamRun}.ts; {CoaddRef,WcsHeader,MosaicTile,RgbaImage,MosaicRun}.ts deleted
+  @types/store/{MosaicState (grown),RecipeState,DiskStatus,SagaContext (grown)}.ts
+  recipes/{recipes.constants.ts, steps/*Step.constants.ts, presets/*.json, presets/presets.constants.ts}
+  utils/recipe/{parseRecipe,mosaicDisplay,stepsEqual,bakeColours,newestById}.ts
+  utils/color/{linearise,balanceWeights,layerColours}.ts · utils/seams/{neighbourPairs,pairOffset,solveOffsets}.ts
+  utils/mosaic/{toScene,previewGrey,previewValue,noDataMask}.ts; skycellWcs, ‹interimCompose› deleted · utils/sky/viewRadiusOf.ts
+  services/gpu/initGpu.ts · services/levelSource/ · services/recipeFiles/
+  services/mosaicOverlay/{createMosaicOverlay.ts, mosaicOverlay.constants.ts, gpu/, shaders/, utils/{drawableLevel,chunkMesh,previewMesh,viewBasis,packDisplay,packView,chunkId}.ts}
+  services/previewCache/{previewCache.ts, utils/previewUrl{,.constants}.ts}; services/buildTile/ deleted
+  services/skyAdapter/aladin/overlayHost.ts; layers/mosaicLayer* deleted
+  store/recipe/{recipeSlice,actions,recipe.constants,selectors,recipePersistenceSaga}.ts + recipePersistenceSaga/
+  store/mosaic/{measureSaga.ts, measureSaga/, mosaicSaga/{streamLevelsSaga,showPreviewsSaga}.ts, mosaicSaga/utils/{wantedChunks,touchResident,nextRequests}.ts}
+  store/@global/selectors/{selectMosaicDisplay,selectLayerColours}.ts
+  components/AreaPanel/{RecipeRow,ExposureControls}/ · components/recipe/{StepField,StepEditor,StepRow,FilterNumbers,FilterColours}/ · containers/StepEditorContainer.tsx
+tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md,page/{nanBilinearCheck,projectionCheck}.ts}
+.gitignore: packages/data/cache/, packages/data/recipes/saved/
+```
+
+## Definition of Done
+
+**Deliverables:**
+
+- Pure decoder and pyramid in `packages/data/src/utils/asdf/` and `utils/levels/` (`parseBlockIndex`, `parseBlockHeader`, `decodeLz4Chunks`, `parseAsdfTree`, `cutEdges`, `cropCore`, `binLevel`, `chunkLevel`, `encodeChunk`, `decodeChunk`, `levelHistogram`, `mergeHistograms`, `histogramPercentile`).
+- Dev plugins `levelsPlugin` (`/levels`, 202 + `Retry-After`, disk cache, `cache:clear`) and `recipesPlugin` (`/recipes`), both `apply: 'serve'`, wired in `vite.config.ts`.
+- Recipe format in `packages/shared/src/@types/recipe/`; `STEP_REGISTRY`, `PREP_ROWS`, `parseRecipe`; presets Spread hues (default), Fixed hues, NASA Carina, MAST-like as tracked JSON.
+- `services/gpu`, `services/mosaicOverlay`, `services/levelSource`, `services/recipeFiles`; `SagaContext` holds `mosaicOverlay`, `levelSource`, `recipeFiles`.
+- `recipe` slice; `mosaic` slice with `stats`, `pooled`, `offsets`, `gpu`; `selectMosaicDisplay` in `store/@global/selectors/`; `streamLevelsSaga`, `measureSaga`, `recipePersistenceSaga`.
+- Recipe row, exposure controls and step editor in the area panel.
+- `npm run gpu-check` with the NaN-bilinear and projection checks.
+- Deleted: the Aladin PNG mosaic path, `buildTile`, `skycellWcs`, `‹interimCompose›`, `OpacitySlider`, `opacityChanged` and the types listed in Task 20.
+- ADRs for the overlay and recipe-as-data.
+
+**Observable behaviours (manual smoke):**
+
+- Select NGC 2862: MAST previews appear at once in the mix's colours, then one seamless colour float image streams coarse to fine; zooming to fov 0.05° fetches only on-screen level-0 chunks.
+- Reload with a warm cache: the image is back in seconds (no S3 reads logged by the dev server).
+- Background on vs off across the 156p09 x34/x35 pair: the edge step disappears.
+- Dragging Black, White, Softness or Opacity changes the image within a frame and the network log shows no request; a colour pick in the chart's dropdown recolours without a refetch; adding a filter restarts the plan.
+- Switching to Fixed hues, NASA Carina and MAST-like recolours instantly; MAST-like shows afmhot without MAST's seams.
+- The chart's dropdown shows the effective colour (the recipe's under Fixed hues).
+- Save as… creates a saved recipe; reload keeps it; with the dev server stopped, saving says "Saved in this browser only, dev server unreachable"; Delete shows "Deleted · Undo" and Undo brings it back.
+- 17–64 skycells: previews only with the 16-skycell line; over 64: capped as today.
+- Without WebGPU: the notice replaces the controls; after a device loss: "Colour previews stopped · Restart".
+- A production build shows previews only with the dev-server line.
+
+**Deferred (do not chase):**
+
+- Editable prep (crop, a prep hash, rebuilds); reordering steps; a shader generated from the recipe.
+- Production tile delivery, the browser worker + OPFS cache, float16 on the wire, cache eviction.
+- Seam matching across projection regions or visits beyond neighbour pairs; feathering.
+- Recipes in the URL; touch-specific editor gestures; a WebGPU-less fallback.
+- Freezing stats once visible cells are in (spec Risk, only if it looks bad).

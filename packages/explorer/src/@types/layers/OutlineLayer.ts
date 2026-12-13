@@ -1,5 +1,9 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 
+/**
+ * The sky layer outlining the skycells in view, each in its filter count's colour.
+ * `setViewRadius` takes degrees, half the view diagonal.
+ */
 export type OutlineLayer = {
     /** One overlay per colour; replaces what was drawn. */
     draw(skycells: Skycell[], colorOf: (s: Skycell) => string): void;

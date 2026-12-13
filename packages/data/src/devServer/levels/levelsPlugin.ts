@@ -1,0 +1,160 @@
+import { readdir, stat } from 'node:fs/promises';
+import type { IncomingMessage, ServerResponse } from 'node:http';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
+import type { Connect, Logger, Plugin } from 'vite';
+import type { LevelRoute } from '../../@types/devServer/LevelRoute';
+import type { LevelsPluginOptions } from '../../@types/devServer/LevelsPluginOptions';
+import type { RangeReader } from '../../@types/devServer/RangeReader';
+import type { CoaddRef } from '../../@types/levels/CoaddRef';
+import { buildCoaddLevels } from './buildCoaddLevels';
+import { createBuildQueue } from './buildQueue';
+import { createHttpRangeReader } from './httpRangeReader';
+import { parseLevelRoute } from './levelRoutes';
+import {
+    BUILD_LIMIT,
+    BYTES_PER_GB,
+    BYTES_PER_MB,
+    CACHE_LABEL,
+    CACHE_ROOT_URL,
+    LEVELS_ROUTE_PREFIX,
+    RETRY_AFTER_S,
+} from './levels.constants';
+import { createLevelStore } from './levelStore';
+
+const gzipAsync = promisify(gzip);
+
+async function cacheBytes(root: string): Promise<number> {
+    const entries = await readdir(root, { recursive: true, withFileTypes: true }).catch(() => []);
+    const files = entries.filter((entry) => entry.isFile());
+    const sizes = await Promise.all(files.map((f) => stat(join(f.parentPath, f.name))));
+    return sizes.reduce((sum, { size }) => sum + size, 0);
+}
+
+/**
+ * macOS RSS keeps freed malloc pages, so RSS alone reads like a leak; the heap and the
+ * ArrayBuffer total show what is still alive.
+ */
+function memoryLine(): string {
+    const { rss, heapUsed, arrayBuffers } = process.memoryUsage();
+    const mb = (bytes: number) => (bytes / BYTES_PER_MB).toFixed(0);
+    return `rss ${mb(rss)} MB, heap ${mb(heapUsed)} MB, arrayBuffers ${mb(arrayBuffers)} MB`;
+}
+
+async function send(
+    req: IncomingMessage,
+    res: ServerResponse,
+    status: number,
+    contentType: string,
+    body: Uint8Array | string,
+): Promise<void> {
+    const zipped = String(req.headers['accept-encoding'] ?? '').includes('gzip');
+    const bytes = zipped ? await gzipAsync(body) : Buffer.from(body);
+    if (zipped) res.setHeader('Content-Encoding', 'gzip');
+    res.writeHead(status, {
+        'Content-Type': contentType,
+        'Content-Length': bytes.length,
+        Vary: 'Accept-Encoding',
+    });
+    res.end(bytes);
+}
+
+/**
+ * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: the
+ * manifest request answers 202 at once and the client polls, so neither a slow build nor a
+ * client that hangs up ever holds or cancels it. A failed build answers the next manifest
+ * request 500 with its reason, once; the request after that builds again.
+ */
+function levelsMiddleware(
+    root: string,
+    reader: RangeReader,
+    logger: Logger,
+): Connect.NextHandleFunction {
+    const store = createLevelStore(root);
+    const failures = new Map<string, string>();
+    // A 500 body or a log line names the cache folder, never its absolute path.
+    const reasonOf = (error: unknown) =>
+        (error instanceof Error ? error.message : String(error)).replaceAll(root, CACHE_LABEL);
+    async function build(coadd: CoaddRef) {
+        const { fileSetName } = coadd;
+        const started = performance.now();
+        try {
+            // A request that saw no manifest just before a build landed it must not start a second one.
+            if (await store.hasManifest(fileSetName)) return await store.readManifest(fileSetName);
+            const manifest = await buildCoaddLevels(coadd, reader, store);
+            const seconds = ((performance.now() - started) / 1000).toFixed(1);
+            logger.info(`levels: built ${fileSetName} in ${seconds} s, ${memoryLine()}`);
+            return manifest;
+        } catch (error) {
+            const reason = reasonOf(error);
+            failures.set(fileSetName, reason);
+            logger.error(`levels: ${fileSetName} failed: ${reason}`);
+            throw error;
+        }
+    }
+    const queue = createBuildQueue(build, BUILD_LIMIT);
+
+    async function answer(route: LevelRoute, req: IncomingMessage, res: ServerResponse) {
+        const { fileSetName } = route.coadd;
+        if (route.kind === 'manifest') {
+            const reason = failures.get(fileSetName);
+            failures.delete(fileSetName);
+            // A build that landed since the failure wins: the reason is stale.
+            if (await store.hasManifest(fileSetName)) {
+                const manifest = JSON.stringify(await store.readManifest(fileSetName));
+                return send(req, res, 200, 'application/json', manifest);
+            }
+            if (reason !== undefined) return send(req, res, 500, 'text/plain', reason);
+            queue.ensure(route.coadd).catch(() => {}); // `build` keeps the reason for the next poll
+            res.setHeader('Retry-After', RETRY_AFTER_S);
+            return send(req, res, 202, 'text/plain', '');
+        }
+        if (!(await store.hasManifest(fileSetName))) return send(req, res, 404, 'text/plain', '');
+        const bytes =
+            route.kind === 'chunk'
+                ? await store.readChunk(route.key)
+                : await store.readEdges(fileSetName);
+        return send(req, res, 200, 'application/octet-stream', bytes);
+    }
+
+    return (req, res, next) => {
+        const pathname = (req.url ?? '').split('?')[0];
+        const ours = pathname.startsWith(`/${LEVELS_ROUTE_PREFIX}/`);
+        if (!ours || (req.method !== 'GET' && req.method !== 'HEAD')) return next();
+        const route = parseLevelRoute(pathname);
+        if (!route) return void send(req, res, 400, 'text/plain', 'not a levels path');
+        answer(route, req, res)
+            // Once headers are out a 500 cannot follow; a failing 500 itself just drops the socket.
+            .catch((error) =>
+                res.headersSent
+                    ? void res.destroy()
+                    : send(req, res, 500, 'text/plain', reasonOf(error)),
+            )
+            .catch(() => void res.destroy());
+    };
+}
+
+/** Dev-only `/levels` endpoints over the float pyramid cache in `packages/data/cache/levels`. */
+export function levelsPlugin({
+    root = fileURLToPath(new URL(CACHE_ROOT_URL, import.meta.url)),
+    reader = createHttpRangeReader(),
+}: LevelsPluginOptions = {}): Plugin {
+    return {
+        name: 'roman:levels',
+        apply: 'serve',
+        configureServer(server) {
+            const { logger } = server.config;
+            const where = relative(process.cwd(), root);
+            cacheBytes(root).then(
+                (bytes) =>
+                    logger.info(
+                        `levels cache: ${(bytes / BYTES_PER_GB).toFixed(1)} GB in ${where}`,
+                    ),
+                (error) => logger.warn(`levels cache: size of ${where} unknown (${error})`),
+            );
+            server.middlewares.use(levelsMiddleware(root, reader, logger));
+        },
+    };
+}

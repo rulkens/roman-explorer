@@ -6,20 +6,23 @@
         "crawl": "python3 -I scripts/mast_inventory.py",
         "nexus": "python3 -I scripts/nexus.py",
         "build-index": "tsx src/buildIndex.ts",
-        "typecheck": "tsc -p ."
+        "typecheck": "tsc -p .",
+        "cache:clear": "rm -rf cache/levels"
     },
     "devDependencies": {
-        "@types/node": "25.6.0"
+        "@types/node": "25.6.0",
+        "vite": "8.3.5"
     },
     "exports": {
         "./skycells/Skycell": "./src/@types/skycells/Skycell.ts",
         "./skycells.constants": "./src/skycells.constants.ts",
-        "./geometry/makeTangentProjector": "./src/utils/geometry/makeTangentProjector.ts",
-        "./geometry/toUnitVector": "./src/utils/geometry/toUnitVector.ts",
-        "./geometry/sphericalCap": "./src/utils/geometry/sphericalCap.ts",
-        "./geometry/dot": "./src/utils/geometry/dot.ts",
-        "./geometry/pointInPolygon": "./src/utils/geometry/pointInPolygon.ts",
-        "./skycells/MocsByCount": "./src/@types/skycells/MocsByCount.ts"
+        "./geometry/*": "./src/utils/geometry/*.ts",
+        "./skycells/MocsByCount": "./src/@types/skycells/MocsByCount.ts",
+        "./@types/levels/*": "./src/@types/levels/*.ts",
+        "./@types/asdf/*": "./src/@types/asdf/*.ts",
+        "./utils/levels/*": "./src/utils/levels/*.ts",
+        "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts",
+        "./devServer/recipesPlugin": "./src/devServer/recipes/recipesPlugin.ts"
     },
     "dependencies": {
         "@hscmap/healpix": "1.4.12",

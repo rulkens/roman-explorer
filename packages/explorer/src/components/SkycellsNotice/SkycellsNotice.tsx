@@ -4,6 +4,10 @@ import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import { LOADING_TEXT } from './SkycellsNotice.constants';
 import styles from './SkycellsNotice.module.css';
 
+/**
+ * Props of the notice that reports skycell loading and failures.
+ * `error` is the message shown when `status` is 'error'.
+ */
 export type SkycellsNoticeProps = {
     readonly status: FetchStatus;
     readonly error: string | null;

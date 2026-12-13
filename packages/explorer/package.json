@@ -3,8 +3,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "vite",
-        "build": "tsc -p . && vite build",
+        "dev": "vite --configLoader runner",
+        "build": "tsc -p . && vite build --configLoader runner",
         "typecheck": "tsc -p ."
     },
     "dependencies": {

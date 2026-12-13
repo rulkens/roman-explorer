@@ -1,0 +1,35 @@
+/** MAST's public S3 bucket; a coadd is `<base>/<program>/L3/<fileSetName>_coadd.asdf`. */
+export const COADD_BASE_URL = 'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public';
+/** The `#ASDF BLOCK INDEX` sits in the file's last bytes; 16 KB covers it (spike-verified). */
+export const TAIL_BYTES = 16384;
+export const SOURCE_COMPRESSION = 'lz4';
+
+export const MANIFEST_FILE = 'manifest.json';
+export const EDGES_FILE = 'edges.f32';
+export const LEVEL_DIR_PREFIX = 'L';
+export const CHUNK_EXTENSION = '.f32';
+export const TEMP_SUFFIX = '.tmp';
+
+/** URL patterns of `/levels/:program/:fileSetName/...`; anything else answers 400 before any disk access. */
+export const LEVELS_ROUTE_PREFIX = 'levels';
+export const MANIFEST_SEGMENT = 'manifest.json';
+export const EDGES_SEGMENT = 'edges';
+export const PROGRAM_PATTERN = /^\d{1,6}$/;
+/**
+ * `\w` has no `.` or `/`, so a matching name can never climb out of the cache folder.
+ * Group 1 is the program, zero-padded: the route's program segment must equal it.
+ */
+export const FILE_SET_PATTERN = /^r(\d{5})_[a-z]_v\d+_\w+_f\d{3}$/;
+export const LEVEL_PATTERN = /^\d$/;
+export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
+
+export const BUILD_LIMIT = 3;
+/** A hung S3 read would hold a build slot forever; 2 min still fits the ~65 MB science block on a slow link. */
+export const RANGE_READ_TIMEOUT_MS = 120_000;
+export const RETRY_AFTER_S = 2;
+/** Relative to this folder: `packages/data/cache/levels`, gitignored; `npm run cache:clear` removes it. */
+export const CACHE_ROOT_URL = '../../../cache/levels';
+/** Stands in for the cache's absolute path in 500 bodies and logs. */
+export const CACHE_LABEL = '<levels cache>';
+export const BYTES_PER_GB = 1e9;
+export const BYTES_PER_MB = 1e6;
