@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Connect, ViteDevServer } from 'vite';
 import { afterEach, expect, test } from 'vitest';
+import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { levelsPlugin } from '../../src/devServer/levels/levelsPlugin';
 import { decodeChunk } from '../../src/utils/levels/decodeChunk';
@@ -136,4 +137,19 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     const reason = await chunk.text();
     expect(reason).toMatch(/ENOENT/);
     expect(reason).not.toContain(root);
+});
+
+test('a failure is not reported once the coadd has been built since', async () => {
+    let failed!: () => void;
+    const failing = new Promise<void>((resolve) => (failed = resolve));
+    const broken: RangeReader = {
+        size: async () => (failed(), Promise.reject(new Error('S3 is down'))),
+        read: async () => new Uint8Array(),
+    };
+    const { root, origin } = await serve(broken);
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
+    await failing;
+    await buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), createLevelStore(root));
+
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
 });
