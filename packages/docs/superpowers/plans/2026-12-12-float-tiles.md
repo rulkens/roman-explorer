@@ -229,13 +229,13 @@ Histogram constants: `HISTOGRAM_BINS = 16384` (1024 until D7b), `HISTOGRAM_ASINH
 
 **review: yes**
 
-**Files:** `packages/data/src/devServer/levels/buildCoaddLevels.ts`, `packages/data/src/devServer/levels/levelStore.ts`, `packages/data/src/devServer/levels/httpRangeReader.ts`, `packages/data/src/devServer/levels/levels.constants.ts`, `packages/data/src/@types/devServer/{RangeReader,LevelStore}.ts`, `packages/data/tests/devServer/buildCoaddLevels.test.ts` (all create), `.gitignore` (modify: `packages/data/cache/`).
+**Files:** `packages/data/src/devServer/levels/buildCoaddLevels.ts`, `packages/data/src/devServer/levels/levelStore.ts`, `packages/data/src/devServer/levels/httpRangeReader.ts`, `packages/data/src/devServer/levels/levels.constants.ts`, `packages/data/src/@types/devServer/{RangeReader,LevelStore}.ts`, `packages/data/tests/devServer/buildCoaddLevels.test.ts` (all create), `.gitignore` (modify: `.data-cache/`).
 
 **Contract:**
 
 ```ts
 type RangeReader = { size(url: string): Promise<number>; read(url: string, start: number, endInclusive: number): Promise<Uint8Array> };
-type LevelStore = {                                     // rooted at packages/data/cache/levels
+type LevelStore = {                                     // rooted at <main checkout>/.data-cache/levels
   readManifest(fileSetName: string): Promise<LevelManifest | null>;   // null: missing, or another version
   readChunk(key: ChunkKey): Promise<Uint8Array>;         // the RXL1 bytes as written
   readEdges(fileSetName: string): Promise<Uint8Array>;
@@ -277,7 +277,7 @@ levelsPlugin(options?: { root?: string; reader?: RangeReader }): Plugin   // nam
 | `GET /levels/:program/:fileSetName/:level/:cx_:cy` | 200 `application/octet-stream` RXL1 bytes; 404 until the manifest exists |
 | `GET /levels/:program/:fileSetName/edges` | 200 RXL1 625 × 100; 404 until the manifest exists |
 
-Patterns (else 400, no disk access): program `^\d{1,6}$`; fileSetName `^r\d{5}_[a-z]_v\d+_\w+_f\d{3}$` and no `/` or `..`; level `0–5`; `cx_cy` integers inside that level's grid. Gzip the body when `Accept-Encoding` includes `gzip` (`node:zlib`). Limit 3 builds; a client abort never cancels a build. At server start log the cache size (`levels cache: 1.2 GB in packages/data/cache/levels`); at each build end log its time and the process RSS (Review focus 5). `npm run cache:clear -w @roman-explorer/data` removes `packages/data/cache/levels`.
+Patterns (else 400, no disk access): program `^\d{1,6}$`; fileSetName `^r\d{5}_[a-z]_v\d+_\w+_f\d{3}$` and no `/` or `..`; level `0–5`; `cx_cy` integers inside that level's grid. Gzip the body when `Accept-Encoding` includes `gzip` (`node:zlib`). Limit 3 builds; a client abort never cancels a build. At server start log the cache size (`levels cache: 1.2 GB in <main checkout>/.data-cache/levels`); at each build end log its time and the process RSS (Review focus 5). `npm run cache:clear -w @roman-explorer/data` removes `<main checkout>/.data-cache/levels`.
 
 - [ ] Test (`levelRoutes`) `traversal and malformed segments are rejected`: `/levels/1020/..%2F..%2Fetc/manifest.json`, `/levels/1020/r01020_x/0/0_0`, level `6`, `8_0` at level 1 → `null`; the NGC 2862 manifest, chunk `0/7_7` and edges paths parse.
 - [ ] Test (`buildQueue`) `two concurrent requests build once` and `a fourth build waits until one finishes` (deferred fake builds; `inFlight() 3`, `waiting() 1`).
@@ -695,7 +695,7 @@ Owner report: "still overexposed regions with weird colours" in the Task 19 shot
 
 1. **Colour-preserving highlights.** Never clip channels independently. In the resolve, after combine (every combine mode: add, lupton, and the colormap paths where it applies) and after `gain`, if max(R,G,B) > 1 scale the pixel's RGB by 1/max (Lupton / Siril RGB-blend style), then sRGB-encode. The shader is not vitest-testable: pin it with a GPU-check case (a page check like `nanBilinearCheck`, through the overlay's own pipelines/packers): a hand-built bright pixel (e.g. linear RGB (3, 1.5, 0.75) after gain) must come out with its hue ratio kept (2 : 1 : 0.5 → (1, 0.5, 0.25) linear before sRGB), hand-computed expected bytes. If a TS helper is genuinely needed for the expected value, it lives in the check, not as a mirror in `src/`.
 
-2. **Saturated cores are saturated, not missing.** In a coadd, NaN islands not connected to the no-coverage region (the NaN region joined to the image edge) are saturated pixels. Detect at build time in `packages/data` (flood-fill from the edge-joined NaN region over the cropped source, as `feat/v0-task8`'s `3db8927` did for preview white — `packages/explorer/src/utils/mosaic/noDataMask.ts` is the explorer twin; the data package needs its own pure util over Float32Array) and encode them as `+Infinity`; NaN keeps meaning "no data". Follow it through: binning (`finiteBlockMean` today treats ±Infinity as no data — a block with any +Inf must stay +Inf, i.e. saturated propagates to coarse levels), the histogram (excludes non-finite), edges + `pairOffset` (exclude non-finite), the chunk codec (round-trips +Inf), and the shader's `sampleFinite` (an +Inf sample counts as a valid sample whose value is the layer's white point — the value that normalises and stretches to the stretch's white — substituted BEFORE interpolation so bilinear never mixes Inf). Measure first: report the island sizes found in NGC 2862 F158 (`r01020_p_v04003001005001_142p27x59y40_f158`) and in the bright-star cell from the Task 19 shots; if any interior NaN island is plainly not a saturated core (e.g. a large masked hole), add a size cap as a named constant with a ruling. Cached builds under `packages/data/cache/levels/` predate the encoding: bump whatever makes old builds rebuild (a manifest/format version), or clear the cache via the plugin's `cache:clear`; say which.
+2. **Saturated cores are saturated, not missing.** In a coadd, NaN islands not connected to the no-coverage region (the NaN region joined to the image edge) are saturated pixels. Detect at build time in `packages/data` (flood-fill from the edge-joined NaN region over the cropped source, as `feat/v0-task8`'s `3db8927` did for preview white — `packages/explorer/src/utils/mosaic/noDataMask.ts` is the explorer twin; the data package needs its own pure util over Float32Array) and encode them as `+Infinity`; NaN keeps meaning "no data". Follow it through: binning (`finiteBlockMean` today treats ±Infinity as no data — a block with any +Inf must stay +Inf, i.e. saturated propagates to coarse levels), the histogram (excludes non-finite), edges + `pairOffset` (exclude non-finite), the chunk codec (round-trips +Inf), and the shader's `sampleFinite` (an +Inf sample counts as a valid sample whose value is the layer's white point — the value that normalises and stretches to the stretch's white — substituted BEFORE interpolation so bilinear never mixes Inf). Measure first: report the island sizes found in NGC 2862 F158 (`r01020_p_v04003001005001_142p27x59y40_f158`) and in the bright-star cell from the Task 19 shots; if any interior NaN island is plainly not a saturated core (e.g. a large masked hole), add a size cap as a named constant with a ruling. Cached builds under `<main checkout>/.data-cache/levels/` predate the encoding: bump whatever makes old builds rebuild (a manifest/format version), or clear the cache via the plugin's `cache:clear`; say which.
    Tests (hand-computed): a 6×6 source with an edge-joined NaN border and an enclosed NaN pair → the pair becomes +Inf, the border stays NaN; binning a 2×2 block with one +Inf gives +Inf, an all-NaN block gives NaN; the histogram ignores +Inf; the codec round-trips +Inf and NaN.
 
 3. **White point check.** Confirm `normalise` uses the pooled p99.5 across the selection's coadds (Task 21 pools) and not one cell. Report whether NGC 2862's core still clips hard after 1 and 2; if it does, note it for the look iteration (softening / highlight shoulder) — do not tune presets now.
@@ -1500,7 +1500,7 @@ packages/explorer/src/
   store/@global/selectors/{selectMosaicDisplay,selectLayerColours}.ts
   components/AreaPanel/{RecipeRow,ExposureControls}/ · components/recipe/{StepField,StepEditor,StepRow,FilterNumbers,FilterColours}/ · containers/StepEditorContainer.tsx
 tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md,page/{nanBilinearCheck,resolveCheck,projectionCheck}.ts} · tools/seamCheck/ (T21)
-.gitignore: packages/data/cache/, packages/data/recipes/saved/
+.gitignore: .data-cache/, packages/data/recipes/saved/
 ```
 
 ## Definition of Done

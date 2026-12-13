@@ -1,7 +1,7 @@
+import { execFileSync } from 'node:child_process';
 import { readdir, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { join, relative } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import type { Connect, Logger, Plugin } from 'vite';
@@ -10,6 +10,7 @@ import type { LevelsPluginOptions } from '../../@types/devServer/LevelsPluginOpt
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 import { buildCoaddLevels } from './buildCoaddLevels';
+import { levelsCacheRoot } from './levelsCacheRoot';
 import { createBuildQueue } from './buildQueue';
 import { createHttpRangeReader } from './httpRangeReader';
 import { parseLevelRoute } from './levelRoutes';
@@ -18,7 +19,7 @@ import {
     BYTES_PER_GB,
     BYTES_PER_MB,
     CACHE_LABEL,
-    CACHE_ROOT_URL,
+    GIT_COMMON_DIR_ARGS,
     LEVELS_ROUTE_PREFIX,
     RETRY_AFTER_S,
 } from './levels.constants';
@@ -136,9 +137,13 @@ function levelsMiddleware(
     };
 }
 
-/** Dev-only `/levels` endpoints over the float pyramid cache in `packages/data/cache/levels`. */
+function gitCommonDir(): string {
+    return execFileSync('git', GIT_COMMON_DIR_ARGS, { encoding: 'utf8' }).trim();
+}
+
+/** Dev-only `/levels` endpoints over the float pyramid cache in the main checkout's `.data-cache/levels`. */
 export function levelsPlugin({
-    root = fileURLToPath(new URL(CACHE_ROOT_URL, import.meta.url)),
+    root = levelsCacheRoot(gitCommonDir()),
     reader = createHttpRangeReader(),
 }: LevelsPluginOptions = {}): Plugin {
     return {
