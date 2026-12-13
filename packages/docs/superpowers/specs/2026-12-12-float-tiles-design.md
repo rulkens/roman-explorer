@@ -184,7 +184,6 @@ type MosaicOverlay = {
   evict(keys: ChunkKey[]): void;
   setDisplay(display: MosaicDisplay): void;         // uniforms only, never an upload
   clear(): void;
-  destroy(): void;
 };
 type OverlayScene = { cells: SceneCell[] };
 type SceneCell = { name: string; corners: Vec2[]; coadds: SceneCoadd[] };   // corners: full 5000 px, from the index

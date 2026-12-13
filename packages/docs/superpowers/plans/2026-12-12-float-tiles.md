@@ -581,7 +581,6 @@ type MosaicOverlay = {
   evict(keys: ChunkKey[]): void;
   setDisplay(display: MosaicDisplay): void;       // uniforms only, never an upload
   clear(): void;
-  destroy(): void;
   readonly lost: Promise<void>;
 };
 createMosaicOverlay(host: OverlayHost): Promise<MosaicOverlay>   // rejects when WebGPU is missing
