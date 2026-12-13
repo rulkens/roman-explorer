@@ -29,7 +29,7 @@ export type FilterColourMenuProps = {
     readonly pick: MixPick;
     /** What Auto draws (the spread hue, or white under a colour map), shown as Auto's swatch. */
     readonly autoColour?: Vec3;
-    /** Why this filter takes no hue, else null: every hue choice, Auto included, is disabled and the menu says why; only Off stays live. */
+    /** Why this filter takes no hue, else null: the six hues are disabled and the menu says why; Auto and Off stay live. */
     readonly noHue?: string | null;
     readonly onPick: (pick: MixPick) => void;
 };
@@ -47,7 +47,7 @@ function FilterColourMenu({
     const items = useRef<HTMLLIElement[]>([]);
     const selected = FILTER_COLOUR_PICKS.findIndex((option) => samePick(option, pick));
     const close = () => root.current?.matches(':popover-open') && root.current.hidePopover();
-    const dead = (option: MixPick) => noHue !== null && option !== 'off';
+    const dead = (option: MixPick) => noHue !== null && option !== 'off' && option !== 'auto';
     const choose = (option: MixPick) => {
         if (dead(option)) return;
         onPick(option);
