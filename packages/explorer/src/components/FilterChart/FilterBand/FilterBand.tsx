@@ -37,8 +37,8 @@ export type FilterBandProps = {
     readonly pick: MixPick;
     /** What the image draws this filter as; absent when it draws nothing or the caller does not know. */
     readonly colour?: Vec3;
-    /** Why this filter takes no colour, else null: its colour menu disables the six hues and says why. */
-    readonly noHue: string | null;
+    /** The filter takes no colour (the luminance filter, or any under a colour map): its menu offers Auto and Off only. */
+    readonly noHue: boolean;
     readonly onPick?: (pick: MixPick) => void;
 };
 
@@ -54,7 +54,7 @@ function FilterBand({
     const { hit, dot } = layout;
     const menuId = useId();
     const mixed = pick !== 'off';
-    const fill = mixed && noHue === null ? colour : undefined;
+    const fill = mixed && !noHue ? colour : undefined;
     return (
         <g
             className={cx(
@@ -82,7 +82,7 @@ function FilterBand({
             >
                 {label}
             </text>
-            {(fill || (mixed && noHue !== null)) && (
+            {(fill || (mixed && noHue)) && (
                 <circle
                     className={styles.dot}
                     cx={dot.x}
@@ -98,11 +98,7 @@ function FilterBand({
                         className={styles.hit}
                         popoverTarget={menuId}
                         aria-haspopup="listbox"
-                        aria-label={[
-                            label,
-                            pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF),
-                            ...(noHue ? [noHue] : []),
-                        ].join(', ')}
+                        aria-label={`${label}, ${pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}`}
                     />
                     <FilterColourMenu
                         id={menuId}

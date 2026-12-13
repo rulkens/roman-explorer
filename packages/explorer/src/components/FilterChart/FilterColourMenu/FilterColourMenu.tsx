@@ -5,7 +5,7 @@
  */
 
 import type { CSSProperties, KeyboardEvent, ReactNode, ToggleEvent } from 'react';
-import { useId, useRef } from 'react';
+import { useRef } from 'react';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { MixPick } from '../../../@types/color/MixPick';
 import { cssRgb } from '../../../utils/color/css/cssRgb';
@@ -32,8 +32,8 @@ export type FilterColourMenuProps = {
     readonly pick: MixPick;
     /** What Auto draws (the spread hue, or white under a colour map), shown as Auto's swatch. */
     readonly autoColour?: Vec3;
-    /** Why this filter takes no hue, else null: the six hues are disabled and the menu says why; Auto and Off stay live. */
-    readonly noHue?: string | null;
+    /** The filter takes no hue: only Auto and Off are offered. */
+    readonly noHue?: boolean;
     readonly onPick: (pick: MixPick) => void;
 };
 
@@ -42,17 +42,17 @@ function FilterColourMenu({
     filter,
     pick,
     autoColour,
-    noHue = null,
+    noHue = false,
     onPick,
 }: FilterColourMenuProps): ReactNode {
     const root = useRef<HTMLDivElement>(null);
-    const noteId = useId();
     const items = useRef<HTMLLIElement[]>([]);
-    const selected = FILTER_COLOUR_PICKS.findIndex((option) => samePick(option, pick));
+    const picks = noHue
+        ? FILTER_COLOUR_PICKS.filter((p) => p === 'auto' || p === 'off')
+        : FILTER_COLOUR_PICKS;
+    const selected = picks.findIndex((option) => samePick(option, pick));
     const close = () => root.current?.matches(':popover-open') && root.current.hidePopover();
-    const dead = (option: MixPick) => noHue !== null && option !== 'off' && option !== 'auto';
     const choose = (option: MixPick) => {
-        if (dead(option)) return;
         onPick(option);
         close();
     };
@@ -66,7 +66,7 @@ function FilterColourMenu({
         // -1 when the menu root itself holds focus (a click on its padding): keys then start from the selection.
         const at = items.current.indexOf(event.target as HTMLLIElement);
         const from = at < 0 ? selected : at;
-        const last = FILTER_COLOUR_PICKS.length - 1;
+        const last = picks.length - 1;
         const moves: Record<string, number> = {
             ArrowDown: Math.min(from + 1, last),
             ArrowUp: Math.max(from - 1, 0),
@@ -75,7 +75,7 @@ function FilterColourMenu({
         };
         if (event.key in moves) items.current[moves[event.key]].focus();
         else if (event.key === 'Enter' || event.key === ' ') {
-            if (at >= 0) choose(FILTER_COLOUR_PICKS[at]);
+            if (at >= 0) choose(picks[at]);
         } else return;
         event.preventDefault();
     };
@@ -92,18 +92,8 @@ function FilterColourMenu({
             // Tab leaves the menu for the next band; the menu goes with it.
             onBlur={(event) => !root.current?.contains(event.relatedTarget) && close()}
         >
-            {noHue !== null && (
-                <p id={noteId} className={styles.note}>
-                    {noHue}
-                </p>
-            )}
-            <ul
-                className={styles.list}
-                role="listbox"
-                aria-label={filterColourMenuLabel(filter)}
-                aria-describedby={noHue !== null ? noteId : undefined}
-            >
-                {FILTER_COLOUR_PICKS.map((option, i) => {
+            <ul className={styles.list} role="listbox" aria-label={filterColourMenuLabel(filter)}>
+                {picks.map((option, i) => {
                     const swatch =
                         option === 'auto' ? autoColour : option === 'off' ? undefined : option;
                     return (
@@ -115,7 +105,6 @@ function FilterColourMenu({
                             className={styles.option}
                             role="option"
                             aria-selected={i === selected}
-                            aria-disabled={dead(option) || undefined}
                             tabIndex={-1}
                             onClick={() => choose(option)}
                         >

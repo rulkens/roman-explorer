@@ -11,10 +11,6 @@ import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/Mi
 import type { MixPick } from '../../@types/color/MixPick';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { chartBaseline } from '../../utils/filters/chartBaseline';
-import {
-    FILTER_COLOUR_LUMINANCE_NOTE,
-    FILTER_COLOUR_MAP_NOTE,
-} from './FilterColourMenu/FilterColourMenu.constants';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
 import { layoutFilterChart } from '../../utils/filters/layoutFilterChart';
 import { coverageLabel } from '../../utils/selection/coverageLabel';
@@ -72,15 +68,10 @@ function FilterChart({
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
                 const covered = coverage.find((c) => c.filter === layout.filter);
                 const layer = mix.find((l) => l.filter === layout.filter);
-                const noHue =
-                    layout.filter === luminance
-                        ? FILTER_COLOUR_LUMINANCE_NOTE
-                        : colormap
-                          ? FILTER_COLOUR_MAP_NOTE
-                          : null;
+                const noHue = colormap || layout.filter === luminance;
                 // A hue the filter cannot take draws as Auto, so the band and menu show Auto.
                 const picked = layer ? (layer.color ?? 'auto') : 'off';
-                const pick = noHue !== null && picked !== 'off' ? 'auto' : picked;
+                const pick = noHue && picked !== 'off' ? 'auto' : picked;
                 return (
                     <FilterBand
                         key={layout.filter}

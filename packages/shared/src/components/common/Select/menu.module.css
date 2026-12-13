@@ -1,6 +1,6 @@
 /* A pick-one menu's option row, shared by the Select's picker and the filter chart's colour
    menu so the two read as one control. Layout (flex or subgrid, gap) stays with each menu.
-   States match both the native option (`:checked`, `:disabled`) and an ARIA listbox row. */
+   States match both the native option (`:checked`) and an ARIA listbox row. */
 .option {
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-md);
@@ -18,15 +18,8 @@
     background: var(--surface-control);
 }
 
-/* Opacity, not colour: a dead option's swatch must read as dead too. */
-.option:disabled,
-.option[aria-disabled='true'] {
-    opacity: var(--opacity-disabled);
-    cursor: default;
-}
-
 @media (hover: hover) {
-    .option:not(:disabled, [aria-disabled='true']):hover {
+    .option:hover {
         background: var(--surface-control-hover);
     }
 }
