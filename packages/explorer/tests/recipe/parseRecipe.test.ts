@@ -17,14 +17,9 @@ describe('parseRecipe', () => {
         for (const preset of PRESET_RECIPES) {
             const out = parseRecipe(preset);
             expect(Array.isArray(out)).toBe(false);
-            expect((out as Recipe).steps.map((s) => s.kind)).toEqual([
-                'background',
-                'normalise',
-                'stretch',
-                'colour',
-                'combine',
-                'display',
-            ]);
+            // Every step the file lists survives, in order, and none is filled in from defaults.
+            const listed = (preset as { steps: { kind: string }[] }).steps.map((s) => s.kind);
+            expect((out as Recipe).steps.map((s) => s.kind)).toEqual(listed);
         }
     });
 

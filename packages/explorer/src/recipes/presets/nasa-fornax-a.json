@@ -1,0 +1,62 @@
+{
+    "version": 1,
+    "id": "nasa-fornax-a",
+    "name": "NASA Fornax A",
+    "updatedAt": "2026-12-13T00:00:00.000Z",
+    "steps": [
+        {
+            "kind": "background"
+        },
+        {
+            "kind": "normalise",
+            "low": 1,
+            "high": 99.5,
+            "skyFrom": "low",
+            "perFilter": {
+                "F062": {
+                    "gain": 0.95
+                },
+                "F213": {
+                    "gain": 1.1
+                }
+            }
+        },
+        {
+            "kind": "stretch",
+            "curve": "asinh",
+            "black": 0,
+            "white": 20,
+            "softness": 0.1,
+            "soften": "noise",
+            "noiseSigmas": 40
+        },
+        {
+            "kind": "colour",
+            "mode": "fixed",
+            "colours": {
+                "F062": [0, 0, 1],
+                "F158": [0, 1, 0],
+                "F213": [1, 0, 0]
+            }
+        },
+        {
+            "kind": "combine",
+            "mode": "screen"
+        },
+        {
+            "kind": "luminance",
+            "filter": "F146",
+            "amount": 1
+        },
+        {
+            "kind": "tone",
+            "contrast": 1,
+            "curve": [0, 0.13, 0.37, 0.64, 0.88]
+        },
+        {
+            "kind": "display",
+            "gain": 1,
+            "opacity": 1
+        }
+    ]
+}
