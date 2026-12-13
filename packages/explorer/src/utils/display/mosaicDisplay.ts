@@ -7,7 +7,7 @@ import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { balanceWeights } from '../color/balanceWeights';
 import { layerColours } from '../color/layerColours';
 import { layerGroups } from './layerGroups';
-import { measuredRanges } from './measuredRanges';
+import { measuredRange } from './measuredRange';
 import { UNMEASURED_SKY, UNMEASURED_SPREAD } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
 import { stepOf } from '../recipe/stepOf';
@@ -24,22 +24,18 @@ export function mosaicDisplay(
     offsets: Record<string, number>,
     sigmas: Record<FilterId, number[][]>,
 ): MosaicDisplay {
-    const { low, high, skyFrom, perFilter } = stepOf(recipe, 'normalise');
+    const normalise = stepOf(recipe, 'normalise');
     const colour = stepOf(recipe, 'colour');
     const { kind: _kind, ...stretch } = stepOf(recipe, 'stretch');
     const { gain, opacity } = stepOf(recipe, 'display');
     const groups = layerGroups(layerColours(colour, mix), mix);
-    const ranges = measuredRanges(
-        { low, high, skyFrom },
-        mix.map((layer) => layer.filter),
-        stats,
-    );
 
     const layers = mix.flatMap(({ filter }): LayerParams[] => {
         const group = groups.groupOf[filter];
         if (group === undefined) return [];
-        const set = perFilter[filter] ?? {};
-        const measured = ranges[filter];
+        const set = normalise.perFilter[filter] ?? {};
+        const histogram = stats[filter];
+        const measured = histogram && measuredRange(histogram, normalise.low, normalise.high);
         return [
             {
                 filter,
@@ -47,7 +43,7 @@ export function mosaicDisplay(
                 sky: set.sky ?? measured?.sky ?? UNMEASURED_SKY,
                 spread: set.spread ?? measured?.spread ?? UNMEASURED_SPREAD,
                 gain: set.gain ?? 1,
-                measured: measured !== undefined,
+                measured: histogram !== undefined,
                 sigmas: sigmaMedians(sigmas[filter] ?? []),
             },
         ];

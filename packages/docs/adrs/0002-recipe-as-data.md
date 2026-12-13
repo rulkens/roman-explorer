@@ -46,7 +46,7 @@ The colour step now also decides how filters are grouped: mixed filters with an 
 
 ## Implementation notes (non-binding)
 
-`parseRecipe`, `bakeColours` and `stepsEqual` are pure utils under `packages/explorer/src/utils/recipe/`; turning a recipe into GPU uniforms (`mosaicDisplay`, `measuredRanges`, `layerGroups`) lives in `packages/explorer/src/utils/display/`; `recipePersistenceSaga` hydrates from localStorage and `GET /recipes` with the newest `updatedAt` winning per id.
+`parseRecipe`, `bakeColours` and `stepsEqual` are pure utils under `packages/explorer/src/utils/recipe/`; turning a recipe into GPU uniforms (`mosaicDisplay`, `measuredRange`, `layerGroups`) lives in `packages/explorer/src/utils/display/`; `recipePersistenceSaga` hydrates from localStorage and `GET /recipes` with the newest `updatedAt` winning per id.
 
 ## References
 

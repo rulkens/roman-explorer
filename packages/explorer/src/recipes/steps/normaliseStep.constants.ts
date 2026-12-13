@@ -5,7 +5,7 @@ export const NORMALISE_STEP: StepDef<'normalise'> = {
     order: 2,
     required: true,
     label: 'Normalise',
-    defaults: { kind: 'normalise', low: 5, high: 99.5, skyFrom: 'low', perFilter: {} },
+    defaults: { kind: 'normalise', low: 5, high: 99.5, perFilter: {} },
     fields: [
         {
             type: 'number',
@@ -27,18 +27,9 @@ export const NORMALISE_STEP: StepDef<'normalise'> = {
             scale: 'linear',
             unit: '%',
         },
-        {
-            type: 'choice',
-            key: 'skyFrom',
-            label: 'Sky',
-            options: [
-                { value: 'low', label: 'low percentile' },
-                { value: 'neutral', label: 'neutral' },
-            ],
-        },
         { type: 'filterNumbers', key: 'perFilter', label: 'Sky', field: 'sky' },
         { type: 'filterNumbers', key: 'perFilter', label: 'Spread', field: 'spread' },
         { type: 'filterNumbers', key: 'perFilter', label: 'Gain', field: 'gain' },
     ],
-    summary: (s) => `p${s.low} → p${s.high}${s.skyFrom === 'neutral' ? ' · neutral sky' : ''}`,
+    summary: (s) => `p${s.low} → p${s.high}`,
 };
