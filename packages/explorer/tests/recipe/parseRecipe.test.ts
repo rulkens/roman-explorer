@@ -42,6 +42,16 @@ describe('parseRecipe', () => {
             ]);
     });
 
+    it('a rule issue reports the file index of its step, past a skipped one', () => {
+        const out = parseRecipe(
+            file([{ kind: 'bogus' }, { kind: 'colour', mode: 'colormap', map: 'grey' }]),
+        );
+        expect(out).toEqual([
+            { step: 0, message: expect.stringContaining("Unknown step kind 'bogus'") },
+            { step: 1, message: 'Colour map needs Combine set to Add' },
+        ]);
+    });
+
     it('the mix comes out in filter order', () => {
         const out = parseRecipe(file([], 2, [{ filter: 'F213' }, { filter: 'F062' }]));
         expect(mixOf(out)).toEqual([{ filter: 'F062' }, { filter: 'F213' }]);

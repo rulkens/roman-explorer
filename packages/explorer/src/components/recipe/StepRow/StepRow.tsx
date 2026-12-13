@@ -18,7 +18,7 @@ export type StepRowProps = {
     readonly required: boolean;
     readonly enabled: boolean;
     readonly open: boolean;
-    /** The issue switching this step on would add; the checkbox is disabled while it is set. */
+    /** The issue switching this step on would add; the checkbox is disabled while the step is off. */
     readonly enableNote?: string | null;
     /** Absent when there is nothing to edit: a step with no fields, or one switched off. */
     readonly onToggle?: () => void;
@@ -40,6 +40,7 @@ function StepRow({
     const toggle = useRef<HTMLButtonElement>(null);
     const root = useRef<HTMLDivElement>(null);
     const noteId = useId();
+    const blockNote = enabled ? null : enableNote;
 
     useEffect(() => {
         if (open) root.current?.scrollIntoView({ block: 'nearest' });
@@ -71,8 +72,8 @@ function StepRow({
                         className={styles.check}
                         checked={enabled}
                         aria-label={label}
-                        disabled={!enabled && !!enableNote}
-                        aria-describedby={enableNote ? noteId : undefined}
+                        disabled={!!blockNote}
+                        aria-describedby={blockNote ? noteId : undefined}
                         onChange={(event) => onEnable(event.target.checked)}
                     />
                 </label>
@@ -96,9 +97,9 @@ function StepRow({
             ) : (
                 <span className={styles.fixed}>{text}</span>
             )}
-            {enableNote && !enabled && (
+            {blockNote && (
                 <p id={noteId} className={styles.note}>
-                    {enableNote}
+                    {blockNote}
                 </p>
             )}
             {open && <div className={styles.body}>{children}</div>}

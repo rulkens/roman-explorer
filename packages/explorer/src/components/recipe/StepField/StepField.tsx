@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
 import type { FieldSpec } from '../../../@types/recipe/editor/FieldSpec';
 import CurveField from '../CurveField/CurveField';
+import { blockedNotes } from '../../../utils/recipe/editor/blockedNotes';
 import { toThreeSignificant } from '../../../utils/recipe/editor/toThreeSignificant';
 import { LOG_DISPLAYED, LOG_SLIDER_STEPS } from './StepField.constants';
 import styles from './StepField.module.css';
@@ -32,7 +33,9 @@ function StepField({
     blocked = {},
 }: StepFieldProps): ReactNode {
     const selectId = useId();
+    const notesId = useId();
     if (spec.type === 'choice') {
+        const notes = blockedNotes(spec, blocked);
         return (
             <div className={styles.root}>
                 <label className={styles.label} htmlFor={selectId}>
@@ -40,21 +43,30 @@ function StepField({
                 </label>
                 <select
                     id={selectId}
+                    aria-describedby={notes.length > 0 ? notesId : undefined}
                     className={styles.select}
                     value={String(value)}
                     onChange={(e) => onChange(e.target.value)}
                 >
                     {spec.options.map(({ value: option, label }) => (
-                        <option key={option} value={option} disabled={option in blocked}>
+                        <option
+                            key={option}
+                            value={option}
+                            disabled={Object.hasOwn(blocked, option)}
+                        >
                             {label}
                         </option>
                     ))}
                 </select>
-                {Object.values(blocked).map((note) => (
-                    <p key={note} className={styles.blockedNote}>
-                        {note}
-                    </p>
-                ))}
+                {notes.length > 0 && (
+                    <div id={notesId} className={styles.blockedNotes}>
+                        {notes.map((note) => (
+                            <p key={note} className={styles.note}>
+                                {note}
+                            </p>
+                        ))}
+                    </div>
+                )}
             </div>
         );
     }

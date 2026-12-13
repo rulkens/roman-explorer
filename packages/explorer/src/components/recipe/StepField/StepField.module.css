@@ -2,7 +2,8 @@
     display: grid;
     grid-template-columns: auto 1fr;
     align-items: center;
-    gap: var(--space-4);
+    column-gap: var(--space-4);
+    row-gap: var(--space-1);
 }
 
 .label {
@@ -31,9 +32,7 @@
     color: var(--color-fg-dim);
 }
 
-.blockedNote {
+.blockedNotes {
     grid-column: 1 / -1;
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-fg-dim);
+    display: grid;
 }
