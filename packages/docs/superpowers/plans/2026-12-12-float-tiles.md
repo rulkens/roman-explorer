@@ -509,16 +509,16 @@ ACCUMULATE_WGSL = [projection, sampling, accumulate].join('\n');  RESOLVE_WGSL =
 type GpuStatus = 'pending' | 'ready' | 'unsupported' | 'lost';
 type MosaicState = MosaicProgress & {
   status: 'idle' | 'capped' | 'previewsOnly' | 'loading' | 'ready'; gpu: GpuStatus;
-  stats: Record<FilterId, Histogram>; sigmas: Record<FilterId, number[][]>;   // E5b: the plan's coadds pooled
+  stats: Record<FilterId, Histogram>; sigmas: Record<FilterId, number[][]>;   // E5b: the area's coadds pooled
   offsets: Record<string, number>;
 };
-statsMeasured(payload: MeasuredPools)   // E5b: replaces the pools; poolStatsSaga re-pools the plan's manifests
+statsMeasured(payload: MeasuredPools)   // E5b: replaces the pools; measureBatchSaga re-pools the area's manifests
 offsetsMeasured(payload: Record<string, number>)                                          // replaces
 gpuStatusChanged(payload: GpuStatus)
 mosaicPreviewsOnly()                                                                      // status 'previewsOnly'
 ```
 
-`mosaicCleared`, `mosaicCapped`, `mosaicPreviewsOnly` reset progress, status and offsets but keep `stats`, `sigmas` (poolStatsSaga, their one writer, empties them) and `gpu`.
+`mosaicCleared` and `mosaicCapped` reset progress, status and offsets but keep `stats`, `sigmas` (measureBatchSaga, their one writer, empties them) and `gpu`; `mosaicPreviewsOnly` sets the status only, so its progress stays.
 
 - [x] Test `a re-seen coadd is not merged twice` (two `statsMeasured` with the same fileSetName → counts once).
 - [x] Test `a smaller selection keeps the stats` (`statsMeasured`, then `mosaicCleared` and `mosaicCapped` → `stats`, `pooled`, `gpu` unchanged; Review focus 2).

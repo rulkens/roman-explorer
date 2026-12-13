@@ -6,7 +6,7 @@ import type { GpuStatus } from '../../@types/overlay/GpuStatus';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import { MOSAIC_INITIAL_STATE } from './mosaic.constants';
 
-// An empty or capped plan restarts progress and offsets; its pools are poolStatsSaga's to empty, their one writer.
+// An empty or capped plan restarts progress and offsets; its pools are measureBatchSaga's to empty, their one writer.
 function selectionReset(
     { stats, sigmas, gpu }: MosaicState,
     status: MosaicState['status'],
