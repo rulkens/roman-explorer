@@ -50,7 +50,7 @@ This spec consumes that slice and does not redefine it. `chromaticColors` (sRGB 
 - The chart's dropdown shows the effective colour: the override, else the recipe's colour for that filter (`layerColours`), so under preset B or C "auto" means the preset's colour (*controller's call*: one answer to "what colour is this filter").
 - `SagaContext` gains `mosaicOverlay`, `levelSource` and `recipeFiles` (persistence).
 
-**Amendments since sign-off** (later rulings win): stretch lives in the recipe's `stretch` step, per-filter gain in `normalise.perFilter`, opacity in `display`, so the mix slice holds no stretch. "Offsets zero unless measured": the spike measured them, so `background` is a real step, on in every preset. "Pooled coarse-level stats": p99.5 drifts +35 % at 79 px but +2.5 % at 1250 px, and p99.9 does not survive binning, so stats pool from level 2 (1200 px) and `normalise.high` stops at 99.5.
+**Amendments since sign-off** (later rulings win): stretch lives in the recipe's `stretch` step, per-filter gain in `normalise.perFilter`, opacity in `display`, so the mix slice holds no stretch. "Offsets zero unless measured": the spike measured them, so `background` is a real step, on in every preset. "Pooled coarse-level stats": p99.5 drifts +35 % at 79 px but +2.5 % at 1250 px, and p99.9 does not survive binning, so stats pool from level 2 (1200 px) and `normalise.high` stops at 99.5. D11 (owner ruling, 2026-12-13): the recipe owns the mix, and the mix slice is gone; see "Phase D addendum: the recipe owns the mix".
 
 **Growth after prep:** pure ASDF decode + pyramid in `packages/data`; the levels and recipes dev plugins (`apply: 'serve'`); `services/gpu` (skymap `initGpu`); `services/mosaicOverlay` + WESL (the spike's AIT ported); `services/levelSource`; the recipe registry and slice; the editor components; the preview decode from `feat/v0-task8` (`b96c034` reads previews through MAST's afmhot, `previewValue`; `3db8927` masks no data as white joined to the edge, `noDataMask`), cherry-picked and reviewed on the way in, since neither has been reviewed.
 
@@ -67,13 +67,13 @@ Steps run in a **fixed order**; they toggle and tune, never reorder. A recipe li
 | 1 | `background` | no | none: match neighbours (per-tile offset from the overlap strips) | on |
 | 2 | `normalise` | yes | `low`, `high` percentiles (high ≤ 99.5); `perFilter` overrides | 5, 99.5 |
 | 3 | `stretch` | yes | `curve`, `black`, `white` (to 100, log: 1 is the high percentile), `softness` (normalised units) | asinh, 0, 20, 0.15 |
-| 4 | `colour` | yes | `mode` + its params | spread |
+| 4 | `colour` | yes | `mode` + its params | hues (D11; was spread) |
 | 5 | `combine` | yes | `mode` | lupton |
 | 6 | `display` | yes | `gain`, `opacity` | 1, 0.8 |
 
 - **`background` matches neighbours** (spike facts: neighbours share `crval`, their `crpix` differ by exactly 4800, so they meet in a 200-px strip at integer offsets. Where they differ, A−B is one constant per pair, 0–0.03 MJy/sr: ≈ 1σ per pixel, 3–5σ at coarse levels). The build keeps each coadd's overlap strips before the crop, binned 8× (an *edges* file; 8 divides 4800, so binned strips stay aligned). The client takes median(A−B) per neighbour pair in the plan and solves one offset per tile, least squares with zero mean per connected group. Pure utils: `neighbourPairs(manifests)`, `pairOffset(edgesA, edgesB, side)`, `solveOffsets(pairs)`. It is a render step (*controller's call*: a per-tile scalar is a uniform, so toggling is instant, and each tile's cache stays a pure function of its source file).
 - **`normalise`** maps each filter's pooled `[p_low, p_high]` to `[0, 1]`; `perFilter[f].sky|spread` (MJy/sr) replace the measured values; `perFilter[f].gain` multiplies after.
-- **`colour`** gives each mixed filter an sRGB `Vec3`: `spread` is `chromaticColors` over the mix (one filter: white, so it draws grey to white); `fixed` names a colour per filter, and filters sharing a colour form a group (*controller's call*: C's groups are B's per-filter colours with repeats, so one mode serves both); a mixed filter `fixed` doesn't name draws nothing until the visitor picks a colour. The mix slice's per-filter override wins over the mode. `colormap` ignores colours and overrides.
+- **`colour`** gives each mixed filter an sRGB `Vec3`. Since D11 the colour lives on the recipe's mix entry: `hues` draws an entry's colour, and an entry without one takes `chromaticColors` over the mix (one filter: white, so it draws grey to white). Filters sharing a colour form a group (*controller's call*: C's groups are B's per-filter colours with repeats, so one mode serves both). `colormap` ignores colours. (Before D11: `spread` and `fixed` modes, and a per-filter override in the mix slice.)
 - **`combine: 'lupton'`** accumulates linear colour, stretches mean intensity and rescales by the same ratio, so stars keep colour (research, astropy `make_lupton_rgb`). The channels scale from `black`, not 0, so a black below the sky lifts a pixel whose mean is negative. **`'add'`** stretches each layer, then sums (NASA / Pixel Clarity style).
 - **Resolve** (*controller's call*: a missing filter must not draw a seam): one global set of layer weights, linearised and white-balanced over the mix (each RGB component sums to 1 over the mixed filters, so a flat spectrum reads white and adding a filter doesn't brighten). Per pixel, the accumulated colour is divided by the summed weight (mean of its RGB) of the layers with a finite sample, so a cell or saturated core missing a filter shifts hue but never darkens. No per-cell rebalance.
 - **`colormap`** is valid only with `combine: 'add'`; its input is the alpha-normalised mean of the stretched layers; the validator rejects colormap + lupton (*controller's call*: lupton's colour ratio has no meaning for a single-channel map).
@@ -96,7 +96,8 @@ Spread and Fixed hues use low p5, white 20 and softness 0.15; NASA Carina low p2
 
 ```ts
 type FilterId = string;                         // 'F158'
-type Recipe = { version: 1; id: string; name: string; updatedAt: string; steps: Step[] };
+type Recipe = { version: 2; id: string; name: string; updatedAt: string; mix: MixLayer[]; steps: Step[] };   // version 2: D11
+type MixLayer = { readonly filter: FilterId; readonly color?: Vec3 };   // sRGB 0–1; no `color` key = the colour step's hue
 type Step = BackgroundStep | NormaliseStep | FadeStep | StretchStep | ColourStep | CombineStep
   | LuminanceStep | ToneStep | SaturationStep | DisplayStep;   // Phase C adds fade, Phase D the optional three
 type StepKind = Step['kind'];
@@ -108,8 +109,7 @@ type StretchStep = { kind: 'stretch'; curve: 'asinh' | 'linear' | 'log'; black: 
   softness: number; soften: 'fixed' | 'noise'; noiseSigmas: number };
 type ColourStep = { kind: 'colour' } & ColourMode;
 type ColourMode =
-  | { mode: 'spread' }                                          // chromaticColors over the mix
-  | { mode: 'fixed'; colours: Record<FilterId, Vec3> }          // sRGB 0–1, the mix override's shape
+  | { mode: 'hues' }                                            // an entry's colour, else chromaticColors over the mix
   | { mode: 'colormap'; map: 'afmhot' | 'grey' };
 type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' | 'screen' };
 type LuminanceStep = { kind: 'luminance'; filter: FilterId; amount: number };
@@ -230,14 +230,14 @@ type MosaicState = MosaicProgress & {
 
 | Thing | Layer | Home | Single writer → reader |
 |---|---|---|---|
-| Current recipe, saved recipes (the mix and its overrides are the chart's) | Intent | `recipe` slice | actions → selectors |
+| Current recipe (its mix included, since D11), saved recipes | Intent | `recipe` slice | actions → selectors |
 | Layer colours, render params, percentiles, "modified" | Derived | selectors (`selectMosaicDisplay`, `selectIsModified`) | nobody → overlay, panel, chart dropdown |
 | Pooled histograms, neighbour offsets, progress, GPU status, disk status | Measured facts (descriptors) | `mosaic`, `recipe` slices | one saga each → selectors |
 | Float chunks, GPU textures, preview images, live view | Resource | `levelSource`, `mosaicOverlay`, Aladin | services; sagas orchestrate |
 
 *Controller's call*: pooled histograms and solved offsets are dispatched as measured facts (≈ 40 KB of manifest per coadd, most of it the 16 384-bin histogram; one number per tile), so percentiles and the display row stay pure selectors over the store, and the chunks never enter it.
 
-- **`mosaicSaga`** (store/mosaic): writers = selection, cache merges, the mix's filters (not its colours). Signature = cells + mixed filters, so a render edit or colour pick never restarts it. On change: `setScene`, previews for every cell × mixed filter, then `streamLevelsSaga` when the plan has at most 16 cells (`previewsOnly` above that, `capped` above 64).
+- **`mosaicSaga`** (store/mosaic): writers = selection, cache merges, and the recipe's `MIX_WRITERS` (since D11). Signature = cells + mixed filters, so a render edit or colour pick never restarts it. On change: `setScene`, previews for every cell × mixed filter, then `streamLevelsSaga` when the plan has at most 16 cells (`previewsOnly` above that, `capped` above 64).
 - **Previews:** `previewCache` fetches each `_preview.png`; `previewValue` inverts afmhot and `noDataMask` marks white joined to the edge as NaN; `uploadPreview`. A preview draws in its cell × filter until that filter's float level is drawable there, stretched like the floats. Its values are its own coadd's 2–98 % stretch, so once that coadd's manifest (and so its level-2 histogram) is known, its sky and spread are re-expressed per cell in preview units, tile offset included, and it lands on the shared float normalisation with no seam and no jump when the floats replace it. Before the manifest arrives, and in previews-only mode (17–64 cells), constants measured from NGC 2862 F158 stand in, and MAST's per-file seams can show. It covers the full 5000 px, so it is cropped to the core like the floats (UV inset 100/5000).
 - **`streamLevelsSaga`**: on scene or view events, `wantedChunks(scene, view)` (pure: cells in view, the coarsest level whose pixels are at least as fine as the screen's, coarse before fine, centre outwards) → fetch through `levelSource` → `uploadLevel`; LRU eviction by a chunk count. One prioritised queue: manifests and edges at most 2 in flight (polling 202s with backoff), chunks at most 4, a coadd's chunks only after its manifest; unwanted in-flight requests aborted (*controller's call*: 2 + 4 stays within the browser's 6 connections per origin, leaving none starved). Explicit run state object, as `MosaicRun` is today.
 - **`measureSaga`**: on each manifest whose coadd is not in `pooled`, merge its histogram into its filter's → `statsMeasured` (stats never shrink on a selection change); on each edges file, re-solve the plan's offsets → `offsetsMeasured` (both throttled). Floats for a filter draw once its stats exist; until then its preview stands in.
@@ -283,7 +283,7 @@ type MosaicState = MosaicProgress & {
 
 - **Recipe row:** native `<select>` with groups "Presets" and "Saved". "Modified" shows (text, not only colour) when `current` differs from its source; "Reset" returns to the source. "Save" shows only for a modified user-saved recipe. "Save as…" opens an inline name field: Enter saves, Escape cancels, the typed name is kept on a click away. A saved recipe can be deleted from the row; the status line then shows "Deleted · Undo" (`recipeRestored`), with no confirmation dialog.
 - **Exposure controls** are not new state: a constant list of `(kind, key)` pairs (stretch black, white, softness; display opacity) rendered by the same field components as the editor.
-- **Step editor:** render rows from the registry, under the read-only `PREP_ROWS`. Optional steps have a checkbox; a required step shows a tick, no control. The open row shows its `FieldSpec` fields and "Reset step". `normalise` lists the mixed filters with measured sky/spread (dim, `tabular-nums`) and an override and gain per filter. `colour` switches mode; `fixed` shows a swatch per mixed filter. Escape collapses the open row, then the section.
+- **Step editor:** render rows from the registry, under the read-only `PREP_ROWS`. Optional steps have a checkbox; a required step shows a tick, no control. The open row shows its `FieldSpec` fields and "Reset step". `normalise` lists the mixed filters with measured sky/spread (dim, `tabular-nums`) and an override and gain per filter. `colour` switches mode (Filter hues, Colour map); a filter's colour is picked on its band (D11). Escape collapses the open row, then the section.
 - **Save status** (`role="status"`, beside the recipe row): "Saved" · "Saving…" · "Saved in this browser only, dev server unreachable" · "Not saved: <reason>". Parse issues (`role="alert"`) name the step and the fix.
 - **States:**
   - No selection: no panel.
@@ -429,7 +429,7 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 - **Hue groups.** A group is the set of mixed filters that share an sRGB colour, numbered in mix order. *Controller's call:* no toggle; with distinct colours a group is one filter, and stretching same-hue filters separately is not a press look. Within a group the members' normalised values are averaged over the members with a finite sample, so a missing filter never darkens its group; across groups the resolve divides by the summed weight of the groups present, as today. **Per-group gains** need no new field: `normalise.perFilter[f].gain` on every member scales the group's mean (look round 1: NASA's warmth is a chosen gain, not a neutral balance). `colormap` gives every filter [1, 1, 1], so it becomes one group and the map shows the stretched mean flux. For MAST-like (linear, clamped) that differs from the old mean of clamped stretches only where a member clips; D4's 📸 measures it.
 - **Screen**: 1 − Π(1 − W_g·s_g), s_g the stretched group. The composite sums −ln(1 − min(W_g·s_g, 0.999)) additively and the resolve takes 1 − exp(−Σ / a); no new blend state, and dividing by the coverage `a` keeps "never darkens". Screen uses the same balanced group weights as add and lupton. Where hues overlap (more than three groups) Screen's white falls short of 1; display gain compensates (a white reference is Phase E's two-point balance). `colormap` needs `add`.
 - **Exact sky percentiles, then neutral sky** (*coordinator ruling*, after D6). A CPU-only neutral sky (each filter's pooled p50 moved to one normalised level) was built and reverted (D6, f73f1a1 → 482c765): at Abell 3128 it drew the sky yellow (8-bit 29/28/18 vs 24/27/30 with the `low` anchor; NASA 16/11/19), because the pooled histogram's bins are ~0.015 MJy/sr (~7σ) wide at the sky and F062 puts 83 % of its counts in one bin, so p5 and p50 are guesses inside one bin. That makes **every** percentile anchor near the sky a guess (normalise `low`, the defaults, preset tuning), so Phase D fixes the stats first (D7b): the manifest histogram gets bins fine enough that pooled p5 and p50 land within 0.1σ of the exact percentiles (the manifest version bumps, caches rebuild, pooling is unchanged). With exact percentiles the neutral formula drew 18/19/20. D7c re-landed it; the phase review removed it. Under noise softening it tints the sky (D10: each filter's normalised median sits a different number of σ above black, so Abell 3128 drew green, 146°, and Fornax A cyan, 229°, while `low` stayed grey), so a neutral sky returns with Phase E's two-point balance through the CPU stretch twin. Every preset uses the `low` anchor. The two-point `balance` stays deferred: look round 1 found NASA's casts are chosen per-group gains, which `perFilter.gain` already holds.
-- **Luminance (LRGB).** The named filter takes no hue: Spread hues spreads over the rest of the mix, and `fixed` and overrides ignore it. It accumulates as its own group into a luminance target. In the resolve, after the combine: Y_L = stretch(mean) of that group; Yt = mix(Y(c), Y_L, amount) with Rec.709 Y; c′ = c·Yt/Y(c), grey Yt where Y(c) ≈ 0. Chromaticity is kept and luminance set, as in Lupton. *Controller's call:* NASA does not publish how F146 was blended; this is the hue-preserving reading. If the filter is not in the mix, the step draws nothing and its row says so (the "a dead control says why" rule). `colormap` rejects a luminance step (a map has no chromaticity to keep). Where colour coverage is 0 the pixel stays transparent.
+- **Luminance (LRGB).** The named filter takes no hue: hues spread over the rest of the mix, and its entry's colour is ignored. It accumulates as its own group into a luminance target. In the resolve, after the combine: Y_L = stretch(mean) of that group; Yt = mix(Y(c), Y_L, amount) with Rec.709 Y; c′ = c·Yt/Y(c), grey Yt where Y(c) ≈ 0. Chromaticity is kept and luminance set, as in Lupton. *Controller's call:* NASA does not publish how F146 was blended; this is the hue-preserving reading. If the filter is not in the mix, the step draws nothing and its row says so (the "a dead control says why" rule). `colormap` rejects a luminance step (a map has no chromaticity to keep). Where colour coverage is 0 the pixel stays transparent.
 - **Tone and saturation** act on display-referred linear colour, first clipped hue-preservingly (÷ max when it exceeds 1). In OKLab, contrast is a power curve about L = 0.5; the curve is a monotone cubic (Fritsch–Carlson; tangents on the CPU) through 5 knots at fixed x, its end knots the output black and white. (a, b) scale by L′/L, so tone changes lightness, not saturation. Then C′ = C·saturation·(1 + vibrance·(1 − min(C/0.33, 1))). A gamut clip, sRGB and opacity follow. Display gain runs *before* the first clip (*controller's ruling*, D8 review): it is an exposure control, and after the clip a gain below 1 could no longer bring back a clipped core, so with every finishing step absent the output would differ from Phase C's. *Controller's call:* the input black and white are `stretch.black`/`white`, the output ones the curve's end knots; no third Black slider.
 
 **Recipe format.** `version` stays 1. The new steps are optional kinds and `screen` is a new choice, so every saved recipe parses unchanged (existing defaults policy). `curve` is validated as 5 numbers, each 0–1 and non-decreasing. The one look change is add mode with repeated colours, which now stretches per group; no saved preset used it, so *controller's call:* no version bump.
@@ -472,13 +472,102 @@ Absent steps write identity values (amount 0, identity knots, contrast 1, satura
 - **Multiscale local contrast / HDR** (starlet base compression, star-masked): look round 1's largest remaining gap.
 - **Sky-surface background**: an optional per-coadd coarse sky-median grid, built server-side like the σ grid and subtracted bilinearly; off for nebula presets. It removes the exposure-box sky steps inside coadds (NGC 2862: F213 +0.56σ, F062 −0.25σ), which no per-tile offset can.
 - **Two-point balance** (sky → neutral grey, a white reference → white, through a CPU twin of `stretch()`): the presets use the `low` sky plus group gains, and this is where a neutral sky returns.
-- **Cross-step rules the editor can read** (`recipeConflicts(steps): RecipeIssue[]`, pure, called by `parseRecipe`): today "a colour map needs Add" and "luminance needs Spread or Fixed" live in `parseRecipe` alone, so the editor offers the conflicting choice and the parse issue explains it afterwards (by design for Phase D). The editor would disable the choice with the issue as its note. It lands in the `utils/recipe` subfolder Phase E's ground prep plans.
+- **Cross-step rules the editor can read** (`recipeConflicts(steps): RecipeIssue[]`, pure, called by `parseRecipe`): today "a colour map needs Add" and "luminance needs Filter hues" live in `parseRecipe` alone, so the editor offers the conflicting choice and the parse issue explains it afterwards (by design for Phase D). The editor would disable the choice with the issue as its note. It lands in the `utils/recipe` subfolder Phase E's ground prep plans.
 - σ-guided denoise (starlet threshold K·σ_j on the pooled σ, linear, per group); star reduction; saturated-core fill; OKLab chroma-noise filtering.
 
 From the report's halo analysis, a J-scale starlet reaches 2(2^J − 1) px (14 px for 3 scales, 254 for 7), too deep for 600 px chunks, so the neighbourhood ops run in screen space on the composited framebuffer, padded by the kernel radius; radii in arcseconds, coarse scales from pyramid levels, thresholds from global stats only, normalised convolution Σw·v/Σw so NaN and unloaded neighbours fade out.
 
-**Open question (owner):** should picking a NASA preset also set the chart's mix to that preset's filters (those the area has)? Today recipes never touch the mix; look round 1 found the Carina map over Fornax A's filters turns magenta (no green group). Recommended yes. Plan Task D11 waits for the answer.
+### Phase D addendum: the recipe owns the mix (D11)
+
+**Owner ruling (2026-12-13), verbatim:** "the recipe should also include the filter bands". It holds for every recipe, presets and saved ones alike:
+- each recipe holds the full mix: which filters are on, and each filter's colour;
+- choosing a recipe sets the chart's mix;
+- changing a band in the chart marks the recipe modified;
+- Save and Save as persist the mix;
+- the NASA presets carry the published maps: Carina B = F062+F087, G = F106+F129, R = F158+F184+F213; Galactic Centre B = F062+F106, G = F158, R = F184+F213; Abell 3128 and Fornax A their LRGB maps (luminance F146), as their preset JSON already has them.
+
+This answers Phase D's open question (should a NASA preset set the mix?): yes, and so does every recipe.
+
+**The recipe owns the mix.** `Recipe.mix` is the one home of the mix, and the `color` slice is deleted; a band pick writes `current.mix` through one recipe action. *Controller's call*, under the coordinator's constraint that the slice and the recipe must not mirror each other. Why:
+- The ruling makes the mix part of what a recipe is. Choose, modified, Save, Save as, undo and the `current` kept in localStorage already treat `current` as one value, so a mix inside it needs no new path.
+- Rejected: the slice owns the mix and the recipe holds a copy, written on choose and baked on save. That is two homes, a modified flag that reads two slices, and a bake that stays. It is the mirror the constraint forbids.
+
+**One home for a filter's colour.** Before D11 a filter's colour had two homes: a `fixed` colour in the recipe and a pick in the slice. The pick won, and the swatch editor had to clear it. Now the mix entry is the only home: an entry's `color` is the filter's colour, and an entry without one takes the colour step's hue. `fixed` therefore folds into one mode: a recipe whose entries all carry colours is what `fixed` was, and a filter `fixed` did not name is now a filter that is off. `spread` and `fixed` become `hues`. The bake on save goes, since nothing outside the recipe is left to bake in.
+
+**Ground preparation** (`refactor-ground`; prep commits first, Task D11a):
+1. `MixLayer` moves from `packages/explorer/src/@types/color/` to `packages/shared/src/@types/recipe/`, because `Recipe` (shared) now names it; `filter` becomes `FilterId`.
+2. **One list of the actions that change `current`** (`CURRENT_WRITERS`, in `store/recipe/recipeWriters.constants.ts`). The `current` debounce in `recipePersistenceSaga` and `DISPLAY_WRITERS` each list them by hand, and D11 would add its mix action to both. Both read the one constant, and D11 adds `MIX_WRITERS` beside it for the mosaic.
+3. `stepsEqual(a: Step[], b: Step[])` becomes `sameValue(a: unknown, b: unknown)`, so the modified flag compares the mix with the same key-order-free equality as the steps.
+
+Growth after prep: a `mix` field on `Recipe` · a `hues` mode in place of `spread` and `fixed` · `mixChanged` and `selectMix` in the recipe slice · one version 1 upgrade · `mix` in each preset file.
+
+**Contracts.**
+
+```ts
+// packages/shared/src/@types/recipe/
+type Recipe = { version: 2; id: string; name: string; updatedAt: string; mix: MixLayer[]; steps: Step[] };
+type MixLayer = { readonly filter: FilterId; readonly color?: Vec3 };   // sRGB 0–1; no `color` key = the colour step's hue
+type ColourMode = { mode: 'hues' } | { mode: 'colormap'; map: 'afmhot' | 'grey' };
+
+// store/recipe
+mixChanged(mix: MixLayer[])                    // current.mix = mix; callers pass filter-id order (mixAfterPick keeps it)
+selectMix(state: RootState): MixLayer[]        // current.mix
+selectIsModified(state: RootState): boolean    // name, mix or steps differ from the source (sameValue), or the source is gone
+CURRENT_WRITERS, MIX_WRITERS: string[]         // store/recipe/recipeWriters.constants.ts; MIX_WRITERS: mixChanged, recipeChosen, libraryLoaded
+
+// utils
+upgradeV1(json: Record<string, unknown>): Record<string, unknown>   // a version 1 file as version 2; parseRecipe validates the result
+layerColours(colour: ColourStep, mix: MixLayer[], luminance: FilterId | null): Record<FilterId, Vec3>
+  // hues: the entry's colour, else chromaticColors over the hued mix (mixColors); colormap: white
+mixFor(coverage: FilterCoverage[], mix: MixLayer[]): MixLayer[]     // the recipe's mix less the filters the area lacks
+sameValue(a: unknown, b: unknown): boolean                          // deep, key-order-free; a key holding undefined counts as absent
+```
+
+Deleted: the `color` slice (`store/color/`, `ColorState`, `RootState.color`), `defaultMix` and `DEFAULT_MIX_FILTERS`, `bakeColours`, the `spread` and `fixed` modes, the `filterColours` field spec and the `FilterColours` swatches.
+
+**Rules.**
+- **An area shows the intersection; the recipe keeps every entry.** The chart, the hover card and the mosaic draw `mixFor(coverage, recipe.mix)`. A pick edits the recipe's whole mix (`mixAfterPick`), so the entries of filters this area lacks survive it and Save keeps them. An area with none of the recipe's filters shows the empty-mix state ("Pick a filter in the chart").
+- **A hue is derived wherever no colour is set.** `chromaticColors` spreads over the drawn hued filters, blue to red, as before; Spread hues and MAST-like carry uncoloured entries. A colour map ignores entry colours.
+- **The luminance filter is an entry like any other.** The luminance step names which mixed filter sets luminance and takes no hue; unmixed, the step draws nothing and its row says so (D7, unchanged).
+- **Writers.** The recipe slice's writer lists live beside it in `store/recipe/recipeWriters.constants.ts`. `CURRENT_WRITERS` gains `mixChanged`, so a pick restyles at once and reaches `current` in localStorage: the mix now survives a reload. `MIX_WRITERS` names the actions that change `current.mix` (`mixChanged`, `recipeChosen`, `libraryLoaded`), and `MOSAIC_WRITERS` takes it whole. A step edit writes no mix, so a slider tick does not re-plan.
+- **Undo and Save carry the mix inside the recipe.** `recipeRestored` and `saveSaga` need nothing new; `saveSaga` stores `current` as it is.
+- **The modified flag** compares the mix as it compares the steps, through `sameValue`, which now reads values as their JSON does: a key holding `undefined` counts as absent. A pick walked back to the source's state therefore reads as unmodified, whichever way a writer spells an uncoloured entry.
+- **A band that takes no hue says why.** Under `colormap` a colour pick would mark the recipe modified and change nothing. The band menu's luminance rule (hues disabled, a note says why) becomes one rule for a filter that takes no hue: the luminance filter, or any filter under a colour map. The six hues are disabled with the reason; Auto and Off stay live (Auto on the luminance filter changes nothing: it is already on, uncoloured).
+- **The editor.** The Colour step's mode is "Filter hues" or "Colour map". A filter's colour is picked on its band: Auto, Off or one of six hues. *Controller's call:* the `fixed` swatch row (`FilterColours`, any colour through the system picker) is deleted, not rewired to the mix: two pickers for one value, and the palette holds every colour the NASA presets use. Cost: a colour outside the palette (Fixed hues has some) is written in a recipe file, not picked in the app.
+
+**Presets** (version 2; entries in filter order; blue `[0,0,1]`, green `[0,1,0]`, red `[1,0,0]`; steps unchanged except the colour mode):
+
+| Preset | Colour step | Mix |
+|---|---|---|
+| Spread hues | hues | the eight imaging filters, uncoloured |
+| Fixed hues | hues | the eight, each with its former `fixed` colour |
+| NASA Carina | hues | F062, F087 blue · F106, F129 green · F158, F184, F213 red |
+| NASA Galactic Centre | hues | F062, F106 blue · F158 green · F184, F213 red |
+| NASA Abell 3128 | hues | F062 blue · F106 green · F146 uncoloured (luminance) · F158, F213 red |
+| NASA Fornax A | hues | F062 blue · F146 uncoloured (luminance) · F158 green · F213 red |
+| MAST-like | colormap afmhot | the eight, uncoloured |
+
+*Controller's call:* Spread hues, Fixed hues and MAST-like mix every imaging filter. A recipe now holds its mix, so the per-area default (the natural three F106/F129/F158, else the shortest, middle and longest present) has no home. Fixing the natural three would leave an area without them nearly empty (Fornax A would show F158 alone), while every filter works in every area. Cost: the default look changes (hues spread over every filter an area has), and an area fetches up to eight filters' previews instead of three.
+
+**Version 2, one upgrade** (ADR 0002: a breaking change bumps `version` with one migration). `parseRecipe` reads versions 1 and 2, and a version 1 file goes through `upgradeV1` first:
+- a `fixed` colour step becomes `hues`, with one entry per named filter carrying its colour, plus the luminance step's filter, uncoloured, when that step is present;
+- a `spread` step becomes `hues`, and a `spread` or `colormap` recipe mixes the eight imaging filters, uncoloured (the presets' choice above).
+
+A file stays as it was until its next Save writes version 2; a persisted `current` upgrades the same way. `parseRecipe` validates `mix`: an array whose entries each name an imaging filter once, a `color` being three numbers from 0 to 1. The result comes out in filter-id order with no `color` key on an uncoloured entry; anything else is an issue with `step: null`. Any other version is an issue naming the versions this app reads.
+
+**Testing** (only what can break):
+- `parseRecipe`: a version 1 `fixed` recipe with a luminance step upgrades to its colours plus the luminance filter, uncoloured; a version 1 `spread` or `colormap` recipe mixes the eight, uncoloured; a bad entry (an unknown filter, a repeat, a colour out of range) is an issue; entries come out in filter order; every preset's mix survives as written (an unsorted preset would read as modified at once); version 3 is unsupported.
+- Recipe slice: a band pick marks the recipe modified, and Auto back to the source's state clears it.
+- `sameValue`: a key holding `undefined` counts as absent.
+- `mosaicSaga`: choosing a recipe with other filters re-plans the mosaic (`recipeChosen` in `MOSAIC_WRITERS`).
+- No new test for the deletions, the writer list or the menu rule: plumbing the suite and the 📸 cover.
+- 📸 from a cold start (fresh storage): each NASA preset, in its own field, sets the chart to its map and draws it; one shot of Spread hues at the Carina block shows the new default look.
+
+**Risks.**
+- **The default look changes**, and an area fetches every filter's previews (above). D11d logs the preview count and time at the Carina block.
+- **The version 1 upgrade guesses** the mix of a saved `spread` or `colormap` recipe. It takes the presets' mix; those saves carried no picks, since picks were baked into `fixed`.
+- **Off forgets a filter's colour.** An entry is a filter and its colour together, so Off then Auto gives the spread hue, not the old colour; choosing the recipe again restores it. Rejected alternative: an on-list plus a colour map that outlives Off, at the cost of a new shape in the chart, `mixFor`, `layerColours` and `mixColors`.
 
 ## Open questions
 
-One open: Phase D's, above (does picking a NASA preset set the mix?). *Controller's call (owner AFK):* saving a recipe captures what the visitor sees: the mix's per-filter colour picks are baked into the recipe as `fixed` colours for those filters (one data format, reusable); loading a recipe clears the overrides.
+None open. Phase D's question (should a NASA preset set the mix?) has the owner's ruling, above. The earlier controller's call (a save bakes the mix's picks into `fixed` colours; loading clears them) is superseded by it: the mix is in the recipe, so nothing is baked or cleared.
