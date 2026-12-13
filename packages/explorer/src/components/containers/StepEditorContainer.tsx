@@ -40,10 +40,10 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const luminance = luminanceFilter(recipe);
     const hued = useMemo(() => filters.filter((f) => f !== luminance), [filters, luminance]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
-    const { low, high, skyFrom } = stepOf(recipe, 'normalise');
+    const { low, high } = stepOf(recipe, 'normalise');
     const measured = useMemo(
-        () => measuredRanges({ low, high, skyFrom }, filters, stats),
-        [filters, stats, low, high, skyFrom],
+        () => measuredRanges({ low, high }, filters, stats),
+        [filters, stats, low, high],
     );
     const idles = useMemo(
         () => stepIdles(recipe.steps, { sigmaAvailable, mixed: filters }),

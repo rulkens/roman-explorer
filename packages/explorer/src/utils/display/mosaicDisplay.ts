@@ -35,7 +35,7 @@ export function mosaicDisplay(
     offsets: Record<string, number>,
     sigmas: Record<FilterId, number[][]>,
 ): MosaicDisplay {
-    const { low, high, skyFrom, perFilter } = stepOf(recipe, 'normalise');
+    const { low, high, perFilter } = stepOf(recipe, 'normalise');
     const colour = stepOf(recipe, 'colour');
     const { kind: _kind, ...stretch } = stepOf(recipe, 'stretch');
     const { gain, opacity } = stepOf(recipe, 'display');
@@ -45,7 +45,7 @@ export function mosaicDisplay(
     const luminance = mixedLuminance(luminanceFilter(recipe), mix);
     const groups = layerGroups(layerColours(colour, mix, luminance), mix, luminance);
     const ranges = measuredRanges(
-        { low, high, skyFrom },
+        { low, high },
         mix.map((layer) => layer.filter),
         stats,
     );

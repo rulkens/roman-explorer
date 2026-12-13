@@ -24,45 +24,17 @@ const B = histogramAt(2, 2.6, 5);
 const stats = { F062: A, F158: B };
 
 describe('measuredRanges', () => {
-    it('neutral sky lands every filter median at one level', () => {
-        // A: spread 2, median 0.1 of it above p5; B: spread 3, 0.2. t = 0.15, sky = p50 − t · spread.
-        const out = measuredRanges(
-            { low: 5, high: 99.5, skyFrom: 'neutral' },
-            ['F062', 'F158'],
-            stats,
-        );
-        expect(out.F062.sky).toBeCloseTo(0.9, 3);
-        expect(out.F158.sky).toBeCloseTo(2.15, 3);
-        expect(out.F062.spread).toBeCloseTo(2, 3);
-        expect(out.F158.spread).toBeCloseTo(3, 3);
-    });
-
-    it("'low' gives each filter its own low percentile", () => {
-        const out = measuredRanges({ low: 5, high: 99.5, skyFrom: 'low' }, ['F062', 'F158'], stats);
+    it('gives each filter its own low percentile as sky', () => {
+        const out = measuredRanges({ low: 5, high: 99.5 }, ['F062', 'F158'], stats);
         expect(out.F062.sky).toBeCloseTo(1, 3);
         expect(out.F158.sky).toBeCloseTo(2, 3);
         expect(out.F062.spread).toBeCloseTo(2, 3);
         expect(out.F158.spread).toBeCloseTo(3, 3);
     });
 
-    it('a filter with no histogram is absent, and out of the neutral level', () => {
-        const filters = ['F062', 'F106'];
-        const neutral = measuredRanges({ low: 5, high: 99.5, skyFrom: 'neutral' }, filters, stats);
-        expect(Object.keys(neutral)).toEqual(['F062']);
-        // Alone, A's median sits at its own level: the sky is its p5.
-        expect(neutral.F062.sky).toBeCloseTo(1, 3);
-    });
-
-    it('a flat filter does not poison the neutral sky', () => {
-        // Every percentile of C is 0, so its spread is 0: it keeps its low sky and stays out of t (0.15 from A, B).
-        const flat: Histogram = { min: 0, max: 0, counts: [1000] };
-        const out = measuredRanges(
-            { low: 5, high: 99.5, skyFrom: 'neutral' },
-            ['F062', 'F158', 'F213'],
-            { ...stats, F213: flat },
-        );
-        expect(out.F062.sky).toBeCloseTo(0.9, 3);
-        expect(out.F158.sky).toBeCloseTo(2.15, 3);
-        expect(out.F213).toEqual({ sky: 0, spread: 0 });
+    it('a filter with no histogram is absent', () => {
+        const out = measuredRanges({ low: 5, high: 99.5 }, ['F062', 'F106'], stats);
+        expect(Object.keys(out)).toEqual(['F062']);
+        expect(out.F062.sky).toBeCloseTo(1, 3);
     });
 });
