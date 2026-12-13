@@ -15,7 +15,6 @@ function MosaicStatusContainer(): ReactNode {
         <MosaicStatus
             mosaic={mosaic}
             skycellCount={skycellCount}
-            devServer={import.meta.env.DEV}
             onRetry={onRetry}
             onRestart={() => location.reload()}
         />

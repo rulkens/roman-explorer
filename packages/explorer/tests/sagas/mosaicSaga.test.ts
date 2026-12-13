@@ -9,7 +9,7 @@ import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import { fetchPreviewGrey } from '../../src/services/previewCache/previewCache';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
-import { mosaicCapped, mosaicPreviewsOnly } from '../../src/store/mosaic/actions';
+import { mosaicCapped, mosaicReady } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { PREVIEW_CONCURRENCY } from '../../src/store/mosaic/mosaicSaga.constants';
@@ -112,14 +112,13 @@ test('16 skycells stream floats after their previews; 17 give previews only; 65 
     await sixteen.select();
     expect(sixteen.overlay.uploadPreview).toHaveBeenCalledTimes(16);
     expect(sixteen.levelSource!.manifest).toHaveBeenCalled();
-    expect(sixteen.dispatched).not.toContain(mosaicPreviewsOnly.type);
     sixteen.task.cancel();
 
     const seventeen = start(cellsOf(17));
     await seventeen.select();
     expect(seventeen.overlay.uploadPreview).toHaveBeenCalledTimes(17);
     expect(seventeen.levelSource!.manifest).not.toHaveBeenCalled();
-    expect(seventeen.dispatched).toContain(mosaicPreviewsOnly.type);
+    expect(seventeen.dispatched).toContain(mosaicReady.type);
     seventeen.task.cancel();
 
     const capped = start(cellsOf(65));

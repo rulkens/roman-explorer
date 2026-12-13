@@ -9,7 +9,7 @@ import { streamsFloats } from '../../../utils/mosaic/streamsFloats';
 import { toScene } from '../../../utils/mosaic/toScene';
 import { contextSaga } from '../../@global/sagas/contextSaga';
 import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
-import { mosaicCapped, mosaicCleared, mosaicPreviewsOnly } from '../actions';
+import { mosaicCapped, mosaicCleared, mosaicReady } from '../actions';
 import { currentMixSaga } from './currentMixSaga';
 import { currentSkycellsSaga } from './currentSkycellsSaga';
 import { showPreviewsSaga } from './showPreviewsSaga';
@@ -46,6 +46,6 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     yield call(overlay.setDisplay, display);
     yield call(showPreviewsSaga, overlay, scene);
     const levelSource = yield* contextSaga('levelSource');
-    if (!levelSource || !streamsFloats(plan)) yield put(mosaicPreviewsOnly());
+    if (!levelSource || !streamsFloats(plan)) yield put(mosaicReady());
     else yield call(streamLevelsSaga, scene, resident, known);
 }

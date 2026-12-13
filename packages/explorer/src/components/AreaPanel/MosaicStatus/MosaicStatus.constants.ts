@@ -9,6 +9,3 @@ export const failedText = (failed: number) =>
 export const RETRY_LABEL = 'Build again';
 export const LOST_TEXT = 'Colour previews stopped ·';
 export const RESTART_LABEL = 'Reload page';
-export const previewsOnlyText = (cap: number) =>
-    `Select ${cap} skycells or fewer for full resolution · previews shown`;
-export const NO_DEV_SERVER_TEXT = 'Full resolution needs the dev server · previews shown';

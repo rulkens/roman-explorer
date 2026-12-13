@@ -1,17 +1,15 @@
 import type { CSSProperties, ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { MosaicState } from '../../../@types/store/MosaicState';
-import { MAX_FLOAT_SKYCELLS, MAX_MOSAIC_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
+import { MAX_MOSAIC_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
 import {
     LOST_TEXT,
-    NO_DEV_SERVER_TEXT,
     PROGRESS_LABEL,
     RESTART_LABEL,
     RETRY_LABEL,
     cappedText,
     failedText,
     loadingText,
-    previewsOnlyText,
 } from './MosaicStatus.constants';
 import styles from './MosaicStatus.module.css';
 
@@ -22,8 +20,6 @@ import styles from './MosaicStatus.module.css';
 export type MosaicStatusProps = {
     readonly mosaic: MosaicState;
     readonly skycellCount: number;
-    /** A production build has no float-tile middleware, so it only ever shows previews. */
-    readonly devServer: boolean;
     readonly onRetry: () => void;
     readonly onRestart: () => void;
 };
@@ -31,14 +27,12 @@ export type MosaicStatusProps = {
 function MosaicStatus({
     mosaic,
     skycellCount,
-    devServer,
     onRetry,
     onRestart,
 }: MosaicStatusProps): ReactNode {
     const { status, done, total, failed, gpu } = mosaic;
     const loading = status === 'loading';
     const fraction = loading && total > 0 ? done / total : 0;
-    const previewsOnly = devServer ? previewsOnlyText(MAX_FLOAT_SKYCELLS) : NO_DEV_SERVER_TEXT;
     const note = (key: string, text: string, action?: ReactNode) => (
         <p key={key} className={styles.text} role="status">
             {text}
@@ -47,7 +41,6 @@ function MosaicStatus({
     );
     const notes = [
         status === 'capped' && note('capped', cappedText(MAX_MOSAIC_SKYCELLS, skycellCount)),
-        status === 'previewsOnly' && note('previewsOnly', previewsOnly),
         failed > 0 &&
             note(
                 'failed',
