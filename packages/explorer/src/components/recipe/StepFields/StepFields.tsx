@@ -29,8 +29,8 @@ export type StepFieldsProps = {
     readonly hued: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
-    /** Why the step draws nothing now: its number fields are disabled and this is said under them. */
-    readonly idle: string | null;
+    /** The step draws nothing now: its number fields are disabled; its summary says why. */
+    readonly idle: boolean;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
         filter: FilterId,
@@ -60,7 +60,7 @@ function StepFields({
             spec,
             (key) => values[key],
             (key) => drawn[key],
-            idle !== null,
+            idle,
         );
     const carried = STEP_REGISTRY[step.kind].fields.filter(
         (spec) => spec.key in values && stateOf(spec) !== 'hidden',
@@ -90,13 +90,13 @@ function StepFields({
                     />
                 ),
             )}
-            {idle !== null && <p className={styles.note}>{idle}</p>}
             {perFilter.length > 0 && (
                 <FilterNumbers
                     specs={perFilter}
                     filters={filters}
                     perFilter={values[perFilter[0].key] as Record<FilterId, FilterNormalise>}
                     measured={measured}
+                    disabled={idle}
                     onChange={onFilterNumber}
                 />
             )}

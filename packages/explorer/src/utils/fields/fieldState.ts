@@ -11,7 +11,7 @@ export function fieldState(
     spec: FieldSpec,
     read: (key: string) => unknown,
     readDrawn: (key: string) => unknown,
-    idle: boolean,
+    idle = false,
 ): FieldState {
     if (idle && spec.type === 'number') return 'disabled';
     if (spec.type !== 'number' || !spec.showWhen) return 'shown';

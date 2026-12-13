@@ -17,7 +17,6 @@ function states(soften: 'fixed' | 'noise', sigmaAvailable: boolean) {
             spec(key),
             (k) => values[k],
             (k) => drawn[k],
-            false,
         ),
     );
 }

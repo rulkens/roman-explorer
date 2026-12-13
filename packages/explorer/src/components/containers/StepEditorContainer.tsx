@@ -13,16 +13,15 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectMosaic, selectSigmaAvailable } from '../../store/mosaic/selectors';
 import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
 import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
+import { selectLuminanceFilter } from '../../store/recipe/selectors/selectLuminanceFilter';
 import { layerColours } from '../../utils/color/layerColours';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
-import { luminanceFilter } from '../../utils/recipe/luminanceFilter';
-import { stepIdles } from '../../utils/recipe/stepIdles';
 import { measuredRanges } from '../../utils/display/measuredRanges';
+import { stepIdles } from '../../utils/recipe/stepIdles';
 import { stepOf } from '../../utils/recipe/stepOf';
-import { stepSummary } from '../../utils/recipe/stepSummary';
+import { stepSummaries } from '../../utils/recipe/stepSummaries';
 import { withFilterOverride } from '../../utils/recipe/withFilterOverride';
 import StepEditor from '../recipe/StepEditor/StepEditor';
-import { backgroundSummary } from '../recipe/StepEditor/StepEditor.constants';
 
 export type StepEditorContainerProps = {
     /** The area's effective mix, as the panel shows it. */
@@ -35,9 +34,9 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const picked = useAppSelector(selectMix);
     const { stats, offsets } = useAppSelector(selectMosaic);
     const sigmaAvailable = useAppSelector(selectSigmaAvailable);
+    const luminance = useAppSelector(selectLuminanceFilter);
 
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
-    const luminance = luminanceFilter(recipe);
     const hued = useMemo(() => filters.filter((f) => f !== luminance), [filters, luminance]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
     const { low, high } = stepOf(recipe, 'normalise');
@@ -49,16 +48,10 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
         () => stepIdles(recipe.steps, { sigmaAvailable, mixed: filters }),
         [recipe.steps, sigmaAvailable, filters],
     );
-    const summaries = useMemo(() => {
-        const out: Partial<Record<StepKind, string>> = Object.fromEntries(
-            recipe.steps.map((step) => [step.kind, stepSummary(step)]),
-        );
-        for (const [kind, note] of Object.entries(idles))
-            out[kind as StepKind] = `${out[kind as StepKind]} · ${note}`;
-        if (out.background)
-            out.background = backgroundSummary(out.background, Object.keys(offsets).length);
-        return out;
-    }, [recipe.steps, offsets, idles]);
+    const summaries = useMemo(
+        () => stepSummaries(recipe.steps, idles, Object.keys(offsets).length),
+        [recipe.steps, idles, offsets],
+    );
 
     function onField(kind: StepKind, key: string, value: unknown) {
         if (kind !== 'colour' || key !== 'mode') {

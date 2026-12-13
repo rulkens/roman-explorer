@@ -31,7 +31,6 @@ function ExposureControls({ steps, sigmaAvailable, onChange }: ExposureControlsP
                     spec,
                     (field) => fieldValue(steps, kind, field),
                     (field) => fieldValue(drawn, kind, field),
-                    false,
                 );
                 return (
                     state !== 'hidden' && (

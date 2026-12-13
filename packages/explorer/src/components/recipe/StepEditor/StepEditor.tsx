@@ -26,7 +26,7 @@ export type StepEditorProps = {
     readonly hued: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
-    /** Why an enabled step draws nothing now, per kind; a kind it lacks draws. */
+    /** Why an enabled step draws nothing now, per kind (its summary says so); a kind it lacks draws. */
     readonly idles: Partial<Record<StepKind, string>>;
     readonly onEnable: (kind: StepKind, on: boolean) => void;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
@@ -88,7 +88,7 @@ function StepEditor({
                                 hued={hued}
                                 measured={measured}
                                 sigmaAvailable={sigmaAvailable}
-                                idle={idles[kind] ?? null}
+                                idle={idles[kind] !== undefined}
                                 onField={onField}
                                 onFilterNumber={onFilterNumber}
                                 onFilterColour={onFilterColour}
