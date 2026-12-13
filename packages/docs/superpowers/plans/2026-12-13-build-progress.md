@@ -137,9 +137,9 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 **Contract:** `read(url: string, start: number, endInclusive: number, onRead?: (read: number) => void): Promise<Uint8Array>`; `read` is the bytes held across all parts, absolute; a retried part restarts its own count at 0.
 
-- [ ] Test `onRead ends at the range length` (multi-part read against the existing fake).
-- [ ] Test `onRead falls back when a part is retried, then reaches the length` (fake that fails one part once).
-- [ ] Commit.
+- [x] Test `onRead ends at the range length` (multi-part read against the existing fake).
+- [x] Test `onRead falls back when a part is retried, then reaches the length` (fake that fails one part once).
+- [x] Commit.
 
 ### Task 6: The build reports its stages · review: yes
 

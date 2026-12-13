@@ -35,8 +35,18 @@ async function fetchRange(url: string, start: number, endInclusive: number): Pro
     return response;
 }
 
-/** Streams one part straight into its slot of `out`, so no part-sized buffer outlives the read. */
-async function readPartOnce(url: string, part: ByteRange, out: Uint8Array, offset: number) {
+/**
+ * Streams one part straight into its slot of `out`, so no part-sized buffer outlives the read.
+ * `onGot` hears the part's own byte count, from 0 at the attempt's start.
+ */
+async function readPartOnce(
+    url: string,
+    part: ByteRange,
+    out: Uint8Array,
+    offset: number,
+    onGot: (got: number) => void,
+) {
+    onGot(0);
     const response = await fetchRange(url, part.start, part.endInclusive);
     const expected = part.endInclusive - part.start + 1;
     const reader = response.body?.getReader();
@@ -45,6 +55,7 @@ async function readPartOnce(url: string, part: ByteRange, out: Uint8Array, offse
         if (got + chunk.value.length > expected) break;
         out.set(chunk.value, offset + got);
         got += chunk.value.length;
+        onGot(got);
     }
     if (got !== expected)
         throw fault(`${url} bytes=${part.start}-${part.endInclusive}: got ${got} of ${expected}`);
@@ -57,10 +68,11 @@ async function readPart(
     out: Uint8Array,
     offset: number,
     retryDelayMs: number,
+    onGot: (got: number) => void,
 ) {
     for (let attempt = 0; ; attempt++) {
         try {
-            return await readPartOnce(url, part, out, offset);
+            return await readPartOnce(url, part, out, offset, onGot);
         } catch (error) {
             if (attempt >= RANGE_RETRIES || (error as Error).name === RANGE_FAULT_NAME) throw error;
             await new Promise((resolve) => setTimeout(resolve, retryDelayMs * (attempt + 1)));
@@ -82,12 +94,21 @@ export function createHttpRangeReader(retryDelayMs = RANGE_RETRY_DELAY_MS): Rang
             if (!Number.isInteger(total)) throw new Error(`${url}: no size in Content-Range`);
             return total;
         },
-        async read(url, start, endInclusive) {
+        async read(url, start, endInclusive, onRead) {
             const out = new Uint8Array(endInclusive - start + 1);
             const parts = splitByteRange(start, endInclusive, RANGE_PARTS, RANGE_PART_MIN_BYTES);
+            const held = parts.map(() => 0);
+            let read = 0;
+            const onGot = (index: number) => (got: number) => {
+                read += got - held[index];
+                held[index] = got;
+                onRead?.(read);
+            };
             await Promise.all(
-                parts.map((part) =>
-                    limited(() => readPart(url, part, out, part.start - start, retryDelayMs)),
+                parts.map((part, index) =>
+                    limited(() =>
+                        readPart(url, part, out, part.start - start, retryDelayMs, onGot(index)),
+                    ),
                 ),
             );
             return out;
