@@ -65,8 +65,8 @@ Steps run in a **fixed order**; they toggle and tune, never reorder. A recipe li
 | # | Kind | Required | Params | Default (preset A) |
 |---|---|---|---|---|
 | 1 | `background` | no | none: match neighbours (per-tile offset from the overlap strips) | on |
-| 2 | `normalise` | yes | `low`, `high` percentiles (high ≤ 99.5); `perFilter` overrides | 50, 99.5 |
-| 3 | `stretch` | yes | `curve`, `black`, `white`, `softness` (normalised units) | asinh, 0, 1, 0.05 |
+| 2 | `normalise` | yes | `low`, `high` percentiles (high ≤ 99.5); `perFilter` overrides | 5, 99.5 |
+| 3 | `stretch` | yes | `curve`, `black`, `white` (to 100, log: 1 is the high percentile), `softness` (normalised units) | asinh, 0, 20, 0.15 |
 | 4 | `colour` | yes | `mode` + its params | spread |
 | 5 | `combine` | yes | `mode` | lupton |
 | 6 | `display` | yes | `gain`, `opacity` | 1, 0.8 |
@@ -74,10 +74,10 @@ Steps run in a **fixed order**; they toggle and tune, never reorder. A recipe li
 - **`background` matches neighbours** (spike facts: neighbours share `crval`, their `crpix` differ by exactly 4800, so they meet in a 200-px strip at integer offsets. Where they differ, A−B is one constant per pair, 0–0.03 MJy/sr: ≈ 1σ per pixel, 3–5σ at coarse levels). The build keeps each coadd's overlap strips before the crop, binned 8× (an *edges* file; 8 divides 4800, so binned strips stay aligned). The client takes median(A−B) per neighbour pair in the plan and solves one offset per tile, least squares with zero mean per connected group. Pure utils: `neighbourPairs(manifests)`, `pairOffset(edgesA, edgesB, side)`, `solveOffsets(pairs)`. It is a render step (*controller's call*: a per-tile scalar is a uniform, so toggling is instant, and each tile's cache stays a pure function of its source file).
 - **`normalise`** maps each filter's pooled `[p_low, p_high]` to `[0, 1]`; `perFilter[f].sky|spread` (MJy/sr) replace the measured values; `perFilter[f].gain` multiplies after.
 - **`colour`** gives each mixed filter an sRGB `Vec3`: `spread` is `chromaticColors` over the mix (one filter: white, so it draws grey to white); `fixed` names a colour per filter, and filters sharing a colour form a group (*controller's call*: C's groups are B's per-filter colours with repeats, so one mode serves both); a mixed filter `fixed` doesn't name draws nothing until the visitor picks a colour. The mix slice's per-filter override wins over the mode. `colormap` ignores colours and overrides.
-- **`combine: 'lupton'`** accumulates linear colour, stretches mean intensity and rescales by the same ratio, so stars keep colour (research, astropy `make_lupton_rgb`). **`'add'`** stretches each layer, then sums (NASA / Pixel Clarity style).
+- **`combine: 'lupton'`** accumulates linear colour, stretches mean intensity and rescales by the same ratio, so stars keep colour (research, astropy `make_lupton_rgb`). The channels scale from `black`, not 0, so a black below the sky lifts a pixel whose mean is negative. **`'add'`** stretches each layer, then sums (NASA / Pixel Clarity style).
 - **Resolve** (*controller's call*: a missing filter must not draw a seam): one global set of layer weights, linearised and white-balanced over the mix (each RGB component sums to 1 over the mixed filters, so a flat spectrum reads white and adding a filter doesn't brighten). Per pixel, the accumulated colour is divided by the summed weight (mean of its RGB) of the layers with a finite sample, so a cell or saturated core missing a filter shifts hue but never darkens. No per-cell rebalance.
 - **`colormap`** is valid only with `combine: 'add'`; its input is the alpha-normalised mean of the stretched layers; the validator rejects colormap + lupton (*controller's call*: lupton's colour ratio has no meaning for a single-channel map).
-- Starting numbers are tuned by eye in phase 2; the presets carry them.
+- Starting numbers are tuned by eye in phase 2 and measured against NASA press images (look round 1): low p5 keeps the sky dark grey instead of clipping half the field to black, and white 20 (about p99.99) keeps galaxy cores under white. The presets carry them.
 
 **Presets** are recipe JSON files in `packages/explorer/src/recipes/presets/`, tracked in git, imported statically and parsed at load. All share `normalise` and `display`, `background` on:
 
@@ -88,7 +88,7 @@ Steps run in a **fixed order**; they toggle and tune, never reorder. A recipe li
 | C NASA Carina | asinh | `fixed`: blue F062+F087, green F106+F129, red F158+F184+F213 | lupton |
 | MAST-like | linear; `normalise` 2 → 98 | `colormap` afmhot | add |
 
-MAST-like uses pooled stats, so it shows MAST's stretch character without MAST's seams.
+Spread and Fixed hues use low p5, white 20 and softness 0.15; NASA Carina low p2, white 20 and softness 0.05 (a nebula fills the field, so its sky sits lower). MAST-like uses pooled stats, so it shows MAST's stretch character without MAST's seams.
 
 ## Contracts
 
@@ -262,8 +262,8 @@ type MosaicState = MosaicProgress & {
      Bin         2×2 mean
   Render · instant
    ✓ Background  match neighbours · 4 offsets
-   ✓ Normalise   p50 → p99.5             ›
-   ✓ Stretch     asinh · soft 0.05       ›   ← one row open at a time
+   ✓ Normalise   p5 → p99.5              ›
+   ✓ Stretch     asinh · soft 0.15       ›   ← one row open at a time
      Curve [asinh|linear|log]  Black ─●─  White ─●─  Softness ─●─   Reset step
    ✓ Colour      spread                  ›
    ✓ Combine     shared intensity        ›
@@ -350,25 +350,25 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 | 1 | `background` | render | none |
 | 2 | `normalise` | render | none |
 | 3 | **`fade`** (new, optional) | render | `k` (σ, default 2): `n *= smoothstep(0, k, (v − tileOffset − sky) / σ)`, so pixels below kσ go to sky (normalised 0) |
-| 4 | `stretch` | render | gains `soften: 'fixed' \| 'noise'` (registry default `'fixed'`) and `noiseSigmas` (default 3). With `'noise'`, softness per pixel is `noiseSigmas · σ / spread · filterGain` (normalised units) |
+| 4 | `stretch` | render | gains `soften: 'fixed' \| 'noise'` (registry default `'fixed'`) and `noiseSigmas` (0.5–50, log, default 20). With `'noise'`, softness per pixel is `noiseSigmas · σ / spread · filterGain` (normalised units) |
 | 5–7 | `colour`, `combine`, `display` | render | none |
 
 - *Controller's call:* the noise-aware stretch is a **stretch option, not a separate step**. Softness is one fact, so it gets one writer; a separate step that overrides `stretch.softness` would give it two.
-- `FieldSpec` (number) gains `showWhen?: { key; equals }`, so the editor and the exposure controls show Softness under `fixed` and Sigmas under `noise`.
+- `FieldSpec` (number) gains `showWhen?: { key; equals }`, so the editor and the exposure controls show Softness under `fixed` and Sigmas under `noise`. Where there is no σ, noise mode draws with Softness, so Softness shows and Sigmas shows disabled with its `disabledNote`, "needs float data · using Softness" (*coordinator ruling*: a control that does nothing says why).
 - `StretchCurve` folds into `StretchStep['curve']`, because `packages/shared/src/@types/recipe/` is at the 12-entry cap and `FadeStep` needs the slot.
 - A missing `soften` parses to `'fixed'`, so a user-saved recipe keeps its look. No version bump: per the existing policy, new params take their defaults.
 - **Fade stays off** in every preset (it hides real faint light; the visitor opts in).
-- **Noise softening goes on** in Spread hues, Fixed hues and NASA Carina. MAST-like stays `fixed`. *Controller's call:* it now costs no download, and making cells of unequal depth look alike is what the feature is for. The starting `noiseSigmas` is tuned by eye at the Phase C 📸.
+- **Noise softening goes on** in Spread hues, Fixed hues and NASA Carina. MAST-like stays `fixed`. *Controller's call:* it now costs no download, and making cells of unequal depth look alike is what the feature is for. `noiseSigmas` is 20 in the registry and the three presets: measured at NGC 2862 and Abell 3128, noise mode at 20σ lands within 0.01 sky L of the fixed look at softness 0.15, so previews, which draw with `softness`, look like the floats that replace them.
 
 **GPU.**
 - **σ textures:** one r32float texture per coadd × level, 6 × 6, built from `manifest.sigma` (null → NaN) when `setScene` sees a manifest. A scene coadd already carries its manifest, so the overlay API does not change.
-- A chunk draw binds the σ texture for its own level at accumulate `@group(1) @binding(2)`. A preview binds one shared 1×1 NaN texture.
+- A chunk draw binds the σ texture for its own level at accumulate `@group(1) @binding(2)` (the fade's) and level 0's at `@binding(3)` (the stretch's, see Risks). A preview, or a level the σ grid lacks, binds one shared 1×1 NaN texture.
 - The σ texture is sampled with the existing `sampleFinite` at gutter 0: bilinear between cell centres, taps clamped at the edges, NaN cells skipped. The sample point is `coreUv`, the chunk's interior uv mapped onto the core through a per-draw `coreRect`.
 - **Uniforms:** the display row gains `soften` u32, `noiseSigmas`, `fade` u32 and `fadeK` (32 → 48 B). The layer record gains `coreRect: vec4f` at byte 48 (48 → 64 B, still under the 256-B stride).
 - **Lupton** stretches the summed intensity in the resolve pass, so the per-pixel softness has to reach that pass. The accumulate pass writes a second target, `r16float`, holding Σ softness·mean(weight). The resolve pass divides it by the weight sum, which gives the weight-mean softness, and `stretch()` takes that softness as an argument. In fixed mode the target holds `display.softness` everywhere, so there is one code path with no branch on the mode.
 - Taking the weight-mean of the layers' softness, rather than combining their σ in quadrature, overestimates the intensity's noise by up to √N; `noiseSigmas` absorbs that constant.
 
-**The cold placeholder.** Previews carry no σ, so they draw as before: fixed softness, no fade. σ arrives with the manifest, before any chunk can draw, so a float chunk always has its σ. There is no half-noise-aware state.
+**The cold placeholder.** Previews carry no σ, so they draw as before: fixed softness, no fade. σ arrives with the manifest, before any chunk can draw, so a float chunk always has its σ. There is no half-noise-aware state. Noise mode falls back to `softness` wherever there is no σ (previews only, a production build with no level source, floats not yet arrived), and the panel then shows Softness with Sigmas disabled (*coordinator ruling*).
 
 **Testing** (only what can break):
 - `robustSigma` by hand and on seeded Gaussian noise with outliers.
@@ -378,10 +378,10 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 - A v1 manifest rebuilds.
 - `parseRecipe` defaults for the new fields.
 - `packDisplay` offsets.
-- GPU check `noise`: fade and noise softness against hand values.
+- GPU check `noise`: fade and noise softness against hand values, and σ sampled at the chunk's own core point (`noise-placement`); the resolve's Lupton reads the softness target and applies black first (`lupton-softness`, `lupton-black`).
 
 **Risks.**
-- **A visible jump at each level swap.** Each level's σ is smaller than the one above, so softness drops when a finer level replaces a coarser one; the expected ratio is 1.4–2. The 📸 zooms through a swap. If the jump shows, the stretch reads level 0's grid instead: one line in `planDraws`, while the fade keeps the drawn level's σ, since that is the S/N test on the value drawn.
+- **A visible jump at each level swap.** A finer level's σ is larger than its coarser neighbour's (binning averages noise down), so the drawn level's softness rises when a finer level replaces a coarser one; measured 1.2–1.7 per step. The stretch therefore reads level 0's grid (b3), while the fade keeps the drawn level's σ, since that is the S/N test on the value drawn.
 - **Very crowded cells.** In crowded fields, clipping leaves a σ biased high, so the softness is too soft there. A null cell falls back to its neighbours through the NaN-skipping bilinear.
 
 **Deferred:** err, weight and context arrays; a depth view; a σ from the err array if the data-estimated σ proves too coarse.
