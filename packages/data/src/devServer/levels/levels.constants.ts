@@ -22,6 +22,18 @@ export const LEVEL_PATTERN = /^\d$/;
 export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
 
 export const BUILD_LIMIT = 3;
+/**
+ * One S3 stream runs ~5.2 MB/s (100 MB in 20 s); 16 ranges took 9.2 s. A big read is cut into up
+ * to this many parts of at least `RANGE_PART_MIN_BYTES`.
+ */
+export const RANGE_PARTS = 16;
+export const RANGE_PART_MIN_BYTES = 4 * 1024 * 1024;
+/**
+ * Caps sockets across all builds (3 builds x 16 parts = 48 otherwise). Chosen over a lower
+ * BUILD_LIMIT because builds also decode, bin and gzip on the CPU, which a lower limit would
+ * idle, while S3's per-connection speed is the bottleneck: 24 parts keep it busy.
+ */
+export const MAX_CONCURRENT_PARTS = 24;
 /** A hung S3 read would hold a build slot forever; 2 min still fits the ~100 MB science block on a slow link. */
 export const RANGE_READ_TIMEOUT_MS = 120_000;
 export const RETRY_AFTER_S = 2;
