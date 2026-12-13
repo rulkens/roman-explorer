@@ -47,7 +47,7 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky, level }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
-        const offset = display.offsets[fileSetName] ?? 0;
+        const offset = display.backgrounds[fileSetName]?.offset ?? 0;
         const spread = Math.max(layer.spread, MIN_SPREAD);
         const preview = previewSky !== null;
         const [sky, scale] = preview

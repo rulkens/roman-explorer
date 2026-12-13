@@ -42,14 +42,16 @@ describe('mosaicDisplay', () => {
         expect(over.spread).toBeCloseTo(SINH_1_99 - SINH_1, 5);
     });
 
-    it('background off empties offsets', () => {
+    it('background off empties backgrounds', () => {
         const offsets = { r1_f158: 0.5 };
         const off = {
             ...spreadHues,
             steps: spreadHues.steps.filter((s) => s.kind !== 'background'),
         };
-        expect(mosaicDisplay(spreadHues, [], {}, offsets, {}).offsets).toEqual(offsets);
-        expect(mosaicDisplay(off, [], {}, offsets, {}).offsets).toEqual({});
+        expect(mosaicDisplay(spreadHues, [], {}, offsets, {}).backgrounds).toEqual({
+            r1_f158: { offset: 0.5, surface: 0 },
+        });
+        expect(mosaicDisplay(off, [], {}, offsets, {}).backgrounds).toEqual({});
     });
 
     it('mosaicDisplay carries fade k, null without the step', () => {

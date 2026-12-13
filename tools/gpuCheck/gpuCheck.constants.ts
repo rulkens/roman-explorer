@@ -66,7 +66,7 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     stretch: { curve: 'linear', black: 0, white: 1, softness: 1, soften: 'fixed', noiseSigmas: 3 },
     combine: 'lupton',
     colormap: null,
-    offsets: {},
+    backgrounds: {},
     fade: null,
     gain: 1,
     opacity: 1,

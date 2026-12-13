@@ -2,12 +2,13 @@ import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { CombineStep } from '@roman-explorer/shared/@types/recipe/steps/CombineStep';
 import type { SaturationStep } from '@roman-explorer/shared/@types/recipe/steps/SaturationStep';
 import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
+import type { CoaddBackground } from '../levels/CoaddBackground';
 import type { LayerParams } from '../overlay/LayerParams';
 import type { ToneParams } from './ToneParams';
 
 /**
  * How the mosaic on the sky is drawn, as opposed to which tiles it holds: changing it never rebuilds a
- * tile. `offsets` are MJy/sr by fileSetName, `{}` when the recipe has no background step.
+ * tile. `backgrounds` are by fileSetName, `{}` when the recipe has no background step.
  */
 export type MosaicDisplay = {
     layers: LayerParams[];
@@ -16,7 +17,7 @@ export type MosaicDisplay = {
     stretch: Omit<StretchStep, 'kind'>;
     combine: CombineStep['mode'];
     colormap: 'afmhot' | 'grey' | null;
-    offsets: Record<string, number>;
+    backgrounds: Record<string, CoaddBackground>;
     /** Fade k in σ; null when the recipe has no fade step. */
     fade: number | null;
     gain: number;
