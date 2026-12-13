@@ -1,7 +1,7 @@
 import { ang2pix_nest } from '@hscmap/healpix';
 import { expect, test } from 'vitest';
 import { HP_ORDER } from '../../src/skycells.constants';
-import { skycellHp } from '../../src/utils/skycellHp';
+import { skycellHp } from '../../src/utils/skycells/skycellHp';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const pixel = (ra: number, dec: number) =>

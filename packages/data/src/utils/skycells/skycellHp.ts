@@ -1,6 +1,6 @@
 import { vec2pix_nest } from '@hscmap/healpix';
-import { HP_ORDER } from '../skycells.constants';
-import { sphericalCap } from './geometry/sphericalCap';
+import { HP_ORDER } from '../../skycells.constants';
+import { sphericalCap } from '../geometry/sphericalCap';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /** Order-HP_ORDER NESTED pixel of the skycell centre (see sphericalCap). */

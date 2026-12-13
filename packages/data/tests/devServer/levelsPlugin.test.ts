@@ -8,7 +8,7 @@ import type { Connect, ViteDevServer } from 'vite';
 import { afterEach, expect, test } from 'vitest';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { levelsPlugin } from '../../src/devServer/levels/levelsPlugin';
-import { decodeChunk } from '../../src/utils/levels/decodeChunk';
+import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
 import { LEVEL_MANIFEST_VERSION } from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
@@ -83,7 +83,7 @@ test('a second request is served from disk with no read', async () => {
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
     const chunk = await fetch(`${origin}${base}/5/0_0`, { headers: { 'accept-encoding': 'gzip' } });
     expect(chunk.headers.get('content-type')).toBe('application/octet-stream');
-    const top = decodeChunk(await chunk.arrayBuffer());
+    const top = decodeF32Chunk(await chunk.arrayBuffer());
     expect([top.width, top.height]).toEqual([152, 152]);
     expect((await fetch(`${origin}${base}/edges`)).status).toBe(200);
     expect(counter.calls).toBe(reads);

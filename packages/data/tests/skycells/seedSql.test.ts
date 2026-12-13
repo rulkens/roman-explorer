@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { Skycell } from '../../src/@types/skycells/Skycell';
 import { seedSql } from '../../src/utils/seedSql/seedSql';
-import { skycellHp } from '../../src/utils/skycellHp';
+import { skycellHp } from '../../src/utils/skycells/skycellHp';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 const CORNERS: Vec2[] = [

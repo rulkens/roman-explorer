@@ -21,6 +21,7 @@
         "./@types/levels/*": "./src/@types/levels/*.ts",
         "./@types/asdf/*": "./src/@types/asdf/*.ts",
         "./utils/levels/*": "./src/utils/levels/*.ts",
+        "./utils/codec/*": "./src/utils/codec/*.ts",
         "./utils/noise/*": "./src/utils/noise/*.ts",
         "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts",
         "./devServer/levels.constants": "./src/devServer/levels/levels.constants.ts",

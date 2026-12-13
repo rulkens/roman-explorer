@@ -1,4 +1,4 @@
-import { encodeChunk } from '@roman-explorer/data/utils/levels/encodeChunk';
+import { encodeF32Chunk } from '@roman-explorer/data/utils/codec/encodeF32Chunk';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createLevelSource } from '../../src/services/levelSource/levelSource';
 
@@ -52,7 +52,7 @@ test("a failed build rejects with the server's reason", async () => {
 
 test('a chunk is read from its level path', async () => {
     const data = new Float32Array([1, NaN, -2, 3]);
-    const bytes = encodeChunk({ width: 2, height: 2, gutter: 1, data });
+    const bytes = encodeF32Chunk({ width: 2, height: 2, gutter: 1, data });
     const fetcher = vi
         .fn<typeof fetch>()
         .mockResolvedValue(new Response(bytes.buffer as ArrayBuffer));

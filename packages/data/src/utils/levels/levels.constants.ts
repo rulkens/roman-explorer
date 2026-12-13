@@ -22,6 +22,3 @@ export const EDGE_SIDES: readonly EdgeSide[] = ['xLow', 'xHigh', 'yLow', 'yHigh'
 export const HISTOGRAM_BINS = 16384;
 export const HISTOGRAM_ASINH_MIN = -5;
 export const HISTOGRAM_ASINH_MAX = 10;
-/** RXL1 chunk wire format: magic, then width, height, gutter as u32 LE, then the floats. */
-export const CHUNK_MAGIC = 'RXL1';
-export const CHUNK_HEADER_BYTES = 16;

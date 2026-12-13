@@ -33,7 +33,7 @@ import {
 } from '../../utils/levels/levels.constants';
 import { SIGMA_GRID, SIGMA_MIN_COUNT, SIGMA_SAMPLE_MAX } from '../../utils/noise/noise.constants';
 import { sigmaGrid } from '../../utils/noise/sigmaGrid';
-import { parseFileSetName } from '../../utils/parseFileSetName';
+import { parseFileSetName } from '../../utils/skycells/parseFileSetName';
 import { cropCore } from '../../utils/source/cropCore';
 import { saturatedPixels } from '../../utils/source/saturatedPixels';
 import { blockMd5 } from './blockMd5';

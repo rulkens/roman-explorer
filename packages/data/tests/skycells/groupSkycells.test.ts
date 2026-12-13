@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { InventoryRow } from '../../src/@types/skycells/InventoryRow';
-import { groupSkycells } from '../../src/utils/groupSkycells';
+import { groupSkycells } from '../../src/utils/skycells/groupSkycells';
 
 const group = (rows: InventoryRow[]) => groupSkycells(rows).skycells;
 

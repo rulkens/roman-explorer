@@ -1,4 +1,4 @@
-import { CORNER_PRECISION, MIN_REGION_NUMBERS, REGION_KEYWORD } from '../skycells.constants';
+import { CORNER_PRECISION, MIN_REGION_NUMBERS, REGION_KEYWORD } from '../../skycells.constants';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 /** Parses a MAST `POLYGON ICRS ra dec ...` region into [ra, dec] degrees rounded to 6 places. */

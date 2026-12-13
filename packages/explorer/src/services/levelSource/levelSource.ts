@@ -6,7 +6,7 @@ import {
     LEVELS_ROUTE_PREFIX,
     MANIFEST_SEGMENT,
 } from '@roman-explorer/data/devServer/levels.constants';
-import { decodeChunk } from '@roman-explorer/data/utils/levels/decodeChunk';
+import { decodeF32Chunk } from '@roman-explorer/data/utils/codec/decodeF32Chunk';
 import type { LevelSource } from '../../@types/levels/LevelSource';
 import {
     BUILDING_STATUS,
@@ -58,10 +58,10 @@ export function createLevelSource(fetcher: typeof fetch = fetch): LevelSource {
         manifest,
         async chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal) {
             const path = `${base(coadd)}/${key.level}/${key.cx}_${key.cy}`;
-            return { ...decodeChunk(await bytes(path, signal)), key };
+            return { ...decodeF32Chunk(await bytes(path, signal)), key };
         },
         async edges(coadd: CoaddRef, signal: AbortSignal) {
-            return decodeChunk(await bytes(`${base(coadd)}/${EDGES_SEGMENT}`, signal));
+            return decodeF32Chunk(await bytes(`${base(coadd)}/${EDGES_SEGMENT}`, signal));
         },
     };
 }

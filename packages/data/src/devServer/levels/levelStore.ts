@@ -2,7 +2,7 @@ import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import type { ChunkKey } from '../../@types/levels/ChunkKey';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
-import { encodeChunk } from '../../utils/levels/encodeChunk';
+import { encodeF32Chunk } from '../../utils/codec/encodeF32Chunk';
 import { LEVEL_MANIFEST_VERSION } from '../../utils/levels/levels.constants';
 import {
     CHUNK_EXTENSION,
@@ -55,8 +55,9 @@ export function createLevelStore(root: string): LevelStore {
             for (const levelDir of new Set(chunks.map((chunk) => dirname(chunkPath(chunk.key))))) {
                 await mkdir(levelDir, { recursive: true });
             }
-            for (const chunk of chunks) await writeAtomic(chunkPath(chunk.key), encodeChunk(chunk));
-            await writeAtomic(join(dir, EDGES_FILE), encodeChunk({ ...edges, gutter: 0 }));
+            for (const chunk of chunks)
+                await writeAtomic(chunkPath(chunk.key), encodeF32Chunk(chunk));
+            await writeAtomic(join(dir, EDGES_FILE), encodeF32Chunk({ ...edges, gutter: 0 }));
             await writeAtomic(join(dir, MANIFEST_FILE), JSON.stringify(manifest));
         },
     };
