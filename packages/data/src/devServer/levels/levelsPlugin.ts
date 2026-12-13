@@ -99,6 +99,9 @@ function levelsMiddleware(
         const { fileSetName } = coadd;
         const started = performance.now();
         board.running(fileSetName);
+        // A faulted read's sibling parts still report; once this build settles they must not
+        // land on its failed entry, or on the next build's.
+        let live = true;
         try {
             // A request that saw no manifest just before a build landed it must not start a second one.
             const cached = await store.readManifest(fileSetName);
@@ -107,8 +110,12 @@ function levelsMiddleware(
                 return cached;
             }
             const manifest = await buildCoaddLevels(coadd, reader, store, logger, {
-                stage: (stage) => board.stage(fileSetName, stage),
-                read: (read, total) => board.read(fileSetName, read, total),
+                stage: (stage) => {
+                    if (live) board.stage(fileSetName, stage);
+                },
+                read: (read, total) => {
+                    if (live) board.read(fileSetName, read, total);
+                },
             });
             board.done(fileSetName);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);
@@ -119,12 +126,18 @@ function levelsMiddleware(
             board.failed(fileSetName, reason);
             logger.error(`levels: ${fileSetName} failed: ${reason}`);
             throw error;
+        } finally {
+            live = false;
         }
     }
     const queue = createBuildQueue(build, BUILD_LIMIT);
 
     async function answer(route: LevelRoute, req: IncomingMessage, res: ServerResponse) {
-        if (route.kind === 'progress') return progressRoute(req, res, board, store);
+        // A HEAD would open a stream that never ends.
+        if (route.kind === 'progress')
+            return req.method === 'GET'
+                ? progressRoute(req, res, board, store)
+                : send(req, res, 405, 'text/plain', '');
         const { fileSetName } = route.coadd;
         if (route.kind === 'manifest') {
             // A build that landed since the failure wins: the reason is stale.

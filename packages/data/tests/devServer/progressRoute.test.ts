@@ -43,6 +43,12 @@ test('progress answers 400 for a bad name', async () => {
     expect((await fetch(`${origin}/levels/progress`)).status).toBe(400);
 });
 
+test('progress answers HEAD 405 rather than a stream that never ends', async () => {
+    const { origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    const url = `${origin}/levels/progress?coadds=${coadd.fileSetName}`;
+    expect((await fetch(url, { method: 'HEAD' })).status).toBe(405);
+});
+
 test('progress snapshot says done for a cached coadd and idle for an unknown one', async () => {
     const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
     mkdirSync(join(root, coadd.fileSetName));
@@ -71,7 +77,8 @@ test("progress streams a cold build's stages in order and its reads up to the to
 
     expect(builds[0].phase).toBe('idle');
     const stages = builds.map((build) => build.stage).filter((stage) => stage !== null);
-    expect([...new Set(stages)]).toEqual(['source', 'verify', 'mask', 'crop', 'bin']);
+    const steps = stages.filter((stage, i) => stage !== stages[i - 1]);
+    expect(steps).toEqual(['source', 'verify', 'mask', 'crop', 'bin']);
     const { read, total } = builds.at(-1)!;
     expect(total).toBeGreaterThan(0);
     expect(read).toBe(total);

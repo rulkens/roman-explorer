@@ -27,6 +27,7 @@ export const PROGRAM_PATTERN = /^\d{1,6}$/;
  */
 export const FILE_SET_PATTERN = /^r(\d{5})_[a-z]_v\d+_\w+_f\d{3}$/;
 export const LEVEL_PATTERN = /^\d$/;
+export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
 
 /**
  * `GET /levels/progress?coadds=<fileSetName>,…` streams server-sent `build` events, each one
@@ -42,7 +43,6 @@ export const MAX_PROGRESS_COADDS = 128;
 export const PROGRESS_THROTTLE_MS = 250;
 /** A comment line now and then keeps proxies and the browser from dropping an idle stream. */
 export const PROGRESS_KEEPALIVE_MS = 15_000;
-export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
 
 /** A build's stages in run order; the explorer shows one Prepare row per stage, in this order. */
 export const BUILD_STAGES: readonly BuildStage[] = ['source', 'verify', 'mask', 'crop', 'bin'];

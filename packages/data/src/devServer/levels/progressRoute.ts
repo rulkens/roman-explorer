@@ -42,10 +42,14 @@ export async function progressRoute(
         res.writeHead(400, { 'Content-Type': 'text/plain' });
         return void res.end('progress wants coadds=<fileSetName>,…');
     }
+    // A client that hangs up during the manifest reads must not leave a subscription behind.
+    let gone = false;
+    res.on('close', () => (gone = true));
     // A corrupt manifest is the manifest route's to report; here it is just not built.
     const cached = await Promise.all(
         [...names].map((name) => store.readManifest(name).catch(() => null)),
     );
+    if (gone) return;
     const sent = new Map<string, CoaddBuild>();
     const waiting = new Map<string, NodeJS.Timeout>();
     function send(build: CoaddBuild) {
