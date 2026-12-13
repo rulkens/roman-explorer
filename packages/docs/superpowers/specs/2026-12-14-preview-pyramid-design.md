@@ -27,6 +27,7 @@ Our own pyramid already holds the right data at every scale; only the small leve
 - **owner:** the LMC gets only its latest visit per pair (latest `exposure_start_time`), not the longest exposure.
 - **owner (on the controller's suggestion):** a region's visit rule applies in the one place that already picks a visit: `groupSkycells`, at seed time. The seed reads the region list, so the D1 `coadd` table holds the region's pick, and full resolution and previews both read it. Small and large LMC selections then draw the same visit, with no visit logic in the app. Outside curated regions the longest exposure still applies.
 - **owner:** outside curated regions, a selection above 16 skycells shows the coverage outline only. The MAST quick-look previews are removed from the explorer entirely.
+- **owner:** a skycell outline with no preview behind it is striped, so 'nothing to show here' reads differently from 'still loading'. *Controller's proposal:* stripe each skycell, not the whole selection, since a selection can straddle a curated region's border. Use thin diagonal hatching in a muted token colour, drawn by the same overlay as the outlines.
 
 ## Measurements
 
