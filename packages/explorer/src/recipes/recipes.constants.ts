@@ -4,6 +4,7 @@ import type { ExposureField } from '../@types/recipe/editor/ExposureField';
 import type { PrepRow } from '../@types/recipe/editor/PrepRow';
 import type { StepDef } from '../@types/recipe/editor/StepDef';
 import { BACKGROUND_STEP } from './steps/backgroundStep.constants';
+import { BALANCE_STEP } from './steps/balanceStep.constants';
 import { COLOUR_STEP } from './steps/colourStep.constants';
 import { COMBINE_STEP } from './steps/combineStep.constants';
 import { DISPLAY_STEP } from './steps/displayStep.constants';
@@ -23,6 +24,7 @@ export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     colour: COLOUR_STEP,
     combine: COMBINE_STEP,
     luminance: LUMINANCE_STEP,
+    balance: BALANCE_STEP,
     localContrast: LOCAL_CONTRAST_STEP,
     tone: TONE_STEP,
     saturation: SATURATION_STEP,

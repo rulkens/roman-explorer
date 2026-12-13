@@ -38,17 +38,20 @@ export const SEAM_ZOOMS: SeamZoom[] = [
     { name: 'fine', fovDeg: 0.1, minLevel: 0, maxLevel: 1 },
 ];
 /** Each mode runs every zoom and the level switch: softness and the fade read σ, so each must hold at every line.
- * Local contrast at detail 1.2 amplifies any step already in its input (NGC 2862's visit line, spec Risks). */
+ * Local contrast at detail 1.2 amplifies any step already in its input (NGC 2862's visit line, spec Risks). Balance
+ * maps every channel by its anchors' slope, which can exceed 1 and so amplify a step too. */
 export const SEAM_MODES: SeamMode[] = [
-    { name: 'fixed', soften: 'fixed', fade: null, contrast: null },
-    { name: 'noise', soften: 'noise', fade: null, contrast: null },
-    { name: 'fade', soften: 'noise', fade: 2, contrast: null },
+    { name: 'fixed', soften: 'fixed', fade: null, contrast: null, balance: false },
+    { name: 'noise', soften: 'noise', fade: null, contrast: null, balance: false },
+    { name: 'fade', soften: 'noise', fade: 2, contrast: null, balance: false },
     {
         name: 'contrast',
         soften: 'noise',
         fade: null,
         contrast: { radius: 20, compress: 0.5, knee: 0.25, detail: 1.2 },
+        balance: false,
     },
+    { name: 'balance', soften: 'noise', fade: null, contrast: null, balance: true },
 ];
 /** The level-switch partner of the fine zoom: the same regions one level coarser. */
 export const SWITCH_ZOOM: SeamZoom = { name: 'switch', fovDeg: 0.2, minLevel: 2, maxLevel: 2 };

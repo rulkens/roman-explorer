@@ -43,3 +43,8 @@ export const CONTRAST_SIZE_STEP = 64;
 /** Display luma floor before log2: below 8-bit sRGB's first step (3e-4 linear), so every shown level keeps its log. */
 export const CONTRAST_FLOOR = 1e-4;
 export const ARCSEC_PER_DEG = 3600;
+/** Balance's sky anchor is each filter's pooled median, whatever `normalise.low` sets the sky's level to. */
+export const ANCHOR_SKY_PERCENT = 50;
+/** A channel whose white and sky anchors differ by less (display-linear) has no signal to balance and stays as it is:
+ * green in a blue + red mix. */
+export const BALANCE_MIN_SPAN = 1e-4;

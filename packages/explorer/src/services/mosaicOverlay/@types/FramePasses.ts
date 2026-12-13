@@ -1,3 +1,4 @@
+import type { FullscreenPass } from './FullscreenPass';
 import type { GpuMesh } from './GpuMesh';
 
 /**
@@ -7,10 +8,13 @@ import type { GpuMesh } from './GpuMesh';
  * view's records after the previous view's.
  */
 export type FramePasses = {
+    /** The anchor pass (balance on), run first: the resolve reads its target. Null with balance off. */
+    anchor: FullscreenPass | null;
     accumulate: GPURenderPipeline;
     composite: GPURenderPipeline;
     resolve: GPURenderPipeline;
-    /** Bind group 0 of each pipeline: view and display; display and members; display, the pair and luminance. */
+    /** Bind group 0 of each pipeline: view and display; display and members; display, the pair, luminance and the
+     * anchor target. */
     frameGroup: GPUBindGroup;
     compositeGroup: GPUBindGroup;
     resolveGroup: GPUBindGroup;

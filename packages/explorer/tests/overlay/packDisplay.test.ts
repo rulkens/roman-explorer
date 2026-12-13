@@ -49,6 +49,7 @@ const display: MosaicDisplay = {
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
     contrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
+    balance: null,
 };
 const f32 = (values: number[]) => values.map(Math.fround);
 
@@ -148,6 +149,25 @@ describe('packDisplay', () => {
         const contrast = { radius: 30, compress: 0.4, knee: 0.2, detail: 1.3 };
         const row = packDisplay({ ...display, contrast }, []).display;
         expect(Array.from(row.subarray(30, 33))).toEqual(f32([0.4, 0.2, 1.3]));
+    });
+
+    it('packDisplay writes balanceOn at 116 and one 32 B anchor record per layer', () => {
+        expect(packDisplay(display, []).display[29]).toBe(0);
+        expect(packDisplay(display, []).anchors.length).toBe(0);
+        const anchor = { sky: 0.4, low: 0.36, high: 1.96, stretchSigma: 0.01 };
+        const balance = [
+            { ...anchor, filter: 'F213', group: 1 },
+            { ...anchor, filter: 'F146', group: 'luminance' as const },
+        ];
+        const { display: row, anchors } = packDisplay({ ...display, balance }, []);
+        expect(row[29]).toBe(1);
+        expect(anchors.byteLength).toBe(2 * 32);
+        // weight vec3f @0 (its group's), group i32 @12 (-1 luminance), sky @16, low @20, spread @24, stretchSigma @28.
+        const groups = new Int32Array(anchors.buffer);
+        expect([groups[3], groups[8 + 3]]).toEqual([1, -1]);
+        expect(Array.from(anchors.subarray(0, 3))).toEqual([0, 0, 1]);
+        expect(Array.from(anchors.subarray(4, 8))).toEqual(f32([0.4, 0.36, 1.6, 0.01]));
+        expect(Array.from(anchors.subarray(8, 11))).toEqual([0, 0, 0]);
     });
 
     it('packContrast lays the uv map at 0 and 8 and sigmaPx at 16', () => {

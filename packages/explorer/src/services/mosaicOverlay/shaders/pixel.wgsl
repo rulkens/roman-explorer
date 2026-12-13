@@ -23,7 +23,7 @@ struct Display {
     contrast: f32,
     saturation: f32,
     vibrance: f32,
-    pad116: f32,
+    balanceOn: f32,
     contrastCompress: f32,
     contrastKnee: f32,
     contrastDetail: f32,

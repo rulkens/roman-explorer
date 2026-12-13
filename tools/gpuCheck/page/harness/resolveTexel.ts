@@ -1,3 +1,4 @@
+import { createAnchorPass } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/createAnchorPass';
 import {
     COMPOSITE_TARGET,
     DISPLAY_TARGET,
@@ -20,7 +21,7 @@ import { readTexture } from './readTexture';
  */
 export async function resolveTexel(
     device: GPUDevice,
-    { resolve, output }: CheckPipelines,
+    { resolve, output, anchor }: CheckPipelines,
     { summed, softness, display: shown }: Pick<ResolveCase, 'summed' | 'softness' | 'display'>,
     format: GPUTextureFormat,
 ): Promise<ArrayBuffer> {
@@ -61,6 +62,11 @@ export async function resolveTexel(
                 { binding: 1, resource: sums.createView() },
                 { binding: 2, resource: soft.createView() },
                 { binding: 3, resource: lum.createView() },
+                // Never drawn: these cases draw no balance, and balanceOn 0 leaves it unread.
+                {
+                    binding: 4,
+                    resource: createAnchorPass(device, anchor, displayRow).target.createView(),
+                },
             ],
         }),
     );

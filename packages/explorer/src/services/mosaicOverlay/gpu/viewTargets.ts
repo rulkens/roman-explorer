@@ -8,12 +8,14 @@ import {
     SOFTNESS_TARGET,
 } from '../mosaicOverlay.constants';
 
-/** One view's targets at `size` (device px) and the composite and resolve groups over them; the frame loop owns them. */
+/** One view's targets at `size` (device px) and the composite and resolve groups over them, the resolve's reading the
+ * frame's one `anchors` target too; the frame loop owns them. */
 export function viewTargets(
     device: GPUDevice,
     composite: GPURenderPipeline,
     resolve: GPURenderPipeline,
     displayBuffer: GPUBuffer,
+    anchors: GPUTexture,
     size: Vec2,
 ): SizedTargets {
     const [members, sums, softnesses, luminance, display] = [
@@ -43,6 +45,7 @@ export function viewTargets(
             { binding: 1, resource: sums.createView() },
             { binding: 2, resource: softnesses.createView() },
             { binding: 3, resource: luminance.createView() },
+            { binding: 4, resource: anchors.createView() },
         ],
     });
     return { members, sums, softnesses, luminance, display, compositeGroup, resolveGroup };

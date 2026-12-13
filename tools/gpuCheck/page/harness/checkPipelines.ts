@@ -1,5 +1,6 @@
 import {
     accumulatePipeline,
+    anchorPipeline,
     blurPipelines,
     compositePipeline,
     outputPipeline,
@@ -16,5 +17,6 @@ export function checkPipelines(device: GPUDevice, format: GPUTextureFormat): Che
         resolve: resolvePipeline(device),
         output: outputPipeline(device, format),
         blurs: blurPipelines(device),
+        anchor: anchorPipeline(device),
     };
 }

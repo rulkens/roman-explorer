@@ -142,6 +142,22 @@ describe('mosaicDisplay', () => {
         expect(present.saturation).toEqual({ saturation: 1.2, vibrance: 0.3 });
     });
 
+    it('balance is null without its step and until every mixed filter is measured', () => {
+        const balanced = {
+            ...spreadHues,
+            steps: [...spreadHues.steps, { kind: 'balance' as const }],
+        };
+        const mix = [{ filter: 'F106' }, { filter: 'F158' }];
+        const both = { F106: histogram, F158: histogram };
+        expect(mosaicDisplay(spreadHues, mix, both, {}, {}).balance).toBeNull();
+        expect(mosaicDisplay(balanced, mix, { F158: histogram }, {}, {}).balance).toBeNull();
+        const anchors = mosaicDisplay(balanced, mix, both, {}, {}).balance;
+        expect(anchors?.map((a) => [a.filter, a.group])).toEqual([
+            ['F106', 0],
+            ['F158', 1],
+        ]);
+    });
+
     it('local contrast is identity without its step, its params with it', () => {
         expect(mosaicDisplay(spreadHues, [], {}, {}, {}).contrast).toMatchObject({
             compress: 0,

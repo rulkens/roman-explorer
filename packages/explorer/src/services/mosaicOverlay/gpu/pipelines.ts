@@ -1,4 +1,5 @@
 import {
+    ANCHOR_TARGET,
     COMPOSITE_TARGET,
     CONTRAST_TARGET,
     DISPLAY_TARGET,
@@ -7,6 +8,7 @@ import {
 } from '../mosaicOverlay.constants';
 import {
     ACCUMULATE_WGSL,
+    ANCHOR_WGSL,
     COMPOSITE_WGSL,
     CONTRAST_WGSL,
     OUTPUT_WGSL,
@@ -83,6 +85,16 @@ export function resolvePipeline(device: GPUDevice): GPURenderPipeline {
         layout: 'auto',
         vertex: { module, entryPoint: 'vs_fullscreen' },
         fragment: { module, entryPoint: 'fs_resolve', targets: [DISPLAY_TARGET] },
+    });
+}
+
+/** The anchor pass into ANCHOR_TARGET: the balance anchors' colours, one texel each. */
+export function anchorPipeline(device: GPUDevice): GPURenderPipeline {
+    const module = device.createShaderModule({ code: ANCHOR_WGSL });
+    return device.createRenderPipeline({
+        layout: 'auto',
+        vertex: { module, entryPoint: 'vs_fullscreen' },
+        fragment: { module, entryPoint: 'fs_anchor', targets: [ANCHOR_TARGET] },
     });
 }
 

@@ -1,11 +1,11 @@
 /**
  * Byte-layout contract: the WGSL of the overlay's passes and the uniforms `packView`/`packDisplay`/`packContrast` write.
  * View, accumulate g0 b0 (64 B): m mat3x3f @0 (three columns, each padded to 16 B), p vec4f @48.
- * Display, accumulate g0 b1 = composite g0 b0 = resolve g0 b0 = output g0 b0 (144 B): curve u32 @0 (0 asinh, 1 linear, 2 log),
+ * Display, accumulate g0 b1 = composite g0 b0 = resolve g0 b0 = output g0 b0 = anchor g0 b0 (144 B): curve u32 @0 (0 asinh, 1 linear, 2 log),
  *   combine u32 @4 (0 lupton, 1 add, 2 screen), colormap u32 @8 (0 none, 1 afmhot, 2 grey), black @12, white @16, softness @20,
  *   gain @24, opacity @28, soften u32 @32 (0 fixed, 1 noise), noiseSigmas @36, fade u32 @40 (0 off, 1 on), fadeK @44,
  *   lumAmount @48 (0 = no luminance step), curveY vec4f @64 and curveY4 @96 (the tone knots' output L),
- *   curveM vec4f @80 and curveM4 @100 (their slopes), contrast @104, saturation @108, vibrance @112, @116 unused,
+ *   curveM vec4f @80 and curveM4 @100 (their slopes), contrast @104, saturation @108, vibrance @112, balanceOn @116 (0 off, 1 on),
  *   contrastCompress @120, contrastKnee @124, contrastDetail @128 (identity: 0, any, 1), padded to 144 B.
  * Layer, accumulate g1 b0, dynamic offset at a 256 B stride (48 B): anchor vec3f @0, tileOffset @12, sky @16,
  *   spread @20, filterGain @24, preview @28 (1: no gutter), stretchSigma @32 and fadeSigma @36 (the filter's pooled σ
@@ -15,16 +15,24 @@
  * Composite targets = resolve g0 b1, g0 b2: rgba16float (weighted rgb, screen: Σ −ln(1 − weighted rgb); alpha the
  *   weight), r16float Σ softness · mean(weight).
  * Luminance target = resolve g0 b3: the group target's layout, the luminance filter's draws summed by accumulate.
+ * Anchor, anchor g0 b1, a storage array at a 32 B stride: weight vec3f @0 (its group's), group i32 @12 (-1 the
+ *   luminance filter), sky @16, low @20, spread @24, stretchSigma @28. Anchor target = resolve g0 b4: rgba16float
+ *   2×1, the sky anchor's display-linear rgb at x 0, the white's at x 1.
  * Display target = output g0 b1 (the main view's) = blur-across g0 b1 (the base view's): rgba16float, display-linear
- *   rgb (combine, luminance, gain), alpha coverage 0 or 1.
+ *   rgb (combine, luminance, balance, gain), alpha coverage 0 or 1.
  * Contrast, blur g0 b0 = output g0 b2 (32 B): uvScale vec2f @0, uvOffset vec2f @8, sigmaPx @16. Blur-across target =
  *   blur-down g0 b1, blur-down target = output g0 b3 (sampled through g0 b4): rg16float r Σ g·w·ℓ, g Σ g·w.
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
-import { CONTRAST_FLOOR, CONTRAST_PAD_SIGMAS } from '../../../utils/display/display.constants';
+import {
+    BALANCE_MIN_SPAN,
+    CONTRAST_FLOOR,
+    CONTRAST_PAD_SIGMAS,
+} from '../../../utils/display/display.constants';
 import { CHROMA_MAX, CONTRAST_PIVOT, LUMA, LUMA_MIN, SCREEN_MAX } from '../mosaicOverlay.constants';
 import accumulate from './accumulate.wgsl?raw';
+import anchor from './anchor.wgsl?raw';
 import composite from './composite.wgsl?raw';
 import contrast from './contrast.wgsl?raw';
 import finish from './finish.wgsl?raw';
@@ -53,7 +61,13 @@ export const ACCUMULATE_WGSL = [
     accumulate,
 ].join('\n');
 export const COMPOSITE_WGSL = [PIXEL_WGSL, fullscreen, composite].join('\n');
-export const RESOLVE_WGSL = [PIXEL_WGSL, fullscreen, resolve].join('\n');
+export const ANCHOR_WGSL = [PIXEL_WGSL, fullscreen, anchor].join('\n');
+export const RESOLVE_WGSL = [
+    PIXEL_WGSL,
+    fullscreen,
+    `const BALANCE_MIN_SPAN: f32 = ${BALANCE_MIN_SPAN};`,
+    resolve,
+].join('\n');
 export const CONTRAST_WGSL = [
     PIXEL_WGSL,
     fullscreen,

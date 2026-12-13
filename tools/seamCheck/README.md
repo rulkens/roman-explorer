@@ -13,10 +13,10 @@ WebGPU adapter and refuses a software one. Then it imports `page/seamPage.ts` th
 shares the running app's store and saga context, and drives the app as a person would: for each
 field it opens a fresh page, selects the field's 2x2 block in its filters under its preset (opacity 1)
 and waits at each zoom until every coadd is measured and draws the view's one target level. At each zoom it
-measures four modes (`SEAM_MODES`): `fixed` softness, `noise` softening, `fade` (noise with
-the fade at k 2), since softness and the fade read σ and must match across every line too, and `contrast`
+measures five modes (`SEAM_MODES`): `fixed` softness, `noise` softening, `fade` (noise with
+the fade at k 2), since softness and the fade read σ and must match across every line too, `contrast`
 (noise with local contrast at radius 20″, compress 0.5, detail 1.2), since a detail gain above 1 amplifies any
-step already in its input.
+step already in its input, and `balance` (noise with the balance step on), whose per-channel slope can too.
 It reads the overlay canvas back (8-bit sRGB, what a person sees) and projects the block's lines
 with a CPU twin of `projection.wgsl` (which the GPU check pins to Aladin).
 

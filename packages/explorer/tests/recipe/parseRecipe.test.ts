@@ -97,15 +97,15 @@ describe('parseRecipe', () => {
         expect(out).toEqual([{ step: 0, message: 'Colour map needs Combine set to Add' }]);
     });
 
-    it('luminance with a colour map is rejected', () => {
-        const out = parseRecipe(
-            file([
-                { kind: 'colour', mode: 'colormap', map: 'grey' },
-                { kind: 'combine', mode: 'add' },
-                { kind: 'luminance', filter: 'F146', amount: 1 },
-            ]),
-        );
-        expect(out).toEqual([{ step: 2, message: 'Luminance needs Colour set to Filter hues' }]);
+    it('luminance or balance with a colour map is rejected', () => {
+        const map = [
+            { kind: 'colour', mode: 'colormap', map: 'grey' },
+            { kind: 'combine', mode: 'add' },
+        ];
+        const lit = parseRecipe(file([...map, { kind: 'luminance', filter: 'F146', amount: 1 }]));
+        expect(lit).toEqual([{ step: 2, message: 'Luminance needs Colour set to Filter hues' }]);
+        const balanced = parseRecipe(file([...map, { kind: 'balance' }]));
+        expect(balanced).toEqual([{ step: 2, message: 'Balance needs Colour set to Filter hues' }]);
     });
 
     it('a falling curve is rejected on the tone step', () => {
@@ -145,15 +145,17 @@ describe('parseRecipe', () => {
         expect(out.steps[1]).toEqual({ kind: 'fade', k: 2 });
     });
 
-    it('localContrast parses; an old recipe parses unchanged; orders are 9–12', () => {
+    it('localContrast and balance parse; an old recipe parses unchanged; orders are 8–12', () => {
         const out = parseRecipe(
             file([
                 { kind: 'tone', contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1] },
                 { kind: 'localContrast', radius: 30 },
+                { kind: 'balance' },
             ]),
         ) as Recipe;
-        // Missing params from the registry; the step runs after luminance's place and before tone.
-        expect(out.steps.map((s) => s.kind).slice(-3)).toEqual([
+        // Missing params from the registry; both run after luminance's place and before tone.
+        expect(out.steps.map((s) => s.kind).slice(-4)).toEqual([
+            'balance',
             'localContrast',
             'tone',
             'display',
@@ -175,8 +177,15 @@ describe('parseRecipe', () => {
         )!;
         expect((parseRecipe(old) as Recipe).steps).toEqual(old.steps);
 
-        const order = ['luminance', 'localContrast', 'tone', 'saturation', 'display'] as const;
-        expect(order.map((kind) => STEP_REGISTRY[kind].order)).toEqual([7, 9, 10, 11, 12]);
+        const order = [
+            'luminance',
+            'balance',
+            'localContrast',
+            'tone',
+            'saturation',
+            'display',
+        ] as const;
+        expect(order.map((kind) => STEP_REGISTRY[kind].order)).toEqual([7, 8, 9, 10, 11, 12]);
     });
 
     it('a missing required step is added in order, an optional one stays out', () => {

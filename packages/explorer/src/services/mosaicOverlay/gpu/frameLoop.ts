@@ -24,10 +24,12 @@ import { planDraws } from '../utils/planDraws';
 import { viewAnchor } from '../utils/viewAnchor';
 import { viewBasis } from '../utils/viewBasis';
 import { blurPasses } from './blurPasses';
+import { createAnchorPass } from './createAnchorPass';
 import { encodeFrame } from './encodeFrame';
 import { encodeOutput } from './encodeOutput';
 import {
     accumulatePipeline,
+    anchorPipeline,
     blurPipelines,
     compositePipeline,
     outputPipeline,
@@ -67,6 +69,7 @@ export function startFrameLoop(
     const displayBuffer = uniform(DISPLAY_BYTES);
     const contrastBuffer = uniform(CONTRAST_BYTES);
     const sampler = device.createSampler(CONTRAST_SAMPLER);
+    const anchors = createAnchorPass(device, anchorPipeline(device), displayBuffer);
     // Per view, in frameViews order: its view row and frame group, and its targets.
     const viewBuffers = [uniform(VIEW_BYTES), uniform(VIEW_BYTES)];
     const frameGroups = viewBuffers.map((viewBuffer) =>
@@ -78,7 +81,8 @@ export function startFrameLoop(
             ],
         }),
     );
-    const sizedAt = (size: Vec2) => viewTargets(device, composite, resolve, displayBuffer, size);
+    const sizedAt = (size: Vec2) =>
+        viewTargets(device, composite, resolve, displayBuffer, anchors.target, size);
     // The base exists from the first frame, so the output pass always has a blurred base to bind; while the step
     // draws the identity it is neither redrawn nor read.
     const sized: SizedTargets[] = [sizedAt([1, 1]), sizedAt([1, 1])];
@@ -155,6 +159,7 @@ export function startFrameLoop(
         );
         const sources = plans.flatMap(({ groups, luminance }) => [...groups.flat(), ...luminance]);
         const gpuMeshes = sources.map((source) => meshes.of(source));
+        let anchor: FullscreenPass | null = null;
         if (display) {
             const packed = packDisplay(
                 display,
@@ -172,12 +177,14 @@ export function startFrameLoop(
             device.queue.writeBuffer(displayBuffer, 0, packed.display);
             if (sources.length) device.queue.writeBuffer(layerBuffer, 0, packed.layers);
             if (packed.groups.length) device.queue.writeBuffer(groupBuffer, 0, packed.groups);
+            anchor = anchors.passOver(packed.anchors);
         }
 
         const drawLayout = accumulate.getBindGroupLayout(1);
         const encoder = device.createCommandEncoder();
         plans.forEach(({ groups, luminance }, k) =>
             encodeFrame(device, encoder, {
+                anchor,
                 accumulate,
                 composite,
                 resolve,

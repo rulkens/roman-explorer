@@ -3,10 +3,12 @@ import {
     HISTOGRAM_ASINH_MAX,
     SOURCE_PX,
 } from '@roman-explorer/data/utils/levels/levels.constants';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { OverlayScene } from '../../@types/overlay/OverlayScene';
+import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
 
 /** Quads per mesh side: enough that a TAN-to-sphere chord stays under a pixel across one 600 px chunk. */
 export const MESH_GRID = 8;
@@ -67,6 +69,12 @@ export const LAYER_RECORD_BYTES = 48;
 export const GROUP_RECORD_BYTES = 16;
 export const RECORD_STRIDE_BYTES = 256;
 export const RECORD_STRIDE_FLOATS = RECORD_STRIDE_BYTES / 4;
+/** Balance anchors are a storage array, packed tight; one per mixed filter, so never more than the imaging filters. */
+export const ANCHOR_RECORD_BYTES = 32;
+export const ANCHOR_RECORD_FLOATS = ANCHOR_RECORD_BYTES / 4;
+export const ANCHOR_BUFFER_BYTES = IMAGING_FILTERS.length * ANCHOR_RECORD_BYTES;
+/** An Anchor record's group for the luminance filter, which takes no colour group. */
+export const LUMINANCE_GROUP_CODE = -1;
 /** Draw records the layer buffer holds before it first grows (doubling). */
 export const INITIAL_DRAW_CAPACITY = 64;
 
@@ -83,9 +91,13 @@ export const LUMINANCE_TARGET = GROUP_TARGET;
  * can divide by the weight; r16float Σ softness · mean(weight), which the resolve divides by alpha. */
 export const COMPOSITE_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
 export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend: SUMMED };
-/** The resolve's target, unblended: display-linear rgb (combine, luminance, gain) and alpha the coverage, 0 or 1; the
+/** The resolve's target, unblended: display-linear rgb (combine, luminance, balance, gain) and alpha the coverage, 0 or 1; the
  * output pass finishes it. Half floats like the pair upstream, so the split loses no precision the frame keeps. */
 export const DISPLAY_TARGET: GPUColorTargetState = { format: 'rgba16float' };
+/** The anchor pass's target: texel 0 the sky anchor's display-linear rgb, texel 1 the white's. Half floats, as the
+ * composite pair its pixels come through, and filterable, so the resolve's 'auto' layout binds it. */
+export const ANCHOR_TARGET: GPUColorTargetState = { format: 'rgba16float' };
+export const ANCHOR_TARGET_SIZE: Vec2 = [2, 1];
 /** The base view's blur targets, unblended: r Σ g·w·ℓ, g Σ g·w (contrast.wgsl). Filterable, so the output pass samples
  * the base bilinearly with the hardware. */
 export const CONTRAST_TARGET: GPUColorTargetState = { format: 'rg16float' };
@@ -96,7 +108,7 @@ export const MESH_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
     { arrayStride: 12, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }] },
     { arrayStride: 8, attributes: [{ shaderLocation: 1, offset: 0, format: 'float32x2' }] },
 ];
-/** The fullscreen passes' triangle (composite, resolve, blur, output). */
+/** The fullscreen passes' triangle (anchor, composite, resolve, blur, output). */
 export const FULLSCREEN_VERTICES = 3;
 
 export const OVERLAY_EMPTY_SCENE: OverlayScene = { cells: [] };

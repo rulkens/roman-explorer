@@ -10,9 +10,9 @@ npm run gpu-check -- --url http://[::1]:5183
 
 It opens the app origin in headless Chromium on the real GPU (`tools/shot/launchGpuChromium`),
 prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fallback adapter.
-Then it imports each page check (`PAGE_CHECKS`: `page/checks/accumulate/nanBilinearCheck.ts`, `page/checks/frame/resolveCheck.ts`, `page/checks/accumulate/projectionCheck.ts`, `page/checks/accumulate/noiseCheck.ts`, `page/checks/frame/groupsCheck.ts`, `page/checks/frame/finishCheck.ts`, `page/checks/frame/contrastCheck.ts`; their shared helpers sit in `page/harness/`)
+Then it imports each page check (`PAGE_CHECKS`: `page/checks/accumulate/nanBilinearCheck.ts`, `page/checks/frame/resolveCheck.ts`, `page/checks/accumulate/projectionCheck.ts`, `page/checks/accumulate/noiseCheck.ts`, `page/checks/frame/groupsCheck.ts`, `page/checks/frame/finishCheck.ts`, `page/checks/frame/contrastCheck.ts`, `page/checks/frame/balanceCheck.ts`; their shared helpers sit in `page/harness/`)
 in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
-from the app's own modules, and every member texture is uploaded through the overlay's own `createTextures` (`page/harness/memberBindGroup.ts`). The groups, screen, luminance and noise cases run a whole frame through the
+from the app's own modules, and every member texture is uploaded through the overlay's own `createTextures` (`page/harness/memberBindGroup.ts`). The groups, screen, luminance, noise and balance cases run a whole frame through the
 overlay's own `encodeFrame` then `encodeOutput` (`page/harness/groupOnce.ts`), so they prove the app's pass order, not a
 copy of it. Every resolved case reads the output pass (`page/harness/outputOnto.ts`) after the resolve's half-float
 display target, as the canvas does. The page is retina (dpr 2), so projection errors are in device px.
@@ -48,6 +48,10 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `contrast-flat-to-the-edge` | a flat grey 0.5 screen and base, compress 0.5, knee 0.25 | every pixel, the outermost rows included: 0.5 · 2^−0.5, sRGB 0.629083 (1e-3) |
 | `contrast-edge-gaussian` | a grey 0.05 \| 0.8 step on a base pixel boundary, compress 0, detail 0 (the output's luma is then 2^b) | the base across the middle row follows log2 0.05 + 4 Φ(x / σ) (2e-2) |
 | `contrast-hole-rim` | the flat field of `contrast-flat-to-the-edge` with a 12 × 12 px coverage hole in screen and base | every pixel on the hole's rim equals the far field, sRGB 0.629083 (1e-3) |
+| `balance-sky-neutral` | three one-filter groups (blue, green, red primaries), asinh 0 to 2, add, noise softening at 2σ with σ a different share of each spread, balance on; every filter drawn at its median (the sky anchor) | the resolve's display-linear rgb is neutral at the sky anchor's hand luma 0.175351 (1e-3, half floats) |
+| `balance-white-neutral` | the same, every filter at its high percentile (the white anchor) | neutral at the white anchor's luma 0.855309 (1e-3) |
+| `balance-two-hues-green-identity` | blue and red only, at their medians | green stays 0: no lift, no NaN (1e-3) |
+| `balance-absent-identity` | the three groups at their medians, balance off | the unbalanced, bluish sky (0.150512, 0.180133, 0.201127) (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

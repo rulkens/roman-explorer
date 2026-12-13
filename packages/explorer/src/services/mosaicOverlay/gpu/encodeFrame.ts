@@ -1,4 +1,5 @@
 import type { FramePasses } from '../@types/FramePasses';
+import type { FullscreenPass } from '../@types/FullscreenPass';
 import {
     FULLSCREEN_VERTICES,
     GROUP_RECORD_BYTES,
@@ -14,9 +15,10 @@ const attach = (texture: GPUTexture, loadOp: GPULoadOp): GPURenderPassColorAttac
 
 /**
  * A frame's pass sequence, shared by the frame loop and gpu-check so the check proves this order, not a copy of it.
- * Clears the composite pair; per colour group with sources, sums them into the group target and composites that into
- * the pair (the group's record at g · RECORD_STRIDE_BYTES); sums the luminance sources into their target (cleared even
- * when there are none); the resolve draws the pair and that target into `display`. With nothing drawn every summed
+ * The anchor pass when balance is on; clears the composite pair; per colour group with sources, sums them into the
+ * group target and composites that into the pair (the group's record at g · RECORD_STRIDE_BYTES); sums the luminance
+ * sources into their target (cleared even when there are none); the resolve draws the pair, that target and the
+ * anchors into `display`. With nothing drawn every summed
  * alpha stays 0, and the resolve writes coverage 0 there. `encodeOutput` follows it.
  */
 export function encodeFrame(
@@ -25,6 +27,15 @@ export function encodeFrame(
     frame: FramePasses,
 ): void {
     const { accumulate, composite, resolve, sums, softnesses } = frame;
+    /** One fullscreen draw into `target`, cleared first. */
+    const fill = ({ pipeline, group, target }: FullscreenPass) => {
+        const pass = encoder.beginRenderPass({ colorAttachments: [attach(target, 'clear')] });
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, group);
+        pass.draw(FULLSCREEN_VERTICES);
+        pass.end();
+    };
+    if (frame.anchor) fill(frame.anchor);
     encoder
         .beginRenderPass({ colorAttachments: [sums, softnesses].map((t) => attach(t, 'clear')) })
         .end();
@@ -63,9 +74,5 @@ export function encodeFrame(
         mix.end();
     });
     sumInto(frame.luminance, frame.luminanceCount);
-    const out = encoder.beginRenderPass({ colorAttachments: [attach(frame.display, 'clear')] });
-    out.setPipeline(resolve);
-    out.setBindGroup(0, frame.resolveGroup);
-    out.draw(FULLSCREEN_VERTICES);
-    out.end();
+    fill({ pipeline: resolve, group: frame.resolveGroup, target: frame.display });
 }

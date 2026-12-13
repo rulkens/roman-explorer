@@ -4,6 +4,7 @@ import type { LocalContrastStep } from '@roman-explorer/shared/@types/recipe/ste
 import type { SaturationStep } from '@roman-explorer/shared/@types/recipe/steps/SaturationStep';
 import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
 import type { LayerParams } from '../overlay/LayerParams';
+import type { AnchorLayer } from './AnchorLayer';
 import type { ToneParams } from './ToneParams';
 
 /**
@@ -29,4 +30,6 @@ export type MosaicDisplay = {
     saturation: Omit<SaturationStep, 'kind'>;
     /** Identity (compress 0, detail 1) when the step is absent. */
     contrast: Omit<LocalContrastStep, 'kind'>;
+    /** The balance step's anchors, one per mixed filter; null (the identity) without the step or a measured mix. */
+    balance: AnchorLayer[] | null;
 };
