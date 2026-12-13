@@ -4,7 +4,6 @@
  * dismissal, and focus back on the band whenever it closes from inside; this file adds the listbox keys.
  */
 
-import cx from 'classnames';
 import type { CSSProperties, KeyboardEvent, ReactNode, ToggleEvent } from 'react';
 import { useId, useRef } from 'react';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
@@ -113,7 +112,7 @@ function FilterColourMenu({
                             ref={(item) => {
                                 if (item) items.current[i] = item;
                             }}
-                            className={cx(styles.option, dead(option) && styles.disabled)}
+                            className={styles.option}
                             role="option"
                             aria-selected={i === selected}
                             aria-disabled={dead(option) || undefined}

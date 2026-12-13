@@ -2,8 +2,9 @@
  * FilterBand — one filter's shape and label inside the FilterChart SVG.
  *
  * A band in the mix wears its own hue (`--color-filter-<id>`); any other lit band is grey, and a
- * band the skycell or selection lacks is a dim outline. With `onPick` a lit band is a button over
- * its `hit` box that opens the filter's colour menu; the image colour shows there, never on the band.
+ * band the skycell or selection lacks is a dim outline. The image colour shows in the dot under the
+ * band, never on the band: filled with `colour`, a ring when the filter takes no hue. With `onPick` a
+ * lit band is a button over its `hit` box that opens the filter's colour menu.
  */
 
 import cx from 'classnames';
@@ -18,6 +19,7 @@ import {
     FILTER_COLOUR_AUTO,
     FILTER_COLOUR_OFF,
 } from '../FilterColourMenu/FilterColourMenu.constants';
+import { cssRgb } from '../../../utils/color/css/cssRgb';
 import { pickName } from '../../../utils/color/pickName';
 import styles from './FilterBand.module.css';
 
@@ -33,7 +35,8 @@ export type FilterBandProps = {
     readonly lit: boolean;
     /** 'off' when the filter has no layer in the mix. */
     readonly pick: MixPick;
-    readonly autoColour?: Vec3;
+    /** What the image draws this filter as; absent when it draws nothing or the caller does not know. */
+    readonly colour?: Vec3;
     /** Why this filter takes no colour, else null: its colour menu disables the six hues and says why. */
     readonly noHue: string | null;
     readonly onPick?: (pick: MixPick) => void;
@@ -44,19 +47,21 @@ function FilterBand({
     label,
     lit,
     pick,
-    autoColour,
+    colour,
     noHue,
     onPick,
 }: FilterBandProps): ReactNode {
-    const { hit } = layout;
+    const { hit, dot } = layout;
     const menuId = useId();
+    const mixed = pick !== 'off';
+    const fill = mixed && noHue === null ? colour : undefined;
     return (
         <g
             className={cx(
                 styles.root,
                 layout.wide && styles.wide,
                 !lit && styles.missing,
-                pick !== 'off' && styles.mixed,
+                mixed && styles.mixed,
             )}
             style={
                 {
@@ -77,6 +82,15 @@ function FilterBand({
             >
                 {label}
             </text>
+            {(fill || (mixed && noHue !== null)) && (
+                <circle
+                    className={styles.dot}
+                    cx={dot.x}
+                    cy={dot.y}
+                    r={FILTER_CHART_GEOMETRY.dotRadius}
+                    style={{ '--dot-colour': fill && cssRgb(fill) } as CSSProperties}
+                />
+            )}
             {lit && onPick && (
                 <foreignObject x={hit.x} y={hit.y} width={hit.width} height={hit.height}>
                     <button
@@ -94,7 +108,7 @@ function FilterBand({
                         id={menuId}
                         filter={layout.filter}
                         pick={pick}
-                        autoColour={autoColour}
+                        autoColour={pick === 'auto' ? colour : undefined}
                         noHue={noHue}
                         onPick={onPick}
                     />

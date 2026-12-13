@@ -1,8 +1,8 @@
 .root {
     display: block;
-    width: 100%;
-    height: auto;
-    /* The outermost tick and label sit a few units past the edges, inside the panel's padding. */
+    inline-size: 100%;
+    block-size: auto;
+    /* The outermost labels sit a few units past the edges, inside the panel's padding. */
     overflow: visible;
     /* SVG text inherits it in viewBox units, shrinking with the chart; a narrower host sets a larger size. */
     font-size: var(--filter-chart-font-size, var(--font-size-sm));
@@ -13,15 +13,4 @@
 
 .baseline {
     stroke: var(--border-default);
-}
-
-.tick {
-    fill: var(--color-fg-dim);
-    font-variant-numeric: tabular-nums;
-    text-anchor: middle;
-    dominant-baseline: central;
-}
-
-.unit {
-    text-anchor: start;
 }
