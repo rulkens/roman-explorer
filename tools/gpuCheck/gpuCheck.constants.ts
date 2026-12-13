@@ -79,6 +79,20 @@ export const SOFTEN_DISPLAY: MosaicDisplay = {
 };
 export const SOFTEN_EXPECTED = Math.asinh(5) / Math.asinh(10);
 export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
+/** σ = 0.1 · (column + 1) + 0.01 · (row + 1): linear on both axes, so the bilinear sample is exact and a transposed
+ * or unmapped lookup lands elsewhere. */
+export const PLACEMENT_SIGMA: LevelImage = {
+    width: 6,
+    height: 6,
+    data: Float32Array.from(
+        { length: 36 },
+        (_, k) => 0.1 * ((k % 6) + 1) + 0.01 * (Math.floor(k / 6) + 1),
+    ),
+};
+/** A chunk covering the core's x 0.5–1, y 0.25–0.75. CHECK_TEXEL's uv 0.375 maps to core (0.6875, 0.4375), texel
+ * (3.625, 2.125) of the grid: σ 0.4625 + 0.03125, softness 2 · 0.49375. The whole core would give 2 · 0.3025. */
+export const PLACEMENT_DRAW: OverlayDraw = { ...NOISE_DRAW, coreRect: [0.5, 0.25, 0.5, 0.5] };
+export const PLACEMENT_EXPECTED_SOFTNESS = 0.9875;
 /** The softness target is r16float: 11 significant bits. */
 export const SOFTNESS_TOLERANCE = 1e-3;
 
@@ -106,6 +120,15 @@ export const RESOLVE_CASES: ResolveCase[] = [
             stretch: { ...CHECK_DISPLAY.stretch, black: -0.1, white: 0.9 },
         },
         bytes: [80, 63, 39, 255],
+    },
+    // The softness texel holds Σ soft · weight: 0.4 over alpha 2 is soft 0.2 at mean 1, asinh(5) / asinh(10) =
+    // 0.7713 -> sRGB 227.4. display.softness 1 would give asinh(1) / asinh(2) -> 205.0.
+    {
+        name: 'lupton-softness',
+        summed: { r: 2, g: 2, b: 2, a: 2 },
+        softness: 0.4,
+        display: { ...CHECK_DISPLAY, stretch: SOFTEN_DISPLAY.stretch },
+        bytes: [227, 227, 227, 255],
     },
 ];
 /** 187.5 sits on a rounding edge, and f32 pow differs by GPU. */

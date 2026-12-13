@@ -151,4 +151,17 @@ describe('STEP_REGISTRY', () => {
         for (const [, def] of defs) expect(def.label).not.toBe('');
         expect(new Set(defs.map(([, d]) => d.order)).size).toBe(defs.length);
     });
+
+    it('every showWhen names a choice of its own step and one of its options', () => {
+        for (const def of Object.values(STEP_REGISTRY)) {
+            for (const field of def.fields) {
+                if (field.type !== 'number' || !field.showWhen) continue;
+                const { key, equals } = field.showWhen;
+                const choice = def.fields.find((f) => f.key === key);
+                expect(choice?.type, `${def.kind}.${field.key} showWhen ${key}`).toBe('choice');
+                if (choice?.type === 'choice')
+                    expect(choice.options.map((o) => o.value)).toContain(equals);
+            }
+        }
+    });
 });

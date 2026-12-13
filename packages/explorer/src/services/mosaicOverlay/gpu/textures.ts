@@ -82,7 +82,8 @@ export function createTextures(device: GPUDevice) {
         /**
          * The draw group of a resident source over `layers` (one record wide; the draw picks it by dynamic offset).
          * It is cached on the chunk's texture, whose id holds the level, so it can only bind that level's σ (the
-         * fade's) beside level 0's (the stretch's); a preview binds the NaN texture to both.
+         * fade's) beside level 0's (the stretch's); a preview, or a level the manifest's σ grid lacks, binds the NaN
+         * texture: fixed softness, no fade.
          */
         bindGroup(
             { id, chunk }: DrawSource,
@@ -93,7 +94,7 @@ export function createTextures(device: GPUDevice) {
             if (entry.boundTo !== layers) {
                 const [fade, stretch] = chunk
                     ? [chunk.key.level, 0].map(
-                          (l) => cache.get(sigmaId(chunk.key.fileSetName, l))!.texture,
+                          (l) => cache.get(sigmaId(chunk.key.fileSetName, l))?.texture ?? noSigma,
                       )
                     : [noSigma, noSigma];
                 entry.bindGroup = device.createBindGroup({

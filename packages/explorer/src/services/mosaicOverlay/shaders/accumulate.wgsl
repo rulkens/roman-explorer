@@ -16,7 +16,7 @@ struct Layer {
 @group(1) @binding(1) var values: texture_2d<f32>;
 // 6x6 σ grids (MJy/sr, NaN = none) over the whole core; a preview binds a 1x1 NaN to both. The fade tests S/N on
 // the drawn level's; the stretch takes level 0's, so the softness holds when a finer level replaces a coarser one
-// (each level's σ is ~1.5x the one above it: a visible jump at every swap).
+// (a finer level's σ is ~1.5x its coarser neighbour's: a visible jump at every swap).
 @group(1) @binding(2) var sigmas: texture_2d<f32>;
 @group(1) @binding(3) var stretchSigmas: texture_2d<f32>;
 
