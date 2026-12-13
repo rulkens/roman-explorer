@@ -100,6 +100,11 @@ describe('parseRecipe', () => {
         expect(out.steps.find((s) => s.kind === 'stretch')).toMatchObject({ soften: 'fixed' });
     });
 
+    it("a normalise without skyFrom parses to 'low'", () => {
+        const out = parseRecipe(file([{ kind: 'normalise', low: 2, high: 99 }])) as Recipe;
+        expect(out.steps.find((s) => s.kind === 'normalise')).toMatchObject({ skyFrom: 'low' });
+    });
+
     it('a recipe with fade lists it between normalise and stretch', () => {
         const out = parseRecipe(file([{ kind: 'stretch' }, { kind: 'fade' }])) as Recipe;
         expect(out.steps.map((s) => s.kind).slice(0, 3)).toEqual(['normalise', 'fade', 'stretch']);

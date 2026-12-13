@@ -17,7 +17,7 @@ import { layerColours } from '../../utils/color/layerColours';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
 import { luminanceFilter } from '../../utils/recipe/luminanceFilter';
 import { stepIdles } from '../../utils/recipe/stepIdles';
-import { measuredRange } from '../../utils/display/measuredRange';
+import { measuredRanges } from '../../utils/display/measuredRanges';
 import { stepOf } from '../../utils/recipe/stepOf';
 import { stepSummary } from '../../utils/recipe/stepSummary';
 import { withFilterOverride } from '../../utils/recipe/withFilterOverride';
@@ -40,15 +40,10 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const luminance = luminanceFilter(recipe);
     const hued = useMemo(() => filters.filter((f) => f !== luminance), [filters, luminance]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
-    const { low, high } = stepOf(recipe, 'normalise');
+    const { low, high, skyFrom } = stepOf(recipe, 'normalise');
     const measured = useMemo(
-        () =>
-            Object.fromEntries(
-                filters.flatMap((filter) =>
-                    stats[filter] ? [[filter, measuredRange(stats[filter], low, high)]] : [],
-                ),
-            ),
-        [filters, stats, low, high],
+        () => measuredRanges({ low, high, skyFrom }, filters, stats),
+        [filters, stats, low, high, skyFrom],
     );
     const idles = useMemo(
         () => stepIdles(recipe.steps, { sigmaAvailable, mixed: filters }),
