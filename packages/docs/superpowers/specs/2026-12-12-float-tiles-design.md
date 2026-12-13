@@ -581,7 +581,7 @@ A file stays as it was until its next Save writes version 2; a persisted `curren
 5. **Local contrast fades out below 2 screen px when zoomed out.** Accepted.
 6. **Manifest v4 stores the chunks as pre-gzipped f16**, on the same cold rebuild (see "Manifest v4"). Gate: at the sky the f16 quantisation error stays under 0.05σ, checked by one test over a real fixture chunk, and seam-check stays 324/324.
 
-**Seamlessness invariant, extended to neighbourhood steps.** Nothing is computed per tile or per viewport, as in Phase D. Three rules carry it to neighbourhood steps:
+**Seamlessness invariant, extended to neighbourhood steps.** Nothing is computed per tile or per viewport, as in Phase D. The one exception is local contrast, which works in screen space by design: it is the one per-view operation, and seam-check's `contrast` mode covers it. Three rules carry it to neighbourhood steps:
 1. **A neighbourhood step runs on the composited screen image, never per tile.** No tile or cell edge exists in its input, so it cannot draw one.
 2. **Its scale is in arcseconds and its data comes from a padded base view.** The step's input beyond the viewport is rendered, never clamped, so no screen edge enters it either.
 3. **Its parameters come from the recipe and the session-pooled stats only.** No frame statistic, histogram or readback.
