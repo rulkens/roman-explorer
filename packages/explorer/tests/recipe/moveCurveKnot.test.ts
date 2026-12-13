@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { moveCurveKnot } from '../../src/utils/recipe/moveCurveKnot';
+import { moveCurveKnot } from '../../src/utils/recipe/editor/moveCurveKnot';
 
 const IDENTITY = [0, 0.25, 0.5, 0.75, 1];
 

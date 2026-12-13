@@ -7,9 +7,9 @@
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
-import type { FieldSpec } from '../../../@types/recipe/FieldSpec';
-import type { MeasuredRange } from '../../../@types/recipe/MeasuredRange';
-import { toThreeSignificant } from '../../../utils/recipe/toThreeSignificant';
+import type { FieldSpec } from '../../../@types/recipe/editor/FieldSpec';
+import type { MeasuredRange } from '../../../@types/recipe/editor/MeasuredRange';
+import { toThreeSignificant } from '../../../utils/recipe/editor/toThreeSignificant';
 import {
     FILTER_HEADING,
     OVERRIDE_HINT,

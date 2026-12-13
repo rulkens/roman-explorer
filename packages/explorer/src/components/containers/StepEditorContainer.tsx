@@ -11,10 +11,10 @@ import { selectMosaic, selectSigmaAvailable } from '../../store/mosaic/selectors
 import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
 import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
 import { measuredRanges } from '../../utils/display/measuredRanges';
-import { stepIdles } from '../../utils/recipe/stepIdles';
+import { stepIdles } from '../../utils/recipe/editor/stepIdles';
 import { stepOf } from '../../utils/recipe/stepOf';
-import { stepSummaries } from '../../utils/recipe/stepSummaries';
-import { withFilterOverride } from '../../utils/recipe/withFilterOverride';
+import { stepSummaries } from '../../utils/recipe/editor/stepSummaries';
+import { withFilterOverride } from '../../utils/recipe/editor/withFilterOverride';
 import StepEditor from '../recipe/StepEditor/StepEditor';
 
 export type StepEditorContainerProps = {

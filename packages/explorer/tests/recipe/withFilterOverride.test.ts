@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withFilterOverride } from '../../src/utils/recipe/withFilterOverride';
+import { withFilterOverride } from '../../src/utils/recipe/editor/withFilterOverride';
 
 describe('withFilterOverride', () => {
     it('sets one field and keeps the filter’s other overrides and other filters', () => {

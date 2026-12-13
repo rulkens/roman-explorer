@@ -1,6 +1,6 @@
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import type { DrawFacts } from '../mosaic/DrawFacts';
+import type { DrawFacts } from '../../mosaic/DrawFacts';
 import type { FieldSpec } from './FieldSpec';
 
 /** One entry per step kind: the editor and the parser both read it. */

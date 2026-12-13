@@ -10,7 +10,7 @@ import type { ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { DiskStatus } from '../../../@types/recipe/DiskStatus';
 import type { RecipeIssue } from '../../../@types/recipe/RecipeIssue';
-import type { RecipeOption } from '../../../@types/recipe/RecipeOption';
+import type { RecipeOption } from '../../../@types/recipe/editor/RecipeOption';
 import {
     DELETE_LABEL,
     DELETED_TEXT,

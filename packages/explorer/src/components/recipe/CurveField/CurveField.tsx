@@ -9,7 +9,7 @@
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { useRef } from 'react';
 import { curveSamples } from '../../../utils/display/curveSamples';
-import { moveCurveKnot } from '../../../utils/recipe/moveCurveKnot';
+import { moveCurveKnot } from '../../../utils/recipe/editor/moveCurveKnot';
 import {
     KEY_STEP,
     KEY_STEP_LARGE,

@@ -1,5 +1,5 @@
-import type { FieldSpec } from '../../@types/recipe/FieldSpec';
-import type { FieldState } from '../../@types/recipe/FieldState';
+import type { FieldSpec } from '../../@types/recipe/editor/FieldSpec';
+import type { FieldState } from '../../@types/recipe/editor/FieldState';
 
 /**
  * A number field's `showWhen` tested on the drawn steps (`readDrawn`) and on the recipe (`read`): shown where it

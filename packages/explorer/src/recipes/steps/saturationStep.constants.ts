@@ -1,4 +1,4 @@
-import type { StepDef } from '../../@types/recipe/StepDef';
+import type { StepDef } from '../../@types/recipe/editor/StepDef';
 
 export const SATURATION_STEP: StepDef<'saturation'> = {
     kind: 'saturation',

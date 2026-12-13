@@ -1,7 +1,7 @@
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import { STEP_REGISTRY } from '../../recipes/recipes.constants';
-import { backgroundSummary } from '../../recipes/steps/backgroundStep.constants';
+import { STEP_REGISTRY } from '../../../recipes/recipes.constants';
+import { backgroundSummary } from '../../../recipes/steps/backgroundStep.constants';
 
 /**
  * Each recipe step's row summary: the registry's, the background's count of tile offsets after it, and an idle

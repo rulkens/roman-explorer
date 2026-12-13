@@ -8,9 +8,9 @@
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
-import type { FieldSpec } from '../../../@types/recipe/FieldSpec';
+import type { FieldSpec } from '../../../@types/recipe/editor/FieldSpec';
 import CurveField from '../CurveField/CurveField';
-import { toThreeSignificant } from '../../../utils/recipe/toThreeSignificant';
+import { toThreeSignificant } from '../../../utils/recipe/editor/toThreeSignificant';
 import { LOG_DISPLAYED, LOG_SLIDER_STEPS } from './StepField.constants';
 import styles from './StepField.module.css';
 

@@ -1,4 +1,4 @@
-import type { StepDef } from '../../@types/recipe/StepDef';
+import type { StepDef } from '../../@types/recipe/editor/StepDef';
 
 /** The tone curve's knots, at fixed inputs L = k / (CURVE_KNOTS − 1); the display row holds exactly five. */
 export const CURVE_KNOTS = 5;
