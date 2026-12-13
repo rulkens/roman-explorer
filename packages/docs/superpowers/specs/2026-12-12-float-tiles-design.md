@@ -200,7 +200,7 @@ type MosaicDisplay = {                              // prep 3's one row, grown
   layers: LayerParams[];                            // one per mixed filter, any number
   groupWeights: Vec3[];                             // linear, balanced over colour groups; index = LayerParams.group
   stretch: Omit<StretchStep, 'kind'>; combine: CombineStep['mode']; colormap: 'afmhot' | 'grey' | null;
-  offsets: Record<string, number>; fade: number | null; gain: number; opacity: number;   // offsets: fileSetName → MJy/sr, {} when background is off
+  backgrounds: Record<string, CoaddBackground>; fade: number | null; gain: number; opacity: number;   // backgrounds: fileSetName → { offset MJy/sr, surface index } (Phase E), {} when background is off
   luminance: number;                                // the luminance step's amount; 0 absent or unmixed
   tone: ToneParams; saturation: Omit<SaturationStep, 'kind'>;   // identity when absent
 };

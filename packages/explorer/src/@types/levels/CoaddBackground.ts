@@ -1,2 +1,2 @@
-/** One coadd's background, MJy/sr: the solved seam `offset` and the fitted `surface` (0 until the surface fit lands). */
+/** One coadd's background: the solved seam `offset` (MJy/sr) and `surface`, an index into the frame's sky-grid buffer (0 = the zero grid). */
 export type CoaddBackground = { offset: number; surface: number };
