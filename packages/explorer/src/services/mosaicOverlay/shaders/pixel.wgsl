@@ -64,9 +64,9 @@ fn hasSigma(sigma: f32) -> bool {
     return isFiniteValue(sigma) && sigma > 0.0;
 }
 
-// The sample above the filter's sky in units of its spread, times its gain: n. `v` comes with the tile offset (and
-// any sky surface) already subtracted. A preview's sky and spread re-express the float normalisation on its 0-1
-// scale (previewLevels), so it stretches like the floats that replace it.
+// The sample above the filter's sky in units of its spread, times its gain: n. `v` comes with the tile offset
+// already subtracted. A preview's sky and spread re-express the float normalisation on its 0-1 scale
+// (previewLevels), so it stretches like the floats that replace it.
 fn normalisedSample(v: f32, sky: f32, spread: f32, gain: f32) -> f32 {
     return (v - sky) / spread * gain;
 }

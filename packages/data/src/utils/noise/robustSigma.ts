@@ -1,4 +1,3 @@
-import type { SkyEstimate } from '../../@types/noise/SkyEstimate';
 import { MAD_TO_SIGMA, SIGMA_CLIP, SIGMA_CLIP_ITERATIONS } from './noise.constants';
 import { sortFloats } from './sortFloats';
 
@@ -41,12 +40,11 @@ function mad(sorted: Float32Array, lo: number, hi: number, m: number): number {
 }
 
 /**
- * Sky level and σ of `values` under sources: σ = MAD_TO_SIGMA · MAD, `sky` the median of the last
- * window, clipping |v − median| > SIGMA_CLIP · σ
+ * Sky σ of `values` under sources: σ = MAD_TO_SIGMA · MAD, clipping |v − median| > SIGMA_CLIP · σ
  * until nothing more drops or SIGMA_CLIP_ITERATIONS pass. Sorting once makes each clip a
  * narrower window. Non-finite values are ignored; null when fewer than `minCount` remain or σ is 0.
  */
-export function robustSky(values: Float32Array, minCount: number): SkyEstimate | null {
+export function robustSigma(values: Float32Array, minCount: number): number | null {
     // NaN sorts last and ±Infinity to the ends, so the finite values are one window.
     const sorted = sortFloats(values);
     let lo = firstNotBefore(sorted, 0, sorted.length, (v) => v === -Infinity);
@@ -56,10 +54,10 @@ export function robustSky(values: Float32Array, minCount: number): SkyEstimate |
         const sigma = MAD_TO_SIGMA * mad(sorted, lo, hi, m);
         // A σ of 0 (a constant cell) would divide by zero downstream: null means no usable σ.
         if (!(sigma > 0)) return null;
-        if (pass === SIGMA_CLIP_ITERATIONS) return { sky: m, sigma };
+        if (pass === SIGMA_CLIP_ITERATIONS) return sigma;
         const keepLo = firstNotBefore(sorted, lo, hi, (v) => v < m - SIGMA_CLIP * sigma);
         const keepHi = firstNotBefore(sorted, keepLo, hi, (v) => v <= m + SIGMA_CLIP * sigma);
-        if (keepLo === lo && keepHi === hi) return { sky: m, sigma };
+        if (keepLo === lo && keepHi === hi) return sigma;
         [lo, hi] = [keepLo, keepHi];
     }
     return null;

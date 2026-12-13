@@ -1,8 +1,8 @@
 import type { LevelImage } from '../../@types/levels/LevelImage';
-import { robustSky } from './robustSky';
+import { robustSigma } from './robustSigma';
 
 /**
- * `robustSky` σ of each of `cells × cells` equal cells, row-major from array row 0. A cell's
+ * `robustSigma` of each of `cells × cells` equal cells, row-major from array row 0. A cell's
  * finite pixels are read on a fixed stride so at most `sampleMax` reach the estimator.
  */
 export function sigmaGrid(
@@ -29,7 +29,7 @@ export function sigmaGrid(
             const stride = Math.max(1, Math.ceil(count / sampleMax));
             const sample = new Float32Array(Math.ceil(count / stride));
             for (let s = 0; s < sample.length; s++) sample[s] = finite[s * stride];
-            grid.push(robustSky(sample, minCount)?.sigma ?? null);
+            grid.push(robustSigma(sample, minCount));
         }
     }
     return grid;

@@ -75,11 +75,7 @@ export function mosaicDisplay(
         stretch,
         combine: stepOf(recipe, 'combine').mode,
         colormap: colour.mode === 'colormap' ? colour.map : null,
-        backgrounds: recipe.steps.some((step) => step.kind === 'background')
-            ? Object.fromEntries(
-                  Object.entries(offsets).map(([name, offset]) => [name, { offset, surface: 0 }]),
-              )
-            : {},
+        offsets: recipe.steps.some((step) => step.kind === 'background') ? offsets : {},
         fade: recipe.steps.find((step) => step.kind === 'fade')?.k ?? null,
         gain,
         opacity,
