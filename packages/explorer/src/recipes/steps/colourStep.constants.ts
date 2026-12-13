@@ -1,8 +1,6 @@
 import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const COLOUR_STEP: StepDef<'colour'> = {
-    kind: 'colour',
-    order: 4,
     required: true,
     label: 'Colour',
     defaults: { kind: 'colour', mode: 'spread' },

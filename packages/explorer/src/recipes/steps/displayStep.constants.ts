@@ -1,8 +1,6 @@
 import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const DISPLAY_STEP: StepDef<'display'> = {
-    kind: 'display',
-    order: 6,
     required: true,
     label: 'Display',
     defaults: { kind: 'display', gain: 1, opacity: 0.8 },
