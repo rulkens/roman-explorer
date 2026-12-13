@@ -96,7 +96,7 @@ Spread and Fixed hues use low p5, white 20 and softness 0.15; NASA Carina low p2
 
 ```ts
 type FilterId = string;                         // 'F158'
-type Recipe = { version: 2; id: string; name: string; updatedAt: string; mix: MixLayer[]; steps: Step[] };   // version 2: D11
+type Recipe = { version: 2; id: string; name: string; updatedAt: string; mix: MixLayer[] | null; steps: Step[] };   // version 2: D11; null = the area's default three
 type MixLayer = { readonly filter: FilterId; readonly color?: Vec3 };   // sRGB 0–1; no `color` key = the colour step's hue
 type Step = BackgroundStep | NormaliseStep | FadeStep | StretchStep | ColourStep | CombineStep
   | LuminanceStep | ToneStep | SaturationStep | DisplayStep;   // Phase C adds fade, Phase D the optional three
@@ -505,13 +505,13 @@ Growth after prep: a `mix` field on `Recipe` · a `hues` mode in place of `sprea
 
 ```ts
 // packages/shared/src/@types/recipe/
-type Recipe = { version: 2; id: string; name: string; updatedAt: string; mix: MixLayer[]; steps: Step[] };
+type Recipe = { version: 2; id: string; name: string; updatedAt: string; mix: MixLayer[] | null; steps: Step[] };   // null: the area's default three
 type MixLayer = { readonly filter: FilterId; readonly color?: Vec3 };   // sRGB 0–1; no `color` key = the colour step's hue
 type ColourMode = { mode: 'hues' } | { mode: 'colormap'; map: 'afmhot' | 'grey' };
 
 // store/recipe
 mixChanged(mix: MixLayer[])                    // current.mix = mix; callers pass filter-id order (mixAfterPick keeps it)
-selectMix(state: RootState): MixLayer[]        // current.mix
+selectMix(state: RootState): MixLayer[] | null // current.mix
 selectIsModified(state: RootState): boolean    // name, mix or steps differ from the source (sameValue), or the source is gone
 CURRENT_WRITERS, MIX_WRITERS: string[]         // store/recipe/recipeWriters.constants.ts; MIX_WRITERS: mixChanged, recipeChosen, libraryLoaded
 
@@ -519,14 +519,14 @@ CURRENT_WRITERS, MIX_WRITERS: string[]         // store/recipe/recipeWriters.con
 upgradeV1(json: Record<string, unknown>): Record<string, unknown>   // a version 1 file as version 2; parseRecipe validates the result
 layerColours(colour: ColourStep, mix: MixLayer[], luminance: FilterId | null): Record<FilterId, Vec3>
   // hues: the entry's colour, else chromaticColors over the hued mix (mixColors); colormap: white
-mixFor(coverage: FilterCoverage[], mix: MixLayer[]): MixLayer[]     // the recipe's mix less the filters the area lacks
+mixFor(coverage: FilterCoverage[], mix: MixLayer[] | null): MixLayer[]   // the recipe's mix less the filters the area lacks; null: defaultMix(coverage)
 sameValue(a: unknown, b: unknown): boolean                          // deep, key-order-free; a key holding undefined counts as absent
 ```
 
-Deleted: the `color` slice (`store/color/`, `ColorState`, `RootState.color`), `defaultMix` and `DEFAULT_MIX_FILTERS`, `bakeColours`, the `spread` and `fixed` modes, the `filterColours` field spec and the `FilterColours` swatches.
+Deleted: the `color` slice (`store/color/`, `ColorState`, `RootState.color`), `bakeColours`, the `spread` and `fixed` modes, the `filterColours` field spec and the `FilterColours` swatches.
 
 **Rules.**
-- **An area shows the intersection; the recipe keeps every entry.** The chart, the hover card and the mosaic draw `mixFor(coverage, recipe.mix)`. A pick edits the recipe's whole mix (`mixAfterPick`), so the entries of filters this area lacks survive it and Save keeps them. An area with none of the recipe's filters shows the empty-mix state ("Pick a filter in the chart").
+- **An area shows the intersection; the recipe keeps every entry.** The chart, the hover card and the mosaic draw `mixFor(coverage, recipe.mix)`. A pick edits the recipe's whole mix (`mixAfterPick`), so the entries of filters this area lacks survive it and Save keeps them. A null mix (the generic presets) is the area's default three (`defaultMix`: F106/F129/F158 where all three are observed, else the shortest, middle and longest); a pick on it starts from that default and marks the recipe modified, as the mix is no longer null. An area with none of the recipe's filters shows the empty-mix state ("Pick a filter in the chart").
 - **A hue is derived wherever no colour is set.** `chromaticColors` spreads over the drawn hued filters, blue to red, as before; Spread hues and MAST-like carry uncoloured entries. A colour map ignores entry colours.
 - **The luminance filter is an entry like any other.** The luminance step names which mixed filter sets luminance and takes no hue; unmixed, the step draws nothing and its row says so (D7, unchanged).
 - **Writers.** The recipe slice's writer lists live beside it in `store/recipe/recipeWriters.constants.ts`. `CURRENT_WRITERS` gains `mixChanged`, so a pick restyles at once and reaches `current` in localStorage: the mix now survives a reload. `MIX_WRITERS` names the actions that change `current.mix` (`mixChanged`, `recipeChosen`, `libraryLoaded`), and `MOSAIC_WRITERS` takes it whole. A step edit writes no mix, so a slider tick does not re-plan.
@@ -539,24 +539,24 @@ Deleted: the `color` slice (`store/color/`, `ColorState`, `RootState.color`), `d
 
 | Preset | Colour step | Mix |
 |---|---|---|
-| Spread hues | hues | the eight imaging filters, uncoloured |
+| Spread hues | hues | null (the area's default three) |
 | Fixed hues | hues | the eight, each with its former `fixed` colour |
 | NASA Carina | hues | F062, F087 blue · F106, F129 green · F158, F184, F213 red |
 | NASA Galactic Centre | hues | F062, F106 blue · F158 green · F184, F213 red |
 | NASA Abell 3128 | hues | F062 blue · F106 green · F146 uncoloured (luminance) · F158, F213 red |
 | NASA Fornax A | hues | F062 blue · F146 uncoloured (luminance) · F158 green · F213 red |
-| MAST-like | colormap afmhot | the eight, uncoloured |
+| MAST-like | colormap afmhot | null (the area's default three) |
 
-*Controller's call:* Spread hues, Fixed hues and MAST-like mix every imaging filter. A recipe now holds its mix, so the per-area default (the natural three F106/F129/F158, else the shortest, middle and longest present) has no home. Fixing the natural three would leave an area without them nearly empty (Fornax A would show F158 alone), while every filter works in every area. Cost: the default look changes (hues spread over every filter an area has), and an area fetches up to eight filters' previews instead of three.
+**Owner ruling (2026-12-13, reverses the all-eight call):** the generic presets keep three filters, as before: the same default look and fetch count. *Controller's call* on how: the per-area default (`defaultMix`) becomes a value the recipe holds, `mix: null`, still the recipe's one field; `mixFor` keeps its null branch and is the only reader that branches on it. Spread hues and MAST-like carry `null`. *Implementer's call:* Fixed hues keeps its eight coloured entries, since its colours have no other home (null would make it Spread hues); cost: an area fetches up to eight filters under it.
 
 **Version 2, one upgrade** (ADR 0002: a breaking change bumps `version` with one migration). `parseRecipe` reads versions 1 and 2, and a version 1 file goes through `upgradeV1` first:
 - a `fixed` colour step becomes `hues`, with one entry per named filter carrying its colour, plus the luminance step's filter, uncoloured, when that step is present;
-- a `spread` step becomes `hues`, and a `spread` or `colormap` recipe mixes the eight imaging filters, uncoloured (the presets' choice above).
+- a `spread` step becomes `hues`, and a `spread` or `colormap` recipe gets mix null, the area's default, as version 1 drew it.
 
-A file stays as it was until its next Save writes version 2; a persisted `current` upgrades the same way. `parseRecipe` validates `mix`: an array whose entries each name an imaging filter once, a `color` being three numbers from 0 to 1. The result comes out in filter-id order with no `color` key on an uncoloured entry; anything else is an issue with `step: null`. Any other version is an issue naming the versions this app reads.
+A file stays as it was until its next Save writes version 2; a persisted `current` upgrades the same way. `parseRecipe` validates `mix`: null, or an array whose entries each name an imaging filter once, a `color` being three numbers from 0 to 1. The result comes out in filter-id order with no `color` key on an uncoloured entry; anything else is an issue with `step: null`. Any other version is an issue naming the versions this app reads.
 
 **Testing** (only what can break):
-- `parseRecipe`: a version 1 `fixed` recipe with a luminance step upgrades to its colours plus the luminance filter, uncoloured; a version 1 `spread` or `colormap` recipe mixes the eight, uncoloured; a bad entry (an unknown filter, a repeat, a colour out of range) is an issue; entries come out in filter order; every preset's mix survives as written (an unsorted preset would read as modified at once); version 3 is unsupported.
+- `parseRecipe`: a version 1 `fixed` recipe with a luminance step upgrades to its colours plus the luminance filter, uncoloured; a version 1 `spread` or `colormap` recipe gets mix null; a bad entry (an unknown filter, a repeat, a colour out of range) is an issue; entries come out in filter order; every preset's mix survives as written (an unsorted preset would read as modified at once); version 3 is unsupported.
 - Recipe slice: a band pick marks the recipe modified, and Auto back to the source's state clears it.
 - `sameValue`: a key holding `undefined` counts as absent.
 - `mosaicSaga`: choosing a recipe with other filters re-plans the mosaic (`recipeChosen` in `MOSAIC_WRITERS`).

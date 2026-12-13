@@ -34,10 +34,10 @@ Phase D also grows the step list and the presets. The kinds, in order, are now b
 
 Owner ruling: "the recipe should also include the filter bands". A recipe now holds its mix, which filters are on and each one's colour, and is the mix's only home: the chart's colour slice is gone, so choosing a recipe sets the chart, a band change marks the recipe modified, and Save stores it as is (no bake).
 
-- **Shape.** `Recipe = { version: 2, id, name, updatedAt, mix: MixLayer[], steps }`, `MixLayer = { filter, color? }` in `packages/shared/src/@types/recipe/`, entries in filter-id order. An entry's `color` is the filter's colour; without one it takes the colour step's hue.
+- **Shape.** `Recipe = { version: 2, id, name, updatedAt, mix: MixLayer[] | null, steps }`, `MixLayer = { filter, color? }` in `packages/shared/src/@types/recipe/`, entries in filter-id order. An entry's `color` is the filter's colour; without one it takes the colour step's hue. A null mix is each area's default three filters, still a value the recipe holds.
 - **One hue mode.** With the colour on the entry, `spread` and `fixed` say the same thing, so they fold into `hues`: an uncoloured entry is spread blue to red over the drawn filters. `colormap` stays and ignores entry colours.
-- **Version 2, one migration** (this ADR's policy for a breaking change). `parseRecipe` reads version 1 through `upgradeV1`: a `fixed` step's colours become entries (plus the luminance filter, uncoloured), and a `spread` or `colormap` recipe mixes every imaging filter. A file on disk stays version 1 until its next save.
-- **Presets** carry their mix: the NASA maps as published; Spread hues, Fixed hues and MAST-like every imaging filter, since the per-area default mix has no home in a recipe.
+- **Version 2, one migration** (this ADR's policy for a breaking change). `parseRecipe` reads version 1 through `upgradeV1`: a `fixed` step's colours become entries (plus the luminance filter, uncoloured), and a `spread` or `colormap` recipe gets a null mix. A file on disk stays version 1 until its next save.
+- **Presets** carry their mix: the NASA maps as published; Fixed hues its eight colours; Spread hues and MAST-like null, so the default look and fetch count stay as they were (owner ruling).
 
 Spec: "Phase D addendum: the recipe owns the mix".
 

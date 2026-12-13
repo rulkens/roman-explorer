@@ -984,7 +984,7 @@ Spec: "Phase D: press-look steps". Tasks D1–D11 run after Phase C (Tasks 27–
 - Ruling (phase review, fix wave): `gpu/encodeFrame.ts` holds the frame's pass sequence, and both `frameLoop` and gpu-check's `groupOnce` call it, so gpu-check proves the app's pass order, not a copy (this also answers frameLoop's size) — cost: one `FramePasses` bag of bindings.
 - Ruling (phase review, fix wave): the cross-step rules (a colour map needs Add, luminance needs a hue mode) stay in `parseRecipe` for Phase D; the editor offers the choice and the parse issue explains it. A pure `recipeConflicts` the editor reads is a Phase E item — cost: one after-the-fact issue.
 - Ruling (entanglement-radar over this text): a step that draws nothing says why through one registry row field, `StepDef.idle(step, DrawFacts)`, used by Fade (D2) and Luminance (D7), instead of per-kind branches in `StepEditorContainer` or `drawnStep` returning null; the `--url` message is one constant — cost: one optional registry field.
-- Ruling (D11, coordinator constraint: the color slice and the recipe must not mirror each other): **the recipe owns the mix.** `Recipe.mix` is its one home and the `color` slice is deleted, rather than the slice owning it with a copy in the recipe (two homes, a modified flag over two slices, the save-time bake kept). A filter's colour lives on its mix entry, so `spread` and `fixed` fold into one `hues` mode — cost: recipe `version` 2 with one upgrade, seven preset files, the `FilterColours` swatch row and the per-area default mix deleted.
+- Ruling (D11, coordinator constraint: the color slice and the recipe must not mirror each other): **the recipe owns the mix.** `Recipe.mix` is its one home and the `color` slice is deleted, rather than the slice owning it with a copy in the recipe (two homes, a modified flag over two slices, the save-time bake kept). A filter's colour lives on its mix entry, so `spread` and `fixed` fold into one `hues` mode — cost: recipe `version` 2 with one upgrade, seven preset files, the `FilterColours` swatch row deleted. Owner ruling (later the same day): the generic presets keep the per-area default three, held as `mix: null`.
 - Ruling: no LMC preset in D10 — program 1008's coadds 404 (the `groupSkycells` mirroring bug, `preview-404-report.md`), so it cannot be checked against NASA's image — cost: one JSON file once the LMC renders.
 
 ### Review focus additions
@@ -1289,12 +1289,12 @@ Spec: "Phase D addendum: the recipe owns the mix". The owner's ruling: every rec
 
 **Files:**
 - Format: `packages/shared/src/@types/recipe/{Recipe,ColourMode}.ts`, `packages/explorer/src/recipes/steps/colourStep.constants.ts`, `packages/explorer/src/recipes/presets/*.json` (all seven), `packages/explorer/src/recipes/presets/presets.constants.ts` (comment), `packages/explorer/src/utils/recipe/parseRecipe.ts`, `packages/explorer/src/utils/recipe/upgradeV1.ts` (create), `packages/explorer/src/utils/recipe/sameValue.ts`, `packages/explorer/src/utils/recipe/bakeColours.ts` (delete).
-- Colour: `packages/explorer/src/utils/color/{layerColours,mixFor,color.constants}.ts`, `packages/explorer/src/utils/color/defaultMix.ts` (delete).
+- Colour: `packages/explorer/src/utils/color/{layerColours,mixFor}.ts` (`defaultMix` and `DEFAULT_MIX_FILTERS` stay: a null mix).
 - Store: `packages/explorer/src/store/color/` (delete: `actions`, `color.constants`, `colorSlice`, `selectors`), `packages/explorer/src/@types/store/ColorState.ts` (delete), `packages/explorer/src/@types/store/RootState.ts`, `packages/explorer/src/store/store.ts`, `packages/explorer/src/store/recipe/{recipeSlice,actions,recipeWriters.constants}.ts`, `packages/explorer/src/store/recipe/selectors/{selectMix,selectIsModified}.ts` (`selectMix` create), `packages/explorer/src/store/recipe/recipePersistenceSaga/saveSaga.ts`, `packages/explorer/src/store/mosaic/{mosaicSaga,mosaicSaga.constants}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/{currentMixSaga,showPlanSaga}.ts`, `packages/explorer/src/store/@global/selectors/selectMosaicDisplay.ts` (comment).
 - Editor: `packages/explorer/src/@types/recipe/FieldSpec.ts`, `packages/explorer/src/components/recipe/StepEditor/StepEditor.tsx`, `packages/explorer/src/components/recipe/StepFields/StepFields.tsx`, `packages/explorer/src/components/recipe/FilterColours/` (delete).
 - Containers: `packages/explorer/src/components/containers/{AreaPanelContainer,HoverCardContainer,StepEditorContainer}.tsx`.
 - Tools: `tools/seamCheck/page/seamPage.ts`.
-- Tests: `packages/explorer/tests/recipe/{parseRecipe,recipeSlice,layerColours,loadedLibrary,recipePersistenceSaga}.test.ts`, `packages/explorer/tests/recipe/sameValue.test.ts` (create), `packages/explorer/tests/recipe/bakeColours.test.ts` (delete), `packages/explorer/tests/color/{mixFor,mixColors}.test.ts`, `packages/explorer/tests/color/defaultMix.test.ts` (delete), `packages/explorer/tests/display/{mosaicDisplay,layerGroups}.test.ts`, `packages/explorer/tests/sagas/{mosaicSaga,followDisplaySaga,currentPlanSaga,measureSaga}.test.ts` (fixtures lose `color`).
+- Tests: `packages/explorer/tests/recipe/{parseRecipe,recipeSlice,layerColours,loadedLibrary,recipePersistenceSaga}.test.ts`, `packages/explorer/tests/recipe/sameValue.test.ts` (create), `packages/explorer/tests/recipe/bakeColours.test.ts` (delete), `packages/explorer/tests/display/{mosaicDisplay,layerGroups}.test.ts`, `packages/explorer/tests/sagas/{mosaicSaga,followDisplaySaga,currentPlanSaga,measureSaga}.test.ts` (fixtures lose `color`).
 
 Load `create-component` before touching the components.
 
@@ -1302,12 +1302,12 @@ Load `create-component` before touching the components.
 
 ```ts
 // packages/shared/src/@types/recipe/
-type Recipe = { version: 2; id: string; name: string; updatedAt: string; mix: MixLayer[]; steps: Step[] };
+type Recipe = { version: 2; id: string; name: string; updatedAt: string; mix: MixLayer[] | null; steps: Step[] };   // null: the area's default three
 type ColourMode = { mode: 'hues' } | { mode: 'colormap'; map: 'afmhot' | 'grey' };   // `spread` and `fixed` leave
 
 // store/recipe
-mixChanged(mix: MixLayer[])                   // recipe slice reducer: current.mix = mix; callers pass filter-id order
-selectMix(state: RootState): MixLayer[]       // current.mix (replaces the color slice's selectMix, nullable there)
+mixChanged(mix: MixLayer[])                   // recipe slice reducer: current.mix = mix; callers pass filter-id order; a pick on null starts from the area's default
+selectMix(state: RootState): MixLayer[] | null   // current.mix (replaces the color slice's selectMix)
 selectIsModified(state: RootState): boolean   // name, mix or steps differ from the source (sameValue), or the source is gone
 CURRENT_WRITERS                               // gains mixChanged
 MIX_WRITERS: string[]                         // recipeWriters.constants.ts: mixChanged, recipeChosen, libraryLoaded (the actions that change current.mix)
@@ -1317,7 +1317,7 @@ sameValue(a: unknown, b: unknown): boolean    // now: a key holding undefined co
 // utils
 upgradeV1(json: Record<string, unknown>): Record<string, unknown>   // a version 1 file as version 2, tolerant of a malformed file
 layerColours(colour: ColourStep, mix: MixLayer[], luminance: FilterId | null): Record<FilterId, Vec3>
-mixFor(coverage: FilterCoverage[], mix: MixLayer[]): MixLayer[]     // never null now
+mixFor(coverage: FilterCoverage[], mix: MixLayer[] | null): MixLayer[]   // unchanged: null → defaultMix(coverage)
 COLOUR_MODES: { hues: ColourStep; colormap: ColourStep }            // COLOUR_STEP.defaults = hues; options 'Filter hues', 'Colour map'
 ```
 
@@ -1327,26 +1327,26 @@ COLOUR_MODES: { hues: ColourStep; colormap: ColourStep }            // COLOUR_ST
 - **`saveSaga`** stores `current` (with `updatedAt`, and the new id and name for Save as) and writes it; `bakeColours` and its `currentMixSaga` call go.
 - **`layerColours`.** `hues`: `mixColors` over the hued mix (the entry's colour, else the spread hue); `colormap`: white. The `fixed` branch goes.
 - **The editor.** `StepEditorContainer.onField`'s colour-mode switch keeps reset-then-patch (`COLOUR_MODES[mode]`); its `fixed` seeding, `onFilterColour`, `picked` and `hued` go, with `hued`/`onFilterColour` on `StepEditor` and `StepFields`, the `filterColours` field spec, `COLOUR_STEP`'s colours field and `FilterColours/`. A colour is picked on its band; *controller's call* (spec): no swatch row rewired to the mix.
-- **`upgradeV1`.** A `fixed` colour step becomes `{ kind: 'colour', mode: 'hues' }` with one entry per named filter carrying its colour, plus the luminance step's filter, uncoloured, when that step is present. A `spread` step becomes `hues`; a `spread` or `colormap` recipe mixes the eight `IMAGING_FILTERS`, uncoloured. `version` becomes 2.
-- **`parseRecipe`.** Version 1 goes through `upgradeV1`, then both parse as version 2; any other version is the issue `Recipe version N is not supported; this app reads versions 1 and 2`. `mix` must be an array whose entries each name an `IMAGING_FILTERS` id once, with an optional `color` of three numbers from 0 to 1; each failure is one issue with `step: null` naming the entry. The result sorts by filter id and leaves no `color` key on an uncoloured entry. A v2 `spread` or `fixed` mode fails the existing choice check. The luminance-with-colormap message becomes `Luminance needs Colour set to Filter hues`.
+- **`upgradeV1`.** A `fixed` colour step becomes `{ kind: 'colour', mode: 'hues' }` with one entry per named filter carrying its colour, plus the luminance step's filter, uncoloured, when that step is present. A `spread` step becomes `hues`; a `spread` or `colormap` recipe gets `mix: null`. `version` becomes 2.
+- **`parseRecipe`.** Version 1 goes through `upgradeV1`, then both parse as version 2; any other version is the issue `Recipe version N is not supported; this app reads versions 1 and 2`. `mix` must be null or an array whose entries each name an `IMAGING_FILTERS` id once, with an optional `color` of three numbers from 0 to 1; each failure is one issue with `step: null` naming the entry. The result sorts by filter id and leaves no `color` key on an uncoloured entry. A v2 `spread` or `fixed` mode fails the existing choice check. The luminance-with-colormap message becomes `Luminance needs Colour set to Filter hues`.
 - **Presets**, all `version: 2`, steps as now except the colour step, entries in filter order (blue `[0,0,1]`, green `[0,1,0]`, red `[1,0,0]`):
 
   | File | Colour step | `mix` |
   |---|---|---|
-  | `spread-hues` | `hues` | F062, F087, F106, F129, F146, F158, F184, F213, uncoloured |
-  | `fixed-hues` | `hues` | the same eight, each with its current `fixed` colour |
+  | `spread-hues` | `hues` | null (the area's default three) |
+  | `fixed-hues` | `hues` | the eight imaging filters, each with its current `fixed` colour |
   | `nasa-carina` | `hues` | F062, F087 blue · F106, F129 green · F158, F184, F213 red |
   | `nasa-galactic-centre` | `hues` | F062, F106 blue · F158 green · F184, F213 red |
   | `nasa-abell-3128` | `hues` | F062 blue · F106 green · F146 uncoloured · F158, F213 red |
   | `nasa-fornax-a` | `hues` | F062 blue · F146 uncoloured · F158 green · F213 red |
-  | `mast-like` | `colormap` afmhot | the eight, uncoloured |
+  | `mast-like` | `colormap` afmhot | null |
 
-  *Controller's call* (spec): Spread hues, Fixed hues and MAST-like mix every imaging filter; the per-area default mix (`defaultMix`, `DEFAULT_MIX_FILTERS`) is deleted.
+  Owner ruling (reverses the all-eight call): Spread hues and MAST-like carry `mix: null`, the area's default three (`defaultMix` stays). Fixed hues keeps its eight coloured entries (implementer's call: its colours have no other home).
 - **`seamPage`** sets the field's mix from the preset's own: `mixChanged(selectMix(state).filter((l) => filters.includes(l.filter)))`, so NASA Carina keeps its colours and NGC 2862 under Spread hues keeps F106, F129, F158.
 
 - [ ] `parseRecipe` tests:
   - `a version 1 fixed recipe becomes a mix of its colours and its luminance filter`: a v1 file with `fixed` `{ F062: [0,0,1], F158: [1,0,0] }` and a luminance step on F146 → `version` 2, `mix` equal to `[{ filter: 'F062', color: [0,0,1] }, { filter: 'F146' }, { filter: 'F158', color: [1,0,0] }]`, colour step `{ kind: 'colour', mode: 'hues' }`.
-  - `a version 1 spread or colour-map recipe mixes the eight imaging filters, uncoloured`: both → `mix` equal to `IMAGING_FILTERS.map(({ id }) => ({ filter: id }))`; the colormap step keeps its `map`.
+  - `a version 1 spread or colour-map recipe leaves the mix to the area`: both → `mix` null; the colormap step keeps its `map`.
   - `a mix entry naming no imaging filter, repeating one, or with a colour outside 0–1 is an issue`: each of the three files → exactly one issue, `step: null`.
   - `the mix comes out in filter order`: `[F213, F062]` → `[F062, F213]`.
   - `every preset parses` also asserts `out.mix` equals the file's `mix`.
@@ -1354,8 +1354,8 @@ COLOUR_MODES: { hues: ColourStep; colormap: ColourStep }            // COLOUR_ST
 - [ ] `recipeSlice` test `a band pick marks the recipe modified; Auto back to the source's state does not`: from the initial state, `mixChanged(mixAfterPick(mix, 'F158', [1, 0, 0]))` → `selectIsModified` true; then `mixChanged(mixAfterPick(that, 'F158', 'auto'))` → false. The color slice's `the mix on a new recipe` test is deleted.
 - [ ] `sameValue` test `a key holding undefined counts as absent`: `{ filter: 'F158', color: undefined }` equals `{ filter: 'F158' }`; `{ filter: 'F158', color: [1, 0, 0] }` does not.
 - [ ] `mosaicSaga` test `choosing a recipe with other filters re-plans the mosaic`: cells holding every filter under Spread hues, then `recipeChosen('nasa-galactic-centre')` → a new `setScene` whose layers carry exactly F062, F106, F158, F184, F213.
-- [ ] `layerColours` tests move from `fixed` to `hues` with entry colours (an entry's colour wins; an uncoloured entry takes the spread hue; colormap is white); `bakeColours.test.ts`, `defaultMix.test.ts` and the `mixFor` null case are deleted.
-- [ ] Grep afterwards: no `store/color`, `ColorState`, `defaultMix`, `DEFAULT_MIX_FILTERS`, `bakeColours`, `FilterColours`, `'filterColours'`, `mode: 'spread'` or `mode: 'fixed'` (recipe sense) left in `packages/` or `tools/`.
+- [ ] `layerColours` tests move from `fixed` to `hues` with entry colours (an entry's colour wins; an uncoloured entry takes the spread hue; colormap is white); `bakeColours.test.ts` is deleted.
+- [ ] Grep afterwards: no `store/color`, `ColorState`, `bakeColours`, `FilterColours`, `'filterColours'`, `mode: 'spread'` or `mode: 'fixed'` (recipe sense) left in `packages/` or `tools/`.
 - [ ] seam-check: both fields green, numbers as before (the mix each field draws is unchanged).
 - [ ] Commit.
 
@@ -1422,7 +1422,7 @@ packages/explorer/src/components/recipe/CurveField/
 tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
 packages/shared/src/@types/recipe/MixLayer.ts   (D11a move from explorer @types/color/)
 packages/explorer/src/store/recipe/recipeWriters.constants.ts · selectors/selectMix.ts · utils/recipe/{sameValue,upgradeV1}.ts   (D11a–b)
-gone in D11: store/color/, @types/store/ColorState.ts, utils/color/defaultMix.ts, utils/recipe/bakeColours.ts, components/recipe/FilterColours/
+gone in D11: store/color/, @types/store/ColorState.ts, utils/recipe/bakeColours.ts, components/recipe/FilterColours/
 ```
 
 ### Definition of Done additions
@@ -1437,7 +1437,7 @@ gone in D11: store/color/, @types/store/ColorState.ts, utils/color/defaultMix.ts
 - `CurveField`.
 - Presets NASA Galactic Centre, Abell 3128 and Fornax A; NASA Carina on Screen with per-group gains, the map sources named in `presets.constants.ts`.
 - GPU checks `groups`, `screen`, `luminance`, `finish`.
-- Recipe `version` 2 with `mix: MixLayer[]` and `upgradeV1`; `ColourMode` `hues` | `colormap`; `mixChanged` and `selectMix` in the recipe slice; `CURRENT_WRITERS`; the `color` slice, `defaultMix`, `bakeColours` and `FilterColours` deleted; seven presets carrying their mix; the band menu's `noHue` note (D11).
+- Recipe `version` 2 with `mix: MixLayer[] | null` and `upgradeV1`; `ColourMode` `hues` | `colormap`; `mixChanged` and `selectMix` in the recipe slice; `CURRENT_WRITERS`; the `color` slice, `bakeColours` and `FilterColours` deleted; seven presets carrying their mix; the band menu's `noHue` note (D11).
 
 **Observable behaviours:**
 - Spread hues and Fixed hues look as before over the same filters (D4 diff ≤ 1/255); D11 then mixes every filter under them.
