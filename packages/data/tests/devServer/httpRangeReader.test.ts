@@ -11,7 +11,10 @@ const byteAt = (i: number) => (i * 31 + 7) & 255;
 
 /** Serves `byteAt` over ranges; `tweak` can shorten or fail a part. */
 function fakeFetch(
-    tweak: (start: number, bytes: Uint8Array) => Response | Uint8Array = (_, b) => b,
+    tweak: (start: number, bytes: Uint8Array<ArrayBuffer>) => Response | Uint8Array<ArrayBuffer> = (
+        _,
+        b,
+    ) => b,
 ) {
     const requests: string[] = [];
     let live = 0;
