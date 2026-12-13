@@ -86,4 +86,13 @@ describe('contrastFrame', () => {
             }
         }
     });
+
+    // The output pass fades the step by clamp(sigmaPx, 0, 1): a σ under two screen px (owner ruling 7) is under one base px.
+    it('sigmaPx drops below 1 only when σ is under two screen px', () => {
+        const [wide, mid, close] = views.map((view) => contrastFrame(view, 20).sigmaPx);
+        // fov 30° is ~62″ per screen px against a 14″ σ; 0.3° and 0.02° are tens of px.
+        expect(wide).toBeLessThan(1);
+        expect(mid).toBeGreaterThanOrEqual(1);
+        expect(close).toBeGreaterThanOrEqual(1);
+    });
 });
