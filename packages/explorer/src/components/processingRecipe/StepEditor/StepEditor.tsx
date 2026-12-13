@@ -33,7 +33,7 @@ export type StepEditorProps = {
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
-    /** Why an enabled step draws nothing now, per kind (a note under its row says so); a kind it lacks draws. */
+    /** Why an enabled step draws nothing now, per kind (a tip on its row's title says so); a kind it lacks draws. */
     readonly idles: Partial<Record<StepKind, string>>;
     /** Steps the recipe makes inert (a colour map's Combine, Luminance, Balance): no row, their values kept. */
     readonly hidden: StepKind[];

@@ -66,6 +66,12 @@
     --title-weight: 500;
 }
 
+/* The step draws nothing now; the title's tip says why. */
+.idle {
+    text-decoration: underline dotted var(--color-fg-subtle);
+    text-underline-offset: var(--space-2);
+}
+
 /* Laid over the toggle's reset column, so the toggle stays one target from label to chevron; the
    switch's 24 px target, so a row with a reset is no taller than one without. */
 .reset {
@@ -122,14 +128,4 @@
     .body {
         transition: none;
     }
-}
-
-/* Sits under its own row with a gap before the next, so it reads as that row's. */
-.note {
-    grid-column: 2 / -1;
-    margin: 0 0 var(--space-5);
-    padding-inline-start: var(--space-4);
-    border-inline-start: 2px solid var(--color-fg-ghost);
-    font-size: var(--font-size-sm);
-    color: var(--color-fg-muted);
 }

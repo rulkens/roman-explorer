@@ -2,11 +2,12 @@
  * StepField — one editable field of a processing recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
  * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
- * A disabled number field says why under its slider (`disabledNote`).
+ * A disabled number field says why in a tip on its slider (`disabledNote`).
  */
 
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+import CompactInfoTip from '@roman-explorer/shared/components/common/CompactInfoTip/CompactInfoTip';
 import Select from '@roman-explorer/shared/components/common/Select/Select';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
 import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpec';
@@ -45,6 +46,7 @@ function StepField({
                     value={String(value)}
                     options={spec.options.map((option) => option.value)}
                     labels={Object.fromEntries(spec.options.map((o) => [o.value, o.label]))}
+                    hints={Object.fromEntries(spec.options.map((o) => [o.value, o.hint]))}
                     onChange={onChange}
                 />
             </div>
@@ -85,10 +87,9 @@ function StepField({
         );
     if (!disabled || !spec.disabledNote) return slider;
     return (
-        <div className={styles.noted}>
+        <CompactInfoTip label={spec.disabledNote} align="start">
             {slider}
-            <p className={styles.note}>{spec.disabledNote}</p>
-        </div>
+        </CompactInfoTip>
     );
 }
 

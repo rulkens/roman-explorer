@@ -9,15 +9,3 @@
 .label {
     color: var(--color-fg-dim);
 }
-
-.noted {
-    display: grid;
-    gap: var(--space-1);
-}
-
-.note {
-    margin: 0;
-    padding-inline: var(--space-3);
-    font-size: var(--font-size-sm);
-    color: var(--color-fg-muted);
-}

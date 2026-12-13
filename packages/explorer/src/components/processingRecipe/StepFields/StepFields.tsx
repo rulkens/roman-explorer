@@ -28,7 +28,7 @@ export type StepFieldsProps = {
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
-    /** The step draws nothing now: its number fields are disabled; a note under its row says why. */
+    /** The step draws nothing now: its number fields are disabled; a tip on its row's title says why. */
     readonly idle: boolean;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (

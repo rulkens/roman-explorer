@@ -19,15 +19,15 @@ export type FieldSpec =
           unit?: string;
           /** Hidden unless the step's `key` field equals `equals`. */
           showWhen?: { key: string; equals: string };
-          /** Under the field while it is disabled: why it does nothing, and what draws instead. */
+          /** A tip on the field while it is disabled: why it does nothing, and what draws instead. */
           disabledNote?: string;
       }
     | {
           type: 'choice';
           key: string;
           label: string;
-          /** Every value a file may hold; the parser checks against it. */
-          options: { value: string; label: string }[];
+          /** Every value a file may hold; the parser checks against it. `hint` is a tip on the option. */
+          options: { value: string; label: string; hint?: string }[];
           /** The editor offers only the filters in the area's mix. */
           mixedOnly?: boolean;
       }

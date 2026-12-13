@@ -10,6 +10,9 @@ export const COLOUR_MODES: { [M in ColourMode['mode']]: Extract<ColourStep, { mo
     colormap: { kind: 'colour', mode: 'colormap', map: 'afmhot' },
 };
 
+/** Why a colour map hides Combine, Luminance and Balance: COLOUR_MAP_DRAWS. */
+export const COLOUR_MAP_HINT = 'Draws with Combine set to Add, Luminance and Balance off';
+
 export const COLOUR_STEP: StepDef<'colour'> = {
     required: true,
     label: 'Colour',
@@ -21,7 +24,7 @@ export const COLOUR_STEP: StepDef<'colour'> = {
             label: 'Mode',
             options: [
                 { value: 'hues', label: 'Filter hues' },
-                { value: 'colormap', label: 'Colour map' },
+                { value: 'colormap', label: 'Colour map', hint: COLOUR_MAP_HINT },
             ],
         },
         {

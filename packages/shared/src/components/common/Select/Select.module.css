@@ -61,6 +61,11 @@
     color: var(--color-fg);
 }
 
+/* An option's tip reaches past the picker's edge; a hinted list is short enough not to need scrolling. */
+.root:has(.hint)::picker(select) {
+    overflow: visible;
+}
+
 .root::picker-icon {
     color: var(--color-fg-tertiary);
 }
@@ -98,6 +103,17 @@
     display: flex;
 }
 
+/* Select.tsx's hint slot: laid over the whole option, so hovering anywhere on it opens the tip. */
+.option > .hint {
+    position: absolute;
+    inset: 0;
+    display: grid;
+}
+
+.hintArea {
+    display: block;
+}
+
 /* No selector reaches an optgroup's label alone, so the group carries the heading's text
    and each option takes the body text back. */
 .group {
@@ -111,6 +127,7 @@
 
 .option {
     composes: option from './menu.module.css';
+    position: relative;
     display: flex;
     align-items: center;
     gap: var(--space-3);

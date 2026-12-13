@@ -11,6 +11,7 @@ import cx from 'classnames';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { SelectGroup } from '../../../@types/components/SelectGroup';
+import CompactInfoTip from '../CompactInfoTip/CompactInfoTip';
 import styles from './Select.module.css';
 
 /**
@@ -27,6 +28,8 @@ export type SelectProps<T extends string> = {
     readonly icons?: Readonly<Record<T, ReactNode>>;
     /** Icons in the picker only: the closed control stays as wide as its names. */
     readonly pickerOnlyIcons?: boolean;
+    /** A tip on an option in the picker, shown while it is hovered; only where the picker is customizable. */
+    readonly hints?: Readonly<Partial<Record<T, string>>>;
     readonly size?: 'normal' | 'small';
     /** Fill the container's inline size instead of sizing to the longest option; may shrink below it. */
     readonly fill?: boolean;
@@ -41,6 +44,7 @@ function Select<T extends string>({
     labels,
     icons,
     pickerOnlyIcons = false,
+    hints,
     size = 'normal',
     fill = false,
     id,
@@ -49,7 +53,9 @@ function Select<T extends string>({
     const selectRef = useRef<HTMLSelectElement>(null);
     const [button, setButton] = useState<HTMLButtonElement | null>(null);
     const [iconSlots, setIconSlots] = useState<readonly HTMLElement[]>([]);
+    const [hintSlots, setHintSlots] = useState<readonly (HTMLElement | null)[]>([]);
     const hasIcons = icons !== undefined;
+    const hintsKey = JSON.stringify(hints ?? null);
     // `select.options` and the sizers walk this order: groups flattened in place.
     const flat = options.flatMap((entry) => (typeof entry === 'string' ? [entry] : entry.options));
     // By content: a caller mapping its options inline passes a new array each render.
@@ -67,13 +73,23 @@ function Select<T extends string>({
                   return slot;
               })
             : [];
+        // A plain select would read a tip's text as part of the option's name.
+        const tips = hints && CSS.supports('appearance', 'base-select');
+        const hintAt = Array.from(select.options, (option) => {
+            if (!tips || !hints[option.value as T]) return null;
+            const slot = document.createElement('span');
+            slot.className = styles.hint;
+            option.append(slot);
+            return slot;
+        });
         setButton(created);
         setIconSlots(slots);
+        setHintSlots(hintAt);
         return () => {
             created.remove();
-            for (const slot of slots) slot.remove();
+            for (const slot of [...slots, ...hintAt]) slot?.remove();
         };
-    }, [optionsKey, hasIcons]);
+    }, [optionsKey, hasIcons, hintsKey]);
 
     const content = (option: T): ReactNode => (
         <>
@@ -131,6 +147,17 @@ function Select<T extends string>({
                     button,
                 )}
             {icons && iconSlots.map((slot, i) => createPortal(icons[flat[i]!], slot, flat[i]))}
+            {hintSlots.map(
+                (slot, i) =>
+                    slot &&
+                    createPortal(
+                        <CompactInfoTip label={hints?.[flat[i]!]} align="end">
+                            <span className={styles.hintArea} />
+                        </CompactInfoTip>,
+                        slot,
+                        `hint-${flat[i]}`,
+                    ),
+            )}
         </>
     );
 }

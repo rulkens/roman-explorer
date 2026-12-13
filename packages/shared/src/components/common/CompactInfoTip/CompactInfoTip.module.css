@@ -9,6 +9,11 @@
     display: inline-flex;
 }
 
+/* The wrapped control fills the wrapper when a layout stretches it (a grid cell, a full-width row). */
+.root > :not(.tip) {
+    flex: 1 1 auto;
+}
+
 .tip {
     position: absolute;
     inset-inline-start: 50%;

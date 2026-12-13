@@ -10,6 +10,7 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, ReactNode, TransitionEvent } from 'react';
 import cx from 'classnames';
+import CompactInfoTip from '@roman-explorer/shared/components/common/CompactInfoTip/CompactInfoTip';
 import ResetButton from '@roman-explorer/shared/components/common/ResetButton/ResetButton';
 import { REQUIRED_LABEL, RESET_STEP_LABEL } from './StepRow.constants';
 import styles from './StepRow.module.css';
@@ -22,7 +23,7 @@ export type StepRowProps = {
     readonly label: string;
     readonly enabled: boolean;
     readonly open: boolean;
-    /** Why the step, though on, draws nothing now. */
+    /** Why the step, though on, draws nothing now: a tip on its title, which is dotted-underlined while set. */
     readonly idleNote?: string;
     /** Absent when there is nothing to edit: a step with no fields, or one switched off. */
     readonly onToggle?: () => void;
@@ -76,6 +77,15 @@ function StepRow({
         (toggle.current ?? toggleSwitch.current)?.focus();
     }
 
+    const name = <span className={cx(styles.label, idleNote && styles.idle)}>{label}</span>;
+    const title = idleNote ? (
+        <CompactInfoTip label={idleNote} align="start">
+            {name}
+        </CompactInfoTip>
+    ) : (
+        name
+    );
+
     return (
         <div ref={root} className={styles.root} onKeyDown={onKeyDown}>
             {onEnable ? (
@@ -103,7 +113,7 @@ function StepRow({
                     aria-expanded={open}
                     onClick={onToggle}
                 >
-                    <span className={styles.label}>{label}</span>
+                    {title}
                     <span
                         className={cx(styles.chevron, open && styles.chevronOpen)}
                         aria-hidden="true"
@@ -113,7 +123,7 @@ function StepRow({
                 </button>
             ) : (
                 <span className={styles.fixed}>
-                    <span className={styles.label}>{label}</span>
+                    {title}
                 </span>
             )}
             {onReset && (
@@ -125,7 +135,6 @@ function StepRow({
                     />
                 </span>
             )}
-            {idleNote && <p className={styles.note}>{idleNote}</p>}
             {children && (
                 <div
                     className={cx(styles.body, open && styles.bodyOpen)}

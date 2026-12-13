@@ -17,6 +17,6 @@ export type StepDef<K extends StepKind> = {
     fields: FieldSpec[];
     /** A fixed line under the open step's title, for what its fields alone don't say. */
     help?: string;
-    /** Why an enabled step draws nothing now (a note under its row says it, its fields go disabled); null = it draws. */
+    /** Why an enabled step draws nothing now (a tip on its row's title says it, its fields go disabled); null = it draws. */
     idle?: (step: Extract<Step, { kind: K }>, facts: DrawFacts) => string | null;
 };
