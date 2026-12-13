@@ -1,4 +1,4 @@
-import { YAML_NUMBER } from './asdf.constants';
+import { SCIENCE_ARRAY_FORMAT, YAML_NUMBER } from './asdf.constants';
 import type { AsdfTree } from '../../@types/asdf/AsdfTree';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
@@ -13,13 +13,21 @@ function numbers(text: string): number[] {
     return text.split(',').map(Number);
 }
 
-/** Reads the science block index, its shape and the TAN WCS shifted by `cropPx` onto the core. */
+/** Reads the science block index, its shape and the TAN WCS shifted by `cropPx` onto the core; throws unless the array is little-endian float32. */
 export function parseAsdfTree(yaml: string, cropPx: number): AsdfTree {
-    const [source, rows, cols] = capture(
+    const [dataBlock] = capture(
         yaml,
-        /^ {2}data: !core\/ndarray-[\d.]+\n {4}source: (\d+)\n(?: {4}\w+: .*\n)*? {4}shape: \[(\d+), (\d+)\]/m,
+        /^ {2}data: !core\/ndarray-[\d.]+\n((?: {4}\w+: .*\n)+)/m,
         'roman.data',
     );
+    const data = new Map([...dataBlock.matchAll(/^ {4}(\w+): (.*)$/gm)].map((m) => [m[1], m[2]]));
+    const [source] = capture(data.get('source') ?? '', /^(\d+)$/, 'roman.data source');
+    const [rows, cols] = capture(data.get('shape') ?? '', /^\[(\d+), (\d+)\]$/, 'roman.data shape');
+    // The decoder reads the bytes as little-endian float32; anything else would decode to noise.
+    for (const [key, wanted] of SCIENCE_ARRAY_FORMAT) {
+        if (data.get(key) !== wanted)
+            throw new Error(`ASDF tree: roman.data ${key} is ${data.get(key)}, not ${wanted}`);
+    }
     const wcsStart = yaml.indexOf('fitswcs_imaging');
     if (wcsStart < 0) throw new Error('ASDF tree: fitswcs_imaging not found');
     const wcsBlock = yaml.slice(wcsStart);

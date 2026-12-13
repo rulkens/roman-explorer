@@ -19,3 +19,12 @@ test('parseAsdfTree reads source 0, shape and the core WCS of NGC 2862 F158', ()
 test('parseAsdfTree names the missing field', () => {
     expect(() => parseAsdfTree('roman:\n  meta: {}\n', 100)).toThrow(/data/);
 });
+
+test('parseAsdfTree refuses a science array that is not little-endian float32', () => {
+    const big = yaml.replace(/^( {4}byteorder: )little$/m, '$1big');
+    const wide = yaml.replace(/^( {4}datatype: )float32$/m, '$1float64');
+    expect(big).not.toBe(yaml);
+    expect(wide).not.toBe(yaml);
+    expect(() => parseAsdfTree(big, 100)).toThrow(/big/);
+    expect(() => parseAsdfTree(wide, 100)).toThrow(/float64/);
+});
