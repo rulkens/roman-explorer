@@ -24,5 +24,4 @@ export const SATURATION_STEP: StepDef<'saturation'> = {
             scale: 'linear',
         },
     ],
-    summary: (s) => `saturation ${s.saturation} · vibrance ${s.vibrance}`,
 };

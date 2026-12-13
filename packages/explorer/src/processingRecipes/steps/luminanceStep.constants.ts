@@ -22,6 +22,5 @@ export const LUMINANCE_STEP: StepDef<'luminance'> = {
             scale: 'linear',
         },
     ],
-    summary: (s) => `${s.filter} · ${Math.round(s.amount * 100)} %`,
     idle: (s, f) => (f.mixed.includes(s.filter) ? null : `${s.filter} is not in the mix`),
 };

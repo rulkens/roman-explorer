@@ -16,5 +16,4 @@ export const COMBINE_STEP: StepDef<'combine'> = {
             ],
         },
     ],
-    summary: (s) => s.mode,
 };

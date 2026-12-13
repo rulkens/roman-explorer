@@ -16,5 +16,4 @@ export const DISPLAY_STEP: StepDef<'display'> = {
             scale: 'linear',
         },
     ],
-    summary: (s) => `gain ${s.gain} · opacity ${s.opacity.toFixed(2)}`,
 };

@@ -7,7 +7,7 @@ export function needsHues(kind: StepKind): ProcessingRecipeRule {
     return (steps) => {
         const colour = steps.find((s) => s.kind === 'colour');
         const step = steps.find((s) => s.kind === kind);
-        if (colour?.kind !== 'colour' || colour.mode !== 'colormap' || !step) return null;
+        if (colour?.kind !== 'colour' || colour.mode !== 'colormap' || !step?.enabled) return null;
         const message = `${STEP_REGISTRY[kind].label} needs Colour set to Filter hues`;
         return { step: steps.indexOf(step), message };
     };

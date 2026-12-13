@@ -32,5 +32,4 @@ export const COLOUR_STEP: StepDef<'colour'> = {
             ],
         },
     ],
-    summary: (s) => (s.mode === 'colormap' ? `map ${s.map}` : 'filter hues'),
 };

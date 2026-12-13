@@ -1,11 +1,13 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
+import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
 import type { NormaliseStep } from '@roman-explorer/shared/@types/processingRecipe/steps/NormaliseStep';
 import { describe, expect, it } from 'vitest';
-import nasaCarina from '../../src/processingRecipes/presets/nasa-carina.json';
-import { STEP_REGISTRY } from '../../src/processingRecipes/processingRecipes.constants';
-import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
+import {
+    PRESETS,
+    PROCESSING_RECIPE_INITIAL_STATE,
+} from '../../src/store/processingRecipe/processingRecipe.constants';
 import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
 
 const spreadHues = PROCESSING_RECIPE_INITIAL_STATE.current;
@@ -22,6 +24,12 @@ function withNormalise(
     const steps = processingRecipe.steps.map((s) =>
         s.kind === 'normalise' ? { ...s, low: 50, high: 99.5, perFilter } : s,
     );
+    return { ...processingRecipe, steps };
+}
+
+/** The processing recipe with `step` in place of its own of that kind. */
+function withStep(processingRecipe: ProcessingRecipe, step: Step): ProcessingRecipe {
+    const steps = processingRecipe.steps.map((s) => (s.kind === step.kind ? step : s));
     return { ...processingRecipe, steps };
 }
 
@@ -47,21 +55,16 @@ describe('mosaicDisplay', () => {
 
     it('background off empties offsets', () => {
         const offsets = { r1_f158: 0.5 };
-        const off = {
-            ...spreadHues,
-            steps: spreadHues.steps.filter((s) => s.kind !== 'background'),
-        };
+        const off = withStep(spreadHues, { kind: 'background', enabled: false });
         expect(mosaicDisplay(spreadHues, [], {}, offsets, {}).offsets).toEqual(offsets);
         expect(mosaicDisplay(off, [], {}, offsets, {}).offsets).toEqual({});
     });
 
-    it('mosaicDisplay carries fade k, null without the step', () => {
-        const withFade = {
-            ...spreadHues,
-            steps: [...spreadHues.steps, { kind: 'fade' as const, k: 2.5 }],
-        };
+    it('mosaicDisplay carries fade k, null while the step is off', () => {
+        const withFade = withStep(spreadHues, { kind: 'fade', k: 2.5, enabled: true });
         expect(mosaicDisplay(withFade, [], {}, {}, {}).fade).toBe(2.5);
-        expect(mosaicDisplay(spreadHues, [], {}, {}, {}).fade).toBeNull();
+        const off = withStep(spreadHues, { kind: 'fade', k: 2.5, enabled: false });
+        expect(mosaicDisplay(off, [], {}, {}, {}).fade).toBeNull();
     });
 
     it('a filter without stats is not measured, one without pooled σ has none', () => {
@@ -80,13 +83,8 @@ describe('mosaicDisplay', () => {
             [0, 1, 0],
             [1, 0, 0],
         ];
-        const grouped = mosaicDisplay(
-            nasaCarina as ProcessingRecipe,
-            (nasaCarina as ProcessingRecipe).mix ?? [],
-            {},
-            {},
-            {},
-        );
+        const nasaCarina = PRESETS['nasa-carina'];
+        const grouped = mosaicDisplay(nasaCarina, nasaCarina.mix ?? [], {}, {}, {});
         expect(grouped.groupWeights).toEqual(primaries);
         expect(grouped.layers.map((l) => l.group)).toEqual([0, 0, 1, 1, 2, 2, 2]);
 
@@ -98,7 +96,7 @@ describe('mosaicDisplay', () => {
 
     it('the luminance layer gets its own group; amount 0 when its filter is not mixed', () => {
         const luminance = { kind: 'luminance' as const, filter: 'F146', amount: 0.6 };
-        const lrgb = { ...spreadHues, steps: [...spreadHues.steps, luminance] };
+        const lrgb = withStep(spreadHues, { ...luminance, enabled: true });
         const mix = [
             { filter: 'F062', color: [0, 0, 1] as Vec3 },
             { filter: 'F146' },
@@ -115,41 +113,30 @@ describe('mosaicDisplay', () => {
 
         const unmixed = mosaicDisplay(lrgb, [mix[0], mix[2]], {}, {}, {});
         expect(unmixed.luminance).toBe(0);
-        expect(mosaicDisplay(spreadHues, mix, {}, {}, {}).luminance).toBe(0);
+        const off = withStep(spreadHues, { ...luminance, enabled: false });
+        expect(mosaicDisplay(off, mix, {}, {}, {}).luminance).toBe(0);
     });
 
-    it('tone and saturation are identity without their steps', () => {
-        // Registry defaults off the identity: an absent step must still draw the identity.
-        const { tone, saturation } = STEP_REGISTRY;
-        const defaults = [tone.defaults, saturation.defaults] as const;
-        tone.defaults = { kind: 'tone', contrast: 1.5, curve: [0.1, 0.3, 0.5, 0.7, 0.9] };
-        saturation.defaults = { kind: 'saturation', saturation: 1.5, vibrance: 0.5 };
-        try {
-            const absent = mosaicDisplay(spreadHues, [], {}, {}, {});
-            expect(absent.tone.contrast).toBe(1);
-            expect(absent.tone.curve).toEqual([0, 0.25, 0.5, 0.75, 1]);
-            absent.tone.tangents.forEach((m) => expect(m).toBeCloseTo(1, 12));
-            expect(absent.saturation).toEqual({ saturation: 1, vibrance: 0 });
-        } finally {
-            [tone.defaults, saturation.defaults] = defaults;
-        }
+    it('tone and saturation draw the identity while off, their kept values once on', () => {
+        const tone = { kind: 'tone' as const, contrast: 1.4, curve: [0, 0.35, 0.6, 0.8, 1] };
+        const saturation = { kind: 'saturation' as const, saturation: 1.2, vibrance: 0.3 };
+        const turned = (enabled: boolean) =>
+            withStep(withStep(spreadHues, { ...tone, enabled }), { ...saturation, enabled });
 
-        const steps = [
-            ...spreadHues.steps,
-            { kind: 'tone' as const, contrast: 1.4, curve: [0, 0.35, 0.6, 0.8, 1] },
-            { kind: 'saturation' as const, saturation: 1.2, vibrance: 0.3 },
-        ];
-        const present = mosaicDisplay({ ...spreadHues, steps }, [], {}, {}, {});
-        expect(present.tone.contrast).toBe(1.4);
-        expect(present.tone.tangents[2]).not.toBeCloseTo(1, 3);
-        expect(present.saturation).toEqual({ saturation: 1.2, vibrance: 0.3 });
+        const off = mosaicDisplay(turned(false), [], {}, {}, {});
+        expect(off.tone.contrast).toBe(1);
+        expect(off.tone.curve).toEqual([0, 0.25, 0.5, 0.75, 1]);
+        off.tone.tangents.forEach((m) => expect(m).toBeCloseTo(1, 12));
+        expect(off.saturation).toEqual({ saturation: 1, vibrance: 0 });
+
+        const on = mosaicDisplay(turned(true), [], {}, {}, {});
+        expect(on.tone.contrast).toBe(1.4);
+        expect(on.tone.tangents[2]).not.toBeCloseTo(1, 3);
+        expect(on.saturation).toEqual({ saturation: 1.2, vibrance: 0.3 });
     });
 
     it('balance is null without its step and until every mixed filter is measured', () => {
-        const balanced = {
-            ...spreadHues,
-            steps: [...spreadHues.steps, { kind: 'balance' as const }],
-        };
+        const balanced = withStep(spreadHues, { kind: 'balance', enabled: true });
         const mix = [{ filter: 'F106' }, { filter: 'F158' }];
         const both = { F106: histogram, F158: histogram };
         expect(mosaicDisplay(spreadHues, mix, both, {}, {}).balance).toBeNull();
@@ -158,11 +145,7 @@ describe('mosaicDisplay', () => {
         expect(anchors?.map((a) => a.group)).toEqual([0, 1]);
     });
 
-    it('local contrast is identity without its step, its params with it', () => {
-        expect(mosaicDisplay(spreadHues, [], {}, {}, {}).localContrast).toMatchObject({
-            compress: 0,
-            detail: 1,
-        });
+    it('local contrast is identity while off, its params once on', () => {
         const step = {
             kind: 'localContrast' as const,
             radius: 30,
@@ -170,8 +153,13 @@ describe('mosaicDisplay', () => {
             knee: 0.2,
             detail: 1.3,
         };
-        const steps = [...spreadHues.steps, step];
-        expect(mosaicDisplay({ ...spreadHues, steps }, [], {}, {}, {}).localContrast).toEqual({
+        const off = withStep(spreadHues, { ...step, enabled: false });
+        expect(mosaicDisplay(off, [], {}, {}, {}).localContrast).toMatchObject({
+            compress: 0,
+            detail: 1,
+        });
+        const on = withStep(spreadHues, { ...step, enabled: true });
+        expect(mosaicDisplay(on, [], {}, {}, {}).localContrast).toEqual({
             radius: 30,
             compress: 0.4,
             knee: 0.2,

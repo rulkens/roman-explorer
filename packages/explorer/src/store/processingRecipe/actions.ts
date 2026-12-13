@@ -7,6 +7,7 @@ export const {
     stepPatched,
     stepEnabled,
     stepReset,
+    stepReplaced,
     processingRecipeStored,
     processingRecipeDeleted,
     processingRecipeRestored,

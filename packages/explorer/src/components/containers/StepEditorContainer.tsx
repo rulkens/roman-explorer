@@ -4,35 +4,33 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ColourMode } from '@roman-explorer/shared/@types/processingRecipe/ColourMode';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
-import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { selectAreaMix } from '../../store/@global/selectors/selectAreaMix';
 import { selectMosaic } from '../../store/mosaic/selectors';
-import { stepEnabled, stepPatched, stepReset } from '../../store/processingRecipe/actions';
+import {
+    stepEnabled,
+    stepPatched,
+    stepReplaced,
+    stepReset,
+} from '../../store/processingRecipe/actions';
 import { selectCurrentProcessingRecipe } from '../../store/processingRecipe/selectors/selectCurrentProcessingRecipe';
+import { selectSourceProcessingRecipe } from '../../store/processingRecipe/selectors/selectSourceProcessingRecipe';
 import { measuredRanges } from '../../utils/display/measuredRanges';
-import { drawnStep } from '../../utils/fields/drawnStep';
 import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import { mixMeasured } from '../../utils/display/mixMeasured';
 import { stepIdles } from '../../utils/processingRecipe/editor/stepIdles';
-import { stepOf } from '../../utils/processingRecipe/stepOf';
-import { stepSummaries } from '../../utils/processingRecipe/editor/stepSummaries';
+import { stepOf } from '../../utils/processingRecipe/steps/stepOf';
 import { withFilterOverride } from '../../utils/processingRecipe/editor/withFilterOverride';
 import StepEditor from '../processingRecipe/StepEditor/StepEditor';
 
-/**
- * Props of the container that wires the step editor to the current processing recipe.
- * Only the mix comes in: its filters pick the per-filter rows and their measurements.
- */
-export type StepEditorContainerProps = {
-    /** The area's effective mix, as the panel shows it. */
-    readonly mix: MixLayer[];
-};
-
-function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
+/** The step editor on the current processing recipe; the area's mix picks the per-filter rows. */
+function StepEditorContainer(): ReactNode {
     const dispatch = useAppDispatch();
+    const mix = useAppSelector(selectAreaMix);
     const processingRecipe = useAppSelector(selectCurrentProcessingRecipe);
-    const { stats, offsets, sigmas } = useAppSelector(selectMosaic);
+    const source = useAppSelector(selectSourceProcessingRecipe);
+    const { stats, sigmas } = useAppSelector(selectMosaic);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
     const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
@@ -50,25 +48,14 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
             }),
         [processingRecipe.steps, sigmaAvailable, filters, stats],
     );
-    // Summarise what draws: noise softening without σ draws Softness.
-    const summaries = useMemo(
-        () =>
-            stepSummaries(
-                processingRecipe.steps.map((step) => drawnStep(step, sigmaAvailable)),
-                idles,
-                Object.keys(offsets).length,
-            ),
-        [processingRecipe.steps, sigmaAvailable, idles, offsets],
-    );
 
     function onField(kind: StepKind, key: string, value: unknown) {
         if (kind !== 'colour' || key !== 'mode') {
             dispatch(stepPatched({ kind, patch: { [key]: value } }));
             return;
         }
-        // A patch merges, so the old mode's fields would linger: start the step afresh.
-        dispatch(stepReset('colour'));
-        dispatch(stepPatched({ kind: 'colour', patch: COLOUR_MODES[value as ColourMode['mode']] }));
+        // A patch merges, so the old mode's fields would linger: the mode's own step replaces it.
+        dispatch(stepReplaced(COLOUR_MODES[value as ColourMode['mode']]));
     }
     function onFilterNumber(filter: FilterId, field: keyof FilterNormalise, value?: number) {
         const { perFilter } = stepOf(processingRecipe, 'normalise');
@@ -85,7 +72,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     return (
         <StepEditor
             steps={processingRecipe.steps}
-            summaries={summaries}
+            source={source}
             filters={filters}
             measured={measured}
             sigmaAvailable={sigmaAvailable}

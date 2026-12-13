@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import type { RootState } from '../../src/@types/store/RootState';
-import { STEP_REGISTRY } from '../../src/processingRecipes/processingRecipes.constants';
 import {
     diskStatusChanged,
     libraryLoaded,
@@ -8,6 +7,7 @@ import {
     processingRecipeChosen,
     stepEnabled,
     stepPatched,
+    stepReplaced,
     stepReset,
 } from '../../src/store/processingRecipe/actions';
 import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
@@ -17,28 +17,38 @@ import type { FilterCoverage } from '../../src/@types/selection/FilterCoverage';
 import { mixAfterPick } from '../../src/utils/color/mixAfterPick';
 
 const { reducer } = processingRecipeSlice;
-const kinds = (state: ReturnType<typeof reducer>) => state.current.steps.map((s) => s.kind);
 const modified = (processingRecipe: ReturnType<typeof reducer>) =>
     selectIsModified({ processingRecipe: processingRecipe } as RootState);
 
 describe('processingRecipe slice', () => {
-    it('stepEnabled off removes an optional step; on restores its default in order', () => {
-        const off = reducer(undefined, stepEnabled({ kind: 'background', on: false }));
-        expect(kinds(off)).not.toContain('background');
-        const on = reducer(off, stepEnabled({ kind: 'background', on: true }));
-        expect(kinds(on)[0]).toBe('background');
-        expect(on.current.steps[0]).toEqual(STEP_REGISTRY.background.defaults);
+    it('a step switched off and on keeps the values edited before', () => {
+        const curve = [0.1, 0.3, 0.5, 0.8, 1];
+        const on = reducer(undefined, stepEnabled({ kind: 'tone', on: true }));
+        const edited = reducer(on, stepPatched({ kind: 'tone', patch: { curve } }));
+        const off = reducer(edited, stepEnabled({ kind: 'tone', on: false }));
+        const back = reducer(off, stepEnabled({ kind: 'tone', on: true }));
+        expect(back.current.steps.find((s) => s.kind === 'tone')).toMatchObject({ curve });
     });
 
-    it('stepReset returns the registry default', () => {
-        const patched = reducer(
-            undefined,
-            stepPatched({ kind: 'stretch', patch: { softness: 0.3, curve: 'log' } }),
-        );
-        const reset = reducer(patched, stepReset('stretch'));
-        expect(reset.current.steps.find((s) => s.kind === 'stretch')).toEqual(
-            STEP_REGISTRY.stretch.defaults,
-        );
+    it("stepReset puts back the chosen preset's values and leaves the switch as it is", () => {
+        const carina = reducer(undefined, processingRecipeChosen('nasa-carina'));
+        const toneOf = (state: ReturnType<typeof reducer>) =>
+            state.current.steps.find((s) => s.kind === 'tone');
+        const source = toneOf(carina);
+        const edited = reducer(carina, stepPatched({ kind: 'tone', patch: { contrast: 1.8 } }));
+        const off = reducer(edited, stepEnabled({ kind: 'tone', on: false }));
+        expect(toneOf(reducer(off, stepReset('tone')))).toEqual({ ...source, enabled: false });
+        expect(toneOf(reducer(edited, stepReset('tone')))).toEqual(source);
+    });
+
+    it("a colour mode switch leaves none of the old mode's keys", () => {
+        const mast = reducer(undefined, processingRecipeChosen('mast-like'));
+        const hues = reducer(mast, stepReplaced({ kind: 'colour', mode: 'hues' }));
+        expect(hues.current.steps.find((s) => s.kind === 'colour')).toEqual({
+            kind: 'colour',
+            mode: 'hues',
+            enabled: true,
+        });
     });
 
     it('a patch that puts black at or above white is ignored, so the processing recipe still parses', () => {

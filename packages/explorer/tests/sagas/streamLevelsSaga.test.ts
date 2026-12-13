@@ -303,10 +303,11 @@ test('a contrast edit re-wants nothing; a radius change re-wants the base view',
     // 0.45° north of the coadd at fov 0.05°: off screen, and 3σ of a 20″ radius does not reach it; 3σ of 120″ does.
     const withContrast = (radius: number, compress: number): ProcessingRecipe => ({
         ...PROCESSING_RECIPE_INITIAL_STATE.current,
-        steps: [
-            ...PROCESSING_RECIPE_INITIAL_STATE.current.steps,
-            { kind: 'localContrast', radius, compress, knee: 0.25, detail: 1 },
-        ],
+        steps: PROCESSING_RECIPE_INITIAL_STATE.current.steps.map((s) =>
+            s.kind === 'localContrast'
+                ? { kind: 'localContrast', radius, compress, knee: 0.25, detail: 1, enabled: true }
+                : s,
+        ),
     });
     const { calls, open, channel, task, state } = start(1, {
         initialView: { ...centred, centre: [10, 20.45], fovDeg: 0.05 },
@@ -335,10 +336,9 @@ test('a contrast edit re-wants nothing; a radius change re-wants the base view',
 test('a chunk both views want is asked for once', async () => {
     const processingRecipe: ProcessingRecipe = {
         ...PROCESSING_RECIPE_INITIAL_STATE.current,
-        steps: [
-            ...PROCESSING_RECIPE_INITIAL_STATE.current.steps,
-            { kind: 'localContrast', radius: 20, compress: 0.5, knee: 0.25, detail: 1 },
-        ],
+        steps: PROCESSING_RECIPE_INITIAL_STATE.current.steps.map((s) =>
+            s.kind === 'localContrast' ? { ...s, radius: 20, compress: 0.5, enabled: true } : s,
+        ),
     };
     const { calls, open, task } = start(1, { processingRecipe });
     await tick();

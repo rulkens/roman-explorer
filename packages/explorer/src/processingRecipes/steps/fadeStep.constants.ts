@@ -16,7 +16,6 @@ export const FADE_STEP: StepDef<'fade'> = {
             unit: 'σ',
         },
     ],
-    summary: (s) => `below ${s.k}σ → sky`,
     // accumulate.wgsl skips the fade where the drawn level has no pooled σ.
     idle: (_, f) => (f.sigmaAvailable ? null : 'needs float data · nothing fades yet'),
 };

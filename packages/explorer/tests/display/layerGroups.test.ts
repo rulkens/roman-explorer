@@ -4,7 +4,7 @@ import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/Mi
 import nasaCarina from '../../src/processingRecipes/presets/nasa-carina.json';
 import { layerColours } from '../../src/utils/color/layerColours';
 import { layerGroups } from '../../src/utils/display/layerGroups';
-import { stepOf } from '../../src/utils/processingRecipe/stepOf';
+import { stepOf } from '../../src/utils/processingRecipe/steps/stepOf';
 
 const CARINA: MixLayer[] = ['F062', 'F087', 'F106', 'F129', 'F158', 'F184', 'F213'].map(
     (filter) => ({ filter }),

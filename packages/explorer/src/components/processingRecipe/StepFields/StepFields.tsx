@@ -1,6 +1,6 @@
 /**
- * StepFields — an open step's body: a field for each registry spec the step carries, one table
- * for its per-filter numbers, and a reset. Which fields show follows the step's own keys, so
+ * StepFields — an open step's body: a field for each registry spec the step carries, and one table
+ * for its per-filter numbers. Which fields show follows the step's own keys, so
  * the colour step's mode decides whether a map shows.
  */
 
@@ -9,7 +9,6 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
 import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
-import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpec';
 import type { MeasuredRange } from '../../../@types/processingRecipe/MeasuredRange';
@@ -19,7 +18,6 @@ import { fieldState } from '../../../utils/fields/fieldState';
 import { choiceConflicts } from '../../../utils/processingRecipe/editor/choiceConflicts';
 import FilterNumbers from '../FilterNumbers/FilterNumbers';
 import StepField from '../StepField/StepField';
-import { RESET_STEP_LABEL } from './StepFields.constants';
 import styles from './StepFields.module.css';
 
 /**
@@ -33,7 +31,7 @@ export type StepFieldsProps = {
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
-    /** The step draws nothing now: its number fields are disabled; its summary says why. */
+    /** The step draws nothing now: its number fields are disabled; a note under its row says why. */
     readonly idle: boolean;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
@@ -41,7 +39,6 @@ export type StepFieldsProps = {
         field: keyof FilterNormalise,
         value?: number,
     ) => void;
-    readonly onReset: (kind: StepKind) => void;
 };
 
 function StepFields({
@@ -53,7 +50,6 @@ function StepFields({
     idle,
     onField,
     onFilterNumber,
-    onReset,
 }: StepFieldsProps): ReactNode {
     const values = step as Record<string, unknown>;
     const drawn = drawnStep(step, sigmaAvailable) as Record<string, unknown>;
@@ -95,9 +91,6 @@ function StepFields({
                     onChange={onFilterNumber}
                 />
             )}
-            <Button variant="ghost" className={styles.reset} onClick={() => onReset(step.kind)}>
-                {RESET_STEP_LABEL}
-            </Button>
         </div>
     );
 }
