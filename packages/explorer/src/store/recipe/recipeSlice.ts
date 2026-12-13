@@ -1,4 +1,4 @@
-import { createSlice } from '@reduxjs/toolkit';
+import { createSlice, original } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
@@ -70,7 +70,9 @@ export const recipeSlice = createSlice({
             const { saved, current, issues } = action.payload;
             state.saved = saved;
             state.issues = issues;
-            if (current) state.current = current;
+            // An edit or a pick made while the library loaded is newer than the stored current.
+            if (current && original(state.current) === RECIPE_INITIAL_STATE.current)
+                state.current = current;
         },
         diskStatusChanged(state, action: PayloadAction<DiskStatusChange>) {
             const { status, reason } = action.payload;

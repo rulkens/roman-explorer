@@ -5,11 +5,13 @@ import { mixChanged } from '../../src/store/color/actions';
 import { colorSlice } from '../../src/store/color/colorSlice';
 import {
     diskStatusChanged,
+    libraryLoaded,
     recipeChosen,
     stepEnabled,
     stepPatched,
     stepReset,
 } from '../../src/store/recipe/actions';
+import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 import { selectIsModified } from '../../src/store/recipe/selectors';
 
@@ -45,6 +47,15 @@ describe('recipe slice', () => {
             black: 0.4,
             white: 0.5,
         });
+    });
+
+    it('a stored current loads only if nothing changed the current before the library did', () => {
+        const stored = { ...RECIPE_INITIAL_STATE.current, name: 'Stored' };
+        const library = { saved: {}, current: stored, issues: [] };
+        expect(reducer(undefined, libraryLoaded(library)).current.name).toBe('Stored');
+        const edited = reducer(undefined, stepPatched({ kind: 'stretch', patch: { white: 0.5 } }));
+        const loaded = reducer(edited, libraryLoaded(library));
+        expect(loaded.current).toEqual(edited.current);
     });
 
     it('a required step cannot be disabled', () => {
