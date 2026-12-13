@@ -1,7 +1,7 @@
 /**
- * ProcessingRecipeRow — pick a processing recipe (save-as beside the picker), reset, save or delete
- * it, and say what became of the last save. Reset leads the line under the picker (the picker's row
- * has no room left, the select being as wide as its longest name) and is the modified signal: live
+ * ProcessingRecipeRow — pick a processing recipe, reset it and save it as a new one on the picker's
+ * line, save or delete a saved one on the line under it, and say what became of the last save. The
+ * picker gives up width first, so the line holds at phone width. Reset is the modified signal: live
  * when the processing recipe differs from its source, muted otherwise.
  * "Deleted · Undo" outranks the save status while it shows: it is the newer fact and the
  * only one the person can still act on. The save status shows only while the processing recipe is
@@ -115,28 +115,28 @@ function ProcessingRecipeRow({
                     )}
                     onChange={onChoose}
                 />
-                <SaveAs
-                    takenNames={[...presets, ...saved].map(({ name }) => name)}
-                    onSaveAs={onSaveAs}
-                />
-            </div>
-            <div className={styles.line}>
                 <ResetButton
                     label={RESET_LABEL}
                     disabled={!modified || !!orphan}
                     onClick={onReset}
                 />
-                {modified && sourceIsSaved && (
-                    <Button variant="ghost" onClick={onSave}>
-                        {SAVE_LABEL}
-                    </Button>
-                )}
-                {sourceIsSaved && (
+                <SaveAs
+                    takenNames={[...presets, ...saved].map(({ name }) => name)}
+                    onSaveAs={onSaveAs}
+                />
+            </div>
+            {sourceIsSaved && (
+                <div className={styles.line}>
+                    {modified && (
+                        <Button variant="ghost" onClick={onSave}>
+                            {SAVE_LABEL}
+                        </Button>
+                    )}
                     <Button ref={deleteButton} variant="ghost" onClick={onDelete}>
                         {DELETE_LABEL}
                     </Button>
-                )}
-            </div>
+                </div>
+            )}
             {deleted ? (
                 <p className={styles.status} role="status">
                     {DELETED_TEXT}

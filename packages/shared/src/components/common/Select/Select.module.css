@@ -33,9 +33,16 @@
     line-height: normal;
 }
 
-/* `stretch`, not 100%: the box is content-box, so 100% would overflow by its padding and border. */
+/* `stretch`, not 100%: the box is content-box, so 100% would overflow by its padding and border.
+   No sizers here (Select.tsx), and a zero floor on the button's one track, so the box can shrink
+   below its longest name and the chosen one ends in an ellipsis. */
 .fill {
     inline-size: stretch;
+    min-inline-size: 0;
+}
+
+.fill > button {
+    grid-template-columns: minmax(0, 1fr);
 }
 
 /* A rule of its own: a browser without the customizable select drops it whole, and keeps
@@ -75,6 +82,15 @@
 
 .sizer {
     visibility: hidden;
+}
+
+.face {
+    min-inline-size: 0;
+}
+
+.label {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .icon,

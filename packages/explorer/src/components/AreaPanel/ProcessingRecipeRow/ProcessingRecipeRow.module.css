@@ -1,5 +1,5 @@
-/* The label in the first column; the picker with save-as, the actions and the status in the second,
-   so they all start on the picker's left edge. */
+/* The label in the first column; the picker with reset and save-as, the actions and the status in the
+   second, so they all start on the picker's left edge. */
 .root {
     display: grid;
     grid-template-columns: auto 1fr;
@@ -15,6 +15,7 @@
     display: flex;
     align-items: center;
     gap: var(--space-2);
+    min-inline-size: 0;
 }
 
 .line {

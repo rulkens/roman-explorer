@@ -4,7 +4,8 @@
  * React 19.2 rejects elements inside `<select>` other than `<option>`, and inside `<option>`
  * other than text (a dev console error), so the select's `<button>` and each option's icon
  * slot are made here and filled through portals. The button draws the chosen option over
- * hidden copies of every option, so the control is as wide as its longest option.
+ * hidden copies of every option, so the control is as wide as its longest option; with `fill`
+ * the container sets the width instead, and a chosen name too long for it ends in an ellipsis.
  */
 import cx from 'classnames';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -29,7 +30,7 @@ export type SelectProps<T extends string> = {
     readonly pickerOnlyIcons?: boolean;
     readonly disabledOptions?: readonly T[];
     readonly size?: 'normal' | 'small';
-    /** Fill the container's inline size instead of sizing to the longest option. */
+    /** Fill the container's inline size instead of sizing to the longest option; may shrink below it. */
     readonly fill?: boolean;
     readonly id?: string;
     readonly 'aria-label'?: string;
@@ -82,7 +83,7 @@ function Select<T extends string>({
     const content = (option: T): ReactNode => (
         <>
             {icons && !pickerOnlyIcons && <span className={styles.icon}>{icons[option]}</span>}
-            {labels?.[option] ?? option}
+            <span className={styles.label}>{labels?.[option] ?? option}</span>
         </>
     );
 
@@ -127,11 +128,12 @@ function Select<T extends string>({
                 createPortal(
                     <>
                         <span className={styles.face}>{content(value)}</span>
-                        {flat.map((each) => (
-                            <span key={each} className={styles.sizer}>
-                                {content(each)}
-                            </span>
-                        ))}
+                        {!fill &&
+                            flat.map((each) => (
+                                <span key={each} className={styles.sizer}>
+                                    {content(each)}
+                                </span>
+                            ))}
                     </>,
                     button,
                 )}
