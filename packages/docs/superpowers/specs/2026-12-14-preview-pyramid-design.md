@@ -28,6 +28,8 @@ Our own pyramid already holds the right data at every scale; only the small leve
 - **owner (on the controller's suggestion):** a region's visit rule applies in the one place that already picks a visit: `groupSkycells`, at seed time. The seed reads the region list, so the D1 `coadd` table holds the region's pick, and full resolution and previews both read it. Small and large LMC selections then draw the same visit, with no visit logic in the app. Outside curated regions the longest exposure still applies.
 - **owner:** outside curated regions, a selection above 16 skycells shows the coverage outline only. The MAST quick-look previews are removed from the explorer entirely.
 - **owner:** a skycell outline with no preview behind it is striped, so 'nothing to show here' reads differently from 'still loading'. *Controller's proposal:* stripe each skycell, not the whole selection, since a selection can straddle a curated region's border. Use thin diagonal hatching in a muted token colour, drawn by the same overlay as the outlines.
+- **owner:** for now previews are served locally only. The dev server serves them from disk, like the levels; no bucket, no CDN. Hosting waits until there is a production story. Grill Q6 stays closed until then.
+- *Controller's proposal, region list:* the list is a checked-in JSON file in `packages/data` with entries of `{ name, centre: [ra, dec], radiusDeg, visit?: 'latest' }`. Explicit skycell names are too long to curate by hand, and polygons are more than the press fields need. An npm script in `packages/data` builds L3–L5 for each region into a gitignored store beside `.data-cache/levels`. The seed reads the same file for visit rules.
 
 ## Measurements
 
@@ -98,10 +100,6 @@ The press report counts seven released images. The seventh field has not been id
 ## Open questions (owner)
 
 1. **The seventh press field.** *Controller to identify from the NASA first-images page; this needs no owner input.*
-2. **Where previews are served from.** A static bucket or CDN, in the same layout as `.data-cache/levels`, or something else? This also decides whether grill Q6 is reopened.
-   - **Q6 history:** Q6 chose 8-bit tiles with the stretch baked in.
-   - **Since then:** the float-tiles work has shipped f16 levels with the stretch on the GPU.
-3. **How a region is defined in the list.** A centre plus radius, a polygon, or explicit skycell names? And who builds it: an npm script in `packages/data`?
 
 ## Non-goals
 
