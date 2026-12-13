@@ -1,25 +1,22 @@
 /*
  * Slider.module.css — the compact label+value pill. `.root` is a flex row, label
  * start and value end, painted over the fill (`inset: 0`, `--fill` % width); the
- * fill edge is the only progress cue. Tokens mirror the house range slider
- * (`--surface-control`, `--border-control`, `--border-hover` on hover) and the
- * fill stays a muted wash so a board of these doesn't shout. Its transition
+ * fill edge is the only progress cue. The box and its hover, focus and disabled
+ * looks are the shared control chrome, and the fill stays a muted wash so a board
+ * of these doesn't shout. Its transition
  * animates key nudges; `.dragging` drops it so a drag tracks the pointer.
  */
 
 .root {
+    composes: box from '../controlChrome.module.css';
     position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-5);
-    width: 100%;
+    inline-size: 100%;
     box-sizing: border-box;
-    padding: var(--space-2) var(--space-5);
     overflow: hidden;
-    border: 1px solid var(--border-control);
-    border-radius: var(--radius-lg);
-    background: var(--surface-control);
     cursor: pointer;
     anchor-name: var(--slider-anchor, none);
     user-select: none;
@@ -29,24 +26,15 @@
         background var(--duration-color) var(--ease-standard);
 }
 
-.root:hover {
-    border-color: var(--border-hover);
-}
-
-.root:focus-visible {
-    outline: 1px solid var(--focus-ring);
-    outline-offset: 2px;
-}
-
 .fill {
     position: absolute;
     inset: 0;
-    right: auto;
-    width: calc(var(--fill) * 1%);
+    inset-inline-end: auto;
+    inline-size: calc(var(--fill) * 1%);
     background: var(--surface-control-hover);
     pointer-events: none;
     transition:
-        width var(--duration-base) var(--ease-standard),
+        inline-size var(--duration-base) var(--ease-standard),
         background var(--duration-color) var(--ease-standard);
 }
 
@@ -65,7 +53,6 @@
     position: relative;
     z-index: 1;
     pointer-events: none;
-    font-size: var(--font-size-md);
     color: var(--color-fg-muted);
     transition: color var(--duration-color) var(--ease-standard);
 }
@@ -127,7 +114,6 @@
     outline: none;
     background: transparent;
     font: inherit;
-    font-size: var(--font-size-md);
     font-variant-numeric: tabular-nums;
     color: var(--color-fg);
     caret-color: var(--color-accent);
@@ -159,21 +145,12 @@
 @supports (anchor-name: --x) {
     .reason {
         inset: auto;
-        bottom: anchor(top);
-        right: anchor(right);
+        inset-block-end: anchor(start);
+        inset-inline-end: anchor(end);
         margin-block-end: var(--space-2);
         position-anchor: var(--slider-anchor);
         position-try-fallbacks: flip-block;
     }
-}
-
-.disabled {
-    cursor: default;
-    opacity: 0.5;
-}
-
-.disabled:hover {
-    border-color: var(--border-control);
 }
 
 .disabled:hover .fill {

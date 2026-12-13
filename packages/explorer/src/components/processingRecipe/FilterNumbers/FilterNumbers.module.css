@@ -28,47 +28,43 @@
     color: var(--color-fg-dim);
 }
 
-/* Below the shared padding rule: the name lines up with the middle of the box beside it. */
+/* Baseline: the name sits on the line of the digits in the box beside it. */
 .filter {
-    padding-block-start: calc((var(--control-height) - 1lh) / 2 + var(--space-1));
     font-weight: inherit;
     text-align: start;
-    vertical-align: top;
+    vertical-align: baseline;
     font-family: var(--font-family-mono);
 }
 
 .cell {
-    vertical-align: top;
+    vertical-align: baseline;
 }
 
-/* 16px stops iOS zooming the page when a box takes focus. */
+/* The Slider's box (11px, so iOS zooms the page when one takes focus, as it does for the
+   Slider's typed value). No spin buttons: they clash with that box, and the arrow keys
+   still step the value. */
 .input {
+    composes: box from '../../../../../shared/src/components/common/controlChrome.module.css';
     box-sizing: border-box;
     inline-size: 100%;
-    min-block-size: var(--control-height);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-control);
-    border-radius: var(--radius-md);
-    background: var(--surface-control);
+    appearance: textfield;
     color: var(--color-fg);
-    font: inherit;
-    font-size: var(--font-size-input);
+    font-family: inherit;
+    font-weight: inherit;
+    line-height: inherit;
     font-variant-numeric: tabular-nums;
 }
 
-.input:disabled {
-    cursor: default;
-    opacity: 0.5;
+.input::-webkit-inner-spin-button,
+.input::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
 }
 
-.input:focus-visible {
-    outline: 1px solid var(--focus-ring);
-    outline-offset: 1px;
-}
-
+/* The box's inline padding (controlChrome `.box`): the readout starts under the digits. */
 .measured {
     display: block;
-    padding-inline-start: var(--space-3);
+    padding-inline-start: var(--space-5);
     color: var(--color-fg-dim);
     font-variant-numeric: tabular-nums;
 }

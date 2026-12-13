@@ -1,5 +1,7 @@
 .root {
-    --curve-handle: 24px;
+    /* The handle box is the pointer target (ui-ux rule 14 minimum); the dot drawn in it is small. */
+    --curve-target: var(--space-12);
+    --curve-dot: var(--space-4);
     display: grid;
     gap: var(--space-2);
 }
@@ -10,8 +12,9 @@
 
 .graph {
     position: relative;
-    margin: calc(var(--curve-handle) / 2);
-    width: min(100%, 160px);
+    /* Room for an edge knot's target to overhang the graph without being clipped. */
+    margin: calc(var(--curve-target) / 2);
+    inline-size: min(100%, 160px); /* geometry: the graph's picture size */
     aspect-ratio: 1;
     border: 1px solid var(--border-control);
     border-radius: var(--radius-md);
@@ -21,8 +24,8 @@
 .svg {
     position: absolute;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    inline-size: 100%;
+    block-size: 100%;
     overflow: visible;
 }
 
@@ -41,21 +44,48 @@
 
 .handle {
     position: absolute;
-    left: calc(var(--x) * 100%);
-    top: calc((1 - var(--y)) * 100%);
-    width: var(--curve-handle);
-    height: var(--curve-handle);
+    left: calc(var(--x) * 100%); /* geometry: the plot's x axis runs left to right */
+    top: calc((1 - var(--y)) * 100%); /* geometry: the plot's y axis runs bottom to top */
+    display: grid;
+    place-items: center;
+    inline-size: var(--curve-target);
+    block-size: var(--curve-target);
     translate: -50% -50%;
-    box-sizing: border-box;
-    border: 2px solid var(--color-accent);
     border-radius: 50%;
-    background: var(--color-bg);
     cursor: ns-resize;
     touch-action: none;
 }
 
+.handle::before {
+    content: '';
+    inline-size: var(--curve-dot);
+    block-size: var(--curve-dot);
+    box-sizing: border-box;
+    border: 2px solid var(--color-accent);
+    border-radius: 50%;
+    background: var(--color-bg);
+    transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.handle:active::before,
+.handle:focus-visible::before {
+    background: var(--color-accent);
+    transform: scale(1.25);
+}
+
+@media (hover: hover) {
+    .handle:hover::before {
+        background: var(--color-accent);
+        transform: scale(1.25);
+    }
+}
+
 .handle:focus-visible {
     outline: 2px solid var(--focus-ring);
-    outline-offset: 2px;
-    background: var(--color-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .handle::before {
+        transition: none;
+    }
 }
