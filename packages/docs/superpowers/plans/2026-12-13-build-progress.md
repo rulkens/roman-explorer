@@ -126,7 +126,7 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 **Behaviour:** the tip is a `popover="manual"` element shown on the wrapper's pointer enter / focus-in and hidden on leave / focus-out / Escape, positioned with CSS anchor positioning (a per-instance `anchor-name` from `useId` as a `--*` custom property; `position-area` from `placement`/`align`; `position-try-fallbacks: flip-block`). Same look and props. Pattern to follow: `packages/explorer/src/components/FilterChart/FilterColourMenu/FilterColourMenu.module.css` (anchor) and skymap's `src/components/InfoTip/InfoTip.module.css` (fallback cells, `@starting-style` fade).
 
 - [ ] No unit test (no DOM env). In the browser: Slider's value tip looks as before; a tip on a control at the top edge of a scrolled `PanelContent` is not clipped. Screenshot both.
-- [ ] Commit.
+- [x] Commit.
 
 ---
 
@@ -256,7 +256,7 @@ export type ProgressRingProps = {
 **Look and behaviour:** SVG track + arc, as tall as the step switch; the arc's `stroke-dashoffset` reads `--progress` (set via `style` as a custom property) and transitions over `--duration-base`, none under `prefers-reduced-motion`. `done`: arc replaced by a small check in `--color-status-good`, faded in. `failed`: "!" in `--color-status-bad`. `pending`: track only. `role="progressbar"`, `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow={Math.round(fraction * 100)}`, `aria-valuetext={label}`, `tabIndex={0}`, visible `:focus-visible` ring. Tokens only.
 
 - [ ] No unit test (presentational, no DOM env); checked in Task 14.
-- [ ] Commit.
+- [x] Commit.
 
 ### Task 13: Rings in the Prepare rows; footer copy
 
