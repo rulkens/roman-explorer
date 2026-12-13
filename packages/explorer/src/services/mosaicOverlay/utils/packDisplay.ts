@@ -10,19 +10,22 @@ import {
     MIN_FILTER_GAIN,
     MIN_SPREAD,
     MIN_STRETCH_SPAN,
+    SOFTEN_CODES,
 } from '../mosaicOverlay.constants';
 import { previewLevels } from './previewLevels';
 
 /**
  * The display row both passes bind, and one Layer record per draw at the dynamic-offset stride (layouts:
  * overlayShaders.constants). A preview carries its sky, spread and tile offset in preview units (`previewLevels`),
- * from its coadd's histogram once the layer is measured, else from its own sky. `planDraws` plans no draw whose filter
- * has no layer; the guard below only narrows the type.
+ * from its coadd's histogram once the layer is measured, else from its own sky. σ goes over the MJy/sr spread, so it
+ * is normalised like n and a preview softens like a chunk; a preview draws no fade. `planDraws` plans no draw whose
+ * filter has no layer; the guard below only narrows the type.
  */
 export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
-    const { curve, black, white, softness } = display.stretch;
+    const { curve, black, white, softness, soften, noiseSigmas } = display.stretch;
     const row = new Float32Array(DISPLAY_BYTES / 4);
-    new Uint32Array(row.buffer, 0, 3).set([
+    const words = new Uint32Array(row.buffer);
+    words.set([
         CURVE_CODES[curve],
         COMBINE_CODES[display.combine],
         COLORMAP_CODES[display.colormap ?? 'none'],
@@ -31,9 +34,13 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
         [black, Math.max(white, black + MIN_STRETCH_SPAN), softness, display.gain, display.opacity],
         3,
     );
+    words[8] = SOFTEN_CODES[soften];
+    row[9] = noiseSigmas;
+    words[10] = display.fade === null ? 0 : 1;
+    row[11] = display.fade ?? 0;
 
     const layers = new Float32Array(draws.length * LAYER_STRIDE_FLOATS);
-    draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky }, k) => {
+    draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky, level }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
         const offset = display.offsets[fileSetName] ?? 0;
@@ -56,6 +63,8 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
                 scale,
                 Math.max(layer.gain, MIN_FILTER_GAIN),
                 preview ? 1 : 0,
+                (layer.sigmas[0] ?? NaN) / spread,
+                preview ? NaN : (layer.sigmas[level] ?? NaN) / spread,
             ],
             k * LAYER_STRIDE_FLOATS,
         );

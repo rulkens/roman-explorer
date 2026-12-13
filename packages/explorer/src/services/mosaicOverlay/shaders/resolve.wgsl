@@ -1,6 +1,7 @@
-// Fullscreen pass over the accumulate target: weighted mean, Lupton or colormap, gain, sRGB, premultiplied out.
+// Fullscreen pass over the accumulate targets: weighted mean, Lupton or colormap, gain, sRGB, premultiplied out.
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var summed: texture_2d<f32>;
+@group(0) @binding(2) var softnesses: texture_2d<f32>;
 
 @vertex fn vs_resolve(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
     // One triangle over clip (-1,-1), (3,-1), (-1,3): covers the canvas with no diagonal seam.
@@ -20,8 +21,13 @@ fn srgbEncode(c: vec3f) -> vec3f {
     var c = s.rgb / s.a;
     let mean = (c.r + c.g + c.b) / 3.0;
     if (display.combine != COMBINE_ADD) {
-        // Lupton: stretch the shared intensity and scale every channel by the same factor, keeping hue.
-        c = select(vec3f(0.0), c * stretch(mean, display) / mean, mean > 0.0);
+        // Lupton: stretch the shared intensity and scale every channel by the same factor. The channels scale
+        // from black, not 0 (Lupton 2004 subtracts the sky), so the hue kept is that of the colour above black: a
+        // black off 0 shifts the raw channel ratios, and a black below the sky lifts a pixel whose mean is
+        // negative. The softness is the layers' weight-mean (display.softness everywhere in fixed mode).
+        let soft = textureLoad(softnesses, vec2i(pos.xy), 0).r / s.a;
+        let above = mean - display.black;
+        c = select(vec3f(0.0), (c - display.black) * stretch(mean, display, soft) / above, above > 0.0);
     } else if (display.colormap == COLORMAP_AFMHOT) {
         c = clamp(vec3f(2.0 * mean, 2.0 * mean - 0.5, 2.0 * mean - 1.0), vec3f(0.0), vec3f(1.0));
     } else if (display.colormap == COLORMAP_GREY) {

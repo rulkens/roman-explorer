@@ -2,11 +2,12 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { OverlayView } from '../../packages/explorer/src/@types/overlay/OverlayView';
 import type { OverlayDraw } from '../../packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw';
+import type { ResolveCase } from './@types/ResolveCase';
 
 export const USAGE =
     'usage: npm run gpu-check -- --url http://[::1]:<port>   (a running explorer dev server)';
 /** Page modules under `page/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
-export const PAGE_CHECKS = ['nanBilinearCheck', 'highlightCheck', 'projectionCheck'];
+export const PAGE_CHECKS = ['nanBilinearCheck', 'resolveCheck', 'projectionCheck', 'noiseCheck'];
 
 /** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
 export const NAN_BILINEAR_TEXTURE = [1, NaN, 3, 5];
@@ -37,28 +38,95 @@ export const CHECK_DRAW: OverlayDraw = {
     fileSetName: 'check',
     histogram: null,
     previewSky: CHECK_PREVIEW_SKY,
+    level: 0,
 };
 /** Lupton: the accumulate pass writes the normalised sample unstretched, so add mode's per-layer stretch goes unexercised. */
 export const CHECK_DISPLAY: MosaicDisplay = {
-    layers: [{ filter: 'F158', weight: [1, 1, 1], sky: 0, spread: 1, gain: 1, measured: true }],
-    stretch: { curve: 'linear', black: 0, white: 1, softness: 1 },
+    layers: [
+        {
+            filter: 'F158',
+            weight: [1, 1, 1],
+            sky: 0,
+            spread: 1,
+            gain: 1,
+            measured: true,
+            sigmas: [],
+        },
+    ],
+    stretch: { curve: 'linear', black: 0, white: 1, softness: 1, soften: 'fixed', noiseSigmas: 3 },
     combine: 'lupton',
     colormap: null,
     offsets: {},
+    fade: null,
     gain: 1,
     opacity: 1,
 };
 
-/** One summed accumulate texel (rgb weighted values, alpha the weight) that the display's gain 2 lifts to linear
- * (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25), keeping the hue. */
-export const HIGHLIGHT_SUMMED: GPUColorDict = { r: 1.5, g: 0.75, b: 0.375, a: 1 };
-/** add: the resolve divides by alpha and applies gain, no stretch of its own. */
-export const HIGHLIGHT_DISPLAY: MosaicDisplay = { ...CHECK_DISPLAY, combine: 'add', gain: 2 };
-/** sRGB bytes of linear (1, 0.5, 0.25): 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5 and 255 * (1.055 *
- * 0.25^(1/2.4) - 0.055) = 137.0; alpha the opacity. Per-channel clamping gives (255, 255, 225) instead. */
-export const HIGHLIGHT_EXPECTED_BYTES = [255, 188, 137, 255];
+/** noiseCheck: a level-1 chunk draw (gutter 1, so a 2x2 texture of equal values samples that value). Each case pools
+ * σ 0.1 at the level its step reads and 0.4 at the other, so reading the wrong level fails it. */
+export const NOISE_DRAW: OverlayDraw = { ...CHECK_DRAW, previewSky: null, level: 1 };
+const NOISE_DISPLAY: MosaicDisplay = {
+    ...CHECK_DISPLAY,
+    layers: [{ ...CHECK_DISPLAY.layers[0], sky: 0.9 }],
+    combine: 'add',
+};
+/** v 1.0 is 1σ (the drawn level's) above sky 0.9: n 0.1 times smoothstep(0, 2, 1) = 0.5, stretched linearly 0 -> 1. */
+export const FADE_VALUE = 1;
+export const FADE_DISPLAY: MosaicDisplay = {
+    ...NOISE_DISPLAY,
+    layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.4, 0.1] }],
+    fade: 2,
+};
+export const FADE_EXPECTED = 0.05;
+/** v 1.9 is n 1 above sky 0.9; softness 2 · level 0's σ 0.1 / spread 1 · gain 1 = 0.2, so asinh(1/0.2) / asinh(2/0.2). */
+export const SOFTEN_VALUE = 1.9;
+export const SOFTEN_DISPLAY: MosaicDisplay = {
+    ...NOISE_DISPLAY,
+    layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.1, 0.4] }],
+    stretch: { curve: 'asinh', black: 0, white: 2, softness: 1, soften: 'noise', noiseSigmas: 2 },
+};
+export const SOFTEN_EXPECTED = Math.asinh(5) / Math.asinh(10);
+export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
+/** The softness target is r16float: 11 significant bits. */
+export const SOFTNESS_TOLERANCE = 1e-3;
+
+/** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by
+ * alpha too. A case's softness texel is the weighted sum, as the accumulate pass writes it. */
+export const RESOLVE_CASES: ResolveCase[] = [
+    // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25),
+    // keeping the hue. sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel
+    // gives (255, 255, 225) instead.
+    {
+        name: 'highlight-hue',
+        summed: { r: 1.5, g: 0.75, b: 0.375, a: 1 },
+        softness: 0,
+        display: { ...CHECK_DISPLAY, combine: 'add', gain: 2 },
+        bytes: [255, 188, 137, 255],
+    },
+    // Mean -0.05 lies below 0 but 0.05 above black -0.1: linear 0 to 1 over black..white stretches it to 0.05, and
+    // each channel less black, (0.08, 0.05, 0.02), scales by 0.05 / 0.05. sRGB: 79.9, 63.2, 38.7.
+    {
+        name: 'lupton-black',
+        summed: { r: -0.02, g: -0.05, b: -0.08, a: 1 },
+        softness: 1,
+        display: {
+            ...CHECK_DISPLAY,
+            stretch: { ...CHECK_DISPLAY.stretch, black: -0.1, white: 0.9 },
+        },
+        bytes: [80, 63, 39, 255],
+    },
+    // The softness texel holds Σ soft · weight: 0.4 over alpha 2 is soft 0.2 at mean 1, asinh(5) / asinh(10) =
+    // 0.7713 -> sRGB 227.4. display.softness 1 would give asinh(1) / asinh(2) -> 205.0.
+    {
+        name: 'lupton-softness',
+        summed: { r: 2, g: 2, b: 2, a: 2 },
+        softness: 0.4,
+        display: { ...CHECK_DISPLAY, stretch: SOFTEN_DISPLAY.stretch },
+        bytes: [227, 227, 227, 255],
+    },
+];
 /** 187.5 sits on a rounding edge, and f32 pow differs by GPU. */
-export const HIGHLIGHT_TOLERANCE_BYTES = 1;
+export const RESOLVE_TOLERANCE_BYTES = 1;
 
 /** NGC 2862: the projection check fetches the real skycells within the radius and centres on one of their corners. */
 export const PROJECTION_TARGET: Vec2 = [141.18, 26.75];

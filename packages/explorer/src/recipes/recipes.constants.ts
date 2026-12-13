@@ -7,6 +7,7 @@ import { BACKGROUND_STEP } from './steps/backgroundStep.constants';
 import { COLOUR_STEP } from './steps/colourStep.constants';
 import { COMBINE_STEP } from './steps/combineStep.constants';
 import { DISPLAY_STEP } from './steps/displayStep.constants';
+import { FADE_STEP } from './steps/fadeStep.constants';
 import { NORMALISE_STEP } from './steps/normaliseStep.constants';
 import { STRETCH_STEP } from './steps/stretchStep.constants';
 
@@ -14,6 +15,7 @@ import { STRETCH_STEP } from './steps/stretchStep.constants';
 export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     background: BACKGROUND_STEP,
     normalise: NORMALISE_STEP,
+    fade: FADE_STEP,
     stretch: STRETCH_STEP,
     colour: COLOUR_STEP,
     combine: COMBINE_STEP,
@@ -26,6 +28,7 @@ export const STEP_KINDS = Object.keys(STEP_REGISTRY) as StepKind[];
 /** Fixed prep, shown read-only above the steps; not part of a recipe. */
 export const PREP_ROWS: PrepRow[] = [
     { label: 'Source', summary: 'science array' },
+    { label: 'Verify', summary: 'MD5 of every block read' },
     { label: 'Mask', summary: 'no data is transparent' },
     { label: 'Crop', summary: `${CROP_PX} px border · ${CORE_PX} core` },
     { label: 'Bin', summary: '2×2 mean' },
@@ -38,6 +41,7 @@ export const EXPOSURE_FIELDS: ExposureField[] = [
     { kind: 'stretch', key: 'black' },
     { kind: 'stretch', key: 'white' },
     { kind: 'stretch', key: 'softness' },
+    { kind: 'stretch', key: 'noiseSigmas' },
     { kind: 'display', key: 'opacity' },
 ];
 

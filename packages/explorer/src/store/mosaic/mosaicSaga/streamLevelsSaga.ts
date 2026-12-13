@@ -122,17 +122,13 @@ function* chunkArrivedSaga(
  * Streams one scene's float levels coarse to fine: after every arrival and every settled view it
  * recomputes what is wanted, aborts what no longer is, and starts what fits the two lanes
  * (`nextRequests`). Cancelling it (a new scene) aborts everything in flight. `resident` is shared
- * across runs; it is first pruned to the scene, as `setScene` pruned the overlay's textures.
+ * across runs; `showPlanSaga` has already pruned it to the scene.
  */
 export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunks) {
     const source = yield* contextSaga('levelSource');
     const overlay = yield* contextSaga('mosaicOverlay');
     const { overlayHost } = yield* contextSaga('skyAdapter');
     if (!source || !overlay) return;
-    const inScene = new Set(
-        initial.cells.flatMap(({ coadds }) => coadds.map(({ ref }) => ref.fileSetName)),
-    );
-    resident.ids = resident.ids.filter((id) => inScene.has(chunkKeyOf(id).fileSetName));
     // The previews' counts go on: a progress from zero would hide a failed preview from Retry.
     const { done, failed }: MosaicState = yield select(selectMosaic);
     const run: StreamRun = {

@@ -8,6 +8,10 @@ struct Display {
     softness: f32,
     gain: f32,
     opacity: f32,
+    soften: u32,
+    noiseSigmas: f32,
+    fade: u32,
+    fadeK: f32,
 };
 
 const CURVE_LINEAR = 1u;
@@ -15,16 +19,19 @@ const CURVE_LOG = 2u;
 const COMBINE_ADD = 1u;
 const COLORMAP_AFMHOT = 1u;
 const COLORMAP_GREY = 2u;
+const SOFTEN_NOISE = 1u;
+const FADE_ON = 1u;
 
-// 0 at black, 1 at white, clamped. Below black is 0 whatever the curve (log of a negative is NaN).
-fn stretch(x: f32, d: Display) -> f32 {
+// 0 at black, 1 at white, clamped. Below black is 0 whatever the curve (log of a negative is NaN). `soft` is the
+// pixel's softness: display.softness, or noiseSigmas of its local noise (accumulate).
+fn stretch(x: f32, d: Display, soft: f32) -> f32 {
     let t = max(x - d.black, 0.0);
     let span = d.white - d.black;
-    var s = asinh(t / d.softness) / asinh(span / d.softness);
+    var s = asinh(t / soft) / asinh(span / soft);
     if (d.curve == CURVE_LINEAR) {
         s = t / span;
     } else if (d.curve == CURVE_LOG) {
-        s = log(1.0 + t / d.softness) / log(1.0 + span / d.softness);
+        s = log(1.0 + t / soft) / log(1.0 + span / soft);
     }
     return clamp(s, 0.0, 1.0);
 }

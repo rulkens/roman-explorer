@@ -7,6 +7,7 @@ export const MOSAIC_INITIAL_STATE: MosaicState = {
     failed: 0,
     gpu: 'pending',
     stats: {},
+    sigmas: {},
     pooled: [],
     offsets: {},
 };

@@ -11,21 +11,30 @@ const histogram: Histogram = { min: 0, max: 2, counts: [1, 1] };
 const SINH_1 = 1.1752012;
 const SINH_1_99 = 3.5894192;
 
+/** Normalise at p50 → p99.5, whatever the preset holds, with these overrides. */
 function withNormalise(recipe: Recipe, perFilter: NormaliseStep['perFilter']): Recipe {
-    const steps = recipe.steps.map((s) => (s.kind === 'normalise' ? { ...s, perFilter } : s));
+    const steps = recipe.steps.map((s) =>
+        s.kind === 'normalise' ? { ...s, low: 50, high: 99.5, perFilter } : s,
+    );
     return { ...recipe, steps };
 }
 
 describe('mosaicDisplay', () => {
     it('takes sky and spread from the pooled percentiles and perFilter overrides win', () => {
         const mix = [{ filter: 'F158' }];
-        const [layer] = mosaicDisplay(spreadHues, mix, { F158: histogram }, {}).layers;
+        const [layer] = mosaicDisplay(
+            withNormalise(spreadHues, {}),
+            mix,
+            { F158: histogram },
+            {},
+            {},
+        ).layers;
         expect(layer.sky).toBeCloseTo(SINH_1, 5);
         expect(layer.spread).toBeCloseTo(SINH_1_99 - SINH_1, 5);
         expect(layer.gain).toBe(1);
 
         const overridden = withNormalise(spreadHues, { F158: { sky: 1.2 } });
-        const [over] = mosaicDisplay(overridden, mix, { F158: histogram }, {}).layers;
+        const [over] = mosaicDisplay(overridden, mix, { F158: histogram }, {}, {}).layers;
         expect(over.sky).toBe(1.2);
         expect(over.spread).toBeCloseTo(SINH_1_99 - SINH_1, 5);
     });
@@ -36,16 +45,26 @@ describe('mosaicDisplay', () => {
             ...spreadHues,
             steps: spreadHues.steps.filter((s) => s.kind !== 'background'),
         };
-        expect(mosaicDisplay(spreadHues, [], {}, offsets).offsets).toEqual(offsets);
-        expect(mosaicDisplay(off, [], {}, offsets).offsets).toEqual({});
+        expect(mosaicDisplay(spreadHues, [], {}, offsets, {}).offsets).toEqual(offsets);
+        expect(mosaicDisplay(off, [], {}, offsets, {}).offsets).toEqual({});
     });
 
-    it('a filter without stats is not measured', () => {
+    it('mosaicDisplay carries fade k, null without the step', () => {
+        const withFade = {
+            ...spreadHues,
+            steps: [...spreadHues.steps, { kind: 'fade' as const, k: 2.5 }],
+        };
+        expect(mosaicDisplay(withFade, [], {}, {}, {}).fade).toBe(2.5);
+        expect(mosaicDisplay(spreadHues, [], {}, {}, {}).fade).toBeNull();
+    });
+
+    it('a filter without stats is not measured, one without pooled σ has none', () => {
         const mix = [{ filter: 'F106' }, { filter: 'F158' }];
-        const { layers } = mosaicDisplay(spreadHues, mix, { F158: histogram }, {});
-        expect(layers.map((l) => [l.filter, l.measured])).toEqual([
-            ['F106', false],
-            ['F158', true],
+        const sigmas = { F158: [[0.3, 0.1, 0.2], [0.4]] };
+        const { layers } = mosaicDisplay(spreadHues, mix, { F158: histogram }, {}, sigmas);
+        expect(layers.map((l) => [l.filter, l.measured, l.sigmas])).toEqual([
+            ['F106', false, []],
+            ['F158', true, [0.2, 0.4]],
         ]);
     });
 });

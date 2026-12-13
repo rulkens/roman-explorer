@@ -27,6 +27,7 @@ export type StepEditorProps = {
     readonly summaries: Partial<Record<StepKind, string>>;
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
+    readonly sigmaAvailable: boolean;
     readonly onEnable: (kind: StepKind, on: boolean) => void;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
@@ -43,6 +44,7 @@ function StepEditor({
     summaries,
     filters,
     measured,
+    sigmaAvailable,
     onEnable,
     onField,
     onFilterNumber,
@@ -82,6 +84,7 @@ function StepEditor({
                                 step={step}
                                 filters={filters}
                                 measured={measured}
+                                sigmaAvailable={sigmaAvailable}
                                 onField={onField}
                                 onFilterNumber={onFilterNumber}
                                 onFilterColour={onFilterColour}

@@ -1,0 +1,37 @@
+import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
+import { describe, expect, it } from 'vitest';
+import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
+import { drawnStep } from '../../src/utils/fields/drawnStep';
+import { fieldState } from '../../src/utils/fields/fieldState';
+
+const stretch = STEP_REGISTRY.stretch;
+const spec = (key: string) => stretch.fields.find((f) => f.key === key)!;
+
+/** Softness's and Sigmas' states for a stretch in `soften` mode, with or without σ. */
+function states(soften: 'fixed' | 'noise', sigmaAvailable: boolean) {
+    const step: Step = { ...stretch.defaults, soften };
+    const values = step as Record<string, unknown>;
+    const drawn = drawnStep(step, sigmaAvailable) as Record<string, unknown>;
+    return ['softness', 'noiseSigmas'].map((key) =>
+        fieldState(
+            spec(key),
+            (k) => values[k],
+            (k) => drawn[k],
+        ),
+    );
+}
+
+describe('fieldState', () => {
+    it('with σ, showWhen alone decides', () => {
+        expect(states('noise', true)).toEqual(['hidden', 'shown']);
+        expect(states('fixed', true)).toEqual(['shown', 'hidden']);
+    });
+
+    it('noise without σ shows the Softness that draws and disables Sigmas', () => {
+        expect(states('noise', false)).toEqual(['shown', 'disabled']);
+    });
+
+    it('fixed without σ is as with it', () => {
+        expect(states('fixed', false)).toEqual(['shown', 'hidden']);
+    });
+});

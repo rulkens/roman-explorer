@@ -25,6 +25,7 @@ import {
     PAGE_MODULE,
     RESOURCE_BUFFER,
     SEAM_DPR,
+    SEAM_MODES,
     SEAM_VIEWPORT,
     SEAM_ZOOMS,
     SWITCH_ZOOM,
@@ -101,24 +102,45 @@ async function main(): Promise<void> {
         await page.waitForFunction(() => (window as AutomationWindow).__romanExplorer?.isSettled());
         console.log(await inPage<string>(page, 'seamSetup'));
 
+        // Modes run inside each zoom: back at a coarser zoom, chunks fetched at a finer one make the drawn level ambiguous.
+        const measure = async (zoom: SeamZoom) => {
+            for (const mode of SEAM_MODES) {
+                const label = `${mode.name}:${zoom.name}`;
+                await inPage(page, 'seamMode', mode);
+                // The switch zoom's own lines are not rows: it is measured for the level-switch regions only.
+                const rows = await inPage<GpuCheckResult[]>(page, 'seamMeasure', label, true);
+                if (zoom === SWITCH_ZOOM) continue;
+                report(rows);
+                if (shots) await shoot(page, shots, label, 'on');
+                await inPage(page, 'seamBackground', false);
+                report(await inPage(page, 'seamMeasure', label, false));
+                if (shots) await shoot(page, shots, label, 'off');
+                await inPage(page, 'seamBackground', true);
+            }
+        };
         for (const zoom of SEAM_ZOOMS) {
             report([await showZoom(page, zoom)]);
-            report(await inPage(page, 'seamMeasure', zoom.name, true));
-            if (shots) await shoot(page, shots, zoom.name, 'on');
-            await inPage(page, 'seamBackground', false);
-            report(await inPage(page, 'seamMeasure', zoom.name, false));
-            if (shots) await shoot(page, shots, zoom.name, 'off');
-            await inPage(page, 'seamBackground', true);
+            await measure(zoom);
         }
         console.log(`offsets (MJy/sr): ${JSON.stringify(await inPage(page, 'drawnOffsets'))}`);
         report([await showZoom(page, SWITCH_ZOOM)]);
-        await inPage(page, 'seamMeasure', SWITCH_ZOOM.name, true);
-        report(await inPage(page, 'seamLevelSwitch', 'fine', SWITCH_ZOOM.name));
+        await measure(SWITCH_ZOOM);
+        for (const mode of SEAM_MODES)
+            report(
+                await inPage(page, 'seamLevelSwitch', `${mode.name}:fine`, `${mode.name}:switch`),
+            );
     } finally {
         await browser.close();
     }
+    // A mode's rows carry its name; the drawn rows are shared, so every mode counts them.
+    const tally = SEAM_MODES.map(({ name }) => {
+        const rows = results.filter(
+            (r) => r.name.startsWith('drawn') || r.name.includes(`${name}:`),
+        );
+        return `${name} ${rows.filter((r) => r.pass).length}/${rows.length}`;
+    });
     const failed = results.filter((r) => !r.pass);
-    console.log(`${results.length - failed.length}/${results.length} PASS`);
+    console.log(`${tally.join(', ')}; ${results.length - failed.length}/${results.length} PASS`);
     if (failed.length) process.exitCode = 1;
 }
 

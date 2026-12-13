@@ -8,6 +8,7 @@ import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
  * `fileSetName` names the coadd whose offset applies.
  * `histogram` is that coadd's level-2 histogram once its manifest is known: a preview maps onto it.
  * `previewSky` is the preview's own sky (`GreyImage.sky`) for a preview, null for a float chunk.
+ * `level` is the chunk's, whose pooled σ the fade reads; a preview's is 0 and unused (no fade on previews).
  */
 export type OverlayDraw = {
     anchor: Vec3;
@@ -15,4 +16,5 @@ export type OverlayDraw = {
     fileSetName: string;
     histogram: Histogram | null;
     previewSky: number | null;
+    level: number;
 };

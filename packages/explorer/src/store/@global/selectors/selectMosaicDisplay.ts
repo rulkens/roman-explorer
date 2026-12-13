@@ -10,6 +10,6 @@ import { selectCurrentRecipe } from '../../recipe/selectors';
  * (`currentMixSaga`): resolving a null mix needs the skycell cache. A fresh object per call, so sagas only.
  */
 export function selectMosaicDisplay(state: RootState, mix: MixLayer[]): MosaicDisplay {
-    const { stats, offsets } = selectMosaic(state);
-    return mosaicDisplay(selectCurrentRecipe(state), mix, stats, offsets);
+    const { stats, offsets, sigmas } = selectMosaic(state);
+    return mosaicDisplay(selectCurrentRecipe(state), mix, stats, offsets, sigmas);
 }

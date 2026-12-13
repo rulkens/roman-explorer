@@ -58,12 +58,21 @@ describe('parseRecipe', () => {
     it('a missing param takes its registry default', () => {
         const out = parseRecipe(file([{ kind: 'stretch', curve: 'log' }])) as Recipe;
         expect(out.steps.find((s) => s.kind === 'stretch')).toEqual({
-            kind: 'stretch',
+            ...STEP_REGISTRY.stretch.defaults,
             curve: 'log',
-            black: 0,
-            white: 1,
-            softness: 0.05,
         });
+    });
+
+    it('a stretch without soften parses to fixed', () => {
+        const stretch = { kind: 'stretch', curve: 'asinh', black: 0, white: 1, softness: 0.1 };
+        const out = parseRecipe(file([stretch])) as Recipe;
+        expect(out.steps.find((s) => s.kind === 'stretch')).toMatchObject({ soften: 'fixed' });
+    });
+
+    it('a recipe with fade lists it between normalise and stretch', () => {
+        const out = parseRecipe(file([{ kind: 'stretch' }, { kind: 'fade' }])) as Recipe;
+        expect(out.steps.map((s) => s.kind).slice(0, 3)).toEqual(['normalise', 'fade', 'stretch']);
+        expect(out.steps[1]).toEqual({ kind: 'fade', k: 2 });
     });
 
     it('a missing required step is added in order, an optional one stays out', () => {
@@ -88,6 +97,16 @@ describe('parseRecipe', () => {
             { step: 0, message: expect.stringMatching(/Stretch.*Curve/) },
             { step: 0, message: expect.stringMatching(/Stretch.*Softness/) },
             { step: 1, message: expect.stringMatching(/Display.*Gain/) },
+        ]);
+    });
+
+    it('white reaches far past the high percentile, but not without bound', () => {
+        const wide = parseRecipe(file([{ kind: 'stretch', white: 20 }])) as Recipe;
+        expect(wide.steps.find((s) => s.kind === 'stretch')).toMatchObject({ white: 20 });
+        const low = parseRecipe(file([{ kind: 'stretch', white: 0.05 }])) as Recipe;
+        expect(low.steps.find((s) => s.kind === 'stretch')).toMatchObject({ white: 0.05 });
+        expect(parseRecipe(file([{ kind: 'stretch', white: 150 }]))).toEqual([
+            { step: 0, message: expect.stringMatching(/Stretch.*White/) },
         ]);
     });
 
@@ -161,5 +180,18 @@ describe('parseRecipe', () => {
 describe('STEP_REGISTRY', () => {
     it('registry invariants', () => {
         for (const def of Object.values(STEP_REGISTRY)) expect(def.label).not.toBe('');
+    });
+
+    it('every showWhen names a choice of its own step and one of its options', () => {
+        for (const [kind, def] of Object.entries(STEP_REGISTRY)) {
+            for (const field of def.fields) {
+                if (field.type !== 'number' || !field.showWhen) continue;
+                const { key, equals } = field.showWhen;
+                const choice = def.fields.find((f) => f.key === key);
+                expect(choice?.type, `${kind}.${field.key} showWhen ${key}`).toBe('choice');
+                if (choice?.type === 'choice')
+                    expect(choice.options.map((o) => o.value)).toContain(equals);
+            }
+        }
     });
 });

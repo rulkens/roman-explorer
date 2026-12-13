@@ -18,7 +18,8 @@
             "curve": "linear",
             "black": 0,
             "white": 1,
-            "softness": 0.05
+            "softness": 0.05,
+            "soften": "fixed"
         },
         {
             "kind": "colour",

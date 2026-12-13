@@ -14,11 +14,13 @@ import { selectMosaic } from '../../store/mosaic/selectors';
 import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
 import { selectCurrentRecipe } from '../../store/recipe/selectors';
 import { layerColours } from '../../utils/color/layerColours';
+import { drawnStep } from '../../utils/fields/drawnStep';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
 import { measuredRange } from '../../utils/recipe/measuredRange';
 import { stepOf } from '../../utils/recipe/stepOf';
 import { stepSummary } from '../../utils/recipe/stepSummary';
 import { withFilterOverride } from '../../utils/recipe/withFilterOverride';
+import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import StepEditor from '../recipe/StepEditor/StepEditor';
 import { backgroundSummary } from '../recipe/StepEditor/StepEditor.constants';
 
@@ -35,9 +37,9 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const dispatch = useAppDispatch();
     const recipe = useAppSelector(selectCurrentRecipe);
     const picked = useAppSelector(selectMix);
-    const { stats, offsets } = useAppSelector(selectMosaic);
-
+    const { stats, offsets, sigmas } = useAppSelector(selectMosaic);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
+    const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
     const { low, high } = stepOf(recipe, 'normalise');
     const measured = useMemo(
@@ -51,12 +53,12 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     );
     const summaries = useMemo(() => {
         const out: Partial<Record<StepKind, string>> = Object.fromEntries(
-            recipe.steps.map((step) => [step.kind, stepSummary(step)]),
+            recipe.steps.map((step) => [step.kind, stepSummary(drawnStep(step, sigmaAvailable))]),
         );
         if (out.background)
             out.background = backgroundSummary(out.background, Object.keys(offsets).length);
         return out;
-    }, [recipe.steps, offsets]);
+    }, [recipe.steps, offsets, sigmaAvailable]);
 
     function onField(kind: StepKind, key: string, value: unknown) {
         if (kind !== 'colour' || key !== 'mode') {
@@ -98,6 +100,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
             summaries={summaries}
             filters={filters}
             measured={measured}
+            sigmaAvailable={sigmaAvailable}
             onEnable={onEnable}
             onField={onField}
             onFilterNumber={onFilterNumber}

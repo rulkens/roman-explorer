@@ -1,5 +1,6 @@
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import type { SeamMode } from './@types/SeamMode';
 import type { SeamZoom } from './@types/SeamZoom';
 
 export const USAGE =
@@ -22,11 +23,19 @@ export const SEAM_ZOOMS: SeamZoom[] = [
     { name: 'coarse', fovDeg: 0.4, minLevel: 3, maxLevel: 5 },
     { name: 'fine', fovDeg: 0.1, minLevel: 0, maxLevel: 1 },
 ];
+/** Each mode runs every zoom and the level switch: softness and the fade read σ, so each must hold at every line. */
+export const SEAM_MODES: SeamMode[] = [
+    { name: 'fixed', soften: 'fixed', fade: null },
+    { name: 'noise', soften: 'noise', fade: null },
+    { name: 'fade', soften: 'noise', fade: 2 },
+];
 /** The level-switch partner of the fine zoom: the same regions one level coarser. */
 export const SWITCH_ZOOM: SeamZoom = { name: 'switch', fovDeg: 0.2, minLevel: 2, maxLevel: 2 };
 
 /** Pass: the step between two strips' medians is at most this many noise sigmas, per channel (owner requirement). */
 export const SEAM_STEP_MAX_SIGMA = 1;
+/** Each boundary and chunk border is measured in this many equal stretches, and every one must pass. */
+export const SEAM_SEGMENTS = 4;
 /** Strip depth on each side of a line, device px. */
 export const STRIP_PX = 4;
 /** Samples this close (device px, along the line) to a line's end are skipped: a corner belongs to two lines. */
@@ -43,9 +52,7 @@ export const REGION_TOWARD_CORNER = 0.5;
  * (a cut corner) costs only a few percent. */
 export const GEOMETRY_MIN_SHARE = 0.9;
 
-/** The display the check reads: opaque, and the sky lifted off black. Lupton draws a pixel whose channel mean
- * is <= 0 black whatever the stretch's black, so the sky level moves from p50 to p1 to show the sky's noise. */
-export const SEAM_SKY_PERCENT = 1;
+/** The display the check reads is the default preset's, opaque. */
 export const SEAM_OPACITY = 1;
 
 /** How long the block's skycells may take to reach the cache after the app settles. */

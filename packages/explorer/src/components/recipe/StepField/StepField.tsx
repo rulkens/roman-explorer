@@ -1,7 +1,8 @@
 /**
  * StepField — one editable field of a recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
- * The two per-filter spec types need a mix, so the editor draws those itself.
+ * The two per-filter spec types need a mix, so the editor draws those itself. A disabled number
+ * field says why under the slider (its spec's `disabledNote`).
  */
 
 import { useId } from 'react';
@@ -21,9 +22,10 @@ export type StepFieldProps = {
     readonly spec: FieldSpec;
     readonly value: unknown;
     readonly onChange: (value: unknown) => void;
+    readonly disabled?: boolean;
 };
 
-function StepField({ spec, value, onChange }: StepFieldProps): ReactNode {
+function StepField({ spec, value, onChange, disabled = false }: StepFieldProps): ReactNode {
     const selectId = useId();
     if (spec.type === 'choice') {
         return (
@@ -47,8 +49,10 @@ function StepField({ spec, value, onChange }: StepFieldProps): ReactNode {
         );
     }
     if (spec.type !== 'number' || typeof value !== 'number') return null;
-    if (spec.scale === 'linear') {
-        return (
+    const min = Math.log10(spec.min);
+    const max = Math.log10(spec.max);
+    const slider =
+        spec.scale === 'linear' ? (
             <Slider
                 label={spec.label}
                 value={value}
@@ -57,22 +61,27 @@ function StepField({ spec, value, onChange }: StepFieldProps): ReactNode {
                 step={spec.step}
                 format={spec.unit ? (v) => `${v}${spec.unit}` : undefined}
                 onChange={onChange}
+                disabled={disabled}
+            />
+        ) : (
+            <Slider
+                label={spec.label}
+                value={Math.log10(value)}
+                min={min}
+                max={max}
+                step={(max - min) / LOG_SLIDER_STEPS}
+                format={(position) => `${toThreeSignificant(10 ** position)}${spec.unit ?? ''}`}
+                displayed={LOG_DISPLAYED}
+                onChange={(position) => onChange(toThreeSignificant(10 ** position))}
+                disabled={disabled}
             />
         );
-    }
-    const min = Math.log10(spec.min);
-    const max = Math.log10(spec.max);
+    if (!disabled || !spec.disabledNote) return slider;
     return (
-        <Slider
-            label={spec.label}
-            value={Math.log10(value)}
-            min={min}
-            max={max}
-            step={(max - min) / LOG_SLIDER_STEPS}
-            format={(position) => `${toThreeSignificant(10 ** position)}${spec.unit ?? ''}`}
-            displayed={LOG_DISPLAYED}
-            onChange={(position) => onChange(toThreeSignificant(10 ** position))}
-        />
+        <div className={styles.noted}>
+            {slider}
+            <p className={styles.note}>{spec.disabledNote}</p>
+        </div>
     );
 }
 

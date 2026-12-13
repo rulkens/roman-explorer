@@ -14,6 +14,8 @@ import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { FieldSpec } from '../../../@types/recipe/FieldSpec';
 import type { MeasuredRange } from '../../../@types/recipe/MeasuredRange';
 import { STEP_REGISTRY } from '../../../recipes/recipes.constants';
+import { drawnStep } from '../../../utils/fields/drawnStep';
+import { fieldState } from '../../../utils/fields/fieldState';
 import FilterColours from '../FilterColours/FilterColours';
 import FilterNumbers from '../FilterNumbers/FilterNumbers';
 import StepField from '../StepField/StepField';
@@ -28,6 +30,7 @@ export type StepFieldsProps = {
     readonly step: Step;
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
+    readonly sigmaAvailable: boolean;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
         filter: FilterId,
@@ -42,13 +45,23 @@ function StepFields({
     step,
     filters,
     measured,
+    sigmaAvailable,
     onField,
     onFilterNumber,
     onFilterColour,
     onReset,
 }: StepFieldsProps): ReactNode {
     const values = step as Record<string, unknown>;
-    const carried = STEP_REGISTRY[step.kind].fields.filter((spec) => spec.key in values);
+    const drawn = drawnStep(step, sigmaAvailable) as Record<string, unknown>;
+    const stateOf = (spec: FieldSpec) =>
+        fieldState(
+            spec,
+            (key) => values[key],
+            (key) => drawn[key],
+        );
+    const carried = STEP_REGISTRY[step.kind].fields.filter(
+        (spec) => spec.key in values && stateOf(spec) !== 'hidden',
+    );
     const perFilter = carried.filter(
         (spec): spec is Extract<FieldSpec, { type: 'filterNumbers' }> =>
             spec.type === 'filterNumbers',
@@ -70,6 +83,7 @@ function StepFields({
                         spec={spec}
                         value={values[spec.key]}
                         onChange={(value) => onField(step.kind, spec.key, value)}
+                        disabled={stateOf(spec) === 'disabled'}
                     />
                 ),
             )}

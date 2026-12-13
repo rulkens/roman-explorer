@@ -1,9 +1,9 @@
-import { MESH_VERTEX_BUFFERS } from '../mosaicOverlay.constants';
+import { MESH_VERTEX_BUFFERS, SOFTNESS_TARGET } from '../mosaicOverlay.constants';
 import { ACCUMULATE_WGSL, RESOLVE_WGSL } from '../shaders/overlayShaders.constants';
 
 /**
- * The accumulate pipeline into `target` (the overlay's blended rgba16float; the GPU check's unblended rgba32float).
- * Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'.
+ * The accumulate pipeline into `target` (the overlay's blended rgba16float; the GPU check's unblended rgba32float)
+ * and SOFTNESS_TARGET. Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'.
  */
 export function accumulatePipeline(
     device: GPUDevice,
@@ -30,7 +30,7 @@ export function accumulatePipeline(
     return device.createRenderPipeline({
         layout: device.createPipelineLayout({ bindGroupLayouts: [frame, draw] }),
         vertex: { module, entryPoint: 'vs_accumulate', buffers: MESH_VERTEX_BUFFERS },
-        fragment: { module, entryPoint: 'fs_accumulate', targets: [target] },
+        fragment: { module, entryPoint: 'fs_accumulate', targets: [target, SOFTNESS_TARGET] },
     });
 }
 

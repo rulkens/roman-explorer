@@ -3,7 +3,7 @@ import type { StepDef } from '../../@types/recipe/StepDef';
 export const NORMALISE_STEP: StepDef<'normalise'> = {
     required: true,
     label: 'Normalise',
-    defaults: { kind: 'normalise', low: 50, high: 99.5, perFilter: {} },
+    defaults: { kind: 'normalise', low: 5, high: 99.5, perFilter: {} },
     fields: [
         {
             type: 'number',

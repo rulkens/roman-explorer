@@ -3,7 +3,7 @@ import {
     HISTOGRAM_ASINH_MAX,
     SOURCE_PX,
 } from '@roman-explorer/data/utils/levels/levels.constants';
-import type { StretchCurve } from '@roman-explorer/shared/@types/recipe/StretchCurve';
+import type { StretchStep } from '@roman-explorer/shared/@types/recipe/StretchStep';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { OverlayScene } from '../../@types/overlay/OverlayScene';
 
@@ -35,7 +35,8 @@ export const MIN_FILTER_GAIN = 1e-3;
 export const MIN_STRETCH_SPAN = 1e-6;
 
 /** The u32 words of the display row (overlayShaders.constants holds the layout). */
-export const CURVE_CODES: Record<StretchCurve, number> = { asinh: 0, linear: 1, log: 2 };
+export const CURVE_CODES: Record<StretchStep['curve'], number> = { asinh: 0, linear: 1, log: 2 };
+export const SOFTEN_CODES: Record<StretchStep['soften'], number> = { fixed: 0, noise: 1 };
 export const COMBINE_CODES: Record<MosaicDisplay['combine'], number> = { lupton: 0, add: 1 };
 export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'none', number> = {
     none: 0,
@@ -45,8 +46,8 @@ export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'no
 
 /** Uniform sizes in bytes (overlayShaders.constants). A draw's record sits at the dynamic-offset alignment WebGPU guarantees. */
 export const VIEW_BYTES = 64;
-export const DISPLAY_BYTES = 32;
-export const LAYER_RECORD_BYTES = 48;
+export const DISPLAY_BYTES = 48;
+export const LAYER_RECORD_BYTES = 64;
 export const LAYER_STRIDE_BYTES = 256;
 export const LAYER_STRIDE_FLOATS = LAYER_STRIDE_BYTES / 4;
 /** Draw records the layer buffer holds before it first grows (doubling). */
@@ -55,6 +56,14 @@ export const INITIAL_DRAW_CAPACITY = 64;
 /** Accumulate target: summed with blend one/one on colour and alpha, so the resolve can divide by the weight. */
 export const ACCUMULATE_TARGET: GPUColorTargetState = {
     format: 'rgba16float',
+    blend: {
+        color: { srcFactor: 'one', dstFactor: 'one' },
+        alpha: { srcFactor: 'one', dstFactor: 'one' },
+    },
+};
+/** Accumulate's second target, summed like the first: Σ softness · mean(weight), which the resolve divides by alpha. */
+export const SOFTNESS_TARGET: GPUColorTargetState = {
+    format: 'r16float',
     blend: {
         color: { srcFactor: 'one', dstFactor: 'one' },
         alpha: { srcFactor: 'one', dstFactor: 'one' },

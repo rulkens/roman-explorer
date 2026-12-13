@@ -744,6 +744,8 @@ Load `create-component` and `ui-ux.md` first. Design brief: person and job from 
 - [x] **📸 Capture** (NGC 2862 selected, floats ready): the panel with Steps open and Stretch open, at 1728 and 400; the same after switching to MAST-like and to NASA Carina; a stretch slider dragged (image changes, no refetch in the network log).
 - [x] Commit.
 
+**Deferred (review minors):** Softness, and since Phase C "Soften at" and Sigmas, render under the linear curve, where they do nothing; `showWhen` cannot express "curve ≠ linear", and widening it is not worth one case.
+
 ### Task 25: Every UI state, both widths, and the self-check
 
 **📸 screenshot milestone** (all states)
@@ -777,9 +779,9 @@ Spec: "Phase C: noise from the data, checksums on download". Tasks 27–31 run a
 
 ### Review focus additions
 
-6. **σ for the wrong level.** The σ texture a chunk binds must be the drawn chunk's level. A level-0 σ on a level-3 chunk makes the softness 2–8× off with no error. Check `planDraws` and the bind-group cache key (Task 30).
+6. **σ for the wrong level.** The fade's σ must be the drawn chunk's level (since fix wave S1, `fadeSigma` from `OverlayDraw.level`). A level-0 σ on a level-3 chunk makes the softness 2–8× off with no error. Check `planDraws` and the bind-group cache key (Task 30).
 7. **The MD5 covers exactly the used bytes.** The hash covers bytes `[6 + headerSize, 6 + headerSize + usedSize)` of the block: not the header, and not `allocatedSize`. A mismatch must leave no manifest (Task 27 test).
-8. **null in JSON, NaN on the GPU.** `JSON.stringify(NaN)` writes `null`. The build writes `null` explicitly, and the overlay maps `null` back to NaN when it fills the σ texture, never to 0: a σ of 0 divides by zero in the fade (Tasks 28, 30).
+8. **null in JSON, NaN on the GPU.** `JSON.stringify(NaN)` writes `null`. The build writes `null` explicitly, and the client drops `null` cells when it pools σ, never reading them as 0: a σ of 0 divides by zero in the fade (Tasks 28, 30).
 9. **Byte layouts move in step.** The `overlayShaders.constants.ts` contract comment, `packDisplay`, `display.wgsl` and `accumulate.wgsl` change together. The `packDisplay` test pins the new offsets (Task 30).
 
 ### Task 27: Block checksums are verified on download
@@ -856,10 +858,10 @@ type MosaicDisplay = { …as today; fade: number | null };            // k, null
 
 - **Registry order:** background 1, normalise 2, fade 3 (optional, default `k` 2), stretch 4, colour 5, combine 6, display 7. Orders are not persisted, so renumbering is safe.
 - **Fade fields:** number `k`, 0.5–10, step 0.5, linear, unit `σ`. Summary: `` `below ${k}σ → sky` ``.
-- **Stretch defaults** gain `soften: 'fixed'` and `noiseSigmas: 3`. The registry default stays `'fixed'` so saved recipes keep their look; presets set `'noise'` explicitly.
-- **Stretch fields:** a choice `soften` ("Soften at", fixed | noise); `softness` gets `showWhen { key: 'soften', equals: 'fixed' }`; a number `noiseSigmas` ("Sigmas", 0.5–20, log, unit `σ`) gets `showWhen { key: 'soften', equals: 'noise' }`. Summary: `asinh · soft 0.05` or `asinh · soft 3σ`.
+- **Stretch defaults** gain `soften: 'fixed'` and `noiseSigmas: 20` (fix wave: was 3; measured to match the fixed look at softness 0.15). The registry default stays `'fixed'` so saved recipes keep their look; presets set `'noise'` explicitly.
+- **Stretch fields:** a choice `soften` ("Soften at", fixed | noise); `softness` gets `showWhen { key: 'soften', equals: 'fixed' }`; a number `noiseSigmas` ("Sigmas", 0.5–50, log, unit `σ`; fix wave: was 0.5–20) gets `showWhen { key: 'soften', equals: 'noise' }`. Summary: `asinh · soft 0.05` or `asinh · soft 3σ`.
 - **`EXPOSURE_FIELDS`** adds `stretch.noiseSigmas` after `softness`; `showWhen` decides which of the two renders.
-- **Presets:** `spread-hues`, `fixed-hues` and `nasa-carina` get `"soften": "noise", "noiseSigmas": 3` (retuned at Task 30's 📸); `mast-like` gets `"soften": "fixed"`; none has `fade`.
+- **Presets:** `spread-hues`, `fixed-hues` and `nasa-carina` get `"soften": "noise", "noiseSigmas": 20` (the Phase C fix wave's measurement; it supersedes Task 30's retune to 4); `mast-like` gets `"soften": "fixed"`; none has `fade`.
 - **`mosaicDisplay`:** `fade = steps has fade ? fade.k : null`.
 
 - [ ] Test `a stretch without soften parses to fixed` (a saved v1 recipe keeps its look) and `a recipe with fade lists it between normalise and stretch`.
@@ -884,7 +886,8 @@ sigmaTexels(grid: SigmaGrid, level: number): Float32Array          // cells×cel
 |---|---|
 | display (both passes) | 48 B: as today @0–28, then `soften: u32` @32 (0 fixed, 1 noise), `noiseSigmas: f32` @36, `fade: u32` @40 (0 off, 1 on), `fadeK: f32` @44 |
 | accumulate g1 b0 layer | 64 B: as today @0–40, then `coreRect: vec4f` @48 |
-| accumulate g1 b2 (new) | σ texture of this draw's coadd × level, r32float `unfilterable-float`, 6 × 6; previews bind a shared 1×1 NaN |
+| accumulate g1 b2 (new) | σ texture of this draw's coadd × level (the fade's), r32float `unfilterable-float`, 6 × 6; previews bind a shared 1×1 NaN |
+| accumulate g1 b3 (new) | the same coadd's level-0 σ texture (the stretch's: a finer level's σ is larger, so the drawn level's would raise the softness at every swap); previews bind the 1×1 NaN |
 | accumulate targets | `@location(0)` rgba16float as today; `@location(1)` r16float, blend one/one: Σ softness · mean(weight) |
 | resolve g0 b2 (new) | the r16float softness target |
 
@@ -898,6 +901,8 @@ sigmaTexels(grid: SigmaGrid, level: number): Float32Array          // cells×cel
 **Bind groups and textures:**
 - The overlay fills the σ textures in `setScene` from each `SceneCoadd.manifest.sigma`, one per level. They are cached in `createCache` under `` `${fileSetName}|σ${level}` `` and dropped with the coadd.
 - A chunk's bind group key includes the level, so a chunk can never bind another level's σ (Review focus 6).
+
+**Fix wave S1 (coordinator ruling), supersedes the σ textures above.** A per-cell σ drew a step wherever two cells of unequal depth met, so σ is pooled: one number per filter and level, the median of the finite cells of every coadd seen (`poolSigma`, `sigmaMedians`, `mosaic.sigmas`). The layer record carries `stretchSigma` @44 (level 0) and `fadeSigma` @48 (the drawn level), both over the spread, NaN when not pooled; a preview softens by them and draws no fade. Removed: the σ textures and their upload and cache, g1 b2/b3, `sigmaTexels`, `coreRect`, `PREVIEW_CORE_RECT`, the `noise-placement` gpu-check. `OverlayDraw` carries `level` in place of `coreRect`.
 
 - [ ] Test `packDisplay writes the 48-byte display row and coreRect at layer byte 48`: soften `noise` → u32 1 at float 8, noiseSigmas at 9, fade k at 11 with u32 1 at 10. A chunk draw's `coreRect` lands at record floats 12–15, and a preview's is `(0, 0, 1, 1)`.
 - [ ] Test `sigmaTexels maps null to NaN`: a grid with one null → that texel `Number.isNaN`, the rest copied row-major.
@@ -921,7 +926,7 @@ Load `create-component` and `ui-ux.md` first.
 **Files:** `packages/explorer/src/components/recipe/StepField/StepField.tsx`, `packages/explorer/src/components/AreaPanel/ExposureControls/ExposureControls.tsx`, `packages/explorer/src/components/recipe/StepEditor/StepEditor.tsx` (modify; the names are those Tasks 23–24 landed), `packages/explorer/src/recipes/recipes.constants.ts` (modify: `PREP_ROWS` gains `{ label: 'Verify', summary: 'MD5 of every block read' }` right after Source).
 
 **Behaviour:**
-- A number field whose `showWhen` fails is not rendered: it is absent, not disabled, in both the editor and the exposure controls.
+- A number field whose `showWhen` fails is not rendered: it is absent, not disabled, in both the editor and the exposure controls. Fix wave (coordinator ruling): without σ, noise mode draws with Softness, so Softness shows and Sigmas shows disabled with "needs float data · using Softness" (`drawnStep`, `fieldState`).
 - The Fade row is an optional step with a checkbox between Normalise and Stretch.
 - The Prepare section shows the Verify row from `PREP_ROWS`.
 - With Soften at "noise", the exposure controls show "Sigmas 3 σ" where "Softness" was.
@@ -935,7 +940,7 @@ Load `create-component` and `ui-ux.md` first.
 ```
 packages/data/src/@types/levels/SigmaGrid.ts · @types/devServer/{BuildLogger,SourceBlock}.ts · utils/noise/{robustSigma,sigmaGrid,sortFloats,noise.constants}.ts · devServer/levels/blockMd5.ts
 packages/shared/src/@types/recipe/FadeStep.ts; StretchCurve.ts deleted
-packages/explorer/src/recipes/steps/fadeStep.constants.ts · services/mosaicOverlay/utils/sigmaTexels.ts
+packages/explorer/src/recipes/steps/fadeStep.constants.ts · utils/levels/{poolSigma,sigmaMedians}.ts (fix wave S1; sigmaTexels removed)
 tools/gpuCheck/page/noiseCheck.ts
 ```
 
@@ -945,7 +950,7 @@ tools/gpuCheck/page/noiseCheck.ts
 - `parseBlockHeader` reads the checksum, and the build verifies block MD5s.
 - `robustSigma`, `sigmaGrid`, `SigmaGrid`; `LevelManifest` v2 carries `sigma`.
 - `FadeStep`; `StretchStep.soften`/`noiseSigmas`; `FieldSpec.showWhen`.
-- The σ textures, the softness target and the 48/64-B layouts.
+- The pooled σ per filter and level in the layer record (fix wave S1), the softness target and the 48/64-B layouts.
 - GPU check `noise`.
 
 **Observable behaviours:**
@@ -963,6 +968,7 @@ tools/gpuCheck/page/noiseCheck.ts
 - An MD5 toggle.
 - Combining layer σ in quadrature for Lupton.
 - A finer σ grid.
+- Sky steps between exposures inside one coadd: NGC 2862's F213 has a 45° exposure box +0.56σ above its surroundings (F062 −0.25σ), which reads as a diagonal hue edge once black sits at p5. Every filter is finite on both sides, so it is not a coverage edge, and a per-tile offset cannot remove it. It belongs to a later sky-surface background step (look round 1, finding 8).
 
 ### Task 26: Close-out
 
@@ -1004,7 +1010,7 @@ packages/explorer/src/
   store/mosaic/{measureSaga.ts, measureSaga/, mosaicSaga/{streamLevelsSaga,showPreviewsSaga}.ts, mosaicSaga/utils/{wantedChunks,touchResident,nextRequests}.ts}
   store/@global/selectors/{selectMosaicDisplay,selectLayerColours}.ts
   components/AreaPanel/{RecipeRow,ExposureControls}/ · components/recipe/{StepField,StepEditor,StepRow,FilterNumbers,FilterColours}/ · containers/StepEditorContainer.tsx
-tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md,page/{nanBilinearCheck,highlightCheck,projectionCheck}.ts} · tools/seamCheck/ (T21)
+tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md,page/{nanBilinearCheck,resolveCheck,projectionCheck}.ts} · tools/seamCheck/ (T21)
 .gitignore: packages/data/cache/, packages/data/recipes/saved/
 ```
 
