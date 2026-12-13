@@ -773,6 +773,7 @@ Only what can break:
   - Carina: the dust turns olive and brown as the nebula's median is neutralised.
   - These are the input to owner ruling 2. The 📸 also zooms into the sky, balance off and on, so the noise texture is seen too.
 
+- **Session-pooled stats make a look depend on the visit order.** `mosaic.stats` and `sigmas` survive a new selection, so a field seen after another is anchored on both. Measured in E5 (Galactic Centre, NASA preset, same view, fresh browser each): alone, sky 151/76/18, C 0.102/45°, 2.5 % saturated; after visiting Carina first, 229/135/0, C 0.160/59°, 8.7 % saturated (F062 p84 0.61 → 1.67, F184 p50 12.5 → 4.7 MJy/sr). The alone value equals D11d's, so pooling does not explain the D10 → D11d drift (143/70/19 → 151/76/18, likely the v4 histograms). Pooling is unchanged; presets are tuned per field in a fresh session.
 **Not addressed, with the reason.**
 - **The previews-only build's bluer Carina sky.** The public build has no manifests, so no pooled stats, σ or anchors; a preview has one fixed softness for every filter's knee. The fix is production tile delivery (grill Q6) or per-filter preview softness constants, a separate decision.
 - **Galactic Centre chroma** is a preset retune in E5 (saturation, gains, balance off), not a new step.
