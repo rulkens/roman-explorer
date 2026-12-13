@@ -1,6 +1,10 @@
 import type { ChangeEventHandler, FocusEventHandler, KeyboardEventHandler, RefObject } from 'react';
 
-/** What `useSliderTextEdit` hands Slider: the mode, a way in, the props for its text box, and why its text is invalid. */
+/**
+ * What `useSliderTextEdit` hands Slider: its typed-value mode.
+ * `editing` is the mode, `start` the way in, `input` the props for the text box.
+ * `reason` says why the typed text cannot be committed.
+ */
 export type SliderTextEdit = {
     editing: boolean;
     /** Opens the box prefilled with the value, all of it selected. */

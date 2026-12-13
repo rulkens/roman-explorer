@@ -3,7 +3,11 @@ import type { TanWcs } from './TanWcs';
 import type { CoaddRef } from './CoaddRef';
 import type { Histogram } from './Histogram';
 
-/** What a client needs before asking for chunks; `histogram` is of `HISTOGRAM_LEVEL`, `edgeBin` the edges file's binning. */
+/**
+ * The index of one coadd's float pyramid; a client reads it before asking for chunks.
+ * Sizes are in pixels; `wcs` places the core on the sky.
+ * `histogram` is of `HISTOGRAM_LEVEL`; `edgeBin` is the edges file's binning.
+ */
 export type LevelManifest = {
     format: 'rx-levels';
     version: 1;

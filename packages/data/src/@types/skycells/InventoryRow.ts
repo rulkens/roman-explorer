@@ -1,4 +1,8 @@
-/** One line of `inventory.jsonl`, the MAST crawl output; only the fields the index reads. */
+/**
+ * One line of `inventory.jsonl`, the MAST crawl output.
+ * Only the fields the index build reads.
+ * `productLevel` is '3, 4' for an L3 coadd; `s_region` is a `POLYGON ICRS ra dec …` string.
+ */
 export type InventoryRow = {
     fileSetName: string;
     program: number;

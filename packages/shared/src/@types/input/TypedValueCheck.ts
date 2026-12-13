@@ -1,4 +1,8 @@
-/** Typed text checked against a slider's range: the stored value, or why it cannot be committed. */
+/**
+ * Text typed in a slider's box, checked against its range.
+ * `value` is the stored value; the other kinds say why it cannot be committed.
+ * The range is checked in stored units, after converting from shown ones.
+ */
 export type TypedValueCheck =
     | { kind: 'valid'; value: number }
     | { kind: 'incomplete' }

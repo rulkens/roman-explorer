@@ -1,3 +1,8 @@
+/**
+ * The filter chart's fixed dimensions: its wavelength axis and the heights of its rows.
+ * Wavelengths are µm; lengths are viewBox units.
+ * `minTargetPx` is the narrowest a band's pointer target may be; only the tests enforce it.
+ */
 export type FilterChartGeometry = {
     /** viewBox units = CSS px at the area panel's content width. */
     readonly width: number;

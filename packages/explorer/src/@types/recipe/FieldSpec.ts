@@ -1,6 +1,12 @@
 import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
 import type { ChoiceOption } from './ChoiceOption';
 
+/**
+ * One control in the step editor, bound to a step's param by `key`.
+ * A slider, a choice, or a per-filter table of numbers or colours.
+ * A number's `min` and `max` also bound what `parseRecipe` accepts.
+ * `filterNumbers` edits one `FilterNormalise` entry, named by `field`, per filter.
+ */
 export type FieldSpec =
     | {
           type: 'number';
