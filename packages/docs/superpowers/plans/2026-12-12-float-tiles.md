@@ -970,7 +970,7 @@ tools/gpuCheck/page/noiseCheck.ts
 - An MD5 toggle.
 - Combining layer σ in quadrature for Lupton.
 - A finer σ grid.
-- Sky steps between exposures inside one coadd: NGC 2862's F213 has a 45° exposure box +0.56σ above its surroundings (F062 −0.25σ), which reads as a diagonal hue edge once black sits at p5. Every filter is finite on both sides, so it is not a coverage edge, and a per-tile offset cannot remove it. It belongs to a later sky-surface background step (look round 1, finding 8).
+- Sky steps between exposures inside one coadd: NGC 2862's F213 has a 45° exposure box +0.56σ above its surroundings (F062 −0.25σ), which reads as a diagonal hue edge once black sits at p5. Every filter is finite on both sides, so it is not a coverage edge, and a per-tile offset cannot remove it. It belonged to a later sky-surface background step (look round 1, finding 8); Phase E's E2 stopped under owner ruling 4, so the steps stay.
 
 ## Phase D — press-look steps
 
@@ -1450,7 +1450,7 @@ gone in D11: store/color/, @types/store/ColorState.ts, utils/recipe/bakeColours.
 - Under a colour map the band menu disables the hues and says why.
 
 **Deferred (do not chase):**
-- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213); two-point balance (where a neutral sky returns); `recipeConflicts` for the editor; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
+- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213; E2 stopped under ruling 4); two-point balance (where a neutral sky returns); `recipeConflicts` for the editor; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
 - **Phase E ground prep, first** (planned: Phase E's E0b, E0e and E0g split the capped folders it adds to; the spec's "Folders at the cap" leaves the rest): five folders sit at the 12-entry cap, so the next file in any of them fails `tests/conventions`: `packages/explorer/src/utils/recipe`, `packages/explorer/src/@types/recipe`, `packages/explorer/src/utils/color`, `packages/data/src/utils/levels`, `packages/explorer/tests/sagas` (and `packages/explorer/tests/color`, at 12 after the fix wave). Plan their subfolders before Phase E lands its first helper.
 - Known gaps: previews draw NASA Carina's sky bluer than floats (one fixed softness for per-filter knees; the public build shows previews); Galactic Centre chroma; Carina's five near-black hue-flip px (half floats, noted only).
 - An LMC preset (until program 1008 renders); an Orion preset (no published map).
@@ -1467,28 +1467,27 @@ gone in D11: store/color/, @types/store/ColorState.ts, utils/recipe/bakeColours.
 - [x] ADR recipe-as-data: fixed-order typed steps, registry, presets as JSON, version + defaults policy, why no shader generator.
 - [x] `comment-audit`, `deletion-audit`, `/feature-done`; Q6 note: production delivery stays open (grill Q6 stands for production).
 
-## Phase E — local contrast, sky surfaces, balance, editor rules
+## Phase E — local contrast, balance, editor rules
 
-Spec: "Phase E: local contrast, sky surfaces, balance, editor rules". Phase E runs after D11 (HEAD 64962c7; D11d's captures are paused with the dev server). Prep first: E0a–E0g, each its own commit. E0d follows E0c; E0g follows E0a and E0b, carries the whole manifest v4 and its one cold rebuild, and lands before E2. Then the feature tasks in the order E1, E2, E4, E3 (E4's rule table lands first, so E3 adds its rule as a row, never inline in `parseRecipe`), the tuning task E5 and the close-out E6. Gates for every task: `npm run typecheck`, `npm test`, `npm run build`, `npm run format:check`. The overlay gates are `npm run gpu-check -- --url 'http://[::1]:5183'` and `npm run seam-check -- --url 'http://[::1]:5183'`.
+Spec: "Phase E: local contrast, balance, editor rules". Phase E runs after D11 (HEAD 64962c7; D11d's captures are paused with the dev server). Prep first: E0a–E0g, each its own commit. E0d follows E0c; E0g follows E0a and E0b, carries the whole manifest v4 and its one cold rebuild, and lands before E2. Then the feature tasks in the order E1, E2, E4, E3 (E4's rule table lands first, so E3 adds its rule as a row, never inline in `parseRecipe`), the tuning task E5 and the close-out E6. E2 stopped under owner ruling 4 (Task E2). Gates for every task: `npm run typecheck`, `npm test`, `npm run build`, `npm run format:check`. The overlay gates are `npm run gpu-check -- --url 'http://[::1]:5183'` and `npm run seam-check -- --url 'http://[::1]:5183'`.
 
 **Server-dependent gates wait for the owner's go.** gpu-check, seam-check, every 📸 shot, E0g's cold rebuild and E2's measurement need a dev server, and the owner has stopped them (the cold-cache downloads). No agent starts a dev server or runs a check that needs one until the owner says so. Until then a task lands its code with the server-free gates green, and the ledger records it as "implemented, server gates pending", not complete.
 
 **Models:** opus for shader and pipeline work (E0c, E0d, E0g, E1, E2, E3), sonnet for the rest (E0a, E0b, E0e, E0f, E4, E5, E6).
 
-- Owner rulings (2026-12-13), recorded in the spec's Phase E: (1) balance anchors leave out per-group gains and overrides, so NASA's casts survive; (2) balance stays off in Spread hues and Fixed hues, decided later from E3's screenshots; (3) manifest v4 and its one cold rebuild are accepted; (4) the sky surface is off in nebula presets, and E2 stops if sky steps cannot be told from galaxy light; (5) local contrast fades out below 2 screen px when zoomed out; (6) manifest v4 stores the chunks as pre-gzipped f16, gated at 0.05σ at the sky and seam-check 324/324.
+- Owner rulings (2026-12-13), recorded in the spec's Phase E: (1) balance anchors leave out per-group gains and overrides, so NASA's casts survive; (2) balance stays off in Spread hues and Fixed hues, decided later from E3's screenshots; (3) manifest v4 and its one cold rebuild are accepted; (4) the sky surface is off in nebula presets, and E2 stops if sky steps cannot be told from galaxy light (it stopped); (5) local contrast fades out below 2 screen px when zoomed out; (6) manifest v4 stores the chunks as pre-gzipped f16, gated at 0.05σ at the sky and seam-check 324/324.
 - Ruling: balance anchors run through the pixel path on the GPU (an anchor pass), not a CPU twin of `stretch()` — the owner's rule says no CPU path for a pixel operation, and a twin is a mirror that drifts; this replaces the Phase D text "through the CPU stretch twin" — cost: one 2×1 pass and E0d's function split.
 - Ruling: local contrast reads a separately rendered, padded, coarser base view rather than clamping σ in screen pixels — a clamp changes the look with zoom, and an arcsec radius at deep zoom outgrows any screen pad — cost: a second render at ≤ ¼ of the screen's pixels, only while the step is on.
-- Ruling: the sky grid lives in `packages/data/src/utils/noise/` beside the σ grid, from one estimator (`robustSky`) — `utils/levels/` is at 12 and the two grids share their estimator — cost: none.
-- Ruling: manifest v4 is one task, E0g: f16 chunks, the plugin's `Content-Encoding`, the r16float upload and E2's sky grid measured at build, in one cold rebuild — two version bumps would cost two cold rebuilds of every cached coadd — cost: if E2 stops under ruling 4, E2 deletes the unread `sky` field, `skyGrid` and `SKY_NODES` with no version bump.
+- Ruling: manifest v4 is one task, E0g: f16 chunks, the plugin's `Content-Encoding`, the r16float upload and E2's sky grid measured at build, in one cold rebuild — two version bumps would cost two cold rebuilds of every cached coadd — cost: paid; E2 stopped under ruling 4 and deleted the unread `sky` field, `skyGrid` and `SKY_NODES` with no version bump.
 - Ruling: the local-contrast UV map rides in its own contrast row, bound to the blur and output passes, not in the view row — the base view packs a view row of its own, which would carry a map it never reads — cost: one 32 B buffer and `packContrast`.
 - Ruling: the capped-folder split is narrowed to the folders Phase E adds files to (spec, "Folders at the cap") — refactor-ground allows only the joints the feature needs — cost: the other capped folders wait for whoever adds to them.
 
 ### Review focus additions
 
 14. **Still nothing per tile or per viewport.** No readback, no frame statistic. `contrastFrame` reads the view's geometry only; the anchor pass reads pooled stats only. Grep the diff for `mapAsync`/`copyTextureToBuffer` outside `tools/`.
-15. **Shared edges really are shared.** After `skySurfaces`, the edge nodes of every neighbour pair are equal (E2 test). The bilinear surface of two neighbours agrees along the whole edge (GPU `surface` check, an edge texel from both sides).
+15. *(Dropped: E2 stopped, so no surfaces share edges.)*
 16. **Absent means identity, through the split.** E0c: every gpu-check passes unchanged, and NGC 2862 and Carina before/after diff ≤ 1/255. E1/E3: step absent = Phase D output within 1e-3.
-17. **Byte layouts move in step** (extends 13). Layer record 64 B (`surface` @40, `coreRect` @48), display row 144 B, the contrast row and the anchor buffer added. The layout comment in `overlayShaders.constants.ts`, `packDisplay`/`packContrast`, the WGSL structs and the `packDisplay` test change together.
+17. **Byte layouts move in step** (extends 13). Display row 144 B, the contrast row and the anchor buffer added. The layout comment in `overlayShaders.constants.ts`, `packDisplay`/`packContrast`, the WGSL structs and the `packDisplay` test change together.
 18. **Memory per levels build** (extends 5), next to the v4 rebuild. The dev server's RSS reached 2730 MB while building levels. E0g measures peak RSS per build over the cold rebuild and writes a bound into the spec's Risks; RSS that grows with the count of builds done means a buffer outlives its build. The f16 copy and the gzip buffer must not outlive their chunk's write.
 
 ### Task E0a: One sky estimator returns the median and σ
@@ -1498,6 +1497,8 @@ Spec: "Phase E: local contrast, sky surfaces, balance, editor rules". Phase E ru
 **Files:** `packages/data/src/utils/noise/robustSigma.ts` → `robustSky.ts` (rename), `packages/data/src/utils/noise/sigmaGrid.ts`, `packages/data/tests/noise/robustSigma.test.ts` → `robustSky.test.ts`, `packages/data/tests/noise/sigmaGrid.test.ts`.
 
 **Contract:** `robustSky(values: Float32Array, minCount: number): { sky: number; sigma: number } | null`; `sky` is the median of the last clipped window. `sigmaGrid` reads `.sigma`.
+
+**Reverted after E2 stopped:** the `sky` median fed only the deleted sky grid, so `robustSky` went back to `robustSigma`, σ only, and `SkyEstimate` went.
 
 - [ ] Test `the sky is the median of the clipped window`: seeded Gaussian, mean 0.1, σ 0.002, plus 5 % outliers at +1 → sky within 0.0002 of 0.1. Existing σ cases keep their numbers.
 - [ ] No manifest change (σ grid unchanged); commit.
@@ -1540,7 +1541,7 @@ encodeOutput(encoder: GPUCommandEncoder, out: OutputPasses): void           // f
 **Contract (WGSL signatures):**
 
 ```wgsl
-fn normalisedSample(v: f32, sky: f32, spread: f32, gain: f32) -> f32                       // (v − sky)/spread · gain; offset and surface are subtracted by the caller
+fn normalisedSample(v: f32, sky: f32, spread: f32, gain: f32) -> f32                       // (v − sky)/spread · gain; the offset is subtracted by the caller
 fn sampleSoftness(stretchSigma: f32, d: Display) -> f32                                       // fixed or noise softness, as accumulate today
 fn groupContribution(n: f32, soft: f32, weight: vec3f, d: Display) -> GroupSum              // what composite blends: rgb (add/screen/lupton), alpha mean(W), softness·mean(W)
 fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f                 // combine, colormap, luminance; no gain, no balance
@@ -1574,7 +1575,9 @@ Result: `utils/recipe/` 8 entries, `@types/recipe/` 6.
 
 - [ ] Existing offset assertions move to `backgrounds[name].offset`; no new test. Commit.
 
-### Task E0g: Manifest v4 — f16 chunks served pre-gzipped, and the sky grid
+**Reverted after E2 stopped:** the `surface` index was never non-zero, so `MosaicDisplay.backgrounds` went back to `offsets: Record<string, number>` and `CoaddBackground` went.
+
+### Task E0g: Manifest v4 — f16 chunks served pre-gzipped
 
 **review: yes** (file format, plugin, GPU upload) · **Model:** opus · **Gates:** standard four + gpu-check + seam-check 324/324 + the cold rebuild · **📸** no
 
@@ -1585,7 +1588,7 @@ Owner rulings 3 and 6. Runs after E0a (`skyGrid` reads `robustSky`) and E0b (the
 **Files:**
 1. Codec move (commit 1): `packages/data/src/utils/levels/{encodeChunk,decodeChunk}.ts` → `packages/data/src/utils/codec/{encodeF32Chunk,decodeF32Chunk}.ts` (move and rename: the incumbent takes its marked name beside its f16 sibling), `CHUNK_MAGIC` and `CHUNK_HEADER_BYTES` from `utils/levels/levels.constants.ts` → `utils/codec/codec.constants.ts` (`CHUNK_MAGIC` becomes `F32_CHUNK_MAGIC`), `packages/data/tests/levels/chunkCodec.test.ts` → `packages/data/tests/codec/f32Chunk.test.ts`; repoint `packages/data/src/devServer/levels/levelStore.ts`, `packages/explorer/src/services/levelSource/levelSource.ts` and the tests. `utils/levels/` 12 → 10.
 2. f16 chunks: `packages/data/src/utils/codec/{encodeF16Chunk,decodeF16Chunk}.ts` (create), `codec.constants.ts` (`F16_CHUNK_MAGIC = 'RXH1'`, `F16_MAX = 65504`), `packages/data/src/@types/levels/F16Chunk.ts` (create), `packages/data/src/devServer/levels/{levelStore,levelsPlugin,levels.constants}.ts` (`CHUNK_EXTENSION = '.f16.gz'`, `EDGES_FILE = 'edges.f32.gz'`), `packages/data/src/@types/devServer/LevelStore.ts`; explorer: `@types/levels/{LevelSource,LevelResult}.ts`, `@types/overlay/MosaicOverlay.ts`, `services/levelSource/levelSource.ts`, `services/mosaicOverlay/gpu/textures.ts`, `store/mosaic/mosaicSaga/streamLevelsSaga.ts`; tests: `packages/data/tests/codec/f16Chunk.test.ts` (create), `packages/data/tests/fixtures/levels/abell3128-f213-L5.rxl1` (create: one real chunk, copied from the v3 cache before the rebuild), `packages/data/tests/devServer/{levelsPlugin,levelStore}.test.ts`, `packages/explorer/tests/levels/levelSource.test.ts`, `tools/gpuCheck/page/checks/accumulate/nanBilinearCheck.ts` (an r16float case).
-3. Sky grid: `packages/data/src/@types/levels/SkyGrid.ts` (create), `packages/data/src/@types/levels/LevelManifest.ts`, `packages/data/src/utils/noise/{skyGrid (create),noise.constants}.ts` (`SKY_NODES = 7`), `packages/data/src/utils/levels/levels.constants.ts` (`LEVEL_MANIFEST_VERSION = 4`), `packages/data/src/devServer/levels/buildCoaddLevels.ts`, `packages/data/tests/noise/skyGrid.test.ts` (create), `packages/data/tests/devServer/buildCoaddLevels.test.ts`.
+3. Manifest version: `packages/data/src/@types/levels/LevelManifest.ts`, `packages/data/src/utils/levels/levels.constants.ts` (`LEVEL_MANIFEST_VERSION = 4`), `packages/data/src/devServer/levels/buildCoaddLevels.ts`, `packages/data/tests/devServer/buildCoaddLevels.test.ts`. E0g also built a sky grid here (`SkyGrid`, `skyGrid`, `SKY_NODES`, `LevelManifest.sky`); E2's stop deleted it (14859f0).
 4. Docs: the spec's "Manifest v4" Risks line with the measured RSS bound.
 
 **Contract:**
@@ -1596,9 +1599,7 @@ encodeF16Chunk(chunk: GutteredImage): Uint8Array        // RXH1; v > F16_MAX →
 decodeF16Chunk(bytes: ArrayBuffer): Omit<F16Chunk, 'key'>   // views bytes (no copy, no float conversion); throws on a wrong magic or size
 encodeF32Chunk(chunk: GutteredImage): Uint8Array        // RXL1, was encodeChunk: now the edges file only
 decodeF32Chunk(bytes: ArrayBuffer): GutteredImage       // was decodeChunk
-type SkyGrid = { nodes: number; level: number; values: (number | null)[] };   // nodes × nodes row-major, MJy/sr, on HISTOGRAM_LEVEL
-skyGrid(level: LevelImage): SkyGrid
-type LevelManifest = { …; version: 4; sky: SkyGrid };
+type LevelManifest = { …; version: 4 };
 LevelSource.chunk(coadd, key, signal): Promise<F16Chunk>
 MosaicOverlay.uploadLevel(chunk: F16Chunk): void        // r16float, writeTexture of `bits`, bytesPerRow width · 2
 ```
@@ -1613,14 +1614,12 @@ MosaicOverlay.uploadLevel(chunk: F16Chunk): void        // r16float, writeTextur
 - `levelStore.write` gzips every binary file once (`node:zlib`): each `encodeF16Chunk` result to `L<k>/<cx>_<cy>.f16.gz`, and the `encodeF32Chunk` edges file to `edges.f32.gz`. A write replaces the coadd's directory, so no v3 file survives the rebuild.
 - The plugin's chunk and edges routes keep their one shared answer: 200 with the stored bytes, `Content-Type: application/octet-stream`, `Content-Encoding: gzip` and the stored length; it reads no `Accept-Encoding` and zips nothing. Only the manifest JSON and error bodies keep `send`'s per-request gzip.
 - `levelSource.chunk` hands the fetched (browser-decompressed) bytes to `decodeF16Chunk`. `textures.put` takes the texture format and bytes per texel as arguments, with no branch inside: `uploadLevel` passes r16float and `bits`, `uploadPreview` r32float as now. The bind group layout (`unfilterable-float`, `textureLoad`) does not change.
-- The build computes the histogram, σ grids and the sky grid from the f32 pyramid, as now; f16 exists only on disk and on the wire.
-- `skyGrid` measures level 2 (1200 px): 7 × 7 nodes at 200-px spacing, each the `robustSky` median of the 200 × 200 window centred on it, clipped to the core (edge nodes one-sided, corners a quarter); too few pixels → null.
+- The build computes the histogram and σ grids from the f32 pyramid, as now; f16 exists only on disk and on the wire.
 
 - [ ] Test `an f16 chunk keeps NaN, +Inf and −Inf; a finite value above 65504 reads +Inf`: a chunk holding NaN, ±Inf, 65504, 65505, 1e6, −1e6 and 0.1 → decoded bits read NaN, +Inf, −Inf, 65504, +Inf, +Inf, −Inf and f16(0.1).
 - [ ] Test `f16 error at the sky stays under 0.05σ on a real chunk`: the fixture (Abell 3128 F213, level 5, the measured worst case), its sky = the median of its finite pixels, over every pixel within 3σ of the sky, |f16(v) − v| < 0.05 × the filter's pooled level-0 σ and < 0.25 × the chunk's own level σ.
 - [ ] Test `a chunk and the edges file are served as stored, gzip-encoded, never zipped twice` (levelsPlugin): each response carries `Content-Encoding: gzip`, its body equals the stored file byte for byte, and gunzipped it decodes to the chunk or the edges.
 - [ ] Test `a version-3 manifest counts as absent; the rebuild leaves no v3 file` (levelStore over a temp dir holding a v3 coadd).
-- [ ] Test `a node is the clipped median of its window`: a synthetic 1200² level with a +0.01 step at column 600 → nodes left of it read the base, right of it base + 0.01, nodes on column 600 the window median. Test `corner and edge windows are clipped to the core`.
 - [ ] Test `a chunk body decodes to its bits without a copy` (levelSource with a fake fetch returning `RXH1` bytes).
 - [ ] GPU check `nan-bilinear-f16`: the existing NaN-bilinear case on an r16float texture uploaded through `createTextures` from u16 bits: the NaN tap is skipped and a +Inf tap draws the stretch's white.
 - [ ] **Server-gated:** one cold rebuild of every cached coadd at 3 concurrent builds. Log the duration, the cache size before and after (expect ~38 → ~8 GB), and peak RSS per build; write the bound into the spec's Risks. If RSS grows with the count of builds done, find the retained buffer and fix it here.
@@ -1664,31 +1663,11 @@ Summary: `` `${radius}″ · compress ${compress} · detail ${detail}` ``. Regis
 - [ ] seam-check: existing modes plus `contrast` (NGC 2862 and Carina fields with radius 20, compress 0.5, detail 1.2) → all lines ≤ 1σ; log the worst line. If the visit-change line fails at detail 1.2, log it and keep presets at detail ≤ 1.1 (spec Risk).
 - [ ] Commit.
 
-### Task E2: Sky surfaces from the manifest grid
+### Task E2: Sky surfaces from the manifest grid — stopped (owner ruling 4)
 
-**review: yes** · **Model:** opus · **Gates:** standard four + gpu-check + seam-check (+ `surface` mode) · **📸** NGC 2862 before/after (no NASA image of this field; MAST F062/F213 previews are the reference)
+The plan was a `'surface'` model for `background`: a per-coadd bilinear sky surface from the manifest's 7 × 7 sky grid, rejecting nodes far from the pooled sky (`SKY_NODE_REJECT`), merging shared edge nodes, and subtracting the surface in accumulate. The measurement came first and stopped it. Under |node − pooled p50| / pooled level-2 σ, NGC 2862's sky nodes span 0.34–7.52σ while 47 of 48 galaxy nodes sit below that maximum (the core reads 0.02σ), and 556 of 764 of Fornax A's halo nodes sit below its sky maximum of 4.79σ, so no threshold separates them (`.superpowers/sdd/2026-12-12-float-tiles/task-E2-report.md`).
 
-The client half only: E0g already measures the `SkyGrid` and wrote it into manifest v4.
-
-**Measure first** (server-gated: reads v4 manifests; logged in the report and ledger): at NGC 2862 (1020, the seam-check 2×2 block) and Fornax A (1060), per filter, log every node's |node − pooled p50| / pooled level-2 σ. Separate nodes on the exposure-box steps from nodes inside a galaxy, choose `SKY_NODE_REJECT` between the two populations, and log both distributions. **Owner ruling 4:** if the populations overlap, stop and report. E2 then commits only the deletion of the unread `sky` field, `skyGrid`, `SKY_NODES` and `skyGrid.test.ts`, with no version bump.
-
-**Files:** `packages/shared/src/@types/recipe/steps/BackgroundStep.ts`, `packages/explorer/src/recipes/steps/backgroundStep.constants.ts` (choice Model: Offset · Surface; `idle`: "needs float data · offsets only" without manifests), `packages/explorer/src/@types/store/MosaicState.ts` (`surfaces`), `packages/explorer/src/store/mosaic/{actions,mosaicSlice}.ts` (`surfacesMeasured`), `packages/explorer/src/store/mosaic/measureSaga/solveSeamsSaga.ts`, `packages/explorer/src/utils/seams/{skySurfaces (create),seams.constants}.ts` (`SKY_NODE_REJECT`), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts` (`surfaces`), `packages/explorer/src/utils/display/mosaicDisplay.ts`, `packages/explorer/src/services/mosaicOverlay/shaders/{accumulate,pixel}.wgsl`, `shaders/overlayShaders.constants.ts`, `packages/explorer/src/services/mosaicOverlay/gpu/{frameLoop,pipelines}.ts` (the storage buffer), `packages/explorer/src/services/mosaicOverlay/utils/packDisplay.ts` (64 B record), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`LAYER_RECORD_BYTES = 64`); tests: `packages/explorer/tests/levels/skySurfaces.test.ts` (create), `packages/explorer/tests/display/mosaicDisplay.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/sagas/measureSaga.test.ts`, `tools/gpuCheck/page/checks/accumulate/surfaceCheck.ts` (create), `tools/seamCheck/seamCheck.constants.ts` (`surface` mode).
-
-**Contract:** `BackgroundStep.model` and `skySurfaces(manifests, pairs, stats, sigmas)` as the spec's Contracts. `surfacesMeasured({ [fileSetName]: number[] })` from `solveSeamsSaga` on each manifest batch (surfaces need manifests and pooled stats, not edges). `mosaicDisplay` puts the grids in `surfaces` (index 0 all zero) and the index in `backgrounds[name].surface` when the model is `'surface'`, else 0. Layer record: `surface` u32 @40, `coreRect` vec4f @48 (the chunk's rect in core coords, 0–1), 64 B.
-
-**Behaviour:**
-- Rejected nodes (|node − pooled p50| > SKY_NODE_REJECT × pooled level-2 σ) and null nodes are filled by the normalised mean of their non-null neighbours.
-- Nodes on an edge two neighbours share (`neighbourPairs`; corners through chains of pairs) take one value, the mean of every estimate.
-- Surfaces have zero mean per connected group, as `solveOffsets`.
-- Accumulate subtracts the bilinear surface beside `tileOffset`; previews subtract it in their own units.
-
-- [ ] Test `neighbours' shared edge nodes are equal after the merge` (3 coadds in an L, one pair sharing a corner chain) and `surfaces have zero mean per connected group`.
-- [ ] Test `a rejected node takes its neighbours' mean`; `a coadd without pairs keeps its own nodes, gauge applied`.
-- [ ] Test `packDisplay lays surface at byte 40 and coreRect at 48`.
-- [ ] GPU check `surface`: a chunk with coreRect (0.25, 0.25, 0.25, 0.25) on a 3×3-node ramp → a texel at known core coords reads the hand-bilinear subtraction ± 1e-6 (synthetic r32float texture, as the other accumulate checks). An edge texel drawn from both neighbours reads the same surface.
-- [ ] **📸** NGC 2862 2×2 (Spread hues), model offset vs surface at fov 0.3, next to the F062 and F213 MAST previews (`look1/sbs1-ngc2862.jpg`). Metric: per filter, the spread of sky medians over a 6×6 grid of screen boxes, in pooled σ. Expect F213 0.56σ → ≤ 0.2σ, F062 0.25σ → ≤ 0.15σ. Plus NGC 2862's own disk at 1:1: no dark moat around the galaxy.
-- [ ] seam-check existing modes + `surface` → all ≤ 1σ; the visit-change line logged.
-- [ ] Commit.
+What landed: 14859f0 deleted `LevelManifest.sky`, `SkyGrid`, `skyGrid`, `SKY_NODES` and `skyGrid.test.ts`, with no version bump. A follow-up reverted the prep made only for the surface: E0a's `robustSky` and E0f's `CoaddBackground`. Nothing else was written: no `skySurfaces`, `BackgroundStep.model`, 64 B layer record, `surface` GPU check or seam-check `surface` mode. NGC 2862's F062/F213 sky steps stay.
 
 ### Task E3: Two-point balance through an anchor pass
 
@@ -1703,7 +1682,7 @@ anchorLayers(layers: LayerParams[], stats: Record<FilterId, Histogram>, normalis
 ```
 
 **Behaviour:**
-- Anchors per mixed filter: sky = pooled p50, white = pooled `normalise.high` percentile; measured ranges, gain 1, tile offset 0, surface 0, no fade.
+- Anchors per mixed filter: sky = pooled p50, white = pooled `normalise.high` percentile; measured ranges, gain 1, tile offset 0, no fade.
 - `encodeFrame` begins with the anchor pass when `balance` is non-null. Its fragment shader loops over the `AnchorLayer` records for the sky (x = 0) and white (x = 1) pixels: `normalisedSample` at gain 1, the group mean, `groupContribution` per group, the luminance layer's own sum, then `resolveColour`.
 - The resolve loads both anchor texels and maps per channel before gain, weighted by `balanceOn` (0 = identity): c′ = Y(s) + (c − s) · (Y(w) − Y(s)) / (w − s); a channel with |w − s| < BALANCE_MIN_SPAN stays identity.
 - With no anchor buffer bound, a 2×1 identity target is bound, so there is one shader path.
@@ -1749,10 +1728,10 @@ Load `create-component` and `ui-ux.md` first. Runs after E0e and before E3.
 **Files:** `packages/explorer/src/recipes/presets/{nasa-carina,nasa-galactic-centre,nasa-abell-3128,nasa-fornax-a}.json`, `packages/explorer/src/recipes/presets/presets.constants.ts` (comments only, if a source changes).
 
 D10's method, views, references and metrics (ledger "D10 tuning"), every pick through the store, opacity 1, 1728 × 1000, each round shot next to NASA's image of the field:
-- **(a) Carina:** `localContrast` for the dust edges. Start radius 8″, compress 0.3, detail 1.1; `background` stays offset (owner ruling 4), `balance` off.
-- **(b) Fornax A:** `localContrast` for the rings (start 25″, 0.6, 1.0); `balance` on if it moves the sky toward 17/14/14 without a cast; `background` surface if E2's rejection holds on the galaxy.
+- **(a) Carina:** `localContrast` for the dust edges. Start radius 8″, compress 0.3, detail 1.1; `balance` off.
+- **(b) Fornax A:** `localContrast` for the rings (start 25″, 0.6, 1.0); `balance` on if it moves the sky toward 17/14/14 without a cast.
 - **(c) Abell 3128:** `balance` on; retune the group gains afterwards (they now sit on a neutral base).
-- **(d) Galactic Centre:** chroma. Saturation and vibrance, then the gains, toward C 0.121 / h 38°; `background` stays offset (owner ruling 4); no local contrast unless the side-by-side asks for it.
+- **(d) Galactic Centre:** chroma. Saturation and vibrance, then the gains, toward C 0.121 / h 38°; no local contrast unless the side-by-side asks for it.
 - **(e) Fallback:** each preset in the σ-less fallback (previews-only): ≤ 5 % saturated, no single-channel blowout (D10's rule). Steps that need float data are idle there and say so.
 
 Spread hues and Fixed hues keep balance off (owner ruling 2).
@@ -1767,30 +1746,30 @@ Spread hues and Fixed hues keep balance off (owner ruling 2).
 
 - [ ] `comment-audit` and `deletion-audit` over E0a–E5; `entanglement-radar` over the diff.
 - [ ] ADR 0002 (recipe-as-data) dated note: neighbourhood steps run on the composited screen image from a padded base view; balance anchors run through the pixel path. ADR 0001 (overlay) dated note: the display target and output pass; chunks as r16float from manifest v4.
-- [ ] Spec "Phase E" brought to the landed values (the f16 gate's σ, the RSS bound, `SKY_NODE_REJECT`, the tuned presets); `/feature-done`.
+- [ ] Spec "Phase E" brought to the landed values (the f16 gate's σ, the RSS bound, the tuned presets); `/feature-done`.
 
 ### File map additions
 
 ```
 packages/data/src/utils/codec/{encodeF32Chunk,decodeF32Chunk,encodeF16Chunk,decodeF16Chunk,readChunkHeader,writeChunkHeader,codec.constants}.ts   (E0g; F32 pair moved from utils/levels/)
-packages/data/src/utils/noise/{robustSky,skyGrid}.ts · @types/levels/{SkyGrid,F16Chunk}.ts · tests/fixtures/levels/abell3128-f213-L5.rxl1
+packages/data/src/@types/levels/F16Chunk.ts · tests/fixtures/levels/abell3128-f213-L5.rxl1
 packages/shared/src/@types/recipe/steps/{LocalContrastStep,BalanceStep}.ts
 packages/explorer/src/recipes/steps/{localContrast,balance}Step.constants.ts · recipes/recipeRules.constants.ts
-packages/explorer/src/@types/{levels/CoaddBackground,mosaic/AnchorLayer,overlay/ContrastFrame,recipe/RecipeRule}.ts · @types/recipe/editor/ (moved)
-packages/explorer/src/utils/display/{contrastFrame,anchorLayers}.ts · utils/seams/skySurfaces.ts
+packages/explorer/src/@types/{mosaic/AnchorLayer,overlay/ContrastFrame,recipe/RecipeRule}.ts · @types/recipe/editor/ (moved)
+packages/explorer/src/utils/display/{contrastFrame,anchorLayers}.ts
 packages/explorer/src/utils/recipe/recipeConflicts.ts · utils/recipe/editor/{choiceConflicts,enableConflict, + moved editor helpers}.ts
 packages/explorer/src/services/mosaicOverlay/shaders/{output,pixel,contrast,anchor}.wgsl (display.wgsl folded into pixel.wgsl) · gpu/encodeOutput.ts · @types/OutputPasses.ts · utils/packContrast.ts
-tools/gpuCheck/page/checks/{accumulate,frame}/ (moved) + {contrastCheck,contrastCheck.constants,surfaceCheck,balanceCheck}.ts
+tools/gpuCheck/page/checks/{accumulate,frame}/ (moved) + {contrastCheck,contrastCheck.constants,balanceCheck}.ts
 ```
 
 ### Definition of Done additions
 
 **Deliverables:**
-- Manifest v4: `RXH1` f16 chunks and the edges file gzipped at build and served as stored with `Content-Encoding: gzip`; r16float upload of the raw bits; `SkyGrid`; the codec in `utils/codec/`; `robustSky`.
-- `skySurfaces`; `BackgroundStep.model`; `LocalContrastStep` and `BalanceStep` in the registry at orders 9 and 8.
+- Manifest v4: `RXH1` f16 chunks and the edges file gzipped at build and served as stored with `Content-Encoding: gzip`; r16float upload of the raw bits; the codec in `utils/codec/`.
+- `LocalContrastStep` and `BalanceStep` in the registry at orders 9 and 8.
 - The display target and output pass; the base view (`contrastFrame`, the contrast row); the anchor pass.
 - `recipeConflicts`, `choiceConflicts`, `enableConflict`, `RECIPE_RULES`.
-- GPU checks `nan-bilinear-f16`, `contrast`, `surface`, `balance`; seam-check modes `contrast`, `surface`, `balance`.
+- GPU checks `nan-bilinear-f16`, `contrast`, `balance`; seam-check modes `contrast`, `balance`.
 - The four NASA presets retuned.
 
 **Observable behaviours:**
@@ -1800,7 +1779,6 @@ tools/gpuCheck/page/checks/{accumulate,frame}/ (moved) + {contrastCheck,contrast
 - Carina's dust edges are crisper at 1:1 with no dark ring around a bright star.
 - **Local contrast looks the same panned:** a 100 px pan leaves the overlap within 2/255.
 - **Local contrast scales with zoom:** a zoom from fov 0.3° to 0.05° keeps its scale, the effect growing in screen pixels with the sky; zoomed out below 2 screen px it fades away.
-- **NGC 2862's F062/F213 sky patches flatten with Background set to Surface:** sky-box spread ≤ 0.2σ, and no moat round the galaxy (unless E2 stopped under ruling 4).
 - **Balance gives Abell 3128 and Fornax A a neutral sky:** under noise softening, with the preset gains still showing.
 - The editor disables Screen and Lupton under a colour map, and the Luminance and Balance checkboxes, each with its reason.
 - seam-check: every field, every mode, Phase E steps on, all lines ≤ 1σ.
