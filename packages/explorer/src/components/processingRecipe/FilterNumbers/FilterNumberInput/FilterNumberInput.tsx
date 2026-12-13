@@ -17,6 +17,8 @@ export type FilterNumberInputProps = {
     readonly value?: number;
     readonly above: number;
     readonly label: string;
+    /** The value a blank box draws with. */
+    readonly placeholder: string;
     readonly disabled: boolean;
     readonly onChange: (value?: number) => void;
 };
@@ -25,6 +27,7 @@ function FilterNumberInput({
     value,
     above,
     label,
+    placeholder,
     disabled,
     onChange,
 }: FilterNumberInputProps): ReactNode {
@@ -37,6 +40,7 @@ function FilterNumberInput({
             className={styles.root}
             disabled={disabled}
             aria-label={label}
+            placeholder={placeholder}
             value={draft ?? value ?? ''}
             onChange={({ target }) => {
                 setDraft(target.value);

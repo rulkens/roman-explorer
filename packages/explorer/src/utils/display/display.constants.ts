@@ -9,6 +9,8 @@ import { IDENTITY_CURVE } from '../../processingRecipes/steps/toneStep.constants
  */
 export const UNMEASURED_SKY = 0;
 export const UNMEASURED_SPREAD = 1;
+/** The gain of a filter without a per-filter override. */
+export const UNSET_GAIN = 1;
 
 /**
  * What an absent tone or saturation step draws: the identity, written here rather than read from the registry

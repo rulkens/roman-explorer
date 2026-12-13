@@ -16,6 +16,7 @@ import {
     SATURATION_IDENTITY,
     TONE_IDENTITY,
     UNMEASURED_SKY,
+    UNSET_GAIN,
     UNMEASURED_SPREAD,
 } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
@@ -66,7 +67,7 @@ export function mosaicDisplay(
                 group,
                 sky: set.sky ?? measured?.sky ?? UNMEASURED_SKY,
                 spread: set.spread ?? measured?.spread ?? UNMEASURED_SPREAD,
-                gain: set.gain ?? 1,
+                gain: set.gain ?? UNSET_GAIN,
                 measured: measured !== undefined,
                 sigmas: sigmaMedians(sigmas[filter] ?? []),
             },

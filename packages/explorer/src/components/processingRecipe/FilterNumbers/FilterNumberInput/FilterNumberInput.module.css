@@ -3,6 +3,8 @@
    still step the value. */
 .root {
     composes: box from '../../../../../../shared/src/components/common/controlChrome.module.css';
+    /* The compact inset: three significant digits fit a third of the panel's width. */
+    --control-padding-inline: var(--space-2);
     box-sizing: border-box;
     inline-size: 100%;
     appearance: textfield;
@@ -11,6 +13,11 @@
     font-weight: inherit;
     line-height: inherit;
     font-variant-numeric: tabular-nums;
+}
+
+/* Muted: the value a blank box draws with, not one typed. */
+.root::placeholder {
+    color: var(--color-fg-muted);
 }
 
 .root::-webkit-inner-spin-button,

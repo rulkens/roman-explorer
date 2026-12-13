@@ -39,16 +39,3 @@
 .cell {
     vertical-align: baseline;
 }
-
-/* The box's inline padding (controlChrome `.box`): the readout starts under the digits. */
-.measured {
-    display: block;
-    padding-inline-start: var(--space-5);
-    color: var(--color-fg-dim);
-    font-variant-numeric: tabular-nums;
-}
-
-.hint {
-    margin: 0;
-    color: var(--color-fg-dim);
-}
