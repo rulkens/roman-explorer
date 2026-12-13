@@ -36,6 +36,17 @@ describe('recipe slice', () => {
         );
     });
 
+    it('a patch that puts black at or above white is ignored, so the recipe still parses', () => {
+        const at = reducer(undefined, stepPatched({ kind: 'stretch', patch: { white: 0.5 } }));
+        const crossed = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.5 } }));
+        expect(crossed.current).toEqual(at.current);
+        const below = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.4 } }));
+        expect(below.current.steps.find((s) => s.kind === 'stretch')).toMatchObject({
+            black: 0.4,
+            white: 0.5,
+        });
+    });
+
     it('a required step cannot be disabled', () => {
         const initial = reducer(undefined, { type: '@@init' });
         expect(reducer(initial, stepEnabled({ kind: 'stretch', on: false }))).toEqual(initial);

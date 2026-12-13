@@ -5,7 +5,7 @@ import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import type { DiskStatusChange } from '../../@types/recipe/DiskStatusChange';
 import type { RecipeLibrary } from '../../@types/recipe/RecipeLibrary';
-import { STEP_REGISTRY } from '../../recipes/recipes.constants';
+import { ORDERED_PARAMS, STEP_REGISTRY } from '../../recipes/recipes.constants';
 import { PRESETS, RECIPE_INITIAL_STATE } from './recipe.constants';
 
 // Shared, not cloned: immer edits a copy, so a patched step never writes through to the registry.
@@ -29,7 +29,13 @@ export const recipeSlice = createSlice({
         ) {
             const { kind, patch } = action.payload;
             const step = state.current.steps.find((s) => s.kind === kind);
-            if (step) Object.assign(step, patch, { kind });
+            if (!step) return;
+            const next: Record<string, unknown> = { ...step, ...patch };
+            // A crossed ORDERED_PARAMS pair would not parse back (parseRecipe), so the slider stops short of it.
+            const crossed = ORDERED_PARAMS.some(
+                (p) => p.kind === kind && (next[p.low] as number) >= (next[p.high] as number),
+            );
+            if (!crossed) Object.assign(step, patch, { kind });
         },
         stepEnabled(state, action: PayloadAction<{ kind: StepKind; on: boolean }>) {
             const { kind, on } = action.payload;
