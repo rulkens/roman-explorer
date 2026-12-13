@@ -4,16 +4,16 @@
  * Absent steps must give back the resolve without finishing steps; saturation 0, vibrance, the curve and contrast 2
  * land on hand values.
  */
-import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
+import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
 import {
     COMPOSITE_TARGET,
     LUMINANCE_TARGET,
     SOFTNESS_TARGET,
-} from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import type { GpuCheckResult } from '../@types/GpuCheckResult';
+} from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { FINISH_CASES, FINISH_TOLERANCE } from './finishCheck.constants';
-import { clearedTexture } from './harness/clearedTexture';
-import { resolvePair } from './harness/resolvePair';
+import { clearedTexture } from '../../harness/clearedTexture';
+import { resolvePair } from '../../harness/resolvePair';
 
 /** Each case's resolved sRGB against its hand values; a WGSL or validation error fails them all. */
 export async function finishCheck(): Promise<GpuCheckResult[]> {

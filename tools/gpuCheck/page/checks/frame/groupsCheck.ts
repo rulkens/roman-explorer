@@ -5,11 +5,11 @@
  * stretches it. Screen sums −ln(1 − W·s) over groups and the real resolve takes 1 − exp(−Σ / a),
  * so a missing group never darkens the rest. Luminance: a layer summed into its own target sets the resolved luma.
  */
-import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
-import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
-import type { CompositeTexel } from '../@types/CompositeTexel';
-import type { GpuCheckResult } from '../@types/GpuCheckResult';
-import { HALF_FLOAT_TOLERANCE, NOISE_DRAW } from '../gpuCheck.constants';
+import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { CompositeTexel } from '../../../@types/CompositeTexel';
+import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
+import { HALF_FLOAT_TOLERANCE, NOISE_DRAW } from '../../../gpuCheck.constants';
 import {
     GROUPS_CASES,
     GROUPS_DISPLAY,
@@ -20,7 +20,7 @@ import {
     SCREEN_CASES,
     SCREEN_DISPLAY,
 } from './groupsCheck.constants';
-import { groupOnce } from './harness/groupOnce';
+import { groupOnce } from '../../harness/groupOnce';
 
 /** A chunk draw of `value` in `display`'s k-th layer's filter. */
 const member = (display: MosaicDisplay, value: number, k: number) => ({

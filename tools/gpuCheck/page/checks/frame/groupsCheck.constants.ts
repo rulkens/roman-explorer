@@ -1,7 +1,7 @@
-import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
-import type { GroupsCase } from '../@types/GroupsCase';
-import type { LuminanceCase } from '../@types/LuminanceCase';
-import { CHECK_DISPLAY } from '../gpuCheck.constants';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { GroupsCase } from '../../../@types/GroupsCase';
+import type { LuminanceCase } from '../../../@types/LuminanceCase';
+import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 
 /** groupsCheck: two filters of one colour (sky 0, spread 1, gain 1) drawn as level-1 chunks, asinh black 0 white 1
  * softness 0.1, add. The group stretches the members' mean: 0.2 and 0.6 give asinh(0.4 / 0.1) / asinh(1 / 0.1), not

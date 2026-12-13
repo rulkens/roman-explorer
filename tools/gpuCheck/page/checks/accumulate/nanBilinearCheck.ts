@@ -3,12 +3,12 @@
  * texture with one NaN (no data) or +Infinity (saturated) tap, drawn to a 4x4 rgba32float target and read back:
  * r the normalised sample, g 1 where it is finite (the composite averages and discards by it).
  */
-import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
-import { accumulatePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
-import { PREVIEW_SPREAD } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import type { GpuCheckResult } from '../@types/GpuCheckResult';
-import { accumulateOnce } from './harness/accumulateOnce';
-import { readTexture } from './harness/readTexture';
+import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { accumulatePipeline } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
+import { PREVIEW_SPREAD } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
+import { accumulateOnce } from '../../harness/accumulateOnce';
+import { readTexture } from '../../harness/readTexture';
 import {
     ALL_NAN_TEXTURE,
     CHECK_DISPLAY,
@@ -20,7 +20,7 @@ import {
     NAN_BILINEAR_TEXTURE,
     READBACK_ROW_BYTES,
     SATURATED_TEXTURE,
-} from '../gpuCheck.constants';
+} from '../../../gpuCheck.constants';
 
 /** The preview draw over a 2x2 texture of `values`; the rgba rows read back. */
 async function accumulatePreview(

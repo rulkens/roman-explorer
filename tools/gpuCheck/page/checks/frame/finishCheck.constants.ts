@@ -1,8 +1,8 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
-import { monotoneTangents } from '../../../packages/explorer/src/utils/display/monotoneTangents';
-import type { FinishCase } from '../@types/FinishCase';
-import { CHECK_DISPLAY } from '../gpuCheck.constants';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import { monotoneTangents } from '../../../../../packages/explorer/src/utils/display/monotoneTangents';
+import type { FinishCase } from '../../../@types/FinishCase';
+import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 
 /** finishCheck: the resolve over a cleared composite texel (add, linear, gain 1, opacity 1, luminance 0) into
  * rgba32float, so the comparison is in resolved sRGB. With every finishing step absent it must equal the resolve

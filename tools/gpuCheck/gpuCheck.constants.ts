@@ -6,14 +6,14 @@ import type { ResolveCase } from './@types/ResolveCase';
 
 export const USAGE =
     'usage: npm run gpu-check -- --url http://[::1]:<port>   (a running explorer dev server)';
-/** Page modules under `page/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
+/** Page modules under `page/checks/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
 export const PAGE_CHECKS = [
-    'nanBilinearCheck',
-    'resolveCheck',
-    'projectionCheck',
-    'noiseCheck',
-    'groupsCheck',
-    'finishCheck',
+    'accumulate/nanBilinearCheck',
+    'frame/resolveCheck',
+    'accumulate/projectionCheck',
+    'accumulate/noiseCheck',
+    'frame/groupsCheck',
+    'frame/finishCheck',
 ];
 
 /** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */

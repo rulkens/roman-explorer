@@ -7,19 +7,19 @@
 import A from 'aladin-lite';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { DEG } from '@roman-explorer/data/skycells.constants';
-import { fetchSkycells } from '../../../packages/explorer/src/api/fetchSkycells';
-import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
-import { MESH_GRID } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import projection from '../../../packages/explorer/src/services/mosaicOverlay/shaders/projection.wgsl?raw';
-import { packView } from '../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
-import { previewMesh } from '../../../packages/explorer/src/services/mosaicOverlay/utils/previewMesh';
-import { viewAnchor } from '../../../packages/explorer/src/services/mosaicOverlay/utils/viewAnchor';
-import { viewBasis } from '../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
-import { makeOverlayHost } from '../../../packages/explorer/src/services/skyAdapter/aladin/overlayHost';
-import { SKY_PROJECTION } from '../../../packages/explorer/src/services/skyAdapter/createSkyAdapter.constants';
-import { PREVIEW_CORNER_ORDER } from '../../../packages/explorer/src/utils/mosaic/mosaic.constants';
-import { viewCover } from '../../../packages/explorer/src/utils/sky/viewCover';
-import type { GpuCheckResult } from '../@types/GpuCheckResult';
+import { fetchSkycells } from '../../../../../packages/explorer/src/api/fetchSkycells';
+import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { MESH_GRID } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import projection from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/projection.wgsl?raw';
+import { packView } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
+import { previewMesh } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/previewMesh';
+import { viewAnchor } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewAnchor';
+import { viewBasis } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
+import { makeOverlayHost } from '../../../../../packages/explorer/src/services/skyAdapter/aladin/overlayHost';
+import { SKY_PROJECTION } from '../../../../../packages/explorer/src/services/skyAdapter/createSkyAdapter.constants';
+import { PREVIEW_CORNER_ORDER } from '../../../../../packages/explorer/src/utils/mosaic/mosaic.constants';
+import { viewCover } from '../../../../../packages/explorer/src/utils/sky/viewCover';
+import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import {
     CORNER_FLOATS,
     PROBE_WORKGROUP,
@@ -30,8 +30,8 @@ import {
     PROJECTION_SKY_STYLE,
     PROJECTION_TARGET,
     PROJECTION_TOLERANCE_PX,
-} from '../gpuCheck.constants';
-import { gpuBuffer } from './harness/gpuBuffer';
+} from '../../../gpuCheck.constants';
+import { gpuBuffer } from '../../harness/gpuBuffer';
 import probe from './projectionProbe.wgsl?raw';
 
 /** skyToClip of each corner record (anchor, offset) under `view`; returns clip xy pairs. */

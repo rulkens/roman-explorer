@@ -4,9 +4,9 @@
  * noise softening stretches with noiseSigmas · σ / spread (no gain) from its pooled level-0 σ and writes that softness
  * to the r16float target the resolve reads.
  */
-import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
-import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
-import type { GpuCheckResult } from '../@types/GpuCheckResult';
+import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import {
     FADE_DISPLAY,
     FADE_EXPECTED,
@@ -17,8 +17,8 @@ import {
     SOFTEN_EXPECTED,
     SOFTEN_EXPECTED_SOFTNESS,
     SOFTEN_VALUE,
-} from '../gpuCheck.constants';
-import { groupOnce } from './harness/groupOnce';
+} from '../../../gpuCheck.constants';
+import { groupOnce } from '../../harness/groupOnce';
 
 /** Fade and noise softness against their hand values at CHECK_TEXEL; a WGSL or validation error fails both. */
 export async function noiseCheck(): Promise<GpuCheckResult[]> {
