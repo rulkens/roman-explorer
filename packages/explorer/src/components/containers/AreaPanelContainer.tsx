@@ -60,7 +60,7 @@ function AreaPanelContainer(): ReactNode {
             recipeControls={
                 <>
                     <RecipeRowContainer />
-                    <ExposureControlsContainer />
+                    <ExposureControlsContainer mix={shown} />
                 </>
             }
             steps={<StepEditorContainer mix={shown} />}

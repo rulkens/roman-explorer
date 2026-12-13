@@ -1,16 +1,34 @@
-import { memo } from 'react';
+import { memo, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
+import type { MixLayer } from '../../@types/color/MixLayer';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { stepPatched } from '../../store/recipe/actions';
-import { selectSigmaAvailable } from '../../store/mosaic/selectors';
+import { selectSigmas } from '../../store/mosaic/selectors';
 import { selectCurrentRecipe } from '../../store/recipe/selectors';
+import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import ExposureControls from '../AreaPanel/ExposureControls/ExposureControls';
 
-function ExposureControlsContainer(): ReactNode {
+/**
+ * Props of ExposureControlsContainer.
+ * `mix` is the area's effective mix: noise softening draws only when each of its filters has a σ.
+ */
+export type ExposureControlsContainerProps = {
+    readonly mix: MixLayer[];
+};
+
+function ExposureControlsContainer({ mix }: ExposureControlsContainerProps): ReactNode {
     const dispatch = useAppDispatch();
     const { steps } = useAppSelector(selectCurrentRecipe);
-    const sigmaAvailable = useAppSelector(selectSigmaAvailable);
+    const sigmas = useAppSelector(selectSigmas);
+    const sigmaAvailable = useMemo(
+        () =>
+            everyFilterHasSigma(
+                sigmas,
+                mix.map((layer) => layer.filter),
+            ),
+        [sigmas, mix],
+    );
     function onChange(kind: StepKind, key: string, value: unknown) {
         dispatch(stepPatched({ kind, patch: { [key]: value } }));
     }

@@ -10,7 +10,7 @@ import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
 import { mixChanged } from '../../store/color/actions';
 import { selectMix } from '../../store/color/selectors';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { selectMosaic, selectSigmaAvailable } from '../../store/mosaic/selectors';
+import { selectMosaic } from '../../store/mosaic/selectors';
 import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
 import { selectCurrentRecipe } from '../../store/recipe/selectors';
 import { layerColours } from '../../utils/color/layerColours';
@@ -19,6 +19,7 @@ import { measuredRange } from '../../utils/recipe/measuredRange';
 import { stepOf } from '../../utils/recipe/stepOf';
 import { stepSummary } from '../../utils/recipe/stepSummary';
 import { withFilterOverride } from '../../utils/recipe/withFilterOverride';
+import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import StepEditor from '../recipe/StepEditor/StepEditor';
 import { backgroundSummary } from '../recipe/StepEditor/StepEditor.constants';
 
@@ -35,10 +36,9 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const dispatch = useAppDispatch();
     const recipe = useAppSelector(selectCurrentRecipe);
     const picked = useAppSelector(selectMix);
-    const { stats, offsets } = useAppSelector(selectMosaic);
-    const sigmaAvailable = useAppSelector(selectSigmaAvailable);
-
+    const { stats, offsets, sigmas } = useAppSelector(selectMosaic);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
+    const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
     const { low, high } = stepOf(recipe, 'normalise');
     const measured = useMemo(
