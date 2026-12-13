@@ -1,9 +1,10 @@
 import type { GpuMesh } from './GpuMesh';
 
 /**
- * What `encodeFrame` binds and draws. `members` is the group target, `sums`/`softnesses` the composite pair. Sources
- * are numbered in record order: every group's, then the luminance filter's; `sourceGroup(k)` binds record k's
- * texture, the record itself read at k · RECORD_STRIDE_BYTES.
+ * Everything one overlay frame binds and draws, as `encodeFrame` reads it.
+ * `members` is the group target; `sums` and `softnesses` the composite pair.
+ * Sources are numbered in record order: every group's, then the luminance filter's.
+ * `sourceGroup(k)` binds record k's texture, the record itself read at k · RECORD_STRIDE_BYTES.
  */
 export type FramePasses = {
     accumulate: GPURenderPipeline;
