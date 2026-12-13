@@ -6,7 +6,7 @@ import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
 import { resolvePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 import type { GpuCheckResult } from '../@types/GpuCheckResult';
 import { RESOLVE_CASES, RESOLVE_TOLERANCE_BYTES } from '../gpuCheck.constants';
-import { resolveOnce } from './resolveOnce';
+import { resolveOnce } from './harness/resolveOnce';
 
 /** Each case's bytes against its hand values; a WGSL or validation error fails them all. */
 export async function resolveCheck(): Promise<GpuCheckResult[]> {

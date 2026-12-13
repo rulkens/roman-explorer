@@ -7,8 +7,8 @@ import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
 import { accumulatePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 import { PREVIEW_SPREAD } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import type { GpuCheckResult } from '../@types/GpuCheckResult';
-import { accumulateOnce } from './accumulateOnce';
-import { readTexture } from './readTexture';
+import { accumulateOnce } from './harness/accumulateOnce';
+import { readTexture } from './harness/readTexture';
 import {
     ALL_NAN_TEXTURE,
     CHECK_DISPLAY,

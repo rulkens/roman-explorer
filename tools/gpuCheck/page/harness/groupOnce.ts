@@ -6,16 +6,16 @@ import {
     LUMINANCE_TARGET,
     RECORD_STRIDE_BYTES,
     SOFTNESS_TARGET,
-} from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+} from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import {
     accumulatePipeline,
     compositePipeline,
-} from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
-import { packDisplay } from '../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
-import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
-import type { AccumulateMember } from '../@types/AccumulateMember';
-import type { CompositeTexel } from '../@types/CompositeTexel';
-import { CHECK_TARGET_PX, CHECK_TEXEL, READBACK_ROW_BYTES } from '../gpuCheck.constants';
+} from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
+import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import type { MosaicDisplay } from '../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { AccumulateMember } from '../../@types/AccumulateMember';
+import type { CompositeTexel } from '../../@types/CompositeTexel';
+import { CHECK_TARGET_PX, CHECK_TEXEL, READBACK_ROW_BYTES } from '../../gpuCheck.constants';
 import { accumulateOnce } from './accumulateOnce';
 import { gpuBuffer } from './gpuBuffer';
 import { readTexture } from './readTexture';

@@ -31,7 +31,7 @@ import {
     PROJECTION_TARGET,
     PROJECTION_TOLERANCE_PX,
 } from '../gpuCheck.constants';
-import { gpuBuffer } from './gpuBuffer';
+import { gpuBuffer } from './harness/gpuBuffer';
 import probe from './projectionProbe.wgsl?raw';
 
 /** skyToClip of each corner record (anchor, offset) under `view`; returns clip xy pairs. */

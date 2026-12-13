@@ -18,7 +18,7 @@ import {
     SOFTEN_EXPECTED_SOFTNESS,
     SOFTEN_VALUE,
 } from '../gpuCheck.constants';
-import { groupOnce } from './groupOnce';
+import { groupOnce } from './harness/groupOnce';
 
 /** Fade and noise softness against their hand values at CHECK_TEXEL; a WGSL or validation error fails both. */
 export async function noiseCheck(): Promise<GpuCheckResult[]> {

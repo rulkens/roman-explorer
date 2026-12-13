@@ -24,9 +24,9 @@ import {
     SCREEN_CASES,
     SCREEN_DISPLAY,
 } from '../gpuCheck.constants';
-import { gpuBuffer } from './gpuBuffer';
-import { groupOnce } from './groupOnce';
-import { readTexture } from './readTexture';
+import { gpuBuffer } from './harness/gpuBuffer';
+import { groupOnce } from './harness/groupOnce';
+import { readTexture } from './harness/readTexture';
 
 /** A chunk draw of `value` in `display`'s k-th layer's filter. */
 const member = (display: MosaicDisplay, value: number, k: number) => ({

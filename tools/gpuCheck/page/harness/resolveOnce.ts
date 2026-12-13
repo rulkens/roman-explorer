@@ -1,7 +1,7 @@
-import { SOFTNESS_TARGET } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import { packDisplay } from '../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
-import type { ResolveCase } from '../@types/ResolveCase';
-import { READBACK_ROW_BYTES } from '../gpuCheck.constants';
+import { SOFTNESS_TARGET } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import type { ResolveCase } from '../../@types/ResolveCase';
+import { READBACK_ROW_BYTES } from '../../gpuCheck.constants';
 import { gpuBuffer } from './gpuBuffer';
 
 /** A 1x1 texture a clear writes: the format converts the value, so no half-float packing here. */

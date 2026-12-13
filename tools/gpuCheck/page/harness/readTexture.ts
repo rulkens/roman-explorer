@@ -1,4 +1,4 @@
-import { CHECK_TARGET_PX, READBACK_ROW_BYTES } from '../gpuCheck.constants';
+import { CHECK_TARGET_PX, READBACK_ROW_BYTES } from '../../gpuCheck.constants';
 
 /** Runs in the page: a CHECK_TARGET_PX square `texture`'s bytes, rows READBACK_ROW_BYTES apart. */
 export async function readTexture(device: GPUDevice, texture: GPUTexture): Promise<ArrayBuffer> {
