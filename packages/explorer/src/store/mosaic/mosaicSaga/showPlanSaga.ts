@@ -4,6 +4,7 @@ import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { MosaicPlan } from '../../../@types/mosaic/MosaicPlan';
 import { areaCoadds } from '../../../utils/mosaic/areaCoadds';
+import { recordsInArea } from '../../../utils/mosaic/recordsInArea';
 import { streamsFloats } from '../../../utils/mosaic/streamsFloats';
 import { toScene } from '../../../utils/mosaic/toScene';
 import { contextSaga } from '../../@global/sagas/contextSaga';
@@ -13,7 +14,6 @@ import { currentMixSaga } from './currentMixSaga';
 import { currentSkycellsSaga } from './currentSkycellsSaga';
 import { showPreviewsSaga } from './showPreviewsSaga';
 import { streamLevelsSaga } from './streamLevelsSaga';
-import { manifestsInArea } from './utils/manifestsInArea';
 import { residentInScene } from './utils/residentInScene';
 import { withManifests } from './utils/withManifests';
 
@@ -36,7 +36,7 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     if (!overlay) return;
     const planned = toScene(plan);
     const area = areaCoadds(plan, yield* currentSkycellsSaga());
-    known.byFileSet = manifestsInArea(known.byFileSet, area);
+    known.byFileSet = recordsInArea(known.byFileSet, area);
     const scene = withManifests(planned, known.byFileSet);
     yield call(overlay.setScene, scene);
     resident.ids = residentInScene(resident.ids, scene);

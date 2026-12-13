@@ -3,6 +3,7 @@ import { put } from 'redux-saga/effects';
 import type { MeasureRun } from '../../../@types/levels/MeasureRun';
 import { poolStats } from '../../../utils/levels/poolStats';
 import { areaCoadds } from '../../../utils/mosaic/areaCoadds';
+import { recordsInArea } from '../../../utils/mosaic/recordsInArea';
 import { seamOffsets } from '../../../utils/seams/seamOffsets';
 import {
     levelEdgesArrived,
@@ -13,13 +14,6 @@ import {
 import { currentPlanSaga } from '../mosaicSaga/currentPlanSaga';
 import { currentSkycellsSaga } from '../mosaicSaga/currentSkycellsSaga';
 
-/** Removes the records outside `area`; whether any was there. */
-function dropOutside(records: Record<string, unknown>, area: Set<string>): boolean {
-    const outside = Object.keys(records).filter((name) => !area.has(name));
-    for (const name of outside) delete records[name];
-    return outside.length > 0;
-}
-
 /**
  * Keeps the area's manifests and edges, then re-pools when its manifests changed and re-solves the offsets when its
  * edges did. A late arrival from an earlier area is never kept. A re-sent manifest (a new run) changes nothing, but
@@ -28,8 +22,12 @@ function dropOutside(records: Record<string, unknown>, area: Set<string>): boole
  */
 export function* measureBatchSaga(run: MeasureRun, batch: Action[]) {
     const area = areaCoadds(yield* currentPlanSaga(), yield* currentSkycellsSaga());
-    let pools = dropOutside(run.manifests, area);
-    let seams = dropOutside(run.edges, area);
+    const manifests = recordsInArea(run.manifests, area);
+    const edges = recordsInArea(run.edges, area);
+    let pools = Object.keys(manifests).length < Object.keys(run.manifests).length;
+    let seams = Object.keys(edges).length < Object.keys(run.edges).length;
+    run.manifests = manifests;
+    run.edges = edges;
     for (const action of batch) {
         if (levelManifestArrived.match(action)) {
             const name = action.payload.coadd.fileSetName;
