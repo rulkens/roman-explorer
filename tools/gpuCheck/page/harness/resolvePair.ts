@@ -2,8 +2,12 @@ import { resolvePipeline } from '../../../../packages/explorer/src/services/mosa
 import { FULLSCREEN_VERTICES } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import type { MosaicDisplay } from '../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
-import type { CompositeTexel } from '../../@types/CompositeTexel';
-import { CHECK_TARGET_PX, CHECK_TEXEL, READBACK_ROW_BYTES } from '../../gpuCheck.constants';
+import {
+    CHECK_OUTPUT_FORMAT,
+    CHECK_TARGET_PX,
+    CHECK_TEXEL,
+    READBACK_ROW_BYTES,
+} from '../../gpuCheck.constants';
 import { gpuBuffer } from './gpuBuffer';
 import { readTexture } from './readTexture';
 
@@ -11,12 +15,13 @@ import { readTexture } from './readTexture';
 export async function resolvePair(
     device: GPUDevice,
     shown: MosaicDisplay,
-    { pair, luminance }: Pick<CompositeTexel, 'pair' | 'luminance'>,
+    pair: GPUTexture[],
+    luminance: GPUTexture,
 ): Promise<number[]> {
-    const pipeline = resolvePipeline(device, 'rgba32float');
+    const pipeline = resolvePipeline(device, CHECK_OUTPUT_FORMAT);
     const target = device.createTexture({
         size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
-        format: 'rgba32float',
+        format: CHECK_OUTPUT_FORMAT,
         usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
     });
     const { display } = packDisplay(shown, []);

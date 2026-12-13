@@ -1,4 +1,3 @@
-import { DEG } from '@roman-explorer/data/skycells.constants';
 import {
     LAYER_RECORD_BYTES,
     RECORD_STRIDE_BYTES,
@@ -8,18 +7,9 @@ import { packView } from '../../../../packages/explorer/src/services/mosaicOverl
 import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import type { AccumulateCase } from '../../@types/AccumulateCase';
 import { CHECK_VIEW } from '../../gpuCheck.constants';
-import { cornerOffsets } from './cornerOffsets';
+import { checkQuad } from './checkQuad';
 import { gpuBuffer } from './gpuBuffer';
-
-function r32float(device: GPUDevice, values: number[]): GPUTexture {
-    const texture = device.createTexture({
-        size: [2, 2],
-        format: 'r32float',
-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-    });
-    device.queue.writeTexture({ texture }, new Float32Array(values), { bytesPerRow: 8 }, [2, 2]);
-    return texture;
-}
+import { memberTexture } from './memberTexture';
 
 /**
  * Runs in the page: the real accumulate shader draws each member as one quad over `target` (CHECK_TARGET_PX square,
@@ -60,28 +50,20 @@ export function accumulateOnce(
     });
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, frame);
-    pass.setVertexBuffer(
-        0,
-        gpuBuffer(device, cornerOffsets(CHECK_VIEW.fovDeg * DEG), GPUBufferUsage.VERTEX),
-    );
-    pass.setVertexBuffer(
-        1,
-        gpuBuffer(device, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), GPUBufferUsage.VERTEX),
-    );
-    pass.setIndexBuffer(
-        gpuBuffer(device, new Uint32Array([0, 1, 2, 1, 3, 2]), GPUBufferUsage.INDEX),
-        'uint32',
-    );
+    const quad = checkQuad(device);
+    pass.setVertexBuffer(0, quad.offsets);
+    pass.setVertexBuffer(1, quad.uv);
+    pass.setIndexBuffer(quad.indices, 'uint32');
     members.forEach(({ values }, k) => {
         const draw = device.createBindGroup({
             layout: pipeline.getBindGroupLayout(1),
             entries: [
                 { binding: 0, resource: { buffer: records, size: LAYER_RECORD_BYTES } },
-                { binding: 1, resource: r32float(device, values).createView() },
+                { binding: 1, resource: memberTexture(device, values).createView() },
             ],
         });
         pass.setBindGroup(1, draw, [k * RECORD_STRIDE_BYTES]);
-        pass.drawIndexed(6);
+        pass.drawIndexed(quad.indexCount);
     });
     pass.end();
     device.queue.submit([encoder.finish()]);

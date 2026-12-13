@@ -1,23 +1,32 @@
-import {
-    COMPOSITE_TARGET,
-    FULLSCREEN_VERTICES,
-    GROUP_RECORD_BYTES,
-    GROUP_TARGET,
-    LUMINANCE_TARGET,
-    RECORD_STRIDE_BYTES,
-    SOFTNESS_TARGET,
-} from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import { encodeFrame } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFrame';
 import {
     accumulatePipeline,
     compositePipeline,
+    resolvePipeline,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
+import {
+    COMPOSITE_TARGET,
+    GROUP_TARGET,
+    LAYER_RECORD_BYTES,
+    LUMINANCE_TARGET,
+    SOFTNESS_TARGET,
+} from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import { packView } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
+import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import type { MosaicDisplay } from '../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { AccumulateMember } from '../../@types/AccumulateMember';
 import type { CompositeTexel } from '../../@types/CompositeTexel';
-import { CHECK_TARGET_PX, CHECK_TEXEL, READBACK_ROW_BYTES } from '../../gpuCheck.constants';
-import { accumulateOnce } from './accumulateOnce';
+import {
+    CHECK_OUTPUT_FORMAT,
+    CHECK_TARGET_PX,
+    CHECK_TEXEL,
+    CHECK_VIEW,
+    READBACK_ROW_BYTES,
+} from '../../gpuCheck.constants';
+import { checkQuad } from './checkQuad';
 import { gpuBuffer } from './gpuBuffer';
+import { memberTexture } from './memberTexture';
 import { readTexture } from './readTexture';
 
 /** IEEE half-float bits to a number (normals and subnormals; the checks write neither Infinity nor NaN). */
@@ -30,10 +39,9 @@ function halfToFloat(bits: number): number {
 }
 
 /**
- * Runs in the page, as the frame loop draws a frame: each of `groups` (its members) summed into the real group target
- * by the accumulate shader, then composited by the real composite shader (group k's record at k · 256 B) into the
- * pair, cleared once; then `luminance` summed into a luminance target (cleared when empty). Returns the pair at
- * CHECK_TEXEL, and the pair and luminance target for a resolve.
+ * Runs in the page: one frame through the overlay's own `encodeFrame`, each member a quad over the whole target.
+ * `groups` are the colour groups' members (group k's record at k · 256 B), `luminance` the luminance filter's.
+ * Returns the composite pair and the resolve's output at CHECK_TEXEL.
  */
 export async function groupOnce(
     device: GPUDevice,
@@ -47,65 +55,77 @@ export async function groupOnce(
             format,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | usage,
         });
+    const readable = GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING;
     const members = sized(GROUP_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
-    const accumulate = accumulatePipeline(device, GROUP_TARGET);
-    const pipeline = compositePipeline(device);
-    const { display, groups: records } = packDisplay(shown, []);
-    const pair = [COMPOSITE_TARGET, SOFTNESS_TARGET].map(({ format }) =>
-        sized(format, GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING),
-    );
-    const frame = device.createBindGroup({
-        layout: pipeline.getBindGroupLayout(0),
-        entries: [
-            {
-                binding: 0,
-                resource: { buffer: gpuBuffer(device, display, GPUBufferUsage.UNIFORM) },
-            },
-            { binding: 1, resource: members.createView() },
-        ],
-    });
-    const record = device.createBindGroup({
-        layout: pipeline.getBindGroupLayout(1),
-        entries: [
-            {
-                binding: 0,
-                resource: {
-                    buffer: gpuBuffer(device, records, GPUBufferUsage.UNIFORM),
-                    size: GROUP_RECORD_BYTES,
-                },
-            },
-        ],
-    });
-    groups.forEach((group, g) => {
-        accumulateOnce(device, accumulate, { display: shown, members: group }, members);
-        const encoder = device.createCommandEncoder();
-        const pass = encoder.beginRenderPass({
-            colorAttachments: pair.map((texture) => ({
-                view: texture.createView(),
-                loadOp: g === 0 ? 'clear' : 'load',
-                storeOp: 'store',
-                clearValue: [0, 0, 0, 0],
-            })),
-        });
-        pass.setPipeline(pipeline);
-        pass.setBindGroup(0, frame);
-        pass.setBindGroup(1, record, [g * RECORD_STRIDE_BYTES]);
-        pass.draw(FULLSCREEN_VERTICES);
-        pass.end();
-        device.queue.submit([encoder.finish()]);
-    });
-
+    const sums = sized(COMPOSITE_TARGET.format, readable);
+    const softnesses = sized(SOFTNESS_TARGET.format, readable);
     const lit = sized(LUMINANCE_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
-    accumulateOnce(device, accumulate, { display: shown, members: luminance }, lit);
+    const output = sized(CHECK_OUTPUT_FORMAT, GPUTextureUsage.COPY_SRC);
+    const accumulate = accumulatePipeline(device, GROUP_TARGET);
+    const composite = compositePipeline(device);
+    const resolve = resolvePipeline(device, CHECK_OUTPUT_FORMAT);
+
+    const sources = [...groups.flat(), ...luminance];
+    const packed = packDisplay(
+        shown,
+        sources.map((m) => m.draw),
+    );
+    const uniform = (data: Float32Array<ArrayBuffer>) =>
+        gpuBuffer(device, data, GPUBufferUsage.UNIFORM);
+    const display = uniform(packed.display);
+    const records = uniform(packed.layers);
+    const view = uniform(
+        packView(viewBasis(CHECK_VIEW.centre, CHECK_VIEW.rotationDeg), CHECK_VIEW),
+    );
+    const bind = (pipeline: GPURenderPipeline, resources: GPUBindingResource[]) =>
+        device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: resources.map((resource, binding) => ({ binding, resource })),
+        });
+    const quad = checkQuad(device);
+
+    const encoder = device.createCommandEncoder();
+    encodeFrame(device, encoder, {
+        accumulate,
+        composite,
+        resolve,
+        frameGroup: bind(accumulate, [{ buffer: view }, { buffer: display }]),
+        compositeGroup: bind(composite, [{ buffer: display }, members.createView()]),
+        resolveGroup: bind(resolve, [
+            { buffer: display },
+            sums.createView(),
+            softnesses.createView(),
+            lit.createView(),
+        ]),
+        groupBuffer: uniform(packed.groups),
+        members,
+        sums,
+        softnesses,
+        luminance: lit,
+        output,
+        groupCounts: groups.map((group) => group.length),
+        luminanceCount: luminance.length,
+        sourceGroup: (k) =>
+            device.createBindGroup({
+                layout: accumulate.getBindGroupLayout(1),
+                entries: [
+                    { binding: 0, resource: { buffer: records, size: LAYER_RECORD_BYTES } },
+                    { binding: 1, resource: memberTexture(device, sources[k].values).createView() },
+                ],
+            }),
+        sourceMesh: () => quad,
+    });
+    device.queue.submit([encoder.finish()]);
 
     const [tx, ty] = CHECK_TEXEL;
-    const [sums, softnesses] = await Promise.all(pair.map((t) => readTexture(device, t)));
-    const halves = new Uint16Array(sums, ty * READBACK_ROW_BYTES + tx * 8, 4);
-    const softness = new Uint16Array(softnesses, ty * READBACK_ROW_BYTES + tx * 2, 1)[0];
+    const [pair, soft, out] = await Promise.all(
+        [sums, softnesses, output].map((t) => readTexture(device, t)),
+    );
+    const rgba = new Uint16Array(pair, ty * READBACK_ROW_BYTES + tx * 8, 4);
+    const rgb = new Float32Array(out, ty * READBACK_ROW_BYTES + tx * 16, 3);
     return {
-        rgba: Array.from(halves, halfToFloat),
-        softness: halfToFloat(softness),
-        pair,
-        luminance: lit,
+        rgba: Array.from(rgba, halfToFloat),
+        softness: halfToFloat(new Uint16Array(soft, ty * READBACK_ROW_BYTES + tx * 2, 1)[0]),
+        rgb: Array.from(rgb),
     };
 }

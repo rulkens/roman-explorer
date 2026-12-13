@@ -30,7 +30,7 @@ const layer = (filter: string, group: LayerParams['group']): LayerParams => ({
 describe('planDraws', () => {
     it("lands every drawn source in its layer's group pass", () => {
         const layers = [layer('F062', 0), layer('F106', 0), layer('F158', 1)];
-        const { groups } = planDraws(scene, view, layers, () => true);
+        const { groups } = planDraws(scene, view, layers, 2, () => true);
         expect(groups.map((g) => g.map((s) => s.id))).toEqual([
             ['a|F062', 'a|F106', 'b|F062', 'b|F106'],
             ['a|F158', 'b|F158'],
@@ -39,7 +39,7 @@ describe('planDraws', () => {
 
     it('luminance sources land in the luminance pass', () => {
         const layers = [layer('F062', 0), layer('F106', 'luminance'), layer('F158', 1)];
-        const { groups, luminance } = planDraws(scene, view, layers, () => true);
+        const { groups, luminance } = planDraws(scene, view, layers, 2, () => true);
         expect(groups.map((g) => g.map((s) => s.id))).toEqual([
             ['a|F062', 'b|F062'],
             ['a|F158', 'b|F158'],

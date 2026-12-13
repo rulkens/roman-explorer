@@ -32,7 +32,7 @@ export async function finishCheck(): Promise<GpuCheckResult[]> {
             a: 0,
         });
         device.queue.submit([encoder.finish()]);
-        ran.push(await resolvePair(device, display, { pair, luminance }));
+        ran.push(await resolvePair(device, display, pair, luminance));
     }
     const error = await device.popErrorScope();
     return FINISH_CASES.map(({ name, expected }, k) => {

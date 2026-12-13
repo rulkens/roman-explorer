@@ -12,7 +12,9 @@ It opens the app origin in headless Chromium on the real GPU (`tools/shot/launch
 prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fallback adapter.
 Then it imports each page check (`PAGE_CHECKS`: `page/nanBilinearCheck.ts`, `page/resolveCheck.ts`, `page/projectionCheck.ts`, `page/noiseCheck.ts`, `page/groupsCheck.ts`, `page/finishCheck.ts`; their shared helpers sit in `page/harness/`)
 in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
-from the app's own modules. The page is retina (dpr 2), so projection errors are in device px.
+from the app's own modules. The groups, screen, luminance and noise cases run a whole frame through the
+overlay's own `encodeFrame` (`page/harness/groupOnce.ts`), so they prove the app's pass order, not a
+copy of it. The page is retina (dpr 2), so projection errors are in device px.
 
 | check                      | draws                                                                                                                                                              | passes when                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |

@@ -1,8 +1,7 @@
-/** The composite pair at one texel: `rgba` the rgba16float target, `softness` the r16float one; `pair` the two
- * textures and `luminance` the luminance target (TEXTURE_BINDING), for a resolve to read. */
+/** One frame at CHECK_TEXEL: `rgba` the composite's rgba16float target, `softness` its r16float one, `rgb` the
+ * resolve's output (rgba32float, before the canvas's 8 bits). */
 export type CompositeTexel = {
     rgba: number[];
     softness: number;
-    pair: GPUTexture[];
-    luminance: GPUTexture;
+    rgb: number[];
 };

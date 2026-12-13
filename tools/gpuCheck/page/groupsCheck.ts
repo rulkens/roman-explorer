@@ -19,7 +19,6 @@ import {
     SCREEN_DISPLAY,
 } from '../gpuCheck.constants';
 import { groupOnce } from './harness/groupOnce';
-import { resolvePair } from './harness/resolvePair';
 
 /** A chunk draw of `value` in `display`'s k-th layer's filter. */
 const member = (display: MosaicDisplay, value: number, k: number) => ({
@@ -40,25 +39,13 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
     const screened: number[][] = [];
     for (const { values } of SCREEN_CASES) {
         const groups = values.map((v, k) => [member(SCREEN_DISPLAY, v, k)]);
-        screened.push(
-            await resolvePair(
-                device,
-                SCREEN_DISPLAY,
-                await groupOnce(device, SCREEN_DISPLAY, groups),
-            ),
-        );
+        screened.push((await groupOnce(device, SCREEN_DISPLAY, groups)).rgb);
     }
     const lit: number[][] = [];
     for (const { values, amount } of LUMINANCE_CASES) {
         const shown = { ...LUMINANCE_DISPLAY, luminance: amount };
         const [colour, luminance] = values.map((v, k) => member(shown, v, k));
-        lit.push(
-            await resolvePair(
-                device,
-                shown,
-                await groupOnce(device, shown, [[colour]], [luminance]),
-            ),
-        );
+        lit.push((await groupOnce(device, shown, [[colour]], [luminance])).rgb);
     }
     const error = await device.popErrorScope();
     if (error)
