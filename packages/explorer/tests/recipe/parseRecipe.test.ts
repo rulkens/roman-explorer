@@ -58,23 +58,15 @@ describe('parseRecipe', () => {
     it('a missing param takes its registry default', () => {
         const out = parseRecipe(file([{ kind: 'stretch', curve: 'log' }])) as Recipe;
         expect(out.steps.find((s) => s.kind === 'stretch')).toEqual({
-            kind: 'stretch',
+            ...STEP_REGISTRY.stretch.defaults,
             curve: 'log',
-            black: 0,
-            white: 1,
-            softness: 0.05,
-            soften: 'fixed',
-            noiseSigmas: 3,
         });
     });
 
     it('a stretch without soften parses to fixed', () => {
         const stretch = { kind: 'stretch', curve: 'asinh', black: 0, white: 1, softness: 0.1 };
         const out = parseRecipe(file([stretch])) as Recipe;
-        expect(out.steps.find((s) => s.kind === 'stretch')).toMatchObject({
-            soften: 'fixed',
-            noiseSigmas: 3,
-        });
+        expect(out.steps.find((s) => s.kind === 'stretch')).toMatchObject({ soften: 'fixed' });
     });
 
     it('a recipe with fade lists it between normalise and stretch', () => {

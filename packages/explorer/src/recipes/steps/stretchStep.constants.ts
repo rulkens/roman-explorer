@@ -9,10 +9,10 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
         kind: 'stretch',
         curve: 'asinh',
         black: 0,
-        white: 1,
-        softness: 0.05,
+        white: 20,
+        softness: 0.15,
         soften: 'fixed',
-        noiseSigmas: 3,
+        noiseSigmas: 20,
     },
     fields: [
         {
@@ -68,7 +68,7 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
             key: 'noiseSigmas',
             label: 'Sigmas',
             min: 0.5,
-            max: 20,
+            max: 50,
             step: 0.5,
             scale: 'log',
             unit: 'σ',
