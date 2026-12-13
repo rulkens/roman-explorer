@@ -1,7 +1,7 @@
 /**
  * CurveField — the tone curve as a graph: one handle per knot at its fixed input, dragged or
  * arrowed vertically. A handle is held between its neighbours, so the field never emits a falling
- * curve. A handle is an HTML slider laid over the SVG so its target stays pixel-sized at any
+ * curve. A handle is an ARIA slider laid over the SVG so its target stays pixel-sized at any
  * graph size; `--x` / `--y` are its position as fractions of the graph. The line is the Hermite
  * the shader renders, not the straight joins between knots.
  */

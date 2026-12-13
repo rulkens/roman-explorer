@@ -33,7 +33,6 @@
     background: var(--swatch);
 }
 
-/* The luminance filter takes no hue: white, under its own name. */
 .luminance {
     --swatch: var(--color-fg);
 }

@@ -10,7 +10,7 @@ import spreadHues from './spread-hues.json';
  * Raw preset JSON, parsed by `parseRecipe` at load: the files are the persisted format. The NASA presets carry the
  * filter → colour maps NASA published with each Roman image: Carina from the STScI release page and Galactic Centre
  * from the NASA image asset page, both stated there; Abell 3128 and Fornax A from search-engine extracts of NASA's
- * pages, so a filter may be off. Their numbers are tuned side by side with NASA's images (float-tiles D10); they
+ * pages, so a filter may be off. Their numbers are tuned side by side with NASA's images; they
  * soften at noise, so `softness` only draws where no σ exists (previews only) and is set to match that sky.
  */
 export const PRESET_RECIPES: unknown[] = [
