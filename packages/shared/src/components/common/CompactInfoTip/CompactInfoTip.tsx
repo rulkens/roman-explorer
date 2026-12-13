@@ -1,14 +1,14 @@
 /**
  * CompactInfoTip — a hover/focus label for chrome inside a frosted-glass surface.
  *
- * A `position: fixed` tip re-bases into the glass surface (a `backdrop-filter` ancestor
- * becomes its containing block) and lands on the button it labels. This one is
- * `position: absolute` inside a `position: relative` wrapper, so nothing re-bases it.
- * A disabled child still lets the wrapper reveal the tip: render disabled controls
- * WITHOUT this wrapper.
+ * The tip is a manual popover, so it renders in the top layer: no `backdrop-filter`
+ * ancestor re-bases it and no scrolling or clipping ancestor cuts it off. CSS anchor
+ * positioning pins it to the wrapper. A disabled child still lets the wrapper reveal
+ * the tip: render disabled controls WITHOUT this wrapper.
  */
 
-import type { ReactNode } from 'react';
+import { useId, useRef } from 'react';
+import type { CSSProperties, FocusEvent, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import cx from 'classnames';
 import styles from './CompactInfoTip.module.css';
 
@@ -33,16 +33,53 @@ function CompactInfoTip({
     align = 'center',
     children,
 }: CompactInfoTipProps): ReactNode {
+    const tipRef = useRef<HTMLSpanElement>(null);
+    // Per instance: a shared anchor name would bind every tip to the last wrapper.
+    // useId returns colons, which a dashed-ident cannot hold.
+    const anchorName = `--tip-${useId().replace(/[^a-zA-Z0-9-_]/g, '')}`;
+
+    const show = (): void => {
+        if (!tipRef.current?.matches(':popover-open')) tipRef.current?.showPopover();
+    };
+    const hide = (): void => {
+        if (tipRef.current?.matches(':popover-open')) tipRef.current.hidePopover();
+    };
+    // A tap sets pointer and focus together and would leave the tip up: touch never shows it.
+    const onPointerEnter = (e: PointerEvent): void => {
+        if (e.pointerType !== 'touch') show();
+    };
+    const onPointerLeave = (e: PointerEvent): void => {
+        if (!e.currentTarget.matches(':focus-within')) hide();
+    };
+    const onFocus = (e: FocusEvent): void => {
+        if (e.target.matches(':focus-visible')) show();
+    };
+    const onBlur = (e: FocusEvent): void => {
+        if (!e.currentTarget.matches(':hover')) hide();
+    };
+    const onKeyDown = (e: KeyboardEvent): void => {
+        if (e.key === 'Escape') hide();
+    };
+
     return (
-        <span className={styles.root}>
+        <span
+            className={styles.root}
+            style={{ '--tip-anchor': anchorName } as CSSProperties}
+            onPointerEnter={onPointerEnter}
+            onPointerLeave={onPointerLeave}
+            onFocus={onFocus}
+            onBlur={onBlur}
+            onKeyDown={onKeyDown}
+        >
             {children}
             <span
+                ref={tipRef}
+                popover="manual"
                 role="tooltip"
                 className={cx(
                     styles.tip,
-                    placement === 'bottom' && styles.tipBottom,
-                    align === 'start' && styles.tipStart,
-                    align === 'end' && styles.tipEnd,
+                    placement === 'bottom' ? styles.bottom : styles.top,
+                    styles[align],
                 )}
             >
                 {label}
