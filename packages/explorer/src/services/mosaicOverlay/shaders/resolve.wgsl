@@ -1,5 +1,5 @@
-// Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, gain, sRGB,
-// premultiplied out.
+// Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, tone and
+// saturation (finish), gain, sRGB, premultiplied out.
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var summed: texture_2d<f32>;
 @group(0) @binding(2) var softnesses: texture_2d<f32>;
@@ -40,11 +40,9 @@ fn srgbEncode(c: vec3f) -> vec3f {
         let yt = mix(y, stretch(l.r / l.g, display, l.b / l.g), display.lumAmount);
         c = select(vec3f(yt), c * yt / y, y > LUMA_MIN);
     }
-    // Past white, scale the pixel back as a whole (Lupton): clamping each channel turns a bright star's colour
-    // into fringes of white and primaries.
-    c *= display.gain;
-    let peak = max(c.r, max(c.g, c.b));
-    c = select(c, c / peak, peak > 1.0);
+    // Tone and saturation, then gain. Past white, scale the pixel back as a whole (Lupton): clamping each channel
+    // turns a bright star's colour into fringes of white and primaries.
+    c = fitUnit(finish(c, display) * display.gain);
     c = srgbEncode(clamp(c, vec3f(0.0), vec3f(1.0)));
     return vec4f(c * display.opacity, display.opacity);
 }

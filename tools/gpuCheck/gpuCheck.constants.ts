@@ -15,6 +15,7 @@ export const PAGE_CHECKS = [
     'projectionCheck',
     'noiseCheck',
     'groupsCheck',
+    'finishCheck',
 ];
 
 /** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
@@ -70,6 +71,8 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     gain: 1,
     opacity: 1,
     luminance: 0,
+    tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
+    saturation: { saturation: 1, vibrance: 0 },
 };
 
 /** noiseCheck: a level-1 chunk draw (gutter 1, so a 2x2 texture of equal values samples that value). Each case pools

@@ -124,4 +124,22 @@ describe('mosaicDisplay', () => {
         expect(unmixed.luminance).toBe(0);
         expect(mosaicDisplay(spreadHues, mix, {}, {}, {}).luminance).toBe(0);
     });
+
+    it('tone and saturation are identity without their steps', () => {
+        const absent = mosaicDisplay(spreadHues, [], {}, {}, {});
+        expect(absent.tone.contrast).toBe(1);
+        expect(absent.tone.curve).toEqual([0, 0.25, 0.5, 0.75, 1]);
+        absent.tone.tangents.forEach((m) => expect(m).toBeCloseTo(1, 12));
+        expect(absent.saturation).toEqual({ saturation: 1, vibrance: 0 });
+
+        const steps = [
+            ...spreadHues.steps,
+            { kind: 'tone' as const, contrast: 1.4, curve: [0, 0.35, 0.6, 0.8, 1] },
+            { kind: 'saturation' as const, saturation: 1.2, vibrance: 0.3 },
+        ];
+        const present = mosaicDisplay({ ...spreadHues, steps }, [], {}, {}, {});
+        expect(present.tone.contrast).toBe(1.4);
+        expect(present.tone.tangents[2]).not.toBeCloseTo(1, 3);
+        expect(present.saturation).toEqual({ saturation: 1.2, vibrance: 0.3 });
+    });
 });

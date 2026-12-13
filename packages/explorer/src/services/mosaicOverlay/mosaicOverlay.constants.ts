@@ -49,6 +49,10 @@ export const SCREEN_MAX = 0.999;
 export const LUMA: Vec3 = [0.2126, 0.7152, 0.0722];
 /** Below this luma a pixel has no chromaticity to keep, so the luminance step draws it grey. */
 export const LUMA_MIN = 1e-5;
+/** OKLab L the tone step's contrast pivots about: mid-grey, so contrast never moves the middle. */
+export const CONTRAST_PIVOT = 0.5;
+/** OKLab chroma at which vibrance stops lifting: just past sRGB's most saturated primary (blue, C 0.313). */
+export const CHROMA_MAX = 0.33;
 export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'none', number> = {
     none: 0,
     afmhot: 1,
@@ -57,7 +61,7 @@ export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'no
 
 /** Uniform sizes in bytes (overlayShaders.constants). A draw's record sits at the dynamic-offset alignment WebGPU guarantees. */
 export const VIEW_BYTES = 64;
-export const DISPLAY_BYTES = 64;
+export const DISPLAY_BYTES = 128;
 export const LAYER_RECORD_BYTES = 48;
 export const GROUP_RECORD_BYTES = 16;
 export const RECORD_STRIDE_BYTES = 256;

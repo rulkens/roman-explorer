@@ -10,7 +10,9 @@ import { DISPLAY_STEP } from './steps/displayStep.constants';
 import { FADE_STEP } from './steps/fadeStep.constants';
 import { LUMINANCE_STEP } from './steps/luminanceStep.constants';
 import { NORMALISE_STEP } from './steps/normaliseStep.constants';
+import { SATURATION_STEP } from './steps/saturationStep.constants';
 import { STRETCH_STEP } from './steps/stretchStep.constants';
+import { TONE_STEP } from './steps/toneStep.constants';
 
 export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     background: BACKGROUND_STEP,
@@ -20,6 +22,8 @@ export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     colour: COLOUR_STEP,
     combine: COMBINE_STEP,
     luminance: LUMINANCE_STEP,
+    tone: TONE_STEP,
+    saturation: SATURATION_STEP,
     display: DISPLAY_STEP,
 };
 

@@ -1,10 +1,11 @@
 /**
  * Byte-layout contract: the WGSL of the overlay's three passes and the uniforms `packView`/`packDisplay` must write.
  * View, accumulate g0 b0 (64 B): m mat3x3f @0 (three columns, each padded to 16 B), p vec4f @48.
- * Display, accumulate g0 b1 = composite g0 b0 = resolve g0 b0 (64 B): curve u32 @0 (0 asinh, 1 linear, 2 log),
+ * Display, accumulate g0 b1 = composite g0 b0 = resolve g0 b0 (128 B): curve u32 @0 (0 asinh, 1 linear, 2 log),
  *   combine u32 @4 (0 lupton, 1 add, 2 screen), colormap u32 @8 (0 none, 1 afmhot, 2 grey), black @12, white @16, softness @20,
  *   gain @24, opacity @28, soften u32 @32 (0 fixed, 1 noise), noiseSigmas @36, fade u32 @40 (0 off, 1 on), fadeK @44,
- *   lumAmount @48 (0 = no luminance step), padded to 64 B.
+ *   lumAmount @48 (0 = no luminance step), curveY vec4f @64 and curveY4 @96 (the tone knots' output L),
+ *   curveM vec4f @80 and curveM4 @100 (their slopes), contrast @104, saturation @108, vibrance @112, padded to 128 B.
  * Layer, accumulate g1 b0, dynamic offset at a 256 B stride (48 B): anchor vec3f @0, tileOffset @12, sky @16,
  *   spread @20, filterGain @24, preview @28 (1: no gutter), stretchSigma @32 and fadeSigma @36 (the filter's pooled σ
  *   at level 0 and at the drawn level, over the spread; NaN = none), padded to 48 B. Accumulate g1 b1: the r32float
@@ -16,10 +17,11 @@
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
-import { LUMA, LUMA_MIN, SCREEN_MAX } from '../mosaicOverlay.constants';
+import { CHROMA_MAX, CONTRAST_PIVOT, LUMA, LUMA_MIN, SCREEN_MAX } from '../mosaicOverlay.constants';
 import accumulate from './accumulate.wgsl?raw';
 import composite from './composite.wgsl?raw';
 import display from './display.wgsl?raw';
+import finish from './finish.wgsl?raw';
 import fullscreen from './fullscreen.wgsl?raw';
 import projection from './projection.wgsl?raw';
 import resolve from './resolve.wgsl?raw';
@@ -43,5 +45,8 @@ export const RESOLVE_WGSL = [
     fullscreen,
     `const LUMA = vec3f(${LUMA.join(', ')});`,
     `const LUMA_MIN = ${LUMA_MIN};`,
+    `const CONTRAST_PIVOT = ${CONTRAST_PIVOT};`,
+    `const CHROMA_MAX = ${CHROMA_MAX};`,
+    finish,
     resolve,
 ].join('\n');

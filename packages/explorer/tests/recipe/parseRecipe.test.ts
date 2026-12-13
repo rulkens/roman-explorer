@@ -86,6 +86,23 @@ describe('parseRecipe', () => {
         ]);
     });
 
+    it('a falling curve is rejected on the tone step', () => {
+        const out = parseRecipe(
+            file([{ kind: 'tone', contrast: 1, curve: [0, 0.6, 0.5, 0.8, 1] }]),
+        );
+        expect(out).toEqual([
+            {
+                step: 0,
+                message: 'Tone: Curve points must rise from left to right, each from 0 to 1',
+            },
+        ]);
+    });
+
+    it('a curve of four points is rejected', () => {
+        const out = parseRecipe(file([{ kind: 'tone', curve: [0, 0.3, 0.7, 1] }]));
+        expect(out).toEqual([{ step: 0, message: expect.stringContaining('Curve points') }]);
+    });
+
     it('a missing param takes its registry default', () => {
         const out = parseRecipe(file([{ kind: 'stretch', curve: 'log' }])) as Recipe;
         expect(out.steps.find((s) => s.kind === 'stretch')).toEqual({

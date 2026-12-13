@@ -6,8 +6,10 @@ import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { balanceWeights } from '../color/balanceWeights';
 import { layerColours } from '../color/layerColours';
+import { CURVE_KNOTS } from '../../recipes/steps/toneStep.constants';
 import { layerGroups } from './layerGroups';
 import { measuredRanges } from './measuredRanges';
+import { monotoneTangents } from './monotoneTangents';
 import { UNMEASURED_SKY, UNMEASURED_SPREAD } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
 import { luminanceFilter } from '../recipe/luminanceFilter';
@@ -19,6 +21,7 @@ import { stepOf } from '../recipe/stepOf';
  * filter's sky and spread from its pooled percentiles unless the recipe overrides them, and its pooled σ. Weights
  * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
  * The luminance step's filter is a layer of its own even where `fixed` does not name it; its amount is 0 unmixed.
+ * An absent tone or saturation step reads its registry defaults, which are the identity.
  */
 export function mosaicDisplay(
     recipe: Recipe,
@@ -31,6 +34,8 @@ export function mosaicDisplay(
     const colour = stepOf(recipe, 'colour');
     const { kind: _kind, ...stretch } = stepOf(recipe, 'stretch');
     const { gain, opacity } = stepOf(recipe, 'display');
+    const { contrast, curve } = stepOf(recipe, 'tone');
+    const { saturation, vibrance } = stepOf(recipe, 'saturation');
     const luminance = mixedLuminance(luminanceFilter(recipe), mix);
     const groups = layerGroups(layerColours(colour, mix, luminance), mix, luminance);
     const ranges = measuredRanges(
@@ -68,5 +73,7 @@ export function mosaicDisplay(
         gain,
         opacity,
         luminance: luminance ? stepOf(recipe, 'luminance').amount : 0,
+        tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
+        saturation: { saturation, vibrance },
     };
 }

@@ -45,6 +45,8 @@ const display: MosaicDisplay = {
     gain: 1.5,
     opacity: 0.75,
     luminance: 0,
+    tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
+    saturation: { saturation: 1, vibrance: 0 },
 };
 const f32 = (values: number[]) => values.map(Math.fround);
 
@@ -120,8 +122,22 @@ describe('packDisplay', () => {
 
     it('packDisplay writes lumAmount at byte 48', () => {
         const row = packDisplay({ ...display, luminance: 0.6 }, []).display;
-        expect(row.byteLength).toBe(64);
         expect(row[12]).toBe(Math.fround(0.6));
+    });
+
+    it('packDisplay writes the curve at bytes 64 and 80, contrast at 104', () => {
+        const tone = {
+            contrast: 1.5,
+            curve: [0, 0.35, 0.6, 0.8, 1],
+            tangents: [1.4, 1.2, 0.9, 0.8, 0.8],
+        };
+        const saturation = { saturation: 1.3, vibrance: 0.4 };
+        const row = packDisplay({ ...display, tone, saturation }, []).display;
+        expect(row.byteLength).toBe(128);
+        // curveY vec4f @64, curveM vec4f @80, curveY4 @96, curveM4 @100, contrast @104, saturation @108, vibrance @112.
+        expect(Array.from(row.subarray(16, 29))).toEqual(
+            f32([0, 0.35, 0.6, 0.8, 1.4, 1.2, 0.9, 0.8, 1, 0.8, 1.5, 1.3, 0.4]),
+        );
     });
 
     it('keeps a zero spread, a zero filter gain and black == white from dividing by zero', () => {

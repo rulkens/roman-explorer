@@ -4,6 +4,7 @@ import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import type { RecipeIssue } from '../../@types/recipe/RecipeIssue';
 import { STEP_KINDS, STEP_REGISTRY } from '../../recipes/recipes.constants';
 import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
+import { CURVE_KNOTS } from '../../recipes/steps/toneStep.constants';
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>
     typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -16,7 +17,7 @@ function withDefaults(kind: StepKind, raw: Record<string, unknown>): Step {
     return { ...defaults, ...raw, kind } as Step;
 }
 
-/** Number and choice params checked against the registry; a NaN or an unknown curve would reach the shader as is. */
+/** Number, choice and curve params checked against the registry; a NaN or an unknown curve would reach the shader as is. */
 function fieldIssues(kind: StepKind, step: Step, index: number): RecipeIssue[] {
     const { label, fields } = STEP_REGISTRY[kind];
     return fields.flatMap((field): RecipeIssue[] => {
@@ -26,6 +27,17 @@ function fieldIssues(kind: StepKind, step: Step, index: number): RecipeIssue[] {
             const ok = typeof value === 'number' && value >= field.min && value <= field.max;
             if (ok) return [];
             const message = `${label}: ${field.label} must be a number from ${field.min} to ${field.max}`;
+            return [{ step: index, message }];
+        }
+        if (field.type === 'curve') {
+            const rising =
+                Array.isArray(value) &&
+                value.length === CURVE_KNOTS &&
+                value.every(
+                    (y, k) => typeof y === 'number' && y >= (k ? value[k - 1] : 0) && y <= 1,
+                );
+            if (rising) return [];
+            const message = `${label}: ${field.label} points must rise from left to right, each from 0 to 1`;
             return [{ step: index, message }];
         }
         if (field.type !== 'choice' || field.options.some((o) => o.value === value)) return [];

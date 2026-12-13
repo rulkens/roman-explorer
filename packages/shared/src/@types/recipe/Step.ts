@@ -5,7 +5,9 @@ import type { DisplayStep } from './steps/DisplayStep';
 import type { FadeStep } from './steps/FadeStep';
 import type { LuminanceStep } from './steps/LuminanceStep';
 import type { NormaliseStep } from './steps/NormaliseStep';
+import type { SaturationStep } from './steps/SaturationStep';
 import type { StretchStep } from './steps/StretchStep';
+import type { ToneStep } from './steps/ToneStep';
 
 export type Step =
     | BackgroundStep
@@ -15,4 +17,6 @@ export type Step =
     | ColourStep
     | CombineStep
     | LuminanceStep
+    | ToneStep
+    | SaturationStep
     | DisplayStep;

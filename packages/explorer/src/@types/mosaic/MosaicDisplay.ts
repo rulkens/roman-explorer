@@ -1,7 +1,9 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { CombineStep } from '@roman-explorer/shared/@types/recipe/steps/CombineStep';
+import type { SaturationStep } from '@roman-explorer/shared/@types/recipe/steps/SaturationStep';
 import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
 import type { LayerParams } from '../overlay/LayerParams';
+import type { ToneParams } from './ToneParams';
 
 /**
  * How the mosaic on the sky is drawn, as opposed to which tiles it holds: changing it never rebuilds a
@@ -21,4 +23,7 @@ export type MosaicDisplay = {
     opacity: number;
     /** The luminance step's amount (0–1); 0 when the step is absent or its filter is not mixed. */
     luminance: number;
+    /** Identity when the step is absent (contrast 1, straight curve), as is saturation (1, vibrance 0). */
+    tone: ToneParams;
+    saturation: Omit<SaturationStep, 'kind'>;
 };

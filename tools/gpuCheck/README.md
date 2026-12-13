@@ -10,7 +10,7 @@ npm run gpu-check -- --url http://[::1]:5183
 
 It opens the app origin in headless Chromium on the real GPU (`tools/shot/launchGpuChromium`),
 prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fallback adapter.
-Then it imports each page check (`PAGE_CHECKS`: `page/nanBilinearCheck.ts`, `page/resolveCheck.ts`, `page/projectionCheck.ts`, `page/noiseCheck.ts`, `page/groupsCheck.ts`)
+Then it imports each page check (`PAGE_CHECKS`: `page/nanBilinearCheck.ts`, `page/resolveCheck.ts`, `page/projectionCheck.ts`, `page/noiseCheck.ts`, `page/groupsCheck.ts`, `page/finishCheck.ts`; their shared helpers sit in `page/harness/`)
 in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
 from the app's own modules. The page is retina (dpr 2), so projection errors are in device px.
 
@@ -31,6 +31,10 @@ from the app's own modules. The page is retina (dpr 2), so projection errors are
 | `luminance-amount-1` | one colour group of W 1 at n 0.25 plus a luminance layer at n 0.5, linear 0 to 1, add, luminance amount 1: the luminance draw summed into its own target, then resolved into rgba32float | the luma set to 0.5, chromaticity kept: sRGB 0.7354 (1e-3) |
 | `luminance-amount-half` | the same at amount 0.5 | luma mix(0.25, 0.5, 0.5) = 0.375: sRGB 0.6461 (1e-3) |
 | `luminance-no-data` | the same at amount 1 with the luminance member NaN | the colour alone, 0.25: sRGB 0.5371 (1e-3) |
+| `finish-identity-<rgb>` | the resolve over a cleared composite texel of six colours (in range, grey, over range, one channel over, one alone, a negative channel), add, every Phase D step absent, into rgba32float | the Phase C resolve: the colour over max(1, peak), clamped, sRGB (1e-3) |
+| `finish-saturation-0` | the same over linear (0.5, 0.2, 0.1) at saturation 0 | grey at its OKLab L 0.6433: 0.6433³ = 0.2662, sRGB 0.5528 (1e-3) |
+| `finish-curve` | grey 0.125 (L 0.5) through curve knots [0, .35, .6, .8, 1] | the middle knot, L 0.6: 0.216, sRGB 0.5021 (1e-3) |
+| `finish-contrast-2` | grey 0.015625 (L 0.25) at contrast 2 | L 0.5 · 0.5² = 0.125: 0.001953, sRGB 0.02523 (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

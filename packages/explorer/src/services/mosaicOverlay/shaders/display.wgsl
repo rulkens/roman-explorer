@@ -13,6 +13,13 @@ struct Display {
     fade: u32,
     fadeK: f32,
     lumAmount: f32,
+    curveY: vec4f,
+    curveM: vec4f,
+    curveY4: f32,
+    curveM4: f32,
+    contrast: f32,
+    saturation: f32,
+    vibrance: f32,
 };
 
 const CURVE_LINEAR = 1u;
