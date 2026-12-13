@@ -1371,13 +1371,13 @@ Load `create-component` and `ui-ux.md` first. Spec: "A band that takes no hue sa
 
 ```ts
 // FilterBand and FilterColourMenu: `luminance: boolean` becomes
-readonly noHue: string | null;   // why this filter takes no colour; the six hues are disabled and the note shows; Auto and Off stay live
+readonly noHue: string | null;   // why this filter takes no colour; every hue choice, Auto included, is disabled and the note shows; only Off stays live
 // FilterChart and AreaPanel: `luminance` stays; they gain
 readonly colormap?: boolean;     // the colour step is a map: every band takes no hue
 FILTER_COLOUR_MAP_NOTE = 'A colour map colours by brightness';   // beside FILTER_COLOUR_LUMINANCE_NOTE
 ```
 
-**Behaviour:** `FilterChart` gives each band `noHue`: the luminance note for the luminance filter, else the map note under a colour map, else null. The menu disables the six hues with the note under `aria-describedby`, as the luminance rule did; Auto, now live on the luminance band too, changes nothing there (the filter is already on, uncoloured). Why: under a colour map a hue pick marked the recipe modified and changed nothing (ui-ux.md: a dead control says why).
+**Behaviour:** `FilterChart` gives each band `noHue`: the luminance note for the luminance filter, else the map note under a colour map, else null. The menu disables every hue choice, Auto included, with the note under `aria-describedby`; only Off stays live (an Auto pick would clear a stored hue and mark the recipe modified with nothing visible). Why: under a colour map a hue pick marked the recipe modified and changed nothing (ui-ux.md: a dead control says why).
 
 - [ ] No new test (props plumbing; the disabled rule is one comparison). D11d's 📸 shows the menu under MAST-like.
 - [ ] Commit.
