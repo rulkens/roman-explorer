@@ -16,7 +16,7 @@ import { selectCurrentRecipe } from '../../store/recipe/selectors';
 import { layerColours } from '../../utils/color/layerColours';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
 import { stepIdles } from '../../utils/recipe/stepIdles';
-import { measuredRange } from '../../utils/recipe/measuredRange';
+import { measuredRange } from '../../utils/display/measuredRange';
 import { stepOf } from '../../utils/recipe/stepOf';
 import { stepSummary } from '../../utils/recipe/stepSummary';
 import { withFilterOverride } from '../../utils/recipe/withFilterOverride';

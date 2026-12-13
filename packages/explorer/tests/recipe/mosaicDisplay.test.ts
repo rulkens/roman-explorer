@@ -3,7 +3,7 @@ import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/steps/NormaliseStep';
 import { describe, expect, it } from 'vitest';
 import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
-import { mosaicDisplay } from '../../src/utils/recipe/mosaicDisplay';
+import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
 
 const spreadHues = RECIPE_INITIAL_STATE.current;
 // Two equal bins over asinh(v) in [0, 2]: p50 = sinh(1), p99.5 = sinh(1.99).

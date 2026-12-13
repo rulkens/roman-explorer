@@ -7,9 +7,9 @@ import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { balanceWeights } from '../color/balanceWeights';
 import { layerColours } from '../color/layerColours';
 import { measuredRange } from './measuredRange';
-import { UNMEASURED_SKY, UNMEASURED_SPREAD } from './recipe.constants';
+import { UNMEASURED_SKY, UNMEASURED_SPREAD } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
-import { stepOf } from './stepOf';
+import { stepOf } from '../recipe/stepOf';
 
 /**
  * The one row the overlay draws from: the recipe's steps over the area's effective `mix`, with each

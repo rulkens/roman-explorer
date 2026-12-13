@@ -1,7 +1,7 @@
 import type { MixLayer } from '../../../@types/color/MixLayer';
 import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
 import type { RootState } from '../../../@types/store/RootState';
-import { mosaicDisplay } from '../../../utils/recipe/mosaicDisplay';
+import { mosaicDisplay } from '../../../utils/display/mosaicDisplay';
 import { selectMosaic } from '../../mosaic/selectors';
 import { selectCurrentRecipe } from '../../recipe/selectors';
 
