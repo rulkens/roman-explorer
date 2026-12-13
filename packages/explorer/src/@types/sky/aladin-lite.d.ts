@@ -46,7 +46,7 @@ declare module 'aladin-lite' {
     export type AladinMoc = { readonly __moc: unique symbol; opacity: number };
 
     /**
-     * An image layer: the base survey, or a PNG placed on the sky with `A.image`.
+     * An image layer: the base survey.
      * `setOpacity` takes 0–1.
      */
     export type AladinImage = { setOpacity(opacity: number): void };
@@ -82,9 +82,6 @@ declare module 'aladin-lite' {
         addCatalog(catalog: AladinCatalog): void;
         getBaseImageLayer(): AladinImage;
         addMOC(moc: AladinMoc): void;
-        setOverlayImageLayer(image: AladinImage, layer: string): void;
-        /** Returns nothing, and does nothing for a layer that has not registered yet (it registers only after it has loaded). */
-        removeImageLayer(layer: string): void;
         getRaDec(): Vec2;
         /** [width, height] of the view in degrees. */
         getFov(): Vec2;
@@ -142,15 +139,6 @@ declare module 'aladin-lite' {
         backgroundColor?: string;
     };
 
-    type ImageOptions = {
-        name: string;
-        imgFormat: 'png';
-        wcs: Record<string, number | string>;
-        opacity: number;
-        successCallback: () => void;
-        errorCallback: (error: unknown) => void;
-    };
-
     type ShapeOptions = { color?: string; lineWidth?: number; fillColor?: string; fill?: boolean };
 
     const A: {
@@ -161,7 +149,6 @@ declare module 'aladin-lite' {
             moc: Record<string, number[]>,
             options: { name?: string; color?: string; opacity?: number; fill?: boolean },
         ): AladinMoc;
-        image(url: string, options: ImageOptions): AladinImage;
         polyline(vertices: Vec2[], options?: ShapeOptions): AladinShape;
         catalog(options: {
             name: string;

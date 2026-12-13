@@ -55,7 +55,6 @@ export function createTextures(device: GPUDevice) {
         evict: (ids: string[]) => ids.forEach(drop),
         /** Keeps only the textures whose owner is in `owners`. */
         retain: (owners: Set<string>) => dropWhere((t) => !owners.has(t.owner)),
-        clear: () => dropWhere(() => true),
         /** The draw group of a resident texture over `layers` (one record wide; the draw picks it by dynamic offset). */
         bindGroup(id: string, layout: GPUBindGroupLayout, layers: GPUBuffer): GPUBindGroup {
             const entry = cache.get(id)!;
