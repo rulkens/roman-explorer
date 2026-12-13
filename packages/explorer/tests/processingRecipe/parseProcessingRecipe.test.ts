@@ -28,7 +28,7 @@ describe('parseProcessingRecipe', () => {
         }
     });
 
-    it('an unknown version returns one issue and no recipe', () => {
+    it('an unknown version returns one issue and no processing recipe', () => {
         const out = parseProcessingRecipe(file([{ kind: 'nonsense' }], 3));
         expect(out).toEqual([{ step: null, message: expect.stringContaining('version 3') }]);
     });
@@ -55,7 +55,7 @@ describe('parseProcessingRecipe', () => {
         ]);
     });
 
-    it('a recipe without a mix key gets the area default, as mix null', () => {
+    it('a processing recipe without a mix key gets the area default, as mix null', () => {
         const { mix: _, ...noMix } = file([]);
         expect(mixOf(parseProcessingRecipe(noMix))).toBeNull();
     });
@@ -153,7 +153,7 @@ describe('parseProcessingRecipe', () => {
         expect(out.steps.find((s) => s.kind === 'stretch')).toMatchObject({ soften: 'fixed' });
     });
 
-    it('a recipe with fade lists it between normalise and stretch', () => {
+    it('a processing recipe with fade lists it between normalise and stretch', () => {
         const out = parseProcessingRecipe(
             file([{ kind: 'stretch' }, { kind: 'fade' }]),
         ) as ProcessingRecipe;
@@ -161,7 +161,7 @@ describe('parseProcessingRecipe', () => {
         expect(out.steps[1]).toEqual({ kind: 'fade', k: 2 });
     });
 
-    it('localContrast and balance parse; an old recipe parses unchanged', () => {
+    it('localContrast and balance parse; an old processing recipe parses unchanged', () => {
         const out = parseProcessingRecipe(
             file([
                 { kind: 'tone', contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1] },
@@ -187,7 +187,7 @@ describe('parseProcessingRecipe', () => {
             { step: 0, message: 'Local contrast: Radius must be a number from 2 to 120' },
         ]);
 
-        // A Phase D recipe (tone and saturation after luminance's place) keeps its steps as they were.
+        // A Phase D processing recipe (tone and saturation after luminance's place) keeps its steps as they were.
         const old = PRESET_PROCESSING_RECIPES.map((p) => p as ProcessingRecipe).find((p) =>
             p.steps.some((step) => step.kind === 'saturation'),
         )!;

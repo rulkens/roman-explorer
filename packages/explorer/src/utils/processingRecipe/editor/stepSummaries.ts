@@ -4,7 +4,7 @@ import { STEP_REGISTRY } from '../../../processingRecipes/processingRecipes.cons
 import { backgroundSummary } from '../../../processingRecipes/steps/backgroundStep.constants';
 
 /**
- * Each recipe step's row summary: the registry's, the background's count of tile offsets after it, and an idle
+ * Each processing recipe step's row summary: the registry's, the background's count of tile offsets after it, and an idle
  * step's reason (`idles`) after that. TS cannot correlate `step.kind` with its registry entry, hence the cast.
  */
 export function stepSummaries(

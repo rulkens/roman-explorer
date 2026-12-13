@@ -3,9 +3,9 @@ import type { DiskStatus } from '../processingRecipe/DiskStatus';
 import type { ProcessingRecipeIssue } from '../processingRecipe/ProcessingRecipeIssue';
 
 /**
- * The recipe slice: the recipe being edited, the saved ones, and how the last save went.
- * `current`'s id names the preset or saved recipe it started from.
- * `saved` holds the user's recipes by id; the presets are not among them.
+ * The processing recipe slice: the processing recipe being edited, the saved ones, and how the last save went.
+ * `current`'s id names the preset or saved processing recipe it started from.
+ * `saved` holds the user's processing recipes by id; the presets are not among them.
  * `issues` are the bad entries the library load skipped.
  */
 export type ProcessingRecipeState = {

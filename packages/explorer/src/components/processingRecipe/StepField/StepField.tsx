@@ -1,5 +1,5 @@
 /**
- * StepField — one editable field of a recipe step, drawn from its FieldSpec. The exposure
+ * StepField — one editable field of a processing recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
  * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
  * A disabled number field says why under its slider (`disabledNote`); a choice option that would

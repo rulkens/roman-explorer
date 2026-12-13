@@ -20,7 +20,7 @@ function ProcessingRecipeRowContainer(): ReactNode {
         selectProcessingRecipeState,
     );
     const modified = useAppSelector(selectIsModified);
-    // Held here, not in the store: Undo is the one place a deleted recipe is wanted back.
+    // Held here, not in the store: Undo is the one place a deleted processing recipe is wanted back.
     const [deleted, setDeleted] = useState<ProcessingRecipe | null>(null);
 
     const presets = useMemo(() => Object.values(PRESETS).map(({ id, name }) => ({ id, name })), []);

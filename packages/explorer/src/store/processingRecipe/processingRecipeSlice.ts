@@ -21,10 +21,10 @@ export const processingRecipeSlice = createSlice({
     initialState: PROCESSING_RECIPE_INITIAL_STATE,
     reducers: {
         processingRecipeChosen(state, action: PayloadAction<string>) {
-            const recipe = PRESETS[action.payload] ?? state.saved[action.payload];
-            if (!recipe) return;
-            state.current = recipe;
-            // The last save's outcome belongs to the recipe it saved, not to this one.
+            const processingRecipe = PRESETS[action.payload] ?? state.saved[action.payload];
+            if (!processingRecipe) return;
+            state.current = processingRecipe;
+            // The last save's outcome belongs to the processing recipe it saved, not to this one.
             state.disk = 'unknown';
             state.diskReason = null;
         },
@@ -75,7 +75,7 @@ export const processingRecipeSlice = createSlice({
         processingRecipeRestored(state, action: PayloadAction<ProcessingRecipe>) {
             state.saved[action.payload.id] = action.payload;
         },
-        // A persisted current keeps its source's id: a preset's, or a saved recipe's.
+        // A persisted current keeps its source's id: a preset's, or a saved processing recipe's.
         libraryLoaded(state, action: PayloadAction<ProcessingRecipeLibrary>) {
             const { saved, current, issues } = action.payload;
             state.saved = saved;

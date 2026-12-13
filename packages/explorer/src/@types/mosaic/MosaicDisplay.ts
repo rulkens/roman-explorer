@@ -10,7 +10,7 @@ import type { ToneParams } from './ToneParams';
 /**
  * How the mosaic on the sky is drawn, as opposed to which tiles it holds.
  * Changing it never rebuilds a tile: the overlay writes it as uniforms.
- * `offsets` are MJy/sr by fileSetName, `{}` when the recipe has no background step.
+ * `offsets` are MJy/sr by fileSetName, `{}` when the processing recipe has no background step.
  */
 export type MosaicDisplay = {
     layers: LayerParams[];
@@ -20,7 +20,7 @@ export type MosaicDisplay = {
     combine: CombineStep['mode'];
     colormap: 'afmhot' | 'grey' | null;
     offsets: Record<string, number>;
-    /** Fade k in σ; null when the recipe has no fade step. */
+    /** Fade k in σ; null when the processing recipe has no fade step. */
     fade: number | null;
     gain: number;
     opacity: number;

@@ -86,7 +86,7 @@ async function showZoom(page: Page, zoom: SeamZoom): Promise<SeamRow> {
     };
 }
 
-/** One field in a fresh page (its own store and saved recipe): every zoom and mode, then the level switch. */
+/** One field in a fresh page (its own store and saved processing recipe): every zoom and mode, then the level switch. */
 async function runField(
     browser: Browser,
     url: string,

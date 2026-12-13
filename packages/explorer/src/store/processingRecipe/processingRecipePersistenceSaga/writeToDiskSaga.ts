@@ -4,7 +4,7 @@ import { contextSaga } from '../../@global/sagas/contextSaga';
 import { diskStatusChanged } from '../actions';
 
 /**
- * One write to the dev server's recipe files, reported: a refusal carries its Response as `cause`
+ * One write to the dev server's processing recipe files, reported: a refusal carries its Response as `cause`
  * (processingRecipeFiles). Outside dev the browser is the only store, so its copy is the whole save.
  */
 export function* writeToDiskSaga(write: (files: ProcessingRecipeFiles) => Promise<void>) {

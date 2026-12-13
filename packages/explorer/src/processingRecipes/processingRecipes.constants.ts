@@ -32,10 +32,10 @@ export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     display: DISPLAY_STEP,
 };
 
-/** Kinds in step order, the order a recipe's steps always come out in. */
+/** Kinds in step order, the order a processing recipe's steps always come out in. */
 export const STEP_KINDS = Object.keys(STEP_REGISTRY) as StepKind[];
 
-/** Fixed prep, shown read-only above the steps; not part of a recipe. */
+/** Fixed prep, shown read-only above the steps; not part of a processing recipe. */
 export const PREP_ROWS: PrepRow[] = [
     { label: 'Source', summary: 'science array' },
     { label: 'Verify', summary: 'MD5 of every block read' },

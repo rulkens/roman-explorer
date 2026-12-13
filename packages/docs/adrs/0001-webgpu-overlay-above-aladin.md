@@ -9,7 +9,7 @@
 
 ## Context
 
-The v0 mosaic was PNG tiles handed to Aladin Lite. That path cannot mix N filters per colour, cannot apply a recipe, and bakes a stretch into 8 bits. The float-tiles effort streams float32 levels and colours them on the GPU, so something other than Aladin has to draw, and it has to stay glued to Aladin's sky as the visitor pans, zooms and rolls.
+The v0 mosaic was PNG tiles handed to Aladin Lite. That path cannot mix N filters per colour, cannot apply a processing recipe, and bakes a stretch into 8 bits. The float-tiles effort streams float32 levels and colours them on the GPU, so something other than Aladin has to draw, and it has to stay glued to Aladin's sky as the visitor pans, zooms and rolls.
 
 An overlay spike measured the two open questions: where the projection runs, and when the overlay draws.
 
@@ -40,7 +40,7 @@ Not decided here: how production delivers tiles (grill Q6 stands for production)
 - Projection error is measured (at most 0.001 px), and the seam claim has a number.
 
 ### Negative
-- WebGPU is required; without it a notice replaces the controls. After device loss the visitor reloads the page; the view lives in the URL and the recipe in localStorage, so nothing is lost.
+- WebGPU is required; without it a notice replaces the controls. After device loss the visitor reloads the page; the view lives in the URL and the processing recipe in localStorage, so nothing is lost.
 - Placement and sizing depend on Aladin's private fields. An Aladin upgrade can move them; the gpu-check catches projection drift, not a missing field, so the first symptom is a failing `overlayHost`.
 - The gpu-check measures against a second Aladin built with the app's projection, because the adapter hands out no `world2pix`. Aladin options that do not affect the projection are not covered.
 - At fov 0.05° and 0.01° the check sees one corner each.

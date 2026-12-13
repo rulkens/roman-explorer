@@ -16,13 +16,13 @@ const SINH_1_99 = 3.5894192;
 
 /** Normalise at p50 → p99.5, whatever the preset holds, with these overrides. */
 function withNormalise(
-    recipe: ProcessingRecipe,
+    processingRecipe: ProcessingRecipe,
     perFilter: NormaliseStep['perFilter'],
 ): ProcessingRecipe {
-    const steps = recipe.steps.map((s) =>
+    const steps = processingRecipe.steps.map((s) =>
         s.kind === 'normalise' ? { ...s, low: 50, high: 99.5, perFilter } : s,
     );
-    return { ...recipe, steps };
+    return { ...processingRecipe, steps };
 }
 
 describe('mosaicDisplay', () => {

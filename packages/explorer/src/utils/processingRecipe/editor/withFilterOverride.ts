@@ -4,7 +4,7 @@ import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRe
 /**
  * `perFilter` with one override set, or cleared when `value` is undefined. A cleared override
  * leaves no key behind (nor an empty filter entry), so returning to the measured value also
- * returns the recipe to equal its source.
+ * returns the processing recipe to equal its source.
  */
 export function withFilterOverride(
     perFilter: Record<FilterId, FilterNormalise>,

@@ -8,18 +8,19 @@ const isProcessingRecipe = (
 ): parsed is ProcessingRecipe => !!parsed && !Array.isArray(parsed);
 
 // Where an id is in both stores, the later `updatedAt` wins (ISO strings sort as time).
-function newestById(recipes: ProcessingRecipe[]): Record<string, ProcessingRecipe> {
+function newestById(processingRecipes: ProcessingRecipe[]): Record<string, ProcessingRecipe> {
     const merged: Record<string, ProcessingRecipe> = {};
-    for (const recipe of recipes) {
-        const held = merged[recipe.id];
-        if (!held || recipe.updatedAt > held.updatedAt) merged[recipe.id] = recipe;
+    for (const processingRecipe of processingRecipes) {
+        const held = merged[processingRecipe.id];
+        if (!held || processingRecipe.updatedAt > held.updatedAt)
+            merged[processingRecipe.id] = processingRecipe;
     }
     return merged;
 }
 
 /**
  * The library from what the two stores hold, as read: `browser` is the localStorage map by id,
- * `disk` the dev server's list, `current` the persisted current recipe (null when none). A bad
+ * `disk` the dev server's list, `current` the persisted current processing recipe (null when none). A bad
  * entry is skipped and reported: a browser value that is no map is one, a disk answer that is
  * no list holds nothing.
  */

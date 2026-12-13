@@ -18,8 +18,8 @@ import { mixAfterPick } from '../../src/utils/color/mixAfterPick';
 
 const { reducer } = processingRecipeSlice;
 const kinds = (state: ReturnType<typeof reducer>) => state.current.steps.map((s) => s.kind);
-const modified = (recipe: ReturnType<typeof reducer>) =>
-    selectIsModified({ processingRecipe: recipe } as RootState);
+const modified = (processingRecipe: ReturnType<typeof reducer>) =>
+    selectIsModified({ processingRecipe: processingRecipe } as RootState);
 
 describe('processingRecipe slice', () => {
     it('stepEnabled off removes an optional step; on restores its default in order', () => {
@@ -41,7 +41,7 @@ describe('processingRecipe slice', () => {
         );
     });
 
-    it('a patch that puts black at or above white is ignored, so the recipe still parses', () => {
+    it('a patch that puts black at or above white is ignored, so the processing recipe still parses', () => {
         const at = reducer(undefined, stepPatched({ kind: 'stretch', patch: { white: 0.5 } }));
         const crossed = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.5 } }));
         expect(crossed.current).toEqual(at.current);
@@ -73,13 +73,13 @@ describe('processingRecipe slice', () => {
         expect(modified(back)).toBe(false);
     });
 
-    it("choosing another recipe clears the last save's outcome", () => {
+    it("choosing another processing recipe clears the last save's outcome", () => {
         const failed = reducer(undefined, diskStatusChanged({ status: 'failed', reason: 'no' }));
         const chosen = reducer(failed, processingRecipeChosen('fixed-hues'));
         expect([chosen.disk, chosen.diskReason]).toEqual(['unknown', null]);
     });
 
-    it("a band pick marks the recipe modified; Auto back to the source's state does not", () => {
+    it("a band pick marks the processing recipe modified; Auto back to the source's state does not", () => {
         // Abell 3128 holds F146 uncoloured (its luminance filter).
         const abell = reducer(undefined, processingRecipeChosen('nasa-abell-3128'));
         const red = reducer(
@@ -91,7 +91,7 @@ describe('processingRecipe slice', () => {
         expect(modified(auto)).toBe(false);
     });
 
-    it("a pick on the area's default mix marks the recipe modified; Auto again does not", () => {
+    it("a pick on the area's default mix marks the processing recipe modified; Auto again does not", () => {
         const initial = reducer(undefined, { type: '@@init' });
         expect(initial.current.mix).toBeNull();
         const coverage = ['F106', 'F129', 'F158'].map((filter) => ({ filter }) as FilterCoverage);

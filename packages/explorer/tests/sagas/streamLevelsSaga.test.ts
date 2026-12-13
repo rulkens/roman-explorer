@@ -72,11 +72,11 @@ function start(
         initialView = centred,
         mosaic = MOSAIC_INITIAL_STATE,
         resident = { ids: [] } as ResidentChunks,
-        recipe = PROCESSING_RECIPE_INITIAL_STATE.current,
+        processingRecipe = PROCESSING_RECIPE_INITIAL_STATE.current,
     } = {},
 ) {
-    // The store the saga selects from; a test swaps `recipe.current` before it puts a recipe action.
-    const state = { mosaic, processingRecipe: { current: recipe } };
+    // The store the saga selects from; a test swaps `processingRecipe.current` before it puts a processing recipe action.
+    const state = { mosaic, processingRecipe: { current: processingRecipe } };
     const dispatched: unknown[] = [];
     const calls: Call[] = [];
     const record =
@@ -310,7 +310,7 @@ test('a contrast edit re-wants nothing; a radius change re-wants the base view',
     });
     const { calls, open, channel, task, state } = start(1, {
         initialView: { ...centred, centre: [10, 20.45], fovDeg: 0.05 },
-        recipe: withContrast(20, 0.5),
+        processingRecipe: withContrast(20, 0.5),
     });
     const chunkCalls = () => calls.filter((c) => c.kind === 'chunk');
     await tick();
@@ -333,14 +333,14 @@ test('a contrast edit re-wants nothing; a radius change re-wants the base view',
 });
 
 test('a chunk both views want is asked for once', async () => {
-    const recipe: ProcessingRecipe = {
+    const processingRecipe: ProcessingRecipe = {
         ...PROCESSING_RECIPE_INITIAL_STATE.current,
         steps: [
             ...PROCESSING_RECIPE_INITIAL_STATE.current.steps,
             { kind: 'localContrast', radius: 20, compress: 0.5, knee: 0.25, detail: 1 },
         ],
     };
-    const { calls, open, task } = start(1, { recipe });
+    const { calls, open, task } = start(1, { processingRecipe });
     await tick();
     answer(open('manifest')[0]);
     await tick();

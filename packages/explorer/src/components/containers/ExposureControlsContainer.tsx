@@ -10,7 +10,7 @@ import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import ExposureControls from '../AreaPanel/ExposureControls/ExposureControls';
 
 /**
- * Props of the container that wires the exposure controls to the current recipe's steps.
+ * Props of the container that wires the exposure controls to the current processing recipe's steps.
  * `mix` is the area's effective mix: noise softening draws only when each of its filters has a σ.
  */
 export type ExposureControlsContainerProps = {

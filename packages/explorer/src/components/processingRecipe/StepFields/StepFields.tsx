@@ -28,7 +28,7 @@ import styles from './StepFields.module.css';
  */
 export type StepFieldsProps = {
     readonly step: Step;
-    /** All the recipe's steps, for the options a cross-step rule blocks. */
+    /** All the processing recipe's steps, for the options a cross-step rule blocks. */
     readonly steps: Step[];
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;

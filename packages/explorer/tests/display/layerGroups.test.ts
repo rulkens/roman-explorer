@@ -9,7 +9,8 @@ import { stepOf } from '../../src/utils/processingRecipe/stepOf';
 const CARINA: MixLayer[] = ['F062', 'F087', 'F106', 'F129', 'F158', 'F184', 'F213'].map(
     (filter) => ({ filter }),
 );
-const colourOf = (recipe: unknown) => stepOf(recipe as ProcessingRecipe, 'colour');
+const colourOf = (processingRecipe: unknown) =>
+    stepOf(processingRecipe as ProcessingRecipe, 'colour');
 const CARINA_MIX = (nasaCarina as ProcessingRecipe).mix ?? [];
 
 describe('layerGroups', () => {

@@ -3,7 +3,7 @@ const stepOfKind = (steps: unknown[], kind: string) =>
     steps.find((s): s is Record<string, unknown> => isRecord(s) && s.kind === kind);
 
 /**
- * A version 1 file as version 2: the mix moves into the recipe. A `fixed` step's colours become
+ * A version 1 file as version 2: the mix moves into the processing recipe. A `fixed` step's colours become
  * coloured entries, plus the luminance filter uncoloured (it took no hue); `spread`, a colour map or
  * no colour step leave the mix to the area (null), as version 1 did. `spread` and `fixed` become `hues`.
  * Shapes it cannot read pass through for `parseProcessingRecipe` to report.

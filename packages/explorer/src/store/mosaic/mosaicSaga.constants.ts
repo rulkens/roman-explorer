@@ -21,7 +21,7 @@ export const MOSAIC_WRITERS = [
 // nor a colour pick, which must fetch nothing.
 export const RETRY_WRITERS: string[] = [selectionChanged.type, mosaicRetried.type];
 
-/** What restyles the mosaic without rebuilding it: every change to the current recipe (its mix included) and the measured facts. */
+/** What restyles the mosaic without rebuilding it: every change to the current processing recipe (its mix included) and the measured facts. */
 export const DISPLAY_WRITERS: string[] = [
     ...CURRENT_WRITERS,
     statsMeasured.type,

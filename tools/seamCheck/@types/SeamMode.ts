@@ -1,7 +1,7 @@
 import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
 
 /**
- * One pass of the seam check, a recipe setup every boundary must survive.
+ * One pass of the seam check, a processing recipe setup every boundary must survive.
  * `soften` is the stretch's softening; `fade` the fade step's k, null for no fade step.
  * `contrast` is the local contrast step's params, null for none; `balance` whether balance is on.
  */

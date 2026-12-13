@@ -5,7 +5,7 @@ import { addedIssue } from './addedIssue';
 
 /**
  * Per option of a choice field, the message of the issue picking it would add; options that add none are
- * absent. An issue the recipe already has is not blamed on an option, so a recipe already in breach stays editable.
+ * absent. An issue the processing recipe already has is not blamed on an option, so a processing recipe already in breach stays editable.
  */
 export function choiceConflicts(
     steps: Step[],

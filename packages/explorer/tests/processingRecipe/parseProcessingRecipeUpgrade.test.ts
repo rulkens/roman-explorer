@@ -12,7 +12,7 @@ const file = (steps: unknown[], version: unknown) => ({
 const mixOf = (out: ProcessingRecipe | unknown[]) => (out as ProcessingRecipe).mix;
 
 describe('parseProcessingRecipe upgrading version 1', () => {
-    it('a version 1 fixed recipe becomes a mix of its colours and its luminance filter', () => {
+    it('a version 1 fixed processing recipe becomes a mix of its colours and its luminance filter', () => {
         const fixed = {
             kind: 'colour',
             mode: 'fixed',
@@ -32,7 +32,7 @@ describe('parseProcessingRecipe upgrading version 1', () => {
         expect(colour).toEqual({ kind: 'colour', mode: 'hues' });
     });
 
-    it('a version 1 spread or colour-map recipe leaves the mix to the area', () => {
+    it('a version 1 spread or colour-map processing recipe leaves the mix to the area', () => {
         const spread = parseProcessingRecipe(file([{ kind: 'colour', mode: 'spread' }], 1));
         expect(mixOf(spread)).toBeNull();
         expect((spread as ProcessingRecipe).steps.find((s) => s.kind === 'colour')).toEqual({

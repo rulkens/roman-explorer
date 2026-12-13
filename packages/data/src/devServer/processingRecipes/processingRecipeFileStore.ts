@@ -12,19 +12,19 @@ export function createProcessingRecipeFileStore(root: string) {
         /** Every file's parsed JSON; a file that does not parse is reported to `onSkip` and left out. */
         async list(onSkip: (file: string, reason: string) => void): Promise<unknown[]> {
             const names = await readdir(root).catch(() => [] as string[]);
-            const recipes: unknown[] = [];
+            const processingRecipes: unknown[] = [];
             for (const name of names
                 .filter((n) => n.endsWith(PROCESSING_RECIPE_EXTENSION))
                 .sort()) {
                 try {
-                    recipes.push(JSON.parse(await readFile(join(root, name), 'utf8')));
+                    processingRecipes.push(JSON.parse(await readFile(join(root, name), 'utf8')));
                 } catch (error) {
                     onSkip(name, error instanceof Error ? error.message : String(error));
                 }
             }
-            return recipes;
+            return processingRecipes;
         },
-        /** Temp file then rename, so a reader never sees half a recipe. */
+        /** Temp file then rename, so a reader never sees half a processing recipe. */
         async write(id: string, text: string): Promise<void> {
             await mkdir(root, { recursive: true });
             const temp = `${fileOf(id)}${PROCESSING_RECIPE_TEMP_SUFFIX}`;

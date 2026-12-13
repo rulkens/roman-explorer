@@ -99,7 +99,7 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
         channel.put(selectionChanged({ kind: 'skycells', names: [] }));
         await tick();
     };
-    // A recipe action as the store sees it: reduced first, then taken by the sagas.
+    // A processing recipe action as the store sees it: reduced first, then taken by the sagas.
     const putProcessingRecipe = (action: Action) => {
         state.processingRecipe = processingRecipeSlice.reducer(state.processingRecipe, action);
         channel.put(action);
@@ -172,7 +172,7 @@ test('a mix change restarts the plan, a colour pick does not', async () => {
     task.cancel();
 });
 
-test('choosing a recipe with other filters re-plans the mosaic', async () => {
+test('choosing a processing recipe with other filters re-plans the mosaic', async () => {
     const every = ['F062', 'F087', 'F106', 'F129', 'F146', 'F158', 'F184', 'F213'];
     const { task, overlay, select, putProcessingRecipe } = start(cellsOf(1, every));
     await select();

@@ -40,7 +40,7 @@ function fakeStorage(entries: Record<string, string>) {
     };
 }
 
-/** The real reducers, the real recipe files over a fake fetch, and a fake localStorage. */
+/** The real reducers, the real processing recipe files over a fake fetch, and a fake localStorage. */
 function start(local: Record<string, string>, fetch: Fetch, storage = fakeStorage(local)) {
     const fetchSpy = vi.fn(fetch);
     vi.stubGlobal('localStorage', storage);
@@ -58,18 +58,18 @@ function start(local: Record<string, string>, fetch: Fetch, storage = fakeStorag
         middleware: (getDefault) => getDefault().concat(saga, record),
     });
     const task = saga.run(processingRecipePersistenceSaga);
-    const recipe = () => store.getState().processingRecipe;
+    const processingRecipe = () => store.getState().processingRecipe;
     // Actions before the library loads are dropped by design, so every test waits for it.
     const loaded = () => vi.waitFor(() => expect(seen).toContain(libraryLoaded.type));
-    return { store, storage, fetchSpy, task, recipe, loaded };
+    return { store, storage, fetchSpy, task, processingRecipe, loaded };
 }
 
 afterEach(() => vi.unstubAllGlobals());
 
-describe('recipe persistence', () => {
+describe('processing recipe persistence', () => {
     it('a corrupt localStorage entry leaves the presets and reports an issue', async () => {
         const broken = { ...mine, id: 'broken', version: 9 };
-        const { recipe, loaded, task } = start(
+        const { processingRecipe, loaded, task } = start(
             {
                 [PROCESSING_RECIPES_STORAGE_KEY]: JSON.stringify({ 'mine-1': mine, broken }),
                 [PROCESSING_RECIPE_CURRENT_STORAGE_KEY]: '{"version": 1, "id": "cut off',
@@ -77,32 +77,32 @@ describe('recipe persistence', () => {
             listsNothing,
         );
         await loaded();
-        expect(recipe().issues).toHaveLength(2);
-        expect(Object.keys(recipe().saved)).toEqual(['mine-1']);
-        expect(recipe().current).toEqual(PROCESSING_RECIPE_INITIAL_STATE.current);
+        expect(processingRecipe().issues).toHaveLength(2);
+        expect(Object.keys(processingRecipe().saved)).toEqual(['mine-1']);
+        expect(processingRecipe().current).toEqual(PROCESSING_RECIPE_INITIAL_STATE.current);
         task.cancel();
     });
 
     it('an unreachable server still saves locally and says so', async () => {
-        const { store, storage, recipe, loaded, task } = start({}, async () => {
+        const { store, storage, processingRecipe, loaded, task } = start({}, async () => {
             throw new TypeError('fetch failed');
         });
         await loaded();
         store.dispatch(processingRecipeSavedAs('Mine'));
-        await vi.waitFor(() => expect(recipe().disk).toBe('unreachable'));
+        await vi.waitFor(() => expect(processingRecipe().disk).toBe('unreachable'));
         const local = JSON.parse(storage.getItem(PROCESSING_RECIPES_STORAGE_KEY) ?? '{}');
         expect(Object.values(local)).toMatchObject([{ name: 'Mine' }]);
         task.cancel();
     });
 
     it('a refusing server says why, in its own words', async () => {
-        const { store, recipe, loaded, task } = start({}, async (url, init) =>
+        const { store, processingRecipe, loaded, task } = start({}, async (url, init) =>
             init?.method ? new Response('bad preset id', { status: 400 }) : listsNothing(url),
         );
         await loaded();
         store.dispatch(processingRecipeSavedAs('Mine'));
-        await vi.waitFor(() => expect(recipe().disk).toBe('failed'));
-        expect(recipe().diskReason).toBe('bad preset id');
+        await vi.waitFor(() => expect(processingRecipe().disk).toBe('failed'));
+        expect(processingRecipe().diskReason).toBe('bad preset id');
         task.cancel();
     });
 
@@ -115,16 +115,16 @@ describe('recipe persistence', () => {
                 throw new DOMException('full', 'QuotaExceededError');
             },
         };
-        const { store, recipe, loaded, task } = start({}, listsNothing, blocked);
+        const { store, processingRecipe, loaded, task } = start({}, listsNothing, blocked);
         await loaded();
         store.dispatch(processingRecipeSavedAs('Mine'));
-        await vi.waitFor(() => expect(recipe().disk).toBe('saved'));
+        await vi.waitFor(() => expect(processingRecipe().disk).toBe('saved'));
         task.cancel();
     });
 
     it('Save keeps the id, Save as makes a new one', async () => {
         const local = { [PROCESSING_RECIPES_STORAGE_KEY]: JSON.stringify({ 'mine-1': mine }) };
-        const { store, fetchSpy, recipe, loaded, task } = start(local, listsNothing);
+        const { store, fetchSpy, processingRecipe, loaded, task } = start(local, listsNothing);
         await loaded();
 
         store.dispatch(processingRecipeSaved()); // current is a preset: never overwritten
@@ -133,17 +133,17 @@ describe('recipe persistence', () => {
         store.dispatch(processingRecipeChosen('mine-1'));
         store.dispatch(stepPatched({ kind: 'display', patch: { opacity: 0.3 } }));
         store.dispatch(processingRecipeSaved());
-        await vi.waitFor(() => expect(recipe().disk).toBe('saved'));
+        await vi.waitFor(() => expect(processingRecipe().disk).toBe('saved'));
         expect(fetchSpy).toHaveBeenLastCalledWith('/processing-recipes/mine-1', expect.anything());
-        expect(Object.keys(recipe().saved)).toEqual(['mine-1']);
-        expect(recipe().saved['mine-1'].updatedAt > mine.updatedAt).toBe(true);
+        expect(Object.keys(processingRecipe().saved)).toEqual(['mine-1']);
+        expect(processingRecipe().saved['mine-1'].updatedAt > mine.updatedAt).toBe(true);
 
         const mix = [{ filter: 'F062', color: [0, 0, 1] as Vec3 }, { filter: 'F158' }];
         store.dispatch(mixChanged(mix));
         store.dispatch(processingRecipeSavedAs('Copy'));
-        await vi.waitFor(() => expect(Object.keys(recipe().saved)).toHaveLength(2));
-        const copy = recipe().current;
-        expect(recipe().saved[copy.id].mix).toEqual(mix);
+        await vi.waitFor(() => expect(Object.keys(processingRecipe().saved)).toHaveLength(2));
+        const copy = processingRecipe().current;
+        expect(processingRecipe().saved[copy.id].mix).toEqual(mix);
         expect(copy.id).not.toBe('mine-1');
         expect(copy.id).toMatch(/^[a-z0-9-]{1,64}$/); // the dev server's id rule (processingRecipesPlugin)
         expect(copy.name).toBe('Copy');

@@ -13,14 +13,14 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
     throw new Error(reason, { cause: response });
 }
 
-/** The dev server's recipe files over `/processing-recipes`. */
+/** The dev server's processing recipe files over `/processing-recipes`. */
 export function createProcessingRecipeFiles(): ProcessingRecipeFiles {
     return {
         list: async () => (await request(PROCESSING_RECIPES_URL)).json(),
-        put: async (recipe) => {
-            const body = JSON.stringify(recipe);
+        put: async (processingRecipe) => {
+            const body = JSON.stringify(processingRecipe);
             const init = { method: 'PUT', headers: PROCESSING_RECIPE_JSON_HEADERS, body };
-            await request(`${PROCESSING_RECIPES_URL}/${recipe.id}`, init);
+            await request(`${PROCESSING_RECIPES_URL}/${processingRecipe.id}`, init);
         },
         remove: async (id) => {
             await request(`${PROCESSING_RECIPES_URL}/${id}`, { method: 'DELETE' });

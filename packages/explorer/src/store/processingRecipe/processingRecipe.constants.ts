@@ -8,7 +8,7 @@ import { parseProcessingRecipe } from '../../utils/processingRecipe/parseProcess
 export const PRESETS: Record<string, ProcessingRecipe> = Object.fromEntries(
     PRESET_PROCESSING_RECIPES.map(parseProcessingRecipe)
         .filter((parsed): parsed is ProcessingRecipe => !Array.isArray(parsed))
-        .map((recipe) => [recipe.id, recipe]),
+        .map((processingRecipe) => [processingRecipe.id, processingRecipe]),
 );
 
 export const PROCESSING_RECIPE_INITIAL_STATE: ProcessingRecipeState = {

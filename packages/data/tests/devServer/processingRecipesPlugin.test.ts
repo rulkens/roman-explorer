@@ -47,19 +47,19 @@ async function serve() {
     return { root, origin, put, files };
 }
 
-const recipe = { id: 'warm-glow', version: 1, name: 'Warm glow' };
+const processingRecipe = { id: 'warm-glow', version: 1, name: 'Warm glow' };
 
-test('PUT then GET returns the recipe', async () => {
+test('PUT then GET returns the processing recipe', async () => {
     const { origin, put } = await serve();
-    expect((await put('warm-glow', recipe)).status).toBe(204);
+    expect((await put('warm-glow', processingRecipe)).status).toBe(204);
     const listed = await fetch(`${origin}/processing-recipes`);
     expect(listed.status).toBe(200);
-    expect(await listed.json()).toEqual([recipe]);
+    expect(await listed.json()).toEqual([processingRecipe]);
 });
 
 test('DELETE removes it, and answers 204 when absent', async () => {
     const { origin, put } = await serve();
-    await put('warm-glow', recipe);
+    await put('warm-glow', processingRecipe);
     expect(
         (await fetch(`${origin}/processing-recipes/warm-glow`, { method: 'DELETE' })).status,
     ).toBe(204);
@@ -72,7 +72,7 @@ test('DELETE removes it, and answers 204 when absent', async () => {
 test('an id with ../ or uppercase answers 400 and writes nothing', async () => {
     const { origin, put, files } = await serve();
     for (const id of ['..%2Fescape', 'Warm', 'a.b', 'x'.repeat(65)]) {
-        expect((await put(id, { ...recipe, id })).status).toBe(400);
+        expect((await put(id, { ...processingRecipe, id })).status).toBe(400);
         expect(
             (await fetch(`${origin}/processing-recipes/${id}`, { method: 'DELETE' })).status,
         ).toBe(400);
@@ -93,9 +93,9 @@ test('an id with ../ or uppercase answers 400 and writes nothing', async () => {
     expect(files()).toEqual([]);
 });
 
-test('a body that is not a recipe object answers 400', async () => {
+test('a body that is not a processing recipe object answers 400', async () => {
     const { put, files } = await serve();
-    expect((await put('warm-glow', { ...recipe, id: 'other' })).status).toBe(400);
+    expect((await put('warm-glow', { ...processingRecipe, id: 'other' })).status).toBe(400);
     expect((await put('warm-glow', { id: 'warm-glow', version: '1' })).status).toBe(400);
     expect((await put('warm-glow', '[1]')).status).toBe(400);
     expect((await put('warm-glow', '{ nope')).status).toBe(400);
@@ -104,14 +104,14 @@ test('a body that is not a recipe object answers 400', async () => {
 
 test('an oversized body answers 413 and writes nothing', async () => {
     const { put, files } = await serve();
-    const big = { ...recipe, pad: 'x'.repeat(2_000_000) };
+    const big = { ...processingRecipe, pad: 'x'.repeat(2_000_000) };
     expect((await put('warm-glow', big)).status).toBe(413);
     expect(files()).toEqual([]);
 });
 
 test('an unparseable file is skipped from the list', async () => {
     const { origin, put, root } = await serve();
-    await put('warm-glow', recipe);
+    await put('warm-glow', processingRecipe);
     writeFileSync(join(root, 'broken.json'), '{ nope');
-    expect(await (await fetch(`${origin}/processing-recipes`)).json()).toEqual([recipe]);
+    expect(await (await fetch(`${origin}/processing-recipes`)).json()).toEqual([processingRecipe]);
 });

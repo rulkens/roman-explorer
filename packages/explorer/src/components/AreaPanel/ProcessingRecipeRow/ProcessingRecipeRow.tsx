@@ -1,7 +1,7 @@
 /**
- * ProcessingRecipeRow — pick, reset, save and delete a recipe, and say what became of the last save.
+ * ProcessingRecipeRow — pick, reset, save and delete a processing recipe, and say what became of the last save.
  * "Deleted · Undo" outranks the save status while it shows: it is the newer fact and the
- * only one the person can still act on. The save status shows only while the recipe is
+ * only one the person can still act on. The save status shows only while the processing recipe is
  * unmodified: after an edit it would describe a version that is no longer on screen.
  */
 
@@ -27,21 +27,21 @@ import SaveAs from './SaveAs/SaveAs';
 import styles from './ProcessingRecipeRow.module.css';
 
 /**
- * Props of the recipe row: the select's options, the current recipe's state, and its actions.
- * `currentId` is the select's value; `modified` says the recipe differs from that source.
+ * Props of the processing recipe row: the select's options, the current processing recipe's state, and its actions.
+ * `currentId` is the select's value; `modified` says the processing recipe differs from that source.
  * `disk` and `diskReason` are the last save's outcome; `deleted` shows "Deleted · Undo".
  */
 export type ProcessingRecipeRowProps = {
     readonly presets: ProcessingRecipeOption[];
     readonly saved: ProcessingRecipeOption[];
-    /** The current recipe when its source was deleted: no preset or saved option names it. */
+    /** The current processing recipe when its source was deleted: no preset or saved option names it. */
     readonly orphan: ProcessingRecipeOption | null;
     readonly currentId: string;
     readonly modified: boolean;
     readonly disk: DiskStatus;
     readonly diskReason: string | null;
     readonly issues: ProcessingRecipeIssue[];
-    /** True when the source is a user-saved recipe: only those are saved over or deleted. */
+    /** True when the source is a user-saved processing recipe: only those are saved over or deleted. */
     readonly sourceIsSaved: boolean;
     readonly deleted: boolean;
     readonly onChoose: (id: string) => void;
@@ -73,7 +73,7 @@ function ProcessingRecipeRow({
     const deleteButton = useRef<HTMLButtonElement>(null);
     const undone = useRef(false);
 
-    // Undo unmounts itself; Delete comes back once the store has the recipe again.
+    // Undo unmounts itself; Delete comes back once the store has the processing recipe again.
     useEffect(() => {
         if (!sourceIsSaved || !undone.current) return;
         undone.current = false;

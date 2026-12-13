@@ -5,7 +5,7 @@ import { coverageByFilter } from '../../../utils/selection/coverageByFilter';
 import { selectMix } from '../../processingRecipe/selectors/selectMix';
 import { currentSkycellsSaga } from './currentSkycellsSaga';
 
-/** The mix the selected area shows: the recipe's less the filters the area lacks, or the area's default. */
+/** The mix the selected area shows: the processing recipe's less the filters the area lacks, or the area's default. */
 export function* currentMixSaga() {
     const skycells = yield* currentSkycellsSaga();
     const mix: MixLayer[] | null = yield select(selectMix);

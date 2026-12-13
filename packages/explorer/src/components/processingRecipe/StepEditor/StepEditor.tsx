@@ -1,5 +1,5 @@
 /**
- * StepEditor — the recipe's steps in run order: the fixed prep read-only, then each render step
+ * StepEditor — the processing recipe's steps in run order: the fixed prep read-only, then each render step
  * from the registry with its summary. One row is open at a time, showing that step's fields.
  */
 
@@ -22,12 +22,12 @@ import { PREPARE_HEADING, RENDER_HEADING, STEP_OFF_SUMMARY } from './StepEditor.
 import styles from './StepEditor.module.css';
 
 /**
- * Props of the step editor: the current recipe's steps and the edits it can make.
+ * Props of the step editor: the current processing recipe's steps and the edits it can make.
  * `filters` and `measured` feed the per-filter fields of an open step.
  */
 export type StepEditorProps = {
     readonly steps: Step[];
-    /** Per step in the recipe; a step it lacks is switched off. */
+    /** Per step in the processing recipe; a step it lacks is switched off. */
     readonly summaries: Partial<Record<StepKind, string>>;
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;

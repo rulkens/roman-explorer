@@ -79,7 +79,7 @@ function FilterNumbers({
                                             value={perFilter[filter]?.[field] ?? ''}
                                             onChange={({ target }) => {
                                                 if (target.value === '') onChange(filter, field);
-                                                // parseProcessingRecipe rejects a value at or below `above`: it never enters the recipe.
+                                                // parseProcessingRecipe rejects a value at or below `above`: it never enters the processing recipe.
                                                 else if (
                                                     Number.isFinite(target.valueAsNumber) &&
                                                     target.valueAsNumber > above

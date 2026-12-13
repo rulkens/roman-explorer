@@ -22,7 +22,7 @@ import { selectSaved } from './selectors/selectSaved';
 
 /**
  * ProcessingRecipes live in localStorage and, in dev, as files on the server. The library loads before
- * anything is written back, so a save can never overwrite stored recipes with an empty library;
+ * anything is written back, so a save can never overwrite stored processing recipes with an empty library;
  * a click in that first round trip is dropped.
  */
 export function* processingRecipePersistenceSaga() {

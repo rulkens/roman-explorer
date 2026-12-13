@@ -18,7 +18,7 @@ const cell: Skycell = {
     filters: ['F106', 'F129', 'F158', 'F213'].map(entry),
 };
 
-test("the recipe's mix reaches the plan's layers, restricted to the area, colour left to the display", async () => {
+test("the processing recipe's mix reaches the plan's layers, restricted to the area, colour left to the display", async () => {
     const skycellCache = createSkycellCache();
     mergeSkycells(skycellCache, [cell], []);
     const state = {

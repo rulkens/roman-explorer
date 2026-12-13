@@ -8,7 +8,7 @@
     flex-basis: 100%;
 }
 
-/* The label sits over the field, so the field starts on the recipe select's left edge. */
+/* The label sits over the field, so the field starts on the processing recipe select's left edge. */
 .label {
     display: grid;
     gap: var(--space-1);

@@ -16,7 +16,7 @@ describe('choiceConflicts', () => {
         expect(blocked.screen).toBe('Colour map needs Combine set to Add');
     });
 
-    it('does not blame an option for an issue the recipe already has', () => {
+    it('does not blame an option for an issue the processing recipe already has', () => {
         const screen = { ...combineAdd, mode: 'screen' } as Step;
         expect(choiceConflicts([colormap, screen], 'combine', combineSpec)).toEqual({});
     });

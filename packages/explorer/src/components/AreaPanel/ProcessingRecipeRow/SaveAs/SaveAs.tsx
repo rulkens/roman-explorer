@@ -44,7 +44,7 @@ function SaveAs({ onSaveAs }: SaveAsProps): ReactNode {
         // Focus moves to the button within this keydown; unprevented, its keypress clicks it open again.
         e.preventDefault();
         const name = draft.trim();
-        // A nameless recipe would fail to load next time, so an empty name stays open.
+        // A nameless processing recipe would fail to load next time, so an empty name stays open.
         if (!name) return;
         onSaveAs(name);
         setDraft('');

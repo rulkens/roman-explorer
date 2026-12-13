@@ -2,7 +2,9 @@ import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingR
 import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
 import { LOCAL_CONTRAST_IDENTITY } from './display.constants';
 
-/** The recipe's local contrast step, or the identity when it has none (not the registry's defaults). */
-export function localContrastOf(recipe: ProcessingRecipe): LocalContrastStep {
-    return recipe.steps.find((s) => s.kind === 'localContrast') ?? LOCAL_CONTRAST_IDENTITY;
+/** The processing recipe's local contrast step, or the identity when it has none (not the registry's defaults). */
+export function localContrastOf(processingRecipe: ProcessingRecipe): LocalContrastStep {
+    return (
+        processingRecipe.steps.find((s) => s.kind === 'localContrast') ?? LOCAL_CONTRAST_IDENTITY
+    );
 }

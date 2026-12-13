@@ -117,7 +117,7 @@ function mixIssues(mix: unknown[]): ProcessingRecipeIssue[] {
     });
 }
 
-/** Parses a persisted recipe; anything it cannot honour comes back as issues and the file is left untouched. */
+/** Parses a persisted processing recipe; anything it cannot honour comes back as issues and the file is left untouched. */
 export function parseProcessingRecipe(input: unknown): ProcessingRecipe | ProcessingRecipeIssue[] {
     if (!isRecord(input)) return [{ step: null, message: 'The preset file is not a JSON object' }];
     const json = input.version === 1 ? upgradeV1(input) : input;

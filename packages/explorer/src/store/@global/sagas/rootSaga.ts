@@ -15,7 +15,7 @@ import { skyEventsSaga } from './skyEventsSaga';
 
 /** Every saga below drives the sky adapter, so none starts before `skyReady`; early keys and clicks are ignored. */
 export function* rootSaga() {
-    // Touches no sky: the recipe library loads while Aladin starts.
+    // Touches no sky: the processing recipe library loads while Aladin starts.
     yield fork(guardedSaga, processingRecipePersistenceSaga);
     yield take(skyReady.type);
     yield fork(guardedSaga, skyEventsSaga);

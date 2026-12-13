@@ -1,4 +1,4 @@
-/* The recipe select and the name field look alike; `--field-font-size` lets one differ in size. */
+/* The processing recipe select and the name field look alike; `--field-font-size` lets one differ in size. */
 .field {
     font: inherit;
     font-size: var(--field-font-size, inherit);

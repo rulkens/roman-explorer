@@ -1,7 +1,7 @@
 /**
  * ExposureControls — the few step fields worth a slider on the panel itself. They are not
- * state of their own: each reads and writes the current recipe through the registry's FieldSpec.
- * Without σ a noise-mode recipe draws with Softness, so Softness shows and Sigmas says why it is off.
+ * state of their own: each reads and writes the current processing recipe through the registry's FieldSpec.
+ * Without σ a noise-mode processing recipe draws with Softness, so Softness shows and Sigmas says why it is off.
  */
 
 import type { ReactNode } from 'react';
@@ -18,7 +18,7 @@ import StepField from '../../processingRecipe/StepField/StepField';
 import styles from './ExposureControls.module.css';
 
 /**
- * Props of the panel's exposure sliders: the current recipe's steps and a field writer.
+ * Props of the panel's exposure sliders: the current processing recipe's steps and a field writer.
  * `onChange` patches one param, named by its step `kind` and `key`.
  */
 export type ExposureControlsProps = {

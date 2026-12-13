@@ -74,7 +74,7 @@ function AreaPanelContainer(): ReactNode {
             }
             steps={<StepEditorContainer mix={shown} />}
             devServer={import.meta.env.DEV}
-            // A pick edits the recipe's whole mix, so entries this area lacks survive it.
+            // A pick edits the processing recipe's whole mix, so entries this area lacks survive it.
             onPick={(filter, pick) =>
                 dispatch(mixChanged(mixAfterPick(mix, coverage, filter, pick)))
             }

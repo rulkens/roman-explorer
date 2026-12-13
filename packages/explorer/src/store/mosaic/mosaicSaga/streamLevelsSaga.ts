@@ -126,8 +126,8 @@ function* chunkArrivedSaga(
 
 /**
  * Streams one scene's float levels coarse to fine for every view a frame draws (`frameViews`: the screen's and
- * local contrast's base view): after every arrival, settled view and recipe change it recomputes what is wanted,
- * aborts what no longer is, and starts what fits the two lanes (`nextRequests`). A recipe edit that leaves the views
+ * local contrast's base view): after every arrival, settled view and processing recipe change it recomputes what is wanted,
+ * aborts what no longer is, and starts what fits the two lanes (`nextRequests`). A processing recipe edit that leaves the views
  * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
  * flight. `resident` and `known` are shared across runs; `showPlanSaga` has already pruned them to the scene.
  */

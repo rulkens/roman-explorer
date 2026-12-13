@@ -32,10 +32,10 @@ function processingRecipesMiddleware(root: string, logger: Logger): Connect.Next
 
     async function answer(req: IncomingMessage, res: ServerResponse, pathname: string) {
         if (pathname === listPath && req.method === 'GET') {
-            const recipes = await store.list((file, reason) =>
+            const processingRecipes = await store.list((file, reason) =>
                 logger.warn(`processing-recipes: skipped ${file}: ${reason}`),
             );
-            return reply(res, 200, 'application/json', JSON.stringify(recipes));
+            return reply(res, 200, 'application/json', JSON.stringify(processingRecipes));
         }
         // Matched still-encoded, so `..%2F` never becomes an id.
         const id = pathname.slice(listPath.length + 1);
@@ -66,7 +66,7 @@ function processingRecipesMiddleware(root: string, logger: Logger): Connect.Next
     };
 }
 
-/** Dev-only `/processing-recipes` endpoints saving user recipes as JSON files in `packages/data/processing-recipes/saved`. */
+/** Dev-only `/processing-recipes` endpoints saving user processing recipes as JSON files in `packages/data/processing-recipes/saved`. */
 export function processingRecipesPlugin({
     root = fileURLToPath(new URL(PROCESSING_RECIPES_ROOT_URL, import.meta.url)),
 }: ProcessingRecipesPluginOptions = {}): Plugin {
