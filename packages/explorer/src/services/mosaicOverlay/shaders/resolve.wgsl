@@ -6,35 +6,12 @@
 @group(0) @binding(3) var luminance: texture_2d<f32>;
 
 @fragment fn fs_resolve(@builtin(position) pos: vec4f) -> @location(0) vec4f {
-    let s = textureLoad(summed, vec2i(pos.xy), 0);
+    let at = vec2i(pos.xy);
+    let s = textureLoad(summed, at, 0);
     if (s.a <= 0.0) {
         return vec4f(0.0); // no data: the output pass leaves Aladin showing through
     }
-    var c = s.rgb / s.a;
-    if (display.combine == COMBINE_SCREEN) {
-        c = 1.0 - exp(-c);
-    }
-    let mean = (c.r + c.g + c.b) / 3.0;
-    if (display.combine == COMBINE_LUPTON) {
-        // Lupton: stretch the shared intensity and scale every channel by the same factor, keeping hue. The
-        // softness is the groups' weight-mean (display.softness everywhere in fixed mode). The channels scale from
-        // black, not 0, so a black below the sky lifts a pixel whose mean is negative.
-        let soft = textureLoad(softnesses, vec2i(pos.xy), 0).r / s.a;
-        let above = mean - display.black;
-        c = select(vec3f(0.0), (c - display.black) * stretch(mean, display, soft) / above, above > 0.0);
-    } else if (display.colormap == COLORMAP_AFMHOT) {
-        c = clamp(vec3f(2.0 * mean, 2.0 * mean - 0.5, 2.0 * mean - 1.0), vec3f(0.0), vec3f(1.0));
-    } else if (display.colormap == COLORMAP_GREY) {
-        c = vec3f(mean);
-    }
-    // LRGB: the luminance filter's stretched mean sets the pixel's luma, its chromaticity kept (as Lupton keeps hue).
-    // Where no luminance sample landed (g 0) the colour stands alone; amount 0 (step absent) is the identity.
-    let l = textureLoad(luminance, vec2i(pos.xy), 0);
-    if (display.lumAmount > 0.0 && l.g > 0.0) {
-        let y = dot(c, LUMA);
-        let yt = mix(y, stretch(l.r / l.g, display, l.b / l.g), display.lumAmount);
-        c = select(vec3f(yt), c * yt / y, y > LUMA_MIN);
-    }
+    let c = resolveColour(s, textureLoad(softnesses, at, 0).r, textureLoad(luminance, at, 0), display);
     // Gain is exposure, so it runs here, before the output pass's hue-preserving clip: a gain below 1 brings a
     // clipped core back.
     return vec4f(c * display.gain, 1.0);

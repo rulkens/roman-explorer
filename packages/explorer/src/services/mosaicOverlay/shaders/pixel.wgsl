@@ -1,0 +1,116 @@
+// The per-pixel math on values, not textures: the passes call it on their texels, and an anchor pass can call it on
+// uniform inputs, so both run one implementation. The display row is one uniform buffer bound in every pass (byte
+// layout: overlayShaders.constants). Names it needs (isFiniteValue, SCREEN_MAX, LUMA, LUMA_MIN) come before it.
+struct Display {
+    curve: u32,
+    combine: u32,
+    colormap: u32,
+    black: f32,
+    white: f32,
+    softness: f32,
+    gain: f32,
+    opacity: f32,
+    soften: u32,
+    noiseSigmas: f32,
+    fade: u32,
+    fadeK: f32,
+    lumAmount: f32,
+    curveY: vec4f,
+    curveM: vec4f,
+    curveY4: f32,
+    curveM4: f32,
+    contrast: f32,
+    saturation: f32,
+    vibrance: f32,
+};
+
+const CURVE_LINEAR = 1u;
+const CURVE_LOG = 2u;
+const COMBINE_LUPTON = 0u;
+const COMBINE_SCREEN = 2u;
+const COLORMAP_AFMHOT = 1u;
+const COLORMAP_GREY = 2u;
+const SOFTEN_NOISE = 1u;
+const FADE_ON = 1u;
+
+// 0 at black, 1 at white, clamped. Below black is 0 whatever the curve (log of a negative is NaN). `soft` is the
+// pixel's softness: display.softness, or noiseSigmas of its local noise, averaged over a group (composite).
+fn stretch(x: f32, d: Display, soft: f32) -> f32 {
+    let t = max(x - d.black, 0.0);
+    let span = d.white - d.black;
+    var s = asinh(t / soft) / asinh(span / soft);
+    if (d.curve == CURVE_LINEAR) {
+        s = t / span;
+    } else if (d.curve == CURVE_LOG) {
+        s = log(1.0 + t / soft) / log(1.0 + span / soft);
+    }
+    return clamp(s, 0.0, 1.0);
+}
+
+fn hasSigma(sigma: f32) -> bool {
+    return isFiniteValue(sigma) && sigma > 0.0;
+}
+
+// The sample above the filter's sky in units of its spread, times its gain: n. `v` comes with the tile offset (and
+// any sky surface) already subtracted. A preview's sky and spread re-express the float normalisation on its 0-1
+// scale (previewLevels), so it stretches like the floats that replace it.
+fn normalisedSample(v: f32, sky: f32, spread: f32, gain: f32) -> f32 {
+    return (v - sky) / spread * gain;
+}
+
+// Gain is an exposure on the filter: the knee stays at the filter's own noise, so gain acts as with fixed softness.
+fn sampleSoftness(stretchSigma: f32, d: Display) -> f32 {
+    let noiseSoft = d.noiseSigmas * stretchSigma;
+    return select(d.softness, noiseSoft, d.soften == SOFTEN_NOISE && hasSigma(stretchSigma));
+}
+
+// One group's share of the composite pair: `sum` its weighted rgb with alpha mean(W), `softness` its softness times
+// mean(W), so the resolve's ÷ alpha gives weight-means.
+struct GroupSum {
+    sum: vec4f,
+    softness: f32,
+};
+
+// `n` and `soft` are the group's member means. Add and screen stretch each group here; Lupton the summed intensity
+// in the resolve.
+fn groupContribution(n: f32, soft: f32, weight: vec3f, d: Display) -> GroupSum {
+    let v = select(stretch(n, d, soft), n, d.combine == COMBINE_LUPTON);
+    var rgb = weight * v;
+    if (d.combine == COMBINE_SCREEN) {
+        // Screen 1 − Π(1 − x) as a sum of −ln(1 − x): the blend stays one/one, and the resolve divides by the
+        // coverage before 1 − exp(−Σ), so a group with no data never darkens the rest.
+        rgb = -log(1.0 - min(rgb, vec3f(SCREEN_MAX)));
+    }
+    let w = (weight.x + weight.y + weight.z) / 3.0;
+    return GroupSum(vec4f(rgb, w), soft * w);
+}
+
+// A covered texel's display-linear colour (sum.a > 0): weighted mean, Screen, Lupton or colormap, then luminance.
+// `softSum` and `lum` are the softness and luminance targets' texels. No gain, no balance: the caller applies them.
+fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f {
+    var c = sum.rgb / sum.a;
+    if (d.combine == COMBINE_SCREEN) {
+        c = 1.0 - exp(-c);
+    }
+    let mean = (c.r + c.g + c.b) / 3.0;
+    if (d.combine == COMBINE_LUPTON) {
+        // Lupton: stretch the shared intensity and scale every channel by the same factor, keeping hue. The
+        // softness is the groups' weight-mean (d.softness everywhere in fixed mode). The channels scale from
+        // black, not 0, so a black below the sky lifts a pixel whose mean is negative.
+        let soft = softSum / sum.a;
+        let above = mean - d.black;
+        c = select(vec3f(0.0), (c - d.black) * stretch(mean, d, soft) / above, above > 0.0);
+    } else if (d.colormap == COLORMAP_AFMHOT) {
+        c = clamp(vec3f(2.0 * mean, 2.0 * mean - 0.5, 2.0 * mean - 1.0), vec3f(0.0), vec3f(1.0));
+    } else if (d.colormap == COLORMAP_GREY) {
+        c = vec3f(mean);
+    }
+    // LRGB: the luminance filter's stretched mean sets the pixel's luma, its chromaticity kept (as Lupton keeps hue).
+    // Where no luminance sample landed (g 0) the colour stands alone; amount 0 (step absent) is the identity.
+    if (d.lumAmount > 0.0 && lum.g > 0.0) {
+        let y = dot(c, LUMA);
+        let yt = mix(y, stretch(lum.r / lum.g, d, lum.b / lum.g), d.lumAmount);
+        c = select(vec3f(yt), c * yt / y, y > LUMA_MIN);
+    }
+    return c;
+}

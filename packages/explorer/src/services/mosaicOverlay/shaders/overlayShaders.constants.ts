@@ -21,36 +21,34 @@ import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
 import { CHROMA_MAX, CONTRAST_PIVOT, LUMA, LUMA_MIN, SCREEN_MAX } from '../mosaicOverlay.constants';
 import accumulate from './accumulate.wgsl?raw';
 import composite from './composite.wgsl?raw';
-import display from './display.wgsl?raw';
 import finish from './finish.wgsl?raw';
 import fullscreen from './fullscreen.wgsl?raw';
 import output from './output.wgsl?raw';
+import pixel from './pixel.wgsl?raw';
 import projection from './projection.wgsl?raw';
 import resolve from './resolve.wgsl?raw';
 import sampling from './sampling.wgsl?raw';
 
+// Every pass binds the display row, so every module carries the pixel math with the names it reads: WGSL resolves
+// every identifier in every function, called or not.
+const PIXEL_WGSL = [
+    sampling,
+    `const SCREEN_MAX = ${SCREEN_MAX};`,
+    `const LUMA = vec3f(${LUMA.join(', ')});`,
+    `const LUMA_MIN = ${LUMA_MIN};`,
+    pixel,
+].join('\n');
+
 export const ACCUMULATE_WGSL = [
     projection,
-    sampling,
-    display,
+    PIXEL_WGSL,
     `const CHUNK_GUTTER = ${GUTTER_PX}i;`,
     accumulate,
 ].join('\n');
-export const COMPOSITE_WGSL = [
-    display,
-    fullscreen,
-    `const SCREEN_MAX = ${SCREEN_MAX};`,
-    composite,
-].join('\n');
-export const RESOLVE_WGSL = [
-    display,
-    fullscreen,
-    `const LUMA = vec3f(${LUMA.join(', ')});`,
-    `const LUMA_MIN = ${LUMA_MIN};`,
-    resolve,
-].join('\n');
+export const COMPOSITE_WGSL = [PIXEL_WGSL, fullscreen, composite].join('\n');
+export const RESOLVE_WGSL = [PIXEL_WGSL, fullscreen, resolve].join('\n');
 export const OUTPUT_WGSL = [
-    display,
+    PIXEL_WGSL,
     fullscreen,
     `const CONTRAST_PIVOT = ${CONTRAST_PIVOT};`,
     `const CHROMA_MAX = ${CHROMA_MAX};`,
