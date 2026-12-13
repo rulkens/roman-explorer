@@ -16,7 +16,8 @@ struct Display {
 
 const CURVE_LINEAR = 1u;
 const CURVE_LOG = 2u;
-const COMBINE_ADD = 1u;
+const COMBINE_LUPTON = 0u;
+const COMBINE_SCREEN = 2u;
 const COLORMAP_AFMHOT = 1u;
 const COLORMAP_GREY = 2u;
 const SOFTEN_NOISE = 1u;

@@ -1,44 +1,116 @@
 /**
- * Runs in the page (imported through Vite by gpuCheck.ts): two filters of one colour group drawn by the real
- * accumulate shader into the group target, composited by the real composite shader; the pair read back. The group
- * stretches the mean of its members with data, so a missing member never darkens it.
+ * Runs in the page (imported through Vite by gpuCheck.ts): filters drawn by the real accumulate shader into the group
+ * target and composited by the real composite shader. A group stretches the mean of its members with data, so a
+ * missing member never darkens it; screen sums −ln(1 − W·s) over groups and the real resolve takes 1 − exp(−Σ / a),
+ * so a missing group never darkens the rest.
  */
 import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
+import { resolvePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
+import { FULLSCREEN_VERTICES } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import { packDisplay } from '../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { CompositeTexel } from '../@types/CompositeTexel';
 import type { GpuCheckResult } from '../@types/GpuCheckResult';
 import {
+    CHECK_TARGET_PX,
+    CHECK_TEXEL,
     GROUPS_CASES,
     GROUPS_DISPLAY,
     HALF_FLOAT_TOLERANCE,
     NOISE_DRAW,
+    READBACK_ROW_BYTES,
+    SCREEN_CASES,
+    SCREEN_DISPLAY,
 } from '../gpuCheck.constants';
+import { gpuBuffer } from './gpuBuffer';
 import { groupOnce } from './groupOnce';
+import { readTexture } from './readTexture';
 
-/** Each case's composite rgb against its hand value, alpha mean(W) = 1, softness 0.1 · mean(W). */
+/** A chunk draw of `value` in `display`'s k-th layer's filter. */
+const member = (display: MosaicDisplay, value: number, k: number) => ({
+    values: [value, value, value, value],
+    draw: { ...NOISE_DRAW, filter: display.layers[k].filter },
+});
+
+/** The real resolve over `pair` into an rgba32float target; its rgb at CHECK_TEXEL. */
+async function resolvePair(device: GPUDevice, shown: MosaicDisplay, pair: GPUTexture[]) {
+    const pipeline = resolvePipeline(device, 'rgba32float');
+    const target = device.createTexture({
+        size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
+        format: 'rgba32float',
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    });
+    const { display } = packDisplay(shown, []);
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginRenderPass({
+        colorAttachments: [{ view: target.createView(), loadOp: 'clear', storeOp: 'store' }],
+    });
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(
+        0,
+        device.createBindGroup({
+            layout: pipeline.getBindGroupLayout(0),
+            entries: [
+                {
+                    binding: 0,
+                    resource: { buffer: gpuBuffer(device, display, GPUBufferUsage.UNIFORM) },
+                },
+                { binding: 1, resource: pair[0].createView() },
+                { binding: 2, resource: pair[1].createView() },
+            ],
+        }),
+    );
+    pass.draw(FULLSCREEN_VERTICES);
+    pass.end();
+    device.queue.submit([encoder.finish()]);
+    const [tx, ty] = CHECK_TEXEL;
+    const rows = new Float32Array(await readTexture(device, target));
+    const at = (ty * READBACK_ROW_BYTES) / 4 + tx * 4;
+    return Array.from(rows.subarray(at, at + 3));
+}
+
+/** Groups: composite rgb, alpha mean(W) = 1, softness 0.1 · mean(W). Screen: resolved sRGB. All against hand values. */
 export async function groupsCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
-    const ran: CompositeTexel[] = [];
+    const grouped: CompositeTexel[] = [];
     for (const { values } of GROUPS_CASES) {
-        const members = values.map((v, k) => ({
-            values: [v, v, v, v],
-            draw: { ...NOISE_DRAW, filter: GROUPS_DISPLAY.layers[k].filter },
-        }));
-        ran.push(await groupOnce(device, { display: GROUPS_DISPLAY, members }));
+        const members = values.map((v, k) => member(GROUPS_DISPLAY, v, k));
+        grouped.push(await groupOnce(device, GROUPS_DISPLAY, [members]));
+    }
+    const screened: number[][] = [];
+    for (const { values } of SCREEN_CASES) {
+        const groups = values.map((v, k) => [member(SCREEN_DISPLAY, v, k)]);
+        const { pair } = await groupOnce(device, SCREEN_DISPLAY, groups);
+        screened.push(await resolvePair(device, SCREEN_DISPLAY, pair));
     }
     const error = await device.popErrorScope();
-    const softness = GROUPS_DISPLAY.stretch.softness;
-    return GROUPS_CASES.map(({ name, expected }, k) => {
-        if (error) return { name, pass: false, detail: error.message };
-        const { rgba, softness: soft } = ran[k];
-        const off = Math.max(...rgba.slice(0, 3).map((c) => Math.abs(c - expected)));
-        return {
+    if (error)
+        return [...GROUPS_CASES, ...SCREEN_CASES].map(({ name }) => ({
             name,
-            pass:
-                off <= HALF_FLOAT_TOLERANCE &&
-                Math.abs(rgba[3] - 1) <= HALF_FLOAT_TOLERANCE &&
-                Math.abs(soft - softness) <= HALF_FLOAT_TOLERANCE,
-            detail: `rgba (${rgba.join(', ')}), softness ${soft}; expected rgb ${expected}, alpha 1, softness ${softness} ±${HALF_FLOAT_TOLERANCE}`,
-        };
-    });
+            pass: false,
+            detail: error.message,
+        }));
+
+    const off = (rgb: number[], expected: number) =>
+        Math.max(...rgb.map((c) => Math.abs(c - expected)));
+    const softness = GROUPS_DISPLAY.stretch.softness;
+    return [
+        ...GROUPS_CASES.map(({ name, expected }, k) => {
+            const { rgba, softness: soft } = grouped[k];
+            return {
+                name,
+                pass:
+                    off(rgba.slice(0, 3), expected) <= HALF_FLOAT_TOLERANCE &&
+                    Math.abs(rgba[3] - 1) <= HALF_FLOAT_TOLERANCE &&
+                    Math.abs(soft - softness) <= HALF_FLOAT_TOLERANCE,
+                detail: `rgba (${rgba.join(', ')}), softness ${soft}; expected rgb ${expected}, alpha 1, softness ${softness} ±${HALF_FLOAT_TOLERANCE}`,
+            };
+        }),
+        ...SCREEN_CASES.map(({ name, expected }, k) => ({
+            name,
+            pass: off(screened[k], expected) <= HALF_FLOAT_TOLERANCE,
+            detail: `resolved sRGB (${screened[k].join(', ')}), expected ${expected} ±${HALF_FLOAT_TOLERANCE}`,
+        })),
+    ];
 }

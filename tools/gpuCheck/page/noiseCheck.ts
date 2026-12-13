@@ -25,10 +25,7 @@ export async function noiseCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
     const run = (value: number, display: MosaicDisplay) =>
-        groupOnce(device, {
-            display,
-            members: [{ values: [value, value, value, value], draw: NOISE_DRAW }],
-        });
+        groupOnce(device, display, [[{ values: [value, value, value, value], draw: NOISE_DRAW }]]);
     const faded = await run(FADE_VALUE, FADE_DISPLAY);
     const softened = await run(SOFTEN_VALUE, SOFTEN_DISPLAY);
     const error = await device.popErrorScope();

@@ -14,6 +14,7 @@ export const COMBINE_STEP: StepDef<'combine'> = {
             options: [
                 { value: 'lupton', label: 'Lupton' },
                 { value: 'add', label: 'Add' },
+                { value: 'screen', label: 'Screen' },
             ],
         },
     ],

@@ -37,7 +37,13 @@ export const MIN_STRETCH_SPAN = 1e-6;
 /** The u32 words of the display row (overlayShaders.constants holds the layout). */
 export const CURVE_CODES: Record<StretchStep['curve'], number> = { asinh: 0, linear: 1, log: 2 };
 export const SOFTEN_CODES: Record<StretchStep['soften'], number> = { fixed: 0, noise: 1 };
-export const COMBINE_CODES: Record<MosaicDisplay['combine'], number> = { lupton: 0, add: 1 };
+export const COMBINE_CODES: Record<MosaicDisplay['combine'], number> = {
+    lupton: 0,
+    add: 1,
+    screen: 2,
+};
+/** Screen's cap on W · s before −ln(1 − x): 1 would be +Infinity, which the half-float pair cannot sum. */
+export const SCREEN_MAX = 0.999;
 export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'none', number> = {
     none: 0,
     afmhot: 1,

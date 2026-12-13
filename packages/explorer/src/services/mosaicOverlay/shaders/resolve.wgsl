@@ -1,4 +1,4 @@
-// Fullscreen pass over the composite pair: weighted mean, Lupton or colormap, gain, sRGB, premultiplied out.
+// Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, gain, sRGB, premultiplied out.
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var summed: texture_2d<f32>;
 @group(0) @binding(2) var softnesses: texture_2d<f32>;
@@ -14,8 +14,11 @@ fn srgbEncode(c: vec3f) -> vec3f {
         return vec4f(0.0); // no data: Aladin shows through
     }
     var c = s.rgb / s.a;
+    if (display.combine == COMBINE_SCREEN) {
+        c = 1.0 - exp(-c);
+    }
     let mean = (c.r + c.g + c.b) / 3.0;
-    if (display.combine != COMBINE_ADD) {
+    if (display.combine == COMBINE_LUPTON) {
         // Lupton: stretch the shared intensity and scale every channel by the same factor, keeping hue. The
         // softness is the layers' weight-mean (display.softness everywhere in fixed mode). The channels scale from
         // black, not 0, so a black below the sky lifts a pixel whose mean is negative.

@@ -112,6 +112,24 @@ export const GROUPS_CASES: GroupsCase[] = [
     { name: 'groups-missing-member', values: [NaN, 0.6], expected: Math.asinh(6) / Math.asinh(10) },
 ];
 
+/** groupsCheck, screen: two groups of one filter each, W 0.5 grey, linear 0 -> 1, resolved at gain 1, opacity 1 into
+ * rgba32float. 0.6 and 0.4 screen to 1 - (1 - 0.3)(1 - 0.2) = 0.44 linear, sRGB 0.6944. With the 0.4 member NaN only
+ * the first group covers the pixel (alpha 0.5): 1 - exp(-(-ln 0.7) / 0.5) = 1 - 0.7^2 = 0.51, sRGB 0.7419. */
+export const SCREEN_DISPLAY: MosaicDisplay = {
+    ...GROUPS_DISPLAY,
+    layers: GROUPS_DISPLAY.layers.map((layer, group) => ({ ...layer, group })),
+    groupWeights: [
+        [0.5, 0.5, 0.5],
+        [0.5, 0.5, 0.5],
+    ],
+    stretch: CHECK_DISPLAY.stretch,
+    combine: 'screen',
+};
+export const SCREEN_CASES: GroupsCase[] = [
+    { name: 'screen-two-groups', values: [0.6, 0.4], expected: 0.6944 },
+    { name: 'screen-missing-group', values: [0.6, NaN], expected: 0.7419 },
+];
+
 /** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by
  * alpha too. A case's softness texel is the weighted sum, as the composite pass writes it. */
 export const RESOLVE_CASES: ResolveCase[] = [

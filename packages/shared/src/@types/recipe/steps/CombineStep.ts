@@ -1,1 +1,1 @@
-export type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' };
+export type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' | 'screen' };

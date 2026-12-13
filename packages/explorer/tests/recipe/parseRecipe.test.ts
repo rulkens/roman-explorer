@@ -55,6 +55,24 @@ describe('parseRecipe', () => {
         expect(out).toEqual([{ step: 1, message: 'Colour map needs Combine set to Add' }]);
     });
 
+    it('screen parses', () => {
+        const out = parseRecipe(file([{ kind: 'combine', mode: 'screen' }])) as Recipe;
+        expect(out.steps.find((s) => s.kind === 'combine')).toEqual({
+            kind: 'combine',
+            mode: 'screen',
+        });
+    });
+
+    it('colormap with screen is rejected on the colour step', () => {
+        const out = parseRecipe(
+            file([
+                { kind: 'colour', mode: 'colormap', map: 'grey' },
+                { kind: 'combine', mode: 'screen' },
+            ]),
+        );
+        expect(out).toEqual([{ step: 0, message: 'Colour map needs Combine set to Add' }]);
+    });
+
     it('a missing param takes its registry default', () => {
         const out = parseRecipe(file([{ kind: 'stretch', curve: 'log' }])) as Recipe;
         expect(out.steps.find((s) => s.kind === 'stretch')).toEqual({

@@ -79,7 +79,7 @@ export function parseRecipe(json: unknown): Recipe | RecipeIssue[] {
         colour?.kind === 'colour' &&
         colour.mode === 'colormap' &&
         combine.kind === 'combine' &&
-        combine.mode === 'lupton'
+        combine.mode !== 'add'
     ) {
         issues.push({
             step: indexOf.get('colour') ?? null,
