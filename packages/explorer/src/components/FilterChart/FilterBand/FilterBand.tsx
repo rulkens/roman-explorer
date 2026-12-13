@@ -16,7 +16,6 @@ import { FILTER_CHART_GEOMETRY } from '../FilterChart.constants';
 import FilterColourMenu from '../FilterColourMenu/FilterColourMenu';
 import {
     FILTER_COLOUR_AUTO,
-    FILTER_COLOUR_LUMINANCE_NOTE,
     FILTER_COLOUR_OFF,
 } from '../FilterColourMenu/FilterColourMenu.constants';
 import { pickName } from '../../../utils/color/pickName';
@@ -29,8 +28,8 @@ export type FilterBandProps = {
     /** 'off' when the filter has no layer in the mix. */
     readonly pick: MixPick;
     readonly autoColour?: Vec3;
-    /** The luminance step's filter, mixed: its colour menu offers Off only. */
-    readonly luminance: boolean;
+    /** Why this filter takes no colour, else null: its colour menu disables the six hues and says why. */
+    readonly noHue: string | null;
     readonly onPick?: (pick: MixPick) => void;
 };
 
@@ -40,7 +39,7 @@ function FilterBand({
     lit,
     pick,
     autoColour,
-    luminance,
+    noHue,
     onPick,
 }: FilterBandProps): ReactNode {
     const { hit } = layout;
@@ -82,7 +81,7 @@ function FilterBand({
                         aria-label={[
                             label,
                             pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF),
-                            ...(luminance ? [FILTER_COLOUR_LUMINANCE_NOTE] : []),
+                            ...(noHue ? [noHue] : []),
                         ].join(', ')}
                     />
                     <FilterColourMenu
@@ -90,7 +89,7 @@ function FilterBand({
                         filter={layout.filter}
                         pick={pick}
                         autoColour={autoColour}
-                        luminance={luminance}
+                        noHue={noHue}
                         onPick={onPick}
                     />
                 </foreignObject>

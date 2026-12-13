@@ -12,6 +12,10 @@ import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import type { MixPick } from '../../@types/color/MixPick';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { chartBaseline } from '../../utils/filters/chartBaseline';
+import {
+    FILTER_COLOUR_LUMINANCE_NOTE,
+    FILTER_COLOUR_MAP_NOTE,
+} from './FilterColourMenu/FilterColourMenu.constants';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
 import { layoutFilterChart } from '../../utils/filters/layoutFilterChart';
 import { wavelengthToX } from '../../utils/filters/wavelengthToX';
@@ -37,6 +41,8 @@ export type FilterChartProps = {
     readonly colours?: Record<FilterId, Vec3>;
     /** The mixed filter the luminance step takes (no colour of its own), else null. */
     readonly luminance?: FilterId | null;
+    /** The colour step is a map: every band takes no hue. */
+    readonly colormap?: boolean;
     /** Absent: display only. */
     readonly onPick?: (filter: string, pick: MixPick) => void;
 };
@@ -47,6 +53,7 @@ function FilterChart({
     mix,
     colours,
     luminance = null,
+    colormap = false,
     onPick,
 }: FilterChartProps): ReactNode {
     const geometry = FILTER_CHART_GEOMETRY;
@@ -79,7 +86,13 @@ function FilterChart({
                         lit={covered !== undefined}
                         pick={layer ? (layer.color ?? 'auto') : 'off'}
                         autoColour={layer && !layer.color ? colours?.[layer.filter] : undefined}
-                        luminance={layout.filter === luminance}
+                        noHue={
+                            layout.filter === luminance
+                                ? FILTER_COLOUR_LUMINANCE_NOTE
+                                : colormap
+                                  ? FILTER_COLOUR_MAP_NOTE
+                                  : null
+                        }
                         onPick={onPick && ((pick) => onPick(layout.filter, pick))}
                     />
                 );

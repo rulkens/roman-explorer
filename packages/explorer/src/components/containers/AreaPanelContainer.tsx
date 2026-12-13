@@ -64,6 +64,7 @@ function AreaPanelContainer(): ReactNode {
             mix={shown}
             colours={colours}
             luminance={shownLuminance}
+            colormap={colourStep.mode === 'colormap'}
             mosaic={mosaic}
             recipeControls={
                 <>

@@ -14,7 +14,6 @@ import { pickName } from '../../../utils/color/pickName';
 import { samePick } from '../../../utils/color/samePick';
 import {
     FILTER_COLOUR_AUTO,
-    FILTER_COLOUR_LUMINANCE_NOTE,
     FILTER_COLOUR_OFF,
     FILTER_COLOUR_PICKS,
     FILTER_COLOUR_SELECTED_MARK,
@@ -30,8 +29,8 @@ export type FilterColourMenuProps = {
     readonly pick: MixPick;
     /** What Auto draws (the spread hue, or white under a colour map), shown as Auto's swatch. */
     readonly autoColour?: Vec3;
-    /** The luminance step's filter: it takes no hue, so every option but Off is disabled, and the menu says why. */
-    readonly luminance?: boolean;
+    /** Why this filter takes no hue, else null: the six hues are disabled and the menu says why; Auto and Off stay live. */
+    readonly noHue?: string | null;
     readonly onPick: (pick: MixPick) => void;
 };
 
@@ -40,7 +39,7 @@ function FilterColourMenu({
     filter,
     pick,
     autoColour,
-    luminance = false,
+    noHue = null,
     onPick,
 }: FilterColourMenuProps): ReactNode {
     const root = useRef<HTMLDivElement>(null);
@@ -48,7 +47,7 @@ function FilterColourMenu({
     const items = useRef<HTMLLIElement[]>([]);
     const selected = FILTER_COLOUR_PICKS.findIndex((option) => samePick(option, pick));
     const close = () => root.current?.matches(':popover-open') && root.current.hidePopover();
-    const dead = (option: MixPick) => luminance && option !== 'off';
+    const dead = (option: MixPick) => noHue !== null && option !== 'off' && option !== 'auto';
     const choose = (option: MixPick) => {
         if (dead(option)) return;
         onPick(option);
@@ -90,16 +89,16 @@ function FilterColourMenu({
             // Tab leaves the menu for the next band; the menu goes with it.
             onBlur={(event) => !root.current?.contains(event.relatedTarget) && close()}
         >
-            {luminance && (
+            {noHue !== null && (
                 <p id={noteId} className={styles.note}>
-                    {FILTER_COLOUR_LUMINANCE_NOTE}
+                    {noHue}
                 </p>
             )}
             <ul
                 className={styles.list}
                 role="listbox"
                 aria-label={filterColourMenuLabel(filter)}
-                aria-describedby={luminance ? noteId : undefined}
+                aria-describedby={noHue !== null ? noteId : undefined}
             >
                 {FILTER_COLOUR_PICKS.map((option, i) => {
                     const swatch =
