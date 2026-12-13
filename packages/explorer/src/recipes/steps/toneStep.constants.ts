@@ -4,6 +4,10 @@ import type { StepDef } from '../../@types/recipe/StepDef';
 export const CURVE_KNOTS = 5;
 export const IDENTITY_CURVE = Array.from({ length: CURVE_KNOTS }, (_, k) => k / (CURVE_KNOTS - 1));
 
+/** A handle's value is kept to this many decimals, so ±0.01 steps do not pick up float noise. */
+export const CURVE_KNOT_DECIMALS = 3;
+
+/** Its defaults are the identity, which is what an absent tone step draws (mosaicDisplay). */
 export const TONE_STEP: StepDef<'tone'> = {
     kind: 'tone',
     order: 8,
