@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 import type { SagaContext } from '../@types/store/SagaContext';
+import { createBuildProgressSource } from '../services/buildProgressSource/buildProgressSource';
 import { createLevelSource } from '../services/levelSource/levelSource';
 import { createProcessingRecipeFiles } from '../services/processingRecipeFiles/processingRecipeFiles';
 import { createSkycellCache } from '../services/skycellCache/skycellCache';
@@ -22,6 +23,7 @@ export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
     context: {
         skycellCache,
         levelSource: import.meta.env.DEV ? createLevelSource() : null,
+        buildProgressSource: import.meta.env.DEV ? createBuildProgressSource() : null,
         processingRecipeFiles: import.meta.env.DEV ? createProcessingRecipeFiles() : null,
     },
 });

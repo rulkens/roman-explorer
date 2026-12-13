@@ -190,8 +190,8 @@ export type BuildProgressSource = {
 ```
 One `EventSource` per `subscribe`; `whenSettled` resolves from the latest subscription's events (or at once if already settled) and rejects on abort. `SagaContext.buildProgressSource: BuildProgressSource | null`, `import.meta.env.DEV ? createBuildProgressSource() : null` beside `levelSource`.
 
-- [ ] No unit test for the `EventSource` wrapper (no DOM env); covered by Tasks 10 and 14.
-- [ ] Commit.
+- [x] No unit test for the `EventSource` wrapper (no DOM env); covered by Tasks 10 and 14.
+- [x] Commit.
 
 ### Task 9: `builds` slice and the stage sums · review: yes
 
