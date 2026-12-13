@@ -24,6 +24,7 @@ Our own pyramid already holds the right data at every scale; only the small leve
 - **owner (direction, size open):** the edges file can be smaller, perhaps one per level.
 - **owner:** for now a curated region gets only the preview levels (L3–L5, about 3.5 GB for the press fields). Full resolution keeps building on demand in the dev server.
 - **settled by the project:** one coadd fills each skycell × filter pair, chosen by the rule the full-resolution path already uses: the longest exposure, ties broken by higher program, then higher fileSetName (`packages/data/src/utils/skycells/groupSkycells.ts`). Previews then match what full resolution draws. Example: a busy LMC F146 pair has 988 visits of 60–240 s, and the rule picks a 240 s one. Stacking stays out of scope.
+- **owner:** the LMC gets only its latest visit per pair (latest `exposure_start_time`), not the longest exposure. This is a per-region visit rule, so the region list carries it. *Open consequence:* full resolution still picks the longest exposure, so a small LMC selection would draw a different visit from its preview, unless the region's rule also applies there.
 
 ## Measurements
 
