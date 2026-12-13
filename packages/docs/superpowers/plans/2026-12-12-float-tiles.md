@@ -978,7 +978,8 @@ Spec: "Phase D: press-look steps". Tasks D1–D11 run after Phase C (Tasks 27–
 
 - Ruling: each task appends its own display-row fields (D7 → 64 B, D8 → 128 B) rather than one task laying out the whole row — no field exists before its feature — cost: two `packDisplay` test edits.
 - Ruling: `planDraws` returns a `DrawPlan` (`{ groups }` in D4, `luminance` added in D7) rather than a new `drawPasses` helper — `services/mosaicOverlay/utils/` is at 11 entries and `planDraws` already reads the layers — cost: none.
-- Ruling: the two-point `balance` step is deferred to Phase E — look round 1 found NASA's casts are chosen gains, already `perFilter.gain`. D6's neutral sky was built and reverted (f73f1a1 → 482c765): the pooled histogram is ~7σ coarse at the sky, so it drew Abell 3128's sky yellow (29/28/18 vs 24/27/30 at `low`); with exact percentiles 18/19/20. Neutral sky and balance wait for finer sky bins (Phase E) — cost if wrong: Abell's mild cool sky is tuned with gains in D10.
+- Ruling: the two-point `balance` step is deferred to Phase E — look round 1 found NASA's casts are chosen gains, already `perFilter.gain` — cost if wrong: a cast gains cannot fix brings it back.
+- Coordinator ruling (after D6): the pooled histogram is ~7σ coarse at the sky, so every percentile anchor near the sky is a guess. D7b makes the pooled stats exact at the sky before any preset tuning; D7c re-lands neutral sky if it then reproduces the exact-percentile result (18/19/20 at Abell 3128). D6's code was built (f73f1a1) and reverted (482c765) and is what D7c restores.
 - Ruling (entanglement-radar over this text): a step that draws nothing says why through one registry row field, `StepDef.idle(step, DrawFacts)`, used by Fade (D2) and Luminance (D7), instead of per-kind branches in `StepEditorContainer` or `drawnStep` returning null; the `--url` message is one constant — cost: one optional registry field.
 - Ruling: no LMC preset in D10 — program 1008's coadds 404 (the `groupSkycells` mirroring bug, `preview-404-report.md`), so it cannot be checked against NASA's image — cost: one JSON file once the LMC renders.
 
@@ -1090,7 +1091,7 @@ packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay      //
 
 ### Task D6: Neutral sky on the normalise step — reverted
 
-Built (f73f1a1, `normalise.skyFrom: 'neutral'`, `measuredRanges`) and reverted (482c765): the pooled histogram's bins are ~0.015 MJy/sr (~7σ) at the sky, so the neutral skies were guesses inside one bin and drew Abell 3128's sky yellow. It returns in Phase E after finer sky bins (spec, Phase E candidates). No work here.
+Built (f73f1a1, `normalise.skyFrom: 'neutral'`, `measuredRanges`) and reverted (482c765): the pooled histogram's bins are ~0.015 MJy/sr (~7σ) at the sky, so the neutral skies were guesses inside one bin and drew Abell 3128's sky yellow. It returns in D7c, on D7b's exact stats. No work here.
 
 ### Task D7: The luminance layer
 
@@ -1124,6 +1125,39 @@ Fields: `filter` (choice, options = the ids of `IMAGING_FILTERS`), `amount` (0�
   - amount 0.5 → 0.375, sRGB 0.6461.
   - A luminance texel with no data → the colour alone (0.25 → sRGB 0.5371).
 - [ ] **📸 Capture.** Fornax A: program 1060 around NGC 1316 (RA 50.674°, Dec −37.208°), a 4×4 block, mix F062, F158, F213 and F146; NASA's Fornax map (F062 blue, F158 green, F213 red), Screen, low 5, set through the store (its preset lands in D10). Luminance off and on at 1728, plus 1:1 crops of the galaxy's outskirts: with luminance on, faint structure keeps its colour with less chroma noise.
+- [ ] Commit.
+
+### Task D7b: Pooled stats exact at the sky
+
+**review: yes**
+
+**Files:** `packages/data/src/utils/levels/levels.constants.ts` (`HISTOGRAM_BINS`, `LEVEL_MANIFEST_VERSION = 3`), `packages/data/src/@types/levels/LevelManifest.ts` (`version: 3`), `packages/data/src/utils/levels/levelHistogram.ts` and `histogramPercentile.ts` (only if the chosen bins need it), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (any comment or derived constant that names the bin count), tests: `packages/data/tests/levels/histogram.test.ts`, `packages/data/tests/devServer/levelsPlugin.test.ts` (a v2 manifest rebuilds), every fixture that builds a manifest by hand.
+
+**Behaviour:** pooled p5 and p50 of each filter land within 0.1σ of the exact percentiles of the same pixels (σ = that filter's pooled level-2 σ). The smallest change that meets it wins, chosen by measurement:
+1. More equal bins of asinh(v) over the same range (one constant; merging is unchanged). The bin width at v is `(MAX − MIN)/N · √(1 + v²)` MJy/sr: 1024 bins give 0.0147 at the sky (~7σ). Take the smallest power of two that passes.
+2. Only if (1) needs a manifest histogram over ~200 KB of JSON: keep 1024 coarse bins and add a fixed fine linear window (absolute MJy/sr bounds that hold every filter's sky; counts below and above it kept so the cumulative stays exact), read by `histogramPercentile` when the percentile falls inside it.
+
+The manifest version bumps to 3, so `levelStore` rebuilds every cached coadd on its next request (chunks rebuild with it); pooling (`mergeHistograms`) is unchanged.
+
+- [ ] **Measurement, logged in the report and the ledger** (a scratchpad script over cached level-2 chunks): for NGC 2862 (program 1020, the seam-check block) and Abell 3128 (1061, D6's block), per filter: exact pooled p5 and p50, the histogram's p5 and p50 at 1024 bins and at the chosen bins, the pooled level-2 σ, and the errors in σ. The chosen bins pass: every |error| ≤ 0.1σ. Also the manifest size before and after.
+- [ ] Test `percentiles of a narrow sky land within a tenth of its σ` (histogram.test): 200 000 seeded Gaussian values, mean 0.1, σ 0.002 (a level-2 extragalactic sky) → `histogramPercentile(levelHistogram(…), 5 | 50)` within 0.0002 of the sorted sample's. Fails at 1024 bins.
+- [ ] Test `a version-2 manifest on disk counts as absent and rebuilds` (replaces the v1 case).
+- [ ] gpu-check and seam-check (cold rebuild) pass; seam numbers in the ledger.
+- [ ] Commit.
+
+### Task D7c: Neutral sky re-lands on exact stats
+
+**review: yes** · **📸 screenshot milestone** (Abell 3128's sky)
+
+Runs only after D7b. Restore D6 with `git revert 482c765` (it re-applies f73f1a1: `NormaliseStep.skyFrom: 'low' | 'neutral'`, `utils/display/measuredRanges.ts`, its test, the registry field, `mosaicDisplay` and `StepEditorContainer` both calling `measuredRanges`), then fix D6's two concerns in the same commit:
+- A filter whose spread is ≤ 0 is left out of t and keeps its `low` sky (else t is NaN for every filter). Test `a flat filter does not poison the neutral sky`.
+- The normalise row shows two controls labelled "Sky": the choice is labelled "Sky from".
+
+Contract and the hand test as D6's (the reverted commit). Files: those of f73f1a1 plus `packages/explorer/tests/recipe/measuredRanges.test.ts`.
+
+- [ ] **📸 Re-run D6's evaluation** at the same Abell 3128 block, mix and recipe (D6's report, `task-D6-report.md`): `skyFrom` low vs neutral next to NASA's crop; per-channel sky medians (8-bit) and sky OKLab hue/chroma. Pass: neutral's three medians within 2/255 of each other (D6 measured 18/19/20 with exact percentiles).
+- [ ] If it fails: do not commit the revert-of-revert; log the numbers and the ruling in the ledger, and D10 keeps `low`.
+- [ ] Rerun `seam-check` with neutral on (162/162).
 - [ ] Commit.
 
 ### Task D8: Tone and saturation in OKLab
@@ -1200,13 +1234,13 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 | `nasa-abell-3128` | NASA Abell 3128 | F062 blue; F106 green; F158, F213 red | F146, amount 1 | 5 | 1 · 1 | 40 (≈ fixed 0.3) | search extract |
 | `nasa-fornax-a` | NASA Fornax A | F062 blue; F158 green; F213 red | F146, amount 1 | 5 | 1 · 1 | 40 | search extract |
 
-`PRESET_RECIPES` order: spread-hues, fixed-hues, the four NASA presets in table order, mast-like.
+`PRESET_RECIPES` order: spread-hues, fixed-hues, the four NASA presets in table order, mast-like. If D7c landed, NASA Abell 3128 and NASA Fornax A set `normalise.skyFrom: 'neutral'` (their p50 is sky; the nebula and Galactic Centre presets keep `'low'`).
 
 - [ ] The existing `every preset parses` test covers the files; add no preset-value test.
 - [ ] **📸 Capture** (headless GPU Chromium, scratchpad script; every pick through the UI or the store, all of each preset's filters mixed, opacity 1, 1728 × 1000):
   - **(a) Carina.** A 4×4 block in program 1059 (inside RA 158.5–160.6°, Dec −59.3…−57.8°; log its centre). NASA's STScI 25 % JPEG (0.44″/px) does not register onto our block (look round 1), so compare tone and colour on a cavity-rim crop at the same scale: our render next to `S/look1/nasa-carina-region.jpg`, plus two 1:1 crop pairs (nebulosity, star field).
   - **(b) Abell 3128 and Fornax A** (programs 1061, 1060) next to NASA's JPEGs (`S/look1/nasa-abell-crop.jpg`; Fornax A from `science.nasa.gov` as in look round 1). Galactic Centre (1054) beside NASA's asset image if a quick download finds it.
-  - **(c) Tune.** Abell 3128's sky reads slightly cool at `low` (24/27/30 at D6's view; NASA 16/11/19): close it with the group gains, not a new step. Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
+  - **(c) Tune.** Without neutral sky (D7c not landed), Abell 3128's sky reads slightly cool at `low` (24/27/30 at D6's view; NASA 16/11/19): close it with the group gains, not a new step. Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
   - **(d) Seams.** Rerun `seam-check` (three modes) on the Carina block with the tuned preset, numbers in the ledger.
 - [ ] Commit.
 
@@ -1232,6 +1266,7 @@ tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
 - `shot`, `gpu-check` and `seam-check` require `--url`.
 - `StepDef.idle` + `DrawFacts`; the Fade row's "needs float data" note.
 - Group passes (group target, composite pass, group records); the 48 B layer record without `weight`.
+- Manifest v3 with sky-exact histograms (D7b); `NormaliseStep.skyFrom` + `measuredRanges` if D7c passed.
 - `CombineStep` `screen`; `LuminanceStep`, `ToneStep`, `SaturationStep` in the registry, in order 7–9; `FieldSpec` `curve`.
 - `layerGroups`, `monotoneTangents`; `MosaicDisplay` carries `groupWeights`, `luminance`, `tone`, `saturation`.
 - `CurveField`.
@@ -1247,7 +1282,7 @@ tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
 - A saved Phase C recipe loads and looks the same.
 
 **Deferred (do not chase):**
-- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213); finer sky bins, then neutral sky and two-point balance; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
+- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213); two-point balance; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
 - An LMC preset (until program 1008 renders); an Orion preset (no published map).
 - SCNR; per-target filter drops; artefact repair (bloom, ghosts, the worm).
 - Auto-setting the mix from a preset, unless the owner answers yes (D11).
