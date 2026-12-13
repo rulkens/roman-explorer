@@ -149,9 +149,9 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 **Stage boundaries (in order):** `source` before the size/tail/tree reads; `read(0, total)` once the block is known, then the science read's `onRead`; `verify` before the MD5 (lz4 decode belongs to verify); `mask` before the saturation pass; `crop` before `cropCore`/`cutEdges`; `bin` before the pyramid (the disk write belongs to bin). Keep the one-buffer-per-frame memory rule in the function's header comment intact.
 
-- [ ] Test `buildCoaddLevels reports every stage in order` (recording reporter, `syntheticCoadd.ts`): `['source','verify','mask','crop','bin']`.
-- [ ] Test `buildCoaddLevels reports reads ending at the block size`.
-- [ ] Commit.
+- [x] Test `buildCoaddLevels reports every stage in order` (recording reporter, `syntheticCoadd.ts`): `['source','verify','mask','crop','bin']`.
+- [x] Test `buildCoaddLevels reports reads ending at the block size`.
+- [x] Commit.
 
 ### Task 7: The progress stream · review: yes
 

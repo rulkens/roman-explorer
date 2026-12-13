@@ -105,7 +105,10 @@ function levelsMiddleware(
                 board.done(fileSetName);
                 return cached;
             }
-            const manifest = await buildCoaddLevels(coadd, reader, store, logger);
+            const manifest = await buildCoaddLevels(coadd, reader, store, logger, {
+                stage: (stage) => board.stage(fileSetName, stage),
+                read: (read, total) => board.read(fileSetName, read, total),
+            });
             board.done(fileSetName);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);
             logger.info(`levels: built ${fileSetName} in ${seconds} s, ${memoryLine()}`);

@@ -17,7 +17,7 @@ import {
     LEVEL_MANIFEST_VERSION,
 } from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
-import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
+import { coadd, fakeReader, silentReport, syntheticAsdf } from './syntheticCoadd';
 
 const base = `/levels/${coadd.program}/${coadd.fileSetName}`;
 const cleanups: (() => void)[] = [];
@@ -196,7 +196,13 @@ test('a failure is not reported once the coadd has been built since', async () =
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
     await failing;
     const quiet = { info() {}, warn() {} };
-    await buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), createLevelStore(root), quiet);
+    await buildCoaddLevels(
+        coadd,
+        fakeReader(syntheticAsdf()),
+        createLevelStore(root),
+        quiet,
+        silentReport,
+    );
 
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
 });
