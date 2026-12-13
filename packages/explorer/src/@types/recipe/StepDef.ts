@@ -5,6 +5,7 @@ import type { FieldSpec } from './editor/FieldSpec';
 
 /**
  * The registry entry for one recipe step kind; the editor and the parser both read it.
+ * STEP_REGISTRY's key order is the step order.
  * A `required` step missing from a file is added as its `defaults`.
  * `defaults` also fill any param a stored step omits.
  * `summary` is the one-line digest of a step's settings.

@@ -3,9 +3,9 @@ import type { LevelManifest } from '../levels/LevelManifest';
 
 /**
  * The dev server's queue of float-pyramid builds, one per coadd.
- * At most `limit` builds run at once.
+ * At most `limit` builds run at once, first come first served.
  * Asking for a coadd already queued or building shares its promise.
- * `inFlight` counts the running builds; `waiting` the ones queued behind them.
+ * A coadd leaves the queue when its build settles, so the next ask after a failure builds again.
  */
 export type BuildQueue = {
     ensure(coadd: CoaddRef): Promise<LevelManifest>;
