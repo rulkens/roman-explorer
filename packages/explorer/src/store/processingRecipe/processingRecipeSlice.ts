@@ -6,7 +6,8 @@ import type { StepParams } from '@roman-explorer/shared/@types/processingRecipe/
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
 import type { DiskStatusChange } from '../../@types/processingRecipe/DiskStatusChange';
 import type { ProcessingRecipeLibrary } from '../../@types/processingRecipe/ProcessingRecipeLibrary';
-import { ORDERED_PARAMS, STEP_REGISTRY } from '../../processingRecipes/processingRecipes.constants';
+import { STEP_REGISTRY } from '../../processingRecipes/processingRecipes.constants';
+import { orderedPatch } from '../../utils/processingRecipe/steps/orderedPatch';
 import { resetStep } from '../../utils/processingRecipe/steps/resetStep';
 import { PRESETS, PROCESSING_RECIPE_INITIAL_STATE } from './processingRecipe.constants';
 import { selectSourceProcessingRecipe } from './selectors/selectSourceProcessingRecipe';
@@ -34,13 +35,7 @@ export const processingRecipeSlice = createSlice({
         ) {
             const { kind, patch } = action.payload;
             const step = state.current.steps.find((s) => s.kind === kind);
-            if (!step) return;
-            const next: Record<string, unknown> = { ...step, ...patch };
-            // A crossed ORDERED_PARAMS pair would not parse back (parseProcessingRecipe), so the slider stops short of it.
-            const crossed = ORDERED_PARAMS.some(
-                (p) => p.kind === kind && (next[p.low] as number) >= (next[p.high] as number),
-            );
-            if (!crossed) Object.assign(step, patch, { kind });
+            if (step) Object.assign(step, orderedPatch(step, patch), { kind });
         },
         stepEnabled(state, action: PayloadAction<{ kind: StepKind; on: boolean }>) {
             const { kind, on } = action.payload;

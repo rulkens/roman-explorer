@@ -51,14 +51,20 @@ describe('processingRecipe slice', () => {
         });
     });
 
-    it('a patch that puts black at or above white is ignored, so the processing recipe still parses', () => {
+    it('a fast drag past the paired value lands one step short of it', () => {
+        const stretchOf = (state: ReturnType<typeof reducer>) =>
+            state.current.steps.find((s) => s.kind === 'stretch');
         const at = reducer(undefined, stepPatched({ kind: 'stretch', patch: { white: 0.5 } }));
-        const crossed = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.5 } }));
-        expect(crossed.current).toEqual(at.current);
-        const below = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.4 } }));
-        expect(below.current.steps.find((s) => s.kind === 'stretch')).toMatchObject({
-            black: 0.4,
-            white: 0.5,
+        const black = reducer(at, stepPatched({ kind: 'stretch', patch: { black: 0.9 } }));
+        expect(stretchOf(black)).toMatchObject({ black: 0.49, white: 0.5 });
+        const white = reducer(black, stepPatched({ kind: 'stretch', patch: { white: 0.2 } }));
+        expect(stretchOf(white)).toMatchObject({ black: 0.49, white: 0.5 });
+        const low = reducer(undefined, stepPatched({ kind: 'normalise', patch: { low: 99 } }));
+        const normalise = low.current.steps.find((s) => s.kind === 'normalise');
+        expect(normalise).toMatchObject({ low: 99, high: 99.5 });
+        const high = reducer(low, stepPatched({ kind: 'normalise', patch: { high: 50 } }));
+        expect(high.current.steps.find((s) => s.kind === 'normalise')).toMatchObject({
+            high: 99.1,
         });
     });
 
