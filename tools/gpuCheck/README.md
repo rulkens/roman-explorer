@@ -13,15 +13,16 @@ prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fa
 Then it imports each page check (`PAGE_CHECKS`: `page/checks/accumulate/nanBilinearCheck.ts`, `page/checks/frame/resolveCheck.ts`, `page/checks/accumulate/projectionCheck.ts`, `page/checks/accumulate/noiseCheck.ts`, `page/checks/frame/groupsCheck.ts`, `page/checks/frame/finishCheck.ts`; their shared helpers sit in `page/harness/`)
 in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
 from the app's own modules. The groups, screen, luminance and noise cases run a whole frame through the
-overlay's own `encodeFrame` (`page/harness/groupOnce.ts`), so they prove the app's pass order, not a
-copy of it. The page is retina (dpr 2), so projection errors are in device px.
+overlay's own `encodeFrame` then `encodeOutput` (`page/harness/groupOnce.ts`), so they prove the app's pass order, not a
+copy of it. Every resolved case reads the output pass (`page/harness/outputOnto.ts`) after the resolve's half-float
+display target, as the canvas does. The page is retina (dpr 2), so projection errors are in device px.
 
 | check                      | draws                                                                                                                                                              | passes when                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
 | `nan-bilinear`             | a 2x2 r32float texture `[1, NaN, 3, 5]` onto a 4x4 target                                                                                                          | texel (1, 1): r is the bilinear mean of 1, 3, 5 renormalised (1e-4), g (the finite count) 1 |
 | `nan-all-transparent`      | a texture of four NaN                                                                                                                                              | every target g (the finite count) is 0, so the composite discards it       |
 | `inf-white`                | the same with `[1, +Infinity, 3, 5]` (a saturated tap)                                                                                                             | the saturated tap counts as the stretch's white, not as no data (1e-4)      |
-| `highlight-hue`            | the resolve over one rgba16float texel that gain 2 lifts to linear (3, 1.5, 0.75)                                                                                  | the bytes are sRGB of (1, 0.5, 0.25), hue kept (±1)                         |
+| `highlight-hue`            | the resolve and output pass over one rgba16float texel that gain 2 lifts to linear (3, 1.5, 0.75)                                                                                  | the bytes are sRGB of (1, 0.5, 0.25), hue kept (±1)                         |
 | `lupton-black`             | the resolve, Lupton linear from black -0.1 to 0.9, over a texel of mean -0.05 (below 0, above black)                                                               | each channel less black, scaled by the stretch: sRGB of (0.08, 0.05, 0.02) (±1) |
 | `lupton-softness` | the resolve, Lupton asinh 0 to 2 at display softness 1, over a texel of mean 1 whose softness target holds 0.4 at alpha 2 | the stretch used softness 0.2: sRGB of asinh(5) / asinh(10) (±1) |
 | `noise-fade` | a level-1 chunk draw of v 1.0 over sky 0.9, pooled σ 0.4 at level 0 and 0.1 at level 1, fade k 2, linear, add, through the composite | rgb 0.1 · smoothstep(0, 2, 1) = 0.05, alpha 1 (1e-3, half floats) |
@@ -34,7 +35,7 @@ copy of it. The page is retina (dpr 2), so projection errors are in device px.
 | `luminance-amount-1` | one colour group of W 1 at n 0.25 plus a luminance layer at n 0.5, linear 0 to 1, add, luminance amount 1: the luminance draw summed into its own target, then resolved into rgba32float | the luma set to 0.5, chromaticity kept: sRGB 0.7354 (1e-3) |
 | `luminance-amount-half` | the same at amount 0.5 | luma mix(0.25, 0.5, 0.5) = 0.375: sRGB 0.6461 (1e-3) |
 | `luminance-no-data` | the same at amount 1 with the luminance member NaN | the colour alone, 0.25: sRGB 0.5371 (1e-3) |
-| `finish-identity-<rgb>` | the resolve over a cleared composite texel of seven colours (in range, grey, over range, one channel over, one alone, a negative channel, black), add, every finishing step absent, into rgba32float | the resolve without them: the colour over max(1, peak), clamped, sRGB (1e-3) |
+| `finish-identity-<rgb>` | the resolve and output pass over a cleared composite texel of seven colours (in range, grey, over range, one channel over, one alone, a negative channel, black), add, every finishing step absent, into rgba32float | the resolve without them: the colour over max(1, peak), clamped, sRGB (1e-3) |
 | `finish-identity-gain-0.5` | (2, 1, 0.5) at display gain 0.5 | gain runs before the clip: sRGB of (1, 0.5, 0.25) (1e-3) |
 | `finish-saturation-0` | the same over linear (0.5, 0.2, 0.1) at saturation 0 | grey at its OKLab L 0.6433: 0.6433³ = 0.2662, sRGB 0.5528 (1e-3) |
 | `finish-vibrance-half` | linear (0.5, 0.25, 0.125) (OKLab C 0.081) at vibrance 0.5 | chroma × 1 + 0.5 · (1 − C / 0.33) = 1.377: sRGB (0.78636, 0.51344, 0.29730) (1e-3) |

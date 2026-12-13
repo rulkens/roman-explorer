@@ -16,8 +16,8 @@ const attach = (texture: GPUTexture, loadOp: GPULoadOp): GPURenderPassColorAttac
  * A frame's pass sequence, shared by the frame loop and gpu-check so the check proves this order, not a copy of it.
  * Clears the composite pair; per colour group with sources, sums them into the group target and composites that into
  * the pair (the group's record at g · RECORD_STRIDE_BYTES); sums the luminance sources into their target (cleared even
- * when there are none); the resolve draws the pair and that target onto `output`. With nothing drawn every summed
- * alpha stays 0, and the resolve writes transparent there.
+ * when there are none); the resolve draws the pair and that target into `display`. With nothing drawn every summed
+ * alpha stays 0, and the resolve writes coverage 0 there. `encodeOutput` follows it.
  */
 export function encodeFrame(
     device: GPUDevice,
@@ -63,7 +63,7 @@ export function encodeFrame(
         mix.end();
     });
     sumInto(frame.luminance, frame.luminanceCount);
-    const out = encoder.beginRenderPass({ colorAttachments: [attach(frame.output, 'clear')] });
+    const out = encoder.beginRenderPass({ colorAttachments: [attach(frame.display, 'clear')] });
     out.setPipeline(resolve);
     out.setBindGroup(0, frame.resolveGroup);
     out.draw(FULLSCREEN_VERTICES);

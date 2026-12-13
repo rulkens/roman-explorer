@@ -6,6 +6,7 @@ import {
 } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 import {
     COMPOSITE_TARGET,
+    DISPLAY_TARGET,
     GROUP_TARGET,
     LAYER_RECORD_BYTES,
     LUMINANCE_TARGET,
@@ -27,6 +28,7 @@ import {
 import { checkQuad } from './checkQuad';
 import { gpuBuffer } from './gpuBuffer';
 import { memberTexture } from './memberTexture';
+import { outputOnto } from './outputOnto';
 import { readTexture } from './readTexture';
 
 /** IEEE half-float bits to a number (normals and subnormals; the checks write neither Infinity nor NaN). */
@@ -39,9 +41,10 @@ function halfToFloat(bits: number): number {
 }
 
 /**
- * Runs in the page: one frame through the overlay's own `encodeFrame`, each member a quad over the whole target.
+ * Runs in the page: one frame through the overlay's own `encodeFrame` and output pass, each member a quad over the
+ * whole target.
  * `groups` are the colour groups' members (group k's record at k · 256 B), `luminance` the luminance filter's.
- * Returns the composite pair and the resolve's output at CHECK_TEXEL.
+ * Returns the composite pair and the output pass's rgb at CHECK_TEXEL.
  */
 export async function groupOnce(
     device: GPUDevice,
@@ -60,10 +63,11 @@ export async function groupOnce(
     const sums = sized(COMPOSITE_TARGET.format, readable);
     const softnesses = sized(SOFTNESS_TARGET.format, readable);
     const lit = sized(LUMINANCE_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
+    const resolved = sized(DISPLAY_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
     const output = sized(CHECK_OUTPUT_FORMAT, GPUTextureUsage.COPY_SRC);
     const accumulate = accumulatePipeline(device, GROUP_TARGET);
     const composite = compositePipeline(device);
-    const resolve = resolvePipeline(device, CHECK_OUTPUT_FORMAT);
+    const resolve = resolvePipeline(device);
 
     const sources = [...groups.flat(), ...luminance];
     const packed = packDisplay(
@@ -102,7 +106,7 @@ export async function groupOnce(
         sums,
         softnesses,
         luminance: lit,
-        output,
+        display: resolved,
         groupCounts: groups.map((group) => group.length),
         luminanceCount: luminance.length,
         sourceGroup: (k) =>
@@ -115,6 +119,7 @@ export async function groupOnce(
             }),
         sourceMesh: () => quad,
     });
+    outputOnto(device, encoder, display, resolved, output);
     device.queue.submit([encoder.finish()]);
 
     const [tx, ty] = CHECK_TEXEL;

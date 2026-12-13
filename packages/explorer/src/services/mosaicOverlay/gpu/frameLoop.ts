@@ -7,6 +7,7 @@ import type { SizedTargets } from '../@types/SizedTargets';
 import {
     COMPOSITE_TARGET,
     DISPLAY_BYTES,
+    DISPLAY_TARGET,
     GROUP_TARGET,
     INITIAL_DRAW_CAPACITY,
     LUMINANCE_TARGET,
@@ -20,7 +21,13 @@ import { planDraws } from '../utils/planDraws';
 import { viewAnchor } from '../utils/viewAnchor';
 import { viewBasis } from '../utils/viewBasis';
 import { encodeFrame } from './encodeFrame';
-import { accumulatePipeline, compositePipeline, resolvePipeline } from './pipelines';
+import { encodeOutput } from './encodeOutput';
+import {
+    accumulatePipeline,
+    compositePipeline,
+    outputPipeline,
+    resolvePipeline,
+} from './pipelines';
 import type { createSceneMeshes } from './sceneMeshes';
 import type { createTextures } from './textures';
 
@@ -28,7 +35,7 @@ import type { createTextures } from './textures';
  * A requestAnimationFrame loop that reads `host.readView()` and redraws only when the view moved or `state.dirty`.
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
  * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here); the passes
- * a frame encodes are `encodeFrame`'s.
+ * a frame encodes are `encodeFrame`'s, then `encodeOutput`'s.
  */
 export function startFrameLoop(
     { device, context, format, canvas }: GpuContext,
@@ -39,7 +46,8 @@ export function startFrameLoop(
 ): () => void {
     const accumulate = accumulatePipeline(device, GROUP_TARGET);
     const composite = compositePipeline(device);
-    const resolve = resolvePipeline(device, format);
+    const resolve = resolvePipeline(device);
+    const output = outputPipeline(device, format);
     const uniform = (size: number) =>
         device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     /** `buffer`, or a larger one (doubling) when `records` records at the dynamic-offset stride do not fit. */
@@ -68,14 +76,15 @@ export function startFrameLoop(
         canvas.style.width = `${size[0]}px`;
         canvas.style.height = `${size[1]}px`;
         if (sized)
-            [sized.members, sized.sums, sized.softnesses, sized.luminance].forEach((t) =>
-                t.destroy(),
+            [sized.members, sized.sums, sized.softnesses, sized.luminance, sized.display].forEach(
+                (t) => t.destroy(),
             );
-        const [members, sums, softnesses, luminance] = [
+        const [members, sums, softnesses, luminance, display] = [
             GROUP_TARGET,
             COMPOSITE_TARGET,
             SOFTNESS_TARGET,
             LUMINANCE_TARGET,
+            DISPLAY_TARGET,
         ].map(({ format }) =>
             device.createTexture({
                 size: [width, height],
@@ -99,7 +108,23 @@ export function startFrameLoop(
                 { binding: 3, resource: luminance.createView() },
             ],
         });
-        return { members, sums, softnesses, luminance, compositeGroup, resolveGroup };
+        const outputGroup = device.createBindGroup({
+            layout: output.getBindGroupLayout(0),
+            entries: [
+                { binding: 0, resource: { buffer: displayBuffer } },
+                { binding: 1, resource: display.createView() },
+            ],
+        });
+        return {
+            members,
+            sums,
+            softnesses,
+            luminance,
+            display,
+            compositeGroup,
+            resolveGroup,
+            outputGroup,
+        };
     }
 
     function draw(): void {
@@ -147,19 +172,24 @@ export function startFrameLoop(
         }
 
         const drawLayout = accumulate.getBindGroupLayout(1);
+        const { outputGroup, ...targets } = sized;
         const encoder = device.createCommandEncoder();
         encodeFrame(device, encoder, {
             accumulate,
             composite,
             resolve,
-            ...sized,
+            ...targets,
             frameGroup,
             groupBuffer,
-            output: context.getCurrentTexture(),
             groupCounts: groups.map((group) => group.length),
             luminanceCount: lit.length,
             sourceGroup: (k) => textures.bindGroup(sources[k].id, drawLayout, layerBuffer),
             sourceMesh: (k) => gpuMeshes[k],
+        });
+        encodeOutput(encoder, {
+            output,
+            group: outputGroup,
+            target: context.getCurrentTexture(),
         });
         device.queue.submit([encoder.finish()]);
         state.dirty = false;

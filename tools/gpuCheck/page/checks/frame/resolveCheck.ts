@@ -1,9 +1,8 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): the real resolve shader over each of RESOLVE_CASES, one
- * texel of the composite pair onto a 1x1 rgba8unorm target, read back as bytes.
+ * texel of the composite pair, then the output pass onto a 1x1 rgba8unorm target, read back as bytes.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import { resolvePipeline } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { RESOLVE_CASES, RESOLVE_TOLERANCE_BYTES } from '../../../gpuCheck.constants';
 import { resolveOnce } from '../../harness/resolveOnce';
@@ -12,9 +11,8 @@ import { resolveOnce } from '../../harness/resolveOnce';
 export async function resolveCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
-    const pipeline = resolvePipeline(device, 'rgba8unorm');
     const ran: number[][] = [];
-    for (const check of RESOLVE_CASES) ran.push(await resolveOnce(device, pipeline, check));
+    for (const check of RESOLVE_CASES) ran.push(await resolveOnce(device, check));
     const error = await device.popErrorScope();
     return RESOLVE_CASES.map(({ name, bytes: expected }, k) => {
         if (error) return { name, pass: false, detail: error.message };

@@ -1,6 +1,7 @@
 /**
- * Runs in the page (imported through Vite by gpuCheck.ts): the real resolve over a composite texel a clear writes, so
- * the colour reaches the finishing steps (tone and saturation in OKLab) exactly as given, read back from rgba32float.
+ * Runs in the page (imported through Vite by gpuCheck.ts): the real resolve and output pass over a composite texel a
+ * clear writes, so the colour reaches the finishing steps (tone and saturation in OKLab) as given, through the
+ * half-float display target, read back from rgba32float.
  * Absent steps must give back the resolve without finishing steps; saturation 0, vibrance, the curve and contrast 2
  * land on hand values.
  */

@@ -25,7 +25,7 @@ export const CHECK_TARGET_PX = 4;
 /** Its uv (0.375) lies between all four taps, none with weight 0. */
 export const CHECK_TEXEL: Vec2 = [1, 1];
 export const CHECK_TOLERANCE = 1e-4;
-/** The resolve's target in the checks: float, so a hand value is compared before the canvas's 8-bit rounding. */
+/** The output pass's target in the checks: float, so a hand value is compared before the canvas's 8-bit rounding. */
 export const CHECK_OUTPUT_FORMAT: GPUTextureFormat = 'rgba32float';
 /** `copyTextureToBuffer` needs rows padded to 256 bytes. */
 export const READBACK_ROW_BYTES = 256;

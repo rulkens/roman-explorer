@@ -1,19 +1,14 @@
-// Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, gain, tone and
-// saturation (finish), sRGB, premultiplied out.
+// Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance and gain, written
+// display-linear into the display target with alpha the coverage (1, or 0 where no data); the output pass finishes.
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var summed: texture_2d<f32>;
 @group(0) @binding(2) var softnesses: texture_2d<f32>;
 @group(0) @binding(3) var luminance: texture_2d<f32>;
 
-// The canvas format is 8-bit unorm (not -srgb), so the transfer curve is applied here.
-fn srgbEncode(c: vec3f) -> vec3f {
-    return select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, 12.92 * c, c <= vec3f(0.0031308));
-}
-
 @fragment fn fs_resolve(@builtin(position) pos: vec4f) -> @location(0) vec4f {
     let s = textureLoad(summed, vec2i(pos.xy), 0);
     if (s.a <= 0.0) {
-        return vec4f(0.0); // no data: Aladin shows through
+        return vec4f(0.0); // no data: the output pass leaves Aladin showing through
     }
     var c = s.rgb / s.a;
     if (display.combine == COMBINE_SCREEN) {
@@ -40,7 +35,7 @@ fn srgbEncode(c: vec3f) -> vec3f {
         let yt = mix(y, stretch(l.r / l.g, display, l.b / l.g), display.lumAmount);
         c = select(vec3f(yt), c * yt / y, y > LUMA_MIN);
     }
-    // Gain is exposure, so it runs before finish's hue-preserving clip: a gain below 1 brings a clipped core back.
-    c = srgbEncode(finish(c * display.gain, display));
-    return vec4f(c * display.opacity, display.opacity);
+    // Gain is exposure, so it runs here, before the output pass's hue-preserving clip: a gain below 1 brings a
+    // clipped core back.
+    return vec4f(c * display.gain, 1.0);
 }

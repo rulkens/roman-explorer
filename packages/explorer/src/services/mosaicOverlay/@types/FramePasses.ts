@@ -18,7 +18,8 @@ export type FramePasses = {
     sums: GPUTexture;
     softnesses: GPUTexture;
     luminance: GPUTexture;
-    output: GPUTexture;
+    /** The resolve's target (DISPLAY_TARGET); the output pass reads it. */
+    display: GPUTexture;
     /** Sources per colour group (index = group), then the luminance filter's count. */
     groupCounts: number[];
     luminanceCount: number;

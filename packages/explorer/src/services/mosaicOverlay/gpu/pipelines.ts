@@ -1,5 +1,15 @@
-import { COMPOSITE_TARGET, MESH_VERTEX_BUFFERS, SOFTNESS_TARGET } from '../mosaicOverlay.constants';
-import { ACCUMULATE_WGSL, COMPOSITE_WGSL, RESOLVE_WGSL } from '../shaders/overlayShaders.constants';
+import {
+    COMPOSITE_TARGET,
+    DISPLAY_TARGET,
+    MESH_VERTEX_BUFFERS,
+    SOFTNESS_TARGET,
+} from '../mosaicOverlay.constants';
+import {
+    ACCUMULATE_WGSL,
+    COMPOSITE_WGSL,
+    OUTPUT_WGSL,
+    RESOLVE_WGSL,
+} from '../shaders/overlayShaders.constants';
 
 /**
  * The accumulate pipeline into `target` (the overlay's GROUP_TARGET; the GPU check's unblended rgba32float).
@@ -63,12 +73,22 @@ export function compositePipeline(device: GPUDevice): GPURenderPipeline {
     });
 }
 
-/** The fullscreen resolve onto the canvas (`format`), premultiplied by the shader itself, so unblended. */
-export function resolvePipeline(device: GPUDevice, format: GPUTextureFormat): GPURenderPipeline {
+/** The fullscreen resolve of the composite pair into DISPLAY_TARGET. */
+export function resolvePipeline(device: GPUDevice): GPURenderPipeline {
     const module = device.createShaderModule({ code: RESOLVE_WGSL });
     return device.createRenderPipeline({
         layout: 'auto',
         vertex: { module, entryPoint: 'vs_fullscreen' },
-        fragment: { module, entryPoint: 'fs_resolve', targets: [{ format }] },
+        fragment: { module, entryPoint: 'fs_resolve', targets: [DISPLAY_TARGET] },
+    });
+}
+
+/** The fullscreen output pass onto the canvas (`format`), premultiplied by the shader itself, so unblended. */
+export function outputPipeline(device: GPUDevice, format: GPUTextureFormat): GPURenderPipeline {
+    const module = device.createShaderModule({ code: OUTPUT_WGSL });
+    return device.createRenderPipeline({
+        layout: 'auto',
+        vertex: { module, entryPoint: 'vs_fullscreen' },
+        fragment: { module, entryPoint: 'fs_output', targets: [{ format }] },
     });
 }

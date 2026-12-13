@@ -82,12 +82,15 @@ export const LUMINANCE_TARGET = GROUP_TARGET;
  * can divide by the weight; r16float Σ softness · mean(weight), which the resolve divides by alpha. */
 export const COMPOSITE_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
 export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend: SUMMED };
+/** The resolve's target, unblended: display-linear rgb (combine, luminance, gain) and alpha the coverage, 0 or 1; the
+ * output pass finishes it. Half floats like the pair upstream, so the split loses no precision the frame keeps. */
+export const DISPLAY_TARGET: GPUColorTargetState = { format: 'rgba16float' };
 /** Mesh vertex buffers: location 0 the f32 offset from the anchor, location 1 the uv. */
 export const MESH_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
     { arrayStride: 12, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }] },
     { arrayStride: 8, attributes: [{ shaderLocation: 1, offset: 0, format: 'float32x2' }] },
 ];
-/** The composite's and resolve's fullscreen triangle. */
+/** The fullscreen passes' triangle (composite, resolve, output). */
 export const FULLSCREEN_VERTICES = 3;
 
 export const OVERLAY_EMPTY_SCENE: OverlayScene = { cells: [] };

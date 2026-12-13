@@ -1,7 +1,7 @@
 /**
  * Byte-layout contract: the WGSL of the overlay's passes and the uniforms `packView`/`packDisplay` must write.
  * View, accumulate g0 b0 (64 B): m mat3x3f @0 (three columns, each padded to 16 B), p vec4f @48.
- * Display, accumulate g0 b1 = composite g0 b0 = resolve g0 b0 (128 B): curve u32 @0 (0 asinh, 1 linear, 2 log),
+ * Display, accumulate g0 b1 = composite g0 b0 = resolve g0 b0 = output g0 b0 (128 B): curve u32 @0 (0 asinh, 1 linear, 2 log),
  *   combine u32 @4 (0 lupton, 1 add, 2 screen), colormap u32 @8 (0 none, 1 afmhot, 2 grey), black @12, white @16, softness @20,
  *   gain @24, opacity @28, soften u32 @32 (0 fixed, 1 noise), noiseSigmas @36, fade u32 @40 (0 off, 1 on), fadeK @44,
  *   lumAmount @48 (0 = no luminance step), curveY vec4f @64 and curveY4 @96 (the tone knots' output L),
@@ -14,6 +14,7 @@
  * Composite targets = resolve g0 b1, g0 b2: rgba16float (weighted rgb, screen: Σ −ln(1 − weighted rgb); alpha the
  *   weight), r16float Σ softness · mean(weight).
  * Luminance target = resolve g0 b3: the group target's layout, the luminance filter's draws summed by accumulate.
+ * Display target = output g0 b1: rgba16float, display-linear rgb (combine, luminance, gain), alpha coverage 0 or 1.
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
@@ -23,6 +24,7 @@ import composite from './composite.wgsl?raw';
 import display from './display.wgsl?raw';
 import finish from './finish.wgsl?raw';
 import fullscreen from './fullscreen.wgsl?raw';
+import output from './output.wgsl?raw';
 import projection from './projection.wgsl?raw';
 import resolve from './resolve.wgsl?raw';
 import sampling from './sampling.wgsl?raw';
@@ -45,8 +47,13 @@ export const RESOLVE_WGSL = [
     fullscreen,
     `const LUMA = vec3f(${LUMA.join(', ')});`,
     `const LUMA_MIN = ${LUMA_MIN};`,
+    resolve,
+].join('\n');
+export const OUTPUT_WGSL = [
+    display,
+    fullscreen,
     `const CONTRAST_PIVOT = ${CONTRAST_PIVOT};`,
     `const CHROMA_MAX = ${CHROMA_MAX};`,
     finish,
-    resolve,
+    output,
 ].join('\n');
