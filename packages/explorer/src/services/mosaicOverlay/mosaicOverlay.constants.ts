@@ -66,7 +66,7 @@ export const LAYER_RECORD_BYTES = 48;
 export const GROUP_RECORD_BYTES = 16;
 export const RECORD_STRIDE_BYTES = 256;
 export const RECORD_STRIDE_FLOATS = RECORD_STRIDE_BYTES / 4;
-/** Records a buffer holds before it first grows (doubling). */
+/** Draw records the layer buffer holds before it first grows (doubling). */
 export const INITIAL_DRAW_CAPACITY = 64;
 
 /** Summed with blend one/one on colour and alpha: every pass adds into its targets. */
@@ -78,7 +78,7 @@ const SUMMED: GPUBlendState = {
 export const GROUP_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
 /** The luminance filter sums as a colour group does, into its own texture; the resolve reads it, no composite. */
 export const LUMINANCE_TARGET = GROUP_TARGET;
-/** The composite's pair, summed over groups: rgb the weighted stretched values and alpha the weight, so the resolve
+/** The composite's pair, summed over groups: rgb the weighted group values (add: stretched) and alpha the weight, so the resolve
  * can divide by the weight; r16float Σ softness · mean(weight), which the resolve divides by alpha. */
 export const COMPOSITE_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
 export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend: SUMMED };

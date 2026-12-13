@@ -1,5 +1,5 @@
 /**
- * Byte-layout contract: the WGSL of the overlay's three passes and the uniforms `packView`/`packDisplay` must write.
+ * Byte-layout contract: the WGSL of the overlay's passes and the uniforms `packView`/`packDisplay` must write.
  * View, accumulate g0 b0 (64 B): m mat3x3f @0 (three columns, each padded to 16 B), p vec4f @48.
  * Display, accumulate g0 b1 = composite g0 b0 = resolve g0 b0 (128 B): curve u32 @0 (0 asinh, 1 linear, 2 log),
  *   combine u32 @4 (0 lupton, 1 add, 2 screen), colormap u32 @8 (0 none, 1 afmhot, 2 grey), black @12, white @16, softness @20,
