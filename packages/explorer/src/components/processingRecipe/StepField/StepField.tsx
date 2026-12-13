@@ -8,6 +8,7 @@
 
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+import Select from '@roman-explorer/shared/components/common/Select/Select';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
 import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpec';
 import CurveField from '../CurveField/CurveField';
@@ -46,23 +47,15 @@ function StepField({
                 <label className={styles.label} htmlFor={selectId}>
                     {spec.label}
                 </label>
-                <select
+                <Select
                     id={selectId}
                     aria-describedby={notes.length > 0 ? notesId : undefined}
-                    className={styles.select}
                     value={String(value)}
-                    onChange={(e) => onChange(e.target.value)}
-                >
-                    {spec.options.map(({ value: option, label }) => (
-                        <option
-                            key={option}
-                            value={option}
-                            disabled={Object.hasOwn(blocked, option)}
-                        >
-                            {label}
-                        </option>
-                    ))}
-                </select>
+                    options={spec.options.map((option) => option.value)}
+                    labels={Object.fromEntries(spec.options.map((o) => [o.value, o.label]))}
+                    disabledOptions={Object.keys(blocked)}
+                    onChange={onChange}
+                />
                 {notes.length > 0 && (
                     <div id={notesId} className={styles.blockedNotes}>
                         {notes.map((note) => (

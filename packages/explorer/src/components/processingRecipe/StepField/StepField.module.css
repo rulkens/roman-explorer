@@ -10,16 +10,6 @@
     color: var(--color-fg-dim);
 }
 
-.select {
-    font: inherit;
-    min-height: var(--control-height);
-    padding: var(--space-2) var(--space-3);
-    border: 1px solid var(--border-control);
-    border-radius: var(--radius-md);
-    background: var(--surface-control);
-    color: var(--color-fg);
-}
-
 .noted {
     display: grid;
     gap: var(--space-1);

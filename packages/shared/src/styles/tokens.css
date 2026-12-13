@@ -118,6 +118,10 @@
     --color-filter-f213: #d07178;
     --color-filter-f146: #8d989a;
 
+    /* ── Disabled ─────────────────────────────────────────────────────────── */
+    /* The one muted look: every disabled control, option and switch fades by this, so a swatch or icon reads dead too. */
+    --opacity-disabled: 0.45;
+
     /* ── Focus + shadow ─────────────────────────────────────────────────── */
 
     --focus-ring: rgba(160, 200, 255, 0.5);
