@@ -386,7 +386,7 @@ balanceWeights(colours: Record<FilterId, Vec3>): Record<FilterId, Vec3>
 
 **review: yes**
 
-**Files:** `packages/explorer/src/@types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd}.ts`, `packages/explorer/src/@types/seams/{NeighbourPair,PairOffset}.ts` → `@types/overlay/` (move; folder-size ruling), `packages/explorer/src/store/mosaic/mosaicSaga/utils/wantedChunks.ts`, `packages/explorer/src/utils/levels/{visibleChunks,targetLevel}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/drawableLevel.ts`, `packages/explorer/src/utils/sky/viewRadiusOf.ts`, `packages/explorer/tests/levels/{wantedChunks,drawableLevel}.test.ts` (all create).
+**Files:** `packages/explorer/src/@types/overlay/{OverlayView,OverlayScene,SceneCell,SceneCoadd}.ts`, `packages/explorer/src/@types/seams/{NeighbourPair,PairOffset}.ts` → `@types/overlay/` (move; folder-size ruling), `packages/explorer/src/store/mosaic/mosaicSaga/utils/wantedChunks.ts`, `packages/explorer/src/utils/levels/{visibleChunks,targetLevel}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/drawableLevel.ts`, `packages/explorer/src/utils/sky/viewRadiusOf.ts`, `packages/explorer/tests/levels/wantedChunks.test.ts` (all create).
 
 **Contract:**
 
@@ -407,7 +407,6 @@ One home for "what is on screen": the fetch side (`wantedChunks`) and the draw s
 - [ ] Test `the level choice is a ≤ classifier`: a view whose device pixel equals level 2's pixel exactly picks 2; a hair coarser still 2; a hair finer picks 1 (boundary distinguishes `<` from `≤`).
 - [ ] Test `coarse levels come first and nothing out of view`: a scene with one cell in view and one 5° away → only the first cell's keys, with levels in non-increasing order (5 first).
 - [ ] Test `centre outwards within a level`: level 0 at a deep zoom → the chunk under the view centre is first.
-- [ ] Test `drawableLevel never yields two levels and falls back to the preview` (property over random residency sets: result is null or one level whose keys are all resident and no finer level qualifies).
 - [ ] Commit.
 
 ### Task 11: Sky meshes and the view basis
