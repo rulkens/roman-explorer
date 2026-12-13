@@ -11,6 +11,7 @@ import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import type { MeasuredRange } from '../../../@types/recipe/editor/MeasuredRange';
 import { PREP_ROWS, STEP_KINDS, STEP_REGISTRY } from '../../../recipes/recipes.constants';
+import { enableConflict } from '../../../utils/recipe/editor/enableConflict';
 import StepFields from '../StepFields/StepFields';
 import StepRow from '../StepRow/StepRow';
 import { PREPARE_HEADING, RENDER_HEADING, STEP_OFF_SUMMARY } from './StepEditor.constants';
@@ -72,12 +73,14 @@ function StepEditor({
                         required={required}
                         enabled={step !== undefined}
                         open={open}
+                        enableNote={enableConflict(steps, kind)}
                         onToggle={editable ? () => setOpenKind(open ? null : kind) : undefined}
                         onEnable={(on) => onEnable(kind, on)}
                     >
                         {open && (
                             <StepFields
                                 step={step}
+                                steps={steps}
                                 filters={filters}
                                 measured={measured}
                                 sigmaAvailable={sigmaAvailable}

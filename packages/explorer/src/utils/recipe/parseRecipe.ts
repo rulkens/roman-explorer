@@ -7,6 +7,7 @@ import { STEP_KINDS, STEP_REGISTRY } from '../../recipes/recipes.constants';
 import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
 import { CURVE_KNOTS } from '../../recipes/steps/toneStep.constants';
 import { IMAGING_FILTERS } from '../filters/filters.constants';
+import { recipeConflicts } from './recipeConflicts';
 import { upgradeV1 } from './upgradeV1';
 import { isRecord } from '../fields/isRecord';
 
@@ -116,26 +117,11 @@ export function parseRecipe(input: unknown): Recipe | RecipeIssue[] {
         }
     });
 
-    const colour = found.get('colour');
-    const combine = found.get('combine') ?? STEP_REGISTRY.combine.defaults;
-    if (
-        colour?.kind === 'colour' &&
-        colour.mode === 'colormap' &&
-        combine.kind === 'combine' &&
-        combine.mode !== 'add'
-    ) {
-        issues.push({
-            step: indexOf.get('colour') ?? null,
-            message: 'Colour map needs Combine set to Add',
-        });
-    }
-    // A map has no chromaticity for a luminance layer to keep.
-    if (colour?.kind === 'colour' && colour.mode === 'colormap' && found.has('luminance')) {
-        issues.push({
-            step: indexOf.get('luminance') ?? null,
-            message: 'Luminance needs Colour set to Filter hues',
-        });
-    }
+    // Rules see the steps in file order; their indexes map back to the file's.
+    const fileSteps = [...found.values()];
+    const fileIndexes = [...indexOf.values()];
+    for (const { step, message } of recipeConflicts(fileSteps))
+        issues.push({ step: step === null ? null : fileIndexes[step], message });
     if (issues.length) return issues;
 
     const steps = STEP_KINDS.flatMap((kind) => {

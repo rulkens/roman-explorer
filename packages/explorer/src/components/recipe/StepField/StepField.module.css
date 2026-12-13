@@ -30,3 +30,10 @@
     font-size: var(--font-size-sm);
     color: var(--color-fg-dim);
 }
+
+.blockedNote {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-fg-dim);
+}

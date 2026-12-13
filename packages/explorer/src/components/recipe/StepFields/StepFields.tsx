@@ -15,6 +15,7 @@ import type { MeasuredRange } from '../../../@types/recipe/editor/MeasuredRange'
 import { STEP_REGISTRY } from '../../../recipes/recipes.constants';
 import { drawnStep } from '../../../utils/fields/drawnStep';
 import { fieldState } from '../../../utils/fields/fieldState';
+import { choiceConflicts } from '../../../utils/recipe/editor/choiceConflicts';
 import FilterNumbers from '../FilterNumbers/FilterNumbers';
 import StepField from '../StepField/StepField';
 import { RESET_STEP_LABEL } from './StepFields.constants';
@@ -22,6 +23,8 @@ import styles from './StepFields.module.css';
 
 export type StepFieldsProps = {
     readonly step: Step;
+    /** All the recipe's steps, for the options a cross-step rule blocks. */
+    readonly steps: Step[];
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
@@ -38,6 +41,7 @@ export type StepFieldsProps = {
 
 function StepFields({
     step,
+    steps,
     filters,
     measured,
     sigmaAvailable,
@@ -72,6 +76,7 @@ function StepFields({
                         value={values[spec.key]}
                         onChange={(value) => onField(step.kind, spec.key, value)}
                         disabled={stateOf(spec) === 'disabled'}
+                        blocked={choiceConflicts(steps, step.kind, spec)}
                     />
                 ),
             )}

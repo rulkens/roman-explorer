@@ -2,10 +2,11 @@
  * StepRow — one render step in the step editor: on/off (or a tick for a required step), its
  * label and summary, and its fields when open. Escape closes an open row before the section
  * around it sees the key, and focus returns to the row's toggle so the next key still works.
- * An opened row scrolls into the panel's view, so its fields never open below the fold.
+ * A step whose switching on would break a cross-step rule has its checkbox disabled and says why
+ * (`enableNote`). An opened row scrolls into the panel's view, so its fields never open below the fold.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import cx from 'classnames';
 import { REQUIRED_LABEL } from './StepRow.constants';
@@ -17,6 +18,8 @@ export type StepRowProps = {
     readonly required: boolean;
     readonly enabled: boolean;
     readonly open: boolean;
+    /** The issue switching this step on would add; the checkbox is disabled while it is set. */
+    readonly enableNote?: string | null;
     /** Absent when there is nothing to edit: a step with no fields, or one switched off. */
     readonly onToggle?: () => void;
     readonly onEnable: (on: boolean) => void;
@@ -29,12 +32,14 @@ function StepRow({
     required,
     enabled,
     open,
+    enableNote,
     onToggle,
     onEnable,
     children,
 }: StepRowProps): ReactNode {
     const toggle = useRef<HTMLButtonElement>(null);
     const root = useRef<HTMLDivElement>(null);
+    const noteId = useId();
 
     useEffect(() => {
         if (open) root.current?.scrollIntoView({ block: 'nearest' });
@@ -66,6 +71,8 @@ function StepRow({
                         className={styles.check}
                         checked={enabled}
                         aria-label={label}
+                        disabled={!enabled && !!enableNote}
+                        aria-describedby={enableNote ? noteId : undefined}
                         onChange={(event) => onEnable(event.target.checked)}
                     />
                 </label>
@@ -88,6 +95,11 @@ function StepRow({
                 </button>
             ) : (
                 <span className={styles.fixed}>{text}</span>
+            )}
+            {enableNote && !enabled && (
+                <p id={noteId} className={styles.note}>
+                    {enableNote}
+                </p>
             )}
             {open && <div className={styles.body}>{children}</div>}
         </div>

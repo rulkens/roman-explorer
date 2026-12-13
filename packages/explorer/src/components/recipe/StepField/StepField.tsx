@@ -2,7 +2,8 @@
  * StepField — one editable field of a recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
  * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
- * A disabled number field says why under its slider (`disabledNote`).
+ * A disabled number field says why under its slider (`disabledNote`); a choice option that would
+ * break a cross-step rule is disabled and named under the select (`blocked`).
  */
 
 import { useId } from 'react';
@@ -19,9 +20,17 @@ export type StepFieldProps = {
     readonly value: unknown;
     readonly onChange: (value: unknown) => void;
     readonly disabled?: boolean;
+    /** Choice options whose pick would add an issue, each with the note naming it. */
+    readonly blocked?: Record<string, string>;
 };
 
-function StepField({ spec, value, onChange, disabled = false }: StepFieldProps): ReactNode {
+function StepField({
+    spec,
+    value,
+    onChange,
+    disabled = false,
+    blocked = {},
+}: StepFieldProps): ReactNode {
     const selectId = useId();
     if (spec.type === 'choice') {
         return (
@@ -36,11 +45,16 @@ function StepField({ spec, value, onChange, disabled = false }: StepFieldProps):
                     onChange={(e) => onChange(e.target.value)}
                 >
                     {spec.options.map(({ value: option, label }) => (
-                        <option key={option} value={option}>
+                        <option key={option} value={option} disabled={option in blocked}>
                             {label}
                         </option>
                     ))}
                 </select>
+                {Object.values(blocked).map((note) => (
+                    <p key={note} className={styles.blockedNote}>
+                        {note}
+                    </p>
+                ))}
             </div>
         );
     }
