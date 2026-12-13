@@ -970,6 +970,7 @@ tools/gpuCheck/page/noiseCheck.ts
 - An MD5 toggle.
 - Combining layer σ in quadrature for Lupton.
 - A finer σ grid.
+- Sky steps between exposures inside one coadd: NGC 2862's F213 has a 45° exposure box +0.56σ above its surroundings (F062 −0.25σ), which reads as a diagonal hue edge once black sits at p5. Every filter is finite on both sides, so it is not a coverage edge, and a per-tile offset cannot remove it. It belongs to a later sky-surface background step (look round 1, finding 8).
 
 ### Task 26: Close-out
 
