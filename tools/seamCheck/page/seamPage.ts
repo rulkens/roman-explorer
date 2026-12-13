@@ -3,6 +3,8 @@
  * context: it selects the block, says when a view is fully drawn, and measures the overlay's drawn frame along
  * the block's lines. Module state carries the block between the launcher's calls.
  */
+import type { ChannelStep } from '../@types/ChannelStep';
+import type { SeamMode } from '../@types/SeamMode';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { drawableLevel } from '../../../packages/explorer/src/services/mosaicOverlay/utils/drawableLevel';
@@ -29,7 +31,7 @@ import {
     SEAM_CELLS,
     SEAM_FILTERS,
     SEAM_OPACITY,
-    SEAM_SKY_PERCENT,
+    SEAM_SEGMENTS,
     SEAM_STEP_MAX_SIGMA,
 } from '../seamCheck.constants';
 import { appContext } from './appContext';
@@ -38,6 +40,7 @@ import { channelSteps } from './stats/channelSteps';
 import { channelValues } from './stats/channelValues';
 import { chunkBorders } from './geometry/chunkBorders';
 import { describeSteps } from './stats/describeSteps';
+import { segmentSteps } from './stats/segmentSteps';
 import { discPixels } from './stats/discPixels';
 import { linePixels } from './geometry/linePixels';
 import { readOverlay } from './readOverlay';
@@ -69,7 +72,6 @@ export async function seamSetup(): Promise<string> {
         });
     });
     store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } }));
-    store.dispatch(stepPatched({ kind: 'normalise', patch: { low: SEAM_SKY_PERCENT } }));
     store.dispatch(mixChanged(SEAM_FILTERS.map((filter) => ({ filter }))));
     store.dispatch(selectionChanged({ kind: 'skycells', names: SEAM_CELLS }));
     const source = appContext('levelSource');
@@ -82,6 +84,12 @@ export async function seamSetup(): Promise<string> {
 
 export function seamGoto(fovDeg: number): void {
     appContext('skyAdapter').setView({ center: geometry.corner, fovDeg, rotationDeg: 0 });
+}
+
+export function seamMode({ soften, fade }: SeamMode): void {
+    store.dispatch(stepPatched({ kind: 'stretch', patch: { soften } }));
+    store.dispatch(stepEnabled({ kind: 'fade', on: fade !== null }));
+    if (fade !== null) store.dispatch(stepPatched({ kind: 'fade', patch: { k: fade } }));
 }
 
 export function seamBackground(on: boolean): void {
@@ -146,12 +154,16 @@ export async function seamMeasure(zoom: string, background: boolean): Promise<Gp
     const level = drawnLevel(view);
     const stepRow = (kind: string, line: SeamLine, required: boolean): GpuCheckResult => {
         const { a, b } = pixelsOf(line);
-        const steps = channelSteps(channelValues(data, a), channelValues(data, b));
-        const pass = steps.every((s) => s.step <= SEAM_STEP_MAX_SIGMA * s.sigma);
+        const segments = segmentSteps(data, a, b, SEAM_SEGMENTS);
+        const worstRatio = (steps: ChannelStep[]) => Math.max(...steps.map((s) => s.ratio));
+        const steps = segments.reduce((w, s) => (worstRatio(s) > worstRatio(w) ? s : w));
+        const pass = segments.every((seg) =>
+            seg.every((s) => s.step <= SEAM_STEP_MAX_SIGMA * s.sigma),
+        );
         return {
             name: `${kind} ${zoom} L${level} bg-${background ? 'on' : 'off'} ${line.name}`,
             pass: pass || !required,
-            detail: `${describeSteps(steps)}  (${a.length}|${b.length} px)${required ? '' : pass ? '  no step' : '  step shown'}`,
+            detail: `${describeSteps(steps)} worst of ${segments.length}  (${a.length}|${b.length} px)${required ? '' : pass ? '  no step' : '  step shown'}`,
         };
     };
     const rows = geometry.boundaries.map((line) => stepRow('seam', line, background));
