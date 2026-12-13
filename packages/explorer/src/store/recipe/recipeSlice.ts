@@ -1,5 +1,6 @@
 import { createSlice, original } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
@@ -22,6 +23,11 @@ export const recipeSlice = createSlice({
             // The last save's outcome belongs to the recipe it saved, not to this one.
             state.disk = 'unknown';
             state.diskReason = null;
+        },
+        // Callers pass filter-id order (mixAfterPick keeps it), the order parseRecipe gives a source.
+        // Null only when a pick lands back on the area's default.
+        mixChanged(state, action: PayloadAction<MixLayer[] | null>) {
+            state.current.mix = action.payload;
         },
         stepPatched(
             state,
@@ -52,7 +58,7 @@ export const recipeSlice = createSlice({
             const at = state.current.steps.findIndex((s) => s.kind === action.payload);
             if (at >= 0) state.current.steps[at] = defaultStep(action.payload);
         },
-        // The saga has baked the mix's picks in; the disk write starts now.
+        // The disk write starts now.
         recipeStored(state, action: PayloadAction<Recipe>) {
             state.saved[action.payload.id] = action.payload;
             state.current = action.payload;

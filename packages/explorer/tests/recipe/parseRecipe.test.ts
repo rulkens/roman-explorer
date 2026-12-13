@@ -4,33 +4,52 @@ import { PRESET_RECIPES } from '../../src/recipes/presets/presets.constants';
 import { DEFAULT_RECIPE_ID, STEP_REGISTRY } from '../../src/recipes/recipes.constants';
 import { parseRecipe } from '../../src/utils/recipe/parseRecipe';
 
-const file = (steps: unknown[], version: unknown = 1) => ({
+const file = (steps: unknown[], version: unknown = 2, mix: unknown = null) => ({
     version,
     id: 'x',
     name: 'X',
     updatedAt: '2026-12-12T00:00:00.000Z',
+    mix,
     steps,
 });
+const mixOf = (out: Recipe | unknown[]) => (out as Recipe).mix;
 
 describe('parseRecipe', () => {
     it('every preset parses', () => {
         for (const preset of PRESET_RECIPES) {
             const out = parseRecipe(preset);
             expect(Array.isArray(out)).toBe(false);
-            expect((out as Recipe).steps.map((s) => s.kind)).toEqual([
-                'background',
-                'normalise',
-                'stretch',
-                'colour',
-                'combine',
-                'display',
-            ]);
+            // Every step survives as the file wrote it: nothing filled in from a registry default.
+            expect((out as Recipe).steps).toEqual((preset as Recipe).steps);
+            expect(mixOf(out)).toEqual((preset as Recipe).mix);
         }
     });
 
     it('an unknown version returns one issue and no recipe', () => {
-        const out = parseRecipe(file([{ kind: 'nonsense' }], 2));
-        expect(out).toEqual([{ step: null, message: expect.stringContaining('version 2') }]);
+        const out = parseRecipe(file([{ kind: 'nonsense' }], 3));
+        expect(out).toEqual([{ step: null, message: expect.stringContaining('version 3') }]);
+    });
+
+    it('a mix entry naming no imaging filter, repeating one, or with a colour outside 0–1 is an issue', () => {
+        const bad = [
+            [{ filter: 'F999' }],
+            [{ filter: 'F158' }, { filter: 'F158', color: [1, 0, 0] }],
+            [{ filter: 'F158', color: [1.5, 0, 0] }],
+        ];
+        for (const mix of bad)
+            expect(parseRecipe(file([], 2, mix))).toEqual([
+                { step: null, message: expect.stringContaining('Mix entry') },
+            ]);
+    });
+
+    it('a recipe without a mix key gets the area default, as mix null', () => {
+        const { mix: _, ...noMix } = file([]);
+        expect(mixOf(parseRecipe(noMix))).toBeNull();
+    });
+
+    it('the mix comes out in filter order', () => {
+        const out = parseRecipe(file([], 2, [{ filter: 'F213' }, { filter: 'F062' }]));
+        expect(mixOf(out)).toEqual([{ filter: 'F062' }, { filter: 'F213' }]);
     });
 
     it('an unknown step kind is named in the issue', () => {
@@ -53,6 +72,52 @@ describe('parseRecipe', () => {
             file([{ kind: 'stretch' }, { kind: 'colour', mode: 'colormap', map: 'grey' }]),
         );
         expect(out).toEqual([{ step: 1, message: 'Colour map needs Combine set to Add' }]);
+    });
+
+    it('screen parses', () => {
+        const out = parseRecipe(file([{ kind: 'combine', mode: 'screen' }])) as Recipe;
+        expect(out.steps.find((s) => s.kind === 'combine')).toEqual({
+            kind: 'combine',
+            mode: 'screen',
+        });
+    });
+
+    it('colormap with screen is rejected on the colour step', () => {
+        const out = parseRecipe(
+            file([
+                { kind: 'colour', mode: 'colormap', map: 'grey' },
+                { kind: 'combine', mode: 'screen' },
+            ]),
+        );
+        expect(out).toEqual([{ step: 0, message: 'Colour map needs Combine set to Add' }]);
+    });
+
+    it('luminance with a colour map is rejected', () => {
+        const out = parseRecipe(
+            file([
+                { kind: 'colour', mode: 'colormap', map: 'grey' },
+                { kind: 'combine', mode: 'add' },
+                { kind: 'luminance', filter: 'F146', amount: 1 },
+            ]),
+        );
+        expect(out).toEqual([{ step: 2, message: 'Luminance needs Colour set to Filter hues' }]);
+    });
+
+    it('a falling curve is rejected on the tone step', () => {
+        const out = parseRecipe(
+            file([{ kind: 'tone', contrast: 1, curve: [0, 0.6, 0.5, 0.8, 1] }]),
+        );
+        expect(out).toEqual([
+            {
+                step: 0,
+                message: 'Tone: Curve points must rise from left to right, each from 0 to 1',
+            },
+        ]);
+    });
+
+    it('a curve of four points is rejected', () => {
+        const out = parseRecipe(file([{ kind: 'tone', curve: [0, 0.3, 0.7, 1] }]));
+        expect(out).toEqual([{ step: 0, message: expect.stringContaining('Curve points') }]);
     });
 
     it('a missing param takes its registry default', () => {

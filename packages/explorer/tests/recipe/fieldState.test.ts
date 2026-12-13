@@ -35,3 +35,18 @@ describe('fieldState', () => {
         expect(states('fixed', false)).toEqual(['shown', 'hidden']);
     });
 });
+
+describe('fieldState of an idle step', () => {
+    it('disables every number field, with or without showWhen', () => {
+        const none = () => undefined;
+        expect(fieldState(spec('black'), none, none, true)).toBe('disabled');
+        expect(fieldState(spec('softness'), none, none, true)).toBe('disabled');
+    });
+
+    it('an idle step keeps its choices live', () => {
+        const none = () => undefined;
+        const [filter, amount] = STEP_REGISTRY.luminance.fields;
+        expect(fieldState(filter, none, none, true)).toBe('shown');
+        expect(fieldState(amount, none, none, true)).toBe('disabled');
+    });
+});

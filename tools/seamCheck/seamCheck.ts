@@ -1,30 +1,32 @@
 /**
  * seam-check: the owner's seam acceptance check (`npm run seam-check -- --url http://[::1]:<port>`).
  *
- * Headless GPU Chromium opens the running explorer on a 2x2 block of fully covered skycells, selects it in three
- * filters, waits until each zoom is fully drawn and reads the overlay back: across every shared boundary the
- * step between 4 px strips' medians must stay within the pixel noise (SEAM_STEP_MAX_SIGMA), with no
- * transparent pixel on the line; chunk borders and a level switch likewise. Background off is reported too.
- * Exit 1 on any FAIL or a software adapter. Cold, the 12 coadds build first (minutes); warm, about a minute.
+ * Headless GPU Chromium opens the running explorer on each field (SEAM_FIELDS: a 2x2 block of fully covered
+ * skycells, its filters and preset), waits until each zoom is fully drawn and reads the overlay back: across
+ * every shared boundary the step left after fitting out the sky's gradient (rampStep) must stay within the
+ * pixel noise (SEAM_STEP_MAX_SIGMA), with no transparent pixel on the line; chunk borders and a level switch
+ * likewise. Background off is reported too. Exit 1 on any FAIL or a software adapter. Cold, the coadds build
+ * first (minutes); warm, a few minutes.
  */
 import { mkdirSync } from 'node:fs';
 import type { AutomationWindow } from '@roman-explorer/shared/@types/automation/AutomationWindow';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import type { Page } from 'playwright';
-import type { GpuCheckResult } from '../gpuCheck/@types/GpuCheckResult';
+import type { Browser, Page } from 'playwright';
 import { assertWebGpu } from '../shot/assertWebGpu';
 import { launchGpuChromium } from '../shot/launchGpuChromium';
-import { APP_TITLE, DEFAULT_URL } from '../shot/shot.constants';
+import { APP_TITLE, URL_REQUIRED } from '../shot/shot.constants';
 import type { DrawnState } from './@types/DrawnState';
 import type { SeamArgs } from './@types/SeamArgs';
+import type { SeamField } from './@types/SeamField';
+import type { SeamRow } from './@types/SeamRow';
 import {
-    BLOCK_VIEW,
     CROP_SIZE,
     DRAWN_POLL_MS,
     DRAWN_TIMEOUT_MS,
     PAGE_MODULE,
     RESOURCE_BUFFER,
     SEAM_DPR,
+    SEAM_FIELDS,
     SEAM_MODES,
     SEAM_VIEWPORT,
     SEAM_ZOOMS,
@@ -40,8 +42,9 @@ function parseArgs(args: string[]): SeamArgs {
             throw new Error(USAGE);
         options[args[i]] = args[i + 1];
     }
+    if (options['--url'] === undefined) throw new Error(`${URL_REQUIRED}\n${USAGE}`);
     return {
-        url: (options['--url'] ?? DEFAULT_URL).replace(/\/$/, ''),
+        url: options['--url'].replace(/\/$/, ''),
         shots: options['--shots'] ?? null,
     };
 }
@@ -54,7 +57,7 @@ function inPage<T>(page: Page, name: string, ...args: unknown[]): Promise<T> {
     );
 }
 
-async function showZoom(page: Page, zoom: SeamZoom): Promise<GpuCheckResult> {
+async function showZoom(page: Page, zoom: SeamZoom): Promise<SeamRow> {
     await inPage(page, 'seamGoto', zoom.fovDeg);
     const started = Date.now();
     let state: DrawnState = { drawn: false, detail: 'not polled', levels: {} };
@@ -72,35 +75,34 @@ async function showZoom(page: Page, zoom: SeamZoom): Promise<GpuCheckResult> {
         name: `drawn ${zoom.name}`,
         pass: state.drawn && inRange,
         detail: `levels drawn ${levels.join(',')} (wanted ${zoom.minLevel}-${zoom.maxLevel}); ${state.detail}`,
+        ratio: null,
     };
 }
 
-async function main(): Promise<void> {
-    const { url, shots } = parseArgs(process.argv.slice(2));
-    if (shots) mkdirSync(shots, { recursive: true });
-    const browser = await launchGpuChromium();
-    const results: GpuCheckResult[] = [];
-    const report = (rows: GpuCheckResult[]) => {
-        for (const r of rows) console.log(`${r.name} ${r.pass ? 'PASS' : 'FAIL'}  ${r.detail}`);
-        results.push(...rows);
-    };
+/** One field in a fresh page (its own store and saved recipe): every zoom and mode, then the level switch. */
+async function runField(
+    browser: Browser,
+    url: string,
+    field: SeamField,
+    shots: string | null,
+    report: (rows: SeamRow[]) => void,
+): Promise<void> {
+    const page = await browser.newPage({ viewport: SEAM_VIEWPORT, deviceScaleFactor: SEAM_DPR });
     try {
-        const page = await browser.newPage({
-            viewport: SEAM_VIEWPORT,
-            deviceScaleFactor: SEAM_DPR,
-        });
         page.on('pageerror', (e) => console.error(`seam-check: page error: ${e.message}`));
         await page.addInitScript(
             (size) => performance.setResourceTimingBufferSize(size),
             RESOURCE_BUFFER,
         );
         const [first] = SEAM_ZOOMS;
-        await page.goto(`${url}/#${BLOCK_VIEW}&fov=${first.fovDeg}`);
+        await page.goto(`${url}/#${field.view}&fov=${first.fovDeg}`);
         if ((await page.title()) !== APP_TITLE)
             throw new Error(`${url} is not ${APP_TITLE}\n${USAGE}`);
         await assertWebGpu(page);
         await page.waitForFunction(() => (window as AutomationWindow).__romanExplorer?.isSettled());
-        console.log(await inPage<string>(page, 'seamSetup'));
+        console.log(`field ${field.name}: ${await inPage<string>(page, 'seamSetup', field)}`);
+        const dir = shots && `${shots}/${field.name}`;
+        if (dir) mkdirSync(dir, { recursive: true });
 
         // Modes run inside each zoom: back at a coarser zoom, chunks fetched at a finer one make the drawn level ambiguous.
         const measure = async (zoom: SeamZoom) => {
@@ -108,13 +110,13 @@ async function main(): Promise<void> {
                 const label = `${mode.name}:${zoom.name}`;
                 await inPage(page, 'seamMode', mode);
                 // The switch zoom's own lines are not rows: it is measured for the level-switch regions only.
-                const rows = await inPage<GpuCheckResult[]>(page, 'seamMeasure', label, true);
+                const rows = await inPage<SeamRow[]>(page, 'seamMeasure', label, true);
                 if (zoom === SWITCH_ZOOM) continue;
                 report(rows);
-                if (shots) await shoot(page, shots, label, 'on');
+                if (dir) await shoot(page, dir, label, 'on');
                 await inPage(page, 'seamBackground', false);
                 report(await inPage(page, 'seamMeasure', label, false));
-                if (shots) await shoot(page, shots, label, 'off');
+                if (dir) await shoot(page, dir, label, 'off');
                 await inPage(page, 'seamBackground', true);
             }
         };
@@ -130,17 +132,44 @@ async function main(): Promise<void> {
                 await inPage(page, 'seamLevelSwitch', `${mode.name}:fine`, `${mode.name}:switch`),
             );
     } finally {
+        await page.close();
+    }
+}
+
+/** Per mode, the passing rows of that mode and the shared drawn rows; then the worst required step. */
+function tally(rows: SeamRow[]): string {
+    const modes = SEAM_MODES.map(({ name }) => {
+        const own = rows.filter((r) => r.name.startsWith('drawn') || r.name.includes(`${name}:`));
+        return `${name} ${own.filter((r) => r.pass).length}/${own.length}`;
+    });
+    const worst = rows.reduce<SeamRow | null>(
+        (w, r) => (r.ratio !== null && (w === null || r.ratio > (w.ratio ?? 0)) ? r : w),
+        null,
+    );
+    return `${modes.join(', ')}; worst ${worst ? `${worst.ratio?.toFixed(2)} sigma at ${worst.name}` : 'none'}`;
+}
+
+async function main(): Promise<void> {
+    const { url, shots } = parseArgs(process.argv.slice(2));
+    const browser = await launchGpuChromium();
+    const byField = new Map<string, SeamRow[]>();
+    try {
+        for (const field of SEAM_FIELDS) {
+            const rows: SeamRow[] = [];
+            byField.set(field.name, rows);
+            await runField(browser, url, field, shots, (more) => {
+                for (const r of more)
+                    console.log(`${r.name} ${r.pass ? 'PASS' : 'FAIL'}  ${r.detail}`);
+                rows.push(...more);
+            });
+        }
+    } finally {
         await browser.close();
     }
-    // A mode's rows carry its name; the drawn rows are shared, so every mode counts them.
-    const tally = SEAM_MODES.map(({ name }) => {
-        const rows = results.filter(
-            (r) => r.name.startsWith('drawn') || r.name.includes(`${name}:`),
-        );
-        return `${name} ${rows.filter((r) => r.pass).length}/${rows.length}`;
-    });
+    const results = [...byField.values()].flat();
+    for (const [name, rows] of byField) console.log(`${name}: ${tally(rows)}`);
     const failed = results.filter((r) => !r.pass);
-    console.log(`${tally.join(', ')}; ${results.length - failed.length}/${results.length} PASS`);
+    console.log(`${results.length - failed.length}/${results.length} PASS`);
     if (failed.length) process.exitCode = 1;
 }
 

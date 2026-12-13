@@ -3,7 +3,7 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import CollapsibleSection from '@roman-explorer/shared/components/common/CollapsibleSection/CollapsibleSection';
-import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import type { MixPick } from '../../@types/color/MixPick';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
@@ -41,6 +41,10 @@ export type AreaPanelProps = {
     readonly mix: MixLayer[];
     /** Each mixed filter's colour under the recipe; a filter it leaves out draws nothing. */
     readonly colours: Record<FilterId, Vec3>;
+    /** The mixed filter the luminance step names (no colour of its own), else null. */
+    readonly luminance: FilterId | null;
+    /** The colour step is a map: no band takes a hue. */
+    readonly colormap?: boolean;
     readonly mosaic: MosaicState;
     /** The recipe row and exposure controls; WebGPU's absence replaces them with a notice. */
     readonly recipeControls: ReactNode;
@@ -61,6 +65,8 @@ function AreaPanel({
     exposure,
     mix,
     colours,
+    luminance,
+    colormap,
     mosaic,
     recipeControls,
     steps,
@@ -94,6 +100,8 @@ function AreaPanel({
                             skycellCount={skycellCount}
                             mix={mix}
                             colours={colours}
+                            luminance={luminance}
+                            colormap={colormap}
                             onPick={onPick}
                         />
                         {mix.length === 0 ? (
@@ -106,6 +114,7 @@ function AreaPanel({
                                     filter,
                                     color,
                                 }))}
+                                luminance={luminance}
                             />
                         )}
                         <p className={styles.meta}>

@@ -34,10 +34,20 @@ export type FilterBandProps = {
     /** 'off' when the filter has no layer in the mix. */
     readonly pick: MixPick;
     readonly autoColour?: Vec3;
+    /** Why this filter takes no colour, else null: its colour menu disables the six hues and says why. */
+    readonly noHue: string | null;
     readonly onPick?: (pick: MixPick) => void;
 };
 
-function FilterBand({ layout, label, lit, pick, autoColour, onPick }: FilterBandProps): ReactNode {
+function FilterBand({
+    layout,
+    label,
+    lit,
+    pick,
+    autoColour,
+    noHue,
+    onPick,
+}: FilterBandProps): ReactNode {
     const { hit } = layout;
     const menuId = useId();
     return (
@@ -74,13 +84,18 @@ function FilterBand({ layout, label, lit, pick, autoColour, onPick }: FilterBand
                         className={styles.hit}
                         popoverTarget={menuId}
                         aria-haspopup="listbox"
-                        aria-label={`${label}, ${pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}`}
+                        aria-label={[
+                            label,
+                            pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF),
+                            ...(noHue ? [noHue] : []),
+                        ].join(', ')}
                     />
                     <FilterColourMenu
                         id={menuId}
                         filter={layout.filter}
                         pick={pick}
                         autoColour={autoColour}
+                        noHue={noHue}
                         onPick={onPick}
                     />
                 </foreignObject>

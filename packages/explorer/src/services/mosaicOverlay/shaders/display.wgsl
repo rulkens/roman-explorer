@@ -1,4 +1,4 @@
-// The display row, one uniform buffer bound in both passes (byte layout: overlayShaders.constants).
+// The display row, one uniform buffer bound in every pass (byte layout: overlayShaders.constants).
 struct Display {
     curve: u32,
     combine: u32,
@@ -12,18 +12,27 @@ struct Display {
     noiseSigmas: f32,
     fade: u32,
     fadeK: f32,
+    lumAmount: f32,
+    curveY: vec4f,
+    curveM: vec4f,
+    curveY4: f32,
+    curveM4: f32,
+    contrast: f32,
+    saturation: f32,
+    vibrance: f32,
 };
 
 const CURVE_LINEAR = 1u;
 const CURVE_LOG = 2u;
-const COMBINE_ADD = 1u;
+const COMBINE_LUPTON = 0u;
+const COMBINE_SCREEN = 2u;
 const COLORMAP_AFMHOT = 1u;
 const COLORMAP_GREY = 2u;
 const SOFTEN_NOISE = 1u;
 const FADE_ON = 1u;
 
 // 0 at black, 1 at white, clamped. Below black is 0 whatever the curve (log of a negative is NaN). `soft` is the
-// pixel's softness: display.softness, or noiseSigmas of its local noise (accumulate).
+// pixel's softness: display.softness, or noiseSigmas of its local noise, averaged over a group (composite).
 fn stretch(x: f32, d: Display, soft: f32) -> f32 {
     let t = max(x - d.black, 0.0);
     let span = d.white - d.black;

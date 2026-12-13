@@ -1,13 +1,16 @@
 import type { GpuContext } from '../../../@types/overlay/GpuContext';
 import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
 import type { OverlayView } from '../../../@types/overlay/OverlayView';
+import type { DrawPlan } from '../@types/DrawPlan';
 import type { OverlayState } from '../@types/OverlayState';
+import type { SizedTargets } from '../@types/SizedTargets';
 import {
-    ACCUMULATE_TARGET,
+    COMPOSITE_TARGET,
     DISPLAY_BYTES,
+    GROUP_TARGET,
     INITIAL_DRAW_CAPACITY,
-    LAYER_STRIDE_BYTES,
-    RESOLVE_VERTICES,
+    LUMINANCE_TARGET,
+    RECORD_STRIDE_BYTES,
     SOFTNESS_TARGET,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
@@ -16,14 +19,16 @@ import { packView } from '../utils/packView';
 import { planDraws } from '../utils/planDraws';
 import { viewAnchor } from '../utils/viewAnchor';
 import { viewBasis } from '../utils/viewBasis';
-import { accumulatePipeline, resolvePipeline } from './pipelines';
+import { encodeFrame } from './encodeFrame';
+import { accumulatePipeline, compositePipeline, resolvePipeline } from './pipelines';
 import type { createSceneMeshes } from './sceneMeshes';
 import type { createTextures } from './textures';
 
 /**
  * A requestAnimationFrame loop that reads `host.readView()` and redraws only when the view moved or `state.dirty`.
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
- * and never lags it (ADR 0001). Returns `stop`.
+ * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here); the passes
+ * a frame encodes are `encodeFrame`'s.
  */
 export function startFrameLoop(
     { device, context, format, canvas }: GpuContext,
@@ -32,10 +37,17 @@ export function startFrameLoop(
     textures: ReturnType<typeof createTextures>,
     meshes: ReturnType<typeof createSceneMeshes>,
 ): () => void {
-    const accumulate = accumulatePipeline(device, ACCUMULATE_TARGET);
+    const accumulate = accumulatePipeline(device, GROUP_TARGET);
+    const composite = compositePipeline(device);
     const resolve = resolvePipeline(device, format);
     const uniform = (size: number) =>
         device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    /** `buffer`, or a larger one (doubling) when `records` records at the dynamic-offset stride do not fit. */
+    const fit = (buffer: GPUBuffer, records: number): GPUBuffer => {
+        if (records * RECORD_STRIDE_BYTES <= buffer.size) return buffer;
+        buffer.destroy();
+        return uniform(Math.max(records * RECORD_STRIDE_BYTES, 2 * buffer.size));
+    };
     const viewBuffer = uniform(VIEW_BYTES);
     const displayBuffer = uniform(DISPLAY_BYTES);
     const frameGroup = device.createBindGroup({
@@ -45,43 +57,49 @@ export function startFrameLoop(
             { binding: 1, resource: { buffer: displayBuffer } },
         ],
     });
-    let capacity = INITIAL_DRAW_CAPACITY;
-    let layerBuffer = uniform(capacity * LAYER_STRIDE_BYTES);
-    let target: GPUTexture | null = null;
-    let softnesses: GPUTexture | null = null;
-    let resolveGroup: GPUBindGroup | null = null;
+    let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES);
+    let groupBuffer = uniform(RECORD_STRIDE_BYTES);
+    let sized: SizedTargets | null = null;
     let drawn = '';
 
-    function resize(width: number, height: number, { size }: OverlayView): void {
+    function resize(width: number, height: number, { size }: OverlayView): SizedTargets {
         canvas.width = width;
         canvas.height = height;
         canvas.style.width = `${size[0]}px`;
         canvas.style.height = `${size[1]}px`;
-        const sized = (format: GPUTextureFormat) =>
+        if (sized)
+            [sized.members, sized.sums, sized.softnesses, sized.luminance].forEach((t) =>
+                t.destroy(),
+            );
+        const [members, sums, softnesses, luminance] = [
+            GROUP_TARGET,
+            COMPOSITE_TARGET,
+            SOFTNESS_TARGET,
+            LUMINANCE_TARGET,
+        ].map(({ format }) =>
             device.createTexture({
                 size: [width, height],
                 format,
                 usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-            });
-        target?.destroy();
-        softnesses?.destroy();
-        target = sized(ACCUMULATE_TARGET.format);
-        softnesses = sized(SOFTNESS_TARGET.format);
-        resolveGroup = device.createBindGroup({
+            }),
+        );
+        const compositeGroup = device.createBindGroup({
+            layout: composite.getBindGroupLayout(0),
+            entries: [
+                { binding: 0, resource: { buffer: displayBuffer } },
+                { binding: 1, resource: members.createView() },
+            ],
+        });
+        const resolveGroup = device.createBindGroup({
             layout: resolve.getBindGroupLayout(0),
             entries: [
                 { binding: 0, resource: { buffer: displayBuffer } },
-                { binding: 1, resource: target.createView() },
+                { binding: 1, resource: sums.createView() },
                 { binding: 2, resource: softnesses.createView() },
+                { binding: 3, resource: luminance.createView() },
             ],
         });
-    }
-
-    function ensureCapacity(draws: number): void {
-        if (draws <= capacity) return;
-        capacity = Math.max(draws, 2 * capacity);
-        layerBuffer.destroy();
-        layerBuffer = uniform(capacity * LAYER_STRIDE_BYTES);
+        return { members, sums, softnesses, luminance, compositeGroup, resolveGroup };
     }
 
     function draw(): void {
@@ -91,13 +109,23 @@ export function startFrameLoop(
         const width = Math.round(view.size[0] * view.dpr);
         const height = Math.round(view.size[1] * view.dpr);
         if (width === 0 || height === 0) return;
-        if (!target || canvas.width !== width || canvas.height !== height)
-            resize(width, height, view);
+        if (!sized || canvas.width !== width || canvas.height !== height)
+            sized = resize(width, height, view);
 
         const m = viewBasis(view.centre, view.rotationDeg);
         device.queue.writeBuffer(viewBuffer, 0, packView(m, view));
         const { display } = state;
-        const sources = display ? planDraws(state.scene, view, display.layers, textures.has) : [];
+        const { groups, luminance: lit }: DrawPlan = display
+            ? planDraws(
+                  state.scene,
+                  view,
+                  display.layers,
+                  display.groupWeights.length,
+                  textures.has,
+              )
+            : { groups: [], luminance: [] };
+        // Records in pass order: every group's draws, then the luminance draws.
+        const sources = [...groups.flat(), ...lit];
         const gpuMeshes = sources.map((source) => meshes.of(source));
         if (display) {
             const packed = packDisplay(
@@ -111,49 +139,28 @@ export function startFrameLoop(
                     level: chunk?.key.level ?? 0,
                 })),
             );
-            ensureCapacity(sources.length);
+            layerBuffer = fit(layerBuffer, sources.length);
+            groupBuffer = fit(groupBuffer, display.groupWeights.length);
             device.queue.writeBuffer(displayBuffer, 0, packed.display);
             if (sources.length) device.queue.writeBuffer(layerBuffer, 0, packed.layers);
+            if (packed.groups.length) device.queue.writeBuffer(groupBuffer, 0, packed.groups);
         }
 
-        const encoder = device.createCommandEncoder();
-        const sum = encoder.beginRenderPass({
-            colorAttachments: [target!, softnesses!].map((texture) => ({
-                view: texture.createView(),
-                loadOp: 'clear',
-                storeOp: 'store',
-                clearValue: [0, 0, 0, 0],
-            })),
-        });
-        sum.setPipeline(accumulate);
-        sum.setBindGroup(0, frameGroup);
         const drawLayout = accumulate.getBindGroupLayout(1);
-        sources.forEach((source, k) => {
-            const mesh = gpuMeshes[k];
-            sum.setBindGroup(1, textures.bindGroup(source.id, drawLayout, layerBuffer), [
-                k * LAYER_STRIDE_BYTES,
-            ]);
-            sum.setVertexBuffer(0, mesh.offsets);
-            sum.setVertexBuffer(1, mesh.uv);
-            sum.setIndexBuffer(mesh.indices, 'uint32');
-            sum.drawIndexed(mesh.indexCount);
+        const encoder = device.createCommandEncoder();
+        encodeFrame(device, encoder, {
+            accumulate,
+            composite,
+            resolve,
+            ...sized,
+            frameGroup,
+            groupBuffer,
+            output: context.getCurrentTexture(),
+            groupCounts: groups.map((group) => group.length),
+            luminanceCount: lit.length,
+            sourceGroup: (k) => textures.bindGroup(sources[k].id, drawLayout, layerBuffer),
+            sourceMesh: (k) => gpuMeshes[k],
         });
-        sum.end();
-        // With nothing drawn every summed alpha is 0, and the resolve writes transparent there.
-        const out = encoder.beginRenderPass({
-            colorAttachments: [
-                {
-                    view: context.getCurrentTexture().createView(),
-                    loadOp: 'clear',
-                    storeOp: 'store',
-                    clearValue: [0, 0, 0, 0],
-                },
-            ],
-        });
-        out.setPipeline(resolve);
-        out.setBindGroup(0, resolveGroup);
-        out.draw(RESOLVE_VERTICES);
-        out.end();
         device.queue.submit([encoder.finish()]);
         state.dirty = false;
         drawn = signature;

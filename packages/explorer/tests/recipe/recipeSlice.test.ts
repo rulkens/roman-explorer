@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { RootState } from '../../src/@types/store/RootState';
 import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
-import { mixChanged } from '../../src/store/color/actions';
-import { colorSlice } from '../../src/store/color/colorSlice';
 import {
     diskStatusChanged,
     libraryLoaded,
+    mixChanged,
     recipeChosen,
     stepEnabled,
     stepPatched,
@@ -13,10 +12,13 @@ import {
 } from '../../src/store/recipe/actions';
 import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
-import { selectIsModified } from '../../src/store/recipe/selectors';
+import { selectIsModified } from '../../src/store/recipe/selectors/selectIsModified';
+import type { FilterCoverage } from '../../src/@types/selection/FilterCoverage';
+import { mixAfterPick } from '../../src/utils/color/mixAfterPick';
 
 const { reducer } = recipeSlice;
 const kinds = (state: ReturnType<typeof reducer>) => state.current.steps.map((s) => s.kind);
+const modified = (recipe: ReturnType<typeof reducer>) => selectIsModified({ recipe } as RootState);
 
 describe('recipe slice', () => {
     it('stepEnabled off removes an optional step; on restores its default in order', () => {
@@ -64,8 +66,6 @@ describe('recipe slice', () => {
     });
 
     it('a patch walked back to its source value is not modified', () => {
-        const modified = (recipe: ReturnType<typeof reducer>) =>
-            selectIsModified({ recipe } as RootState);
         const there = reducer(undefined, stepPatched({ kind: 'display', patch: { opacity: 0.4 } }));
         expect(modified(there)).toBe(true);
         const back = reducer(there, stepPatched({ kind: 'display', patch: { opacity: 0.8 } }));
@@ -77,16 +77,41 @@ describe('recipe slice', () => {
         const chosen = reducer(failed, recipeChosen('fixed-hues'));
         expect([chosen.disk, chosen.diskReason]).toEqual(['unknown', null]);
     });
-});
 
-describe('the mix on a new recipe', () => {
-    it('choosing a recipe drops the colour picks and keeps the filters', () => {
-        const picked = colorSlice.reducer(
-            undefined,
-            mixChanged([{ filter: 'F106', color: [1, 0, 0] }, { filter: 'F158' }]),
+    it("a band pick marks the recipe modified; Auto back to the source's state does not", () => {
+        // Abell 3128 holds F146 uncoloured (its luminance filter).
+        const abell = reducer(undefined, recipeChosen('nasa-abell-3128'));
+        const red = reducer(
+            abell,
+            mixChanged(mixAfterPick(abell.current.mix!, [], 'F146', [1, 0, 0])),
         );
-        const chosen = colorSlice.reducer(picked, recipeChosen('fixed-hues'));
-        expect(chosen.mix).toEqual([{ filter: 'F106' }, { filter: 'F158' }]);
-        expect(colorSlice.reducer(undefined, recipeChosen('fixed-hues')).mix).toBeNull();
+        expect(modified(red)).toBe(true);
+        const auto = reducer(red, mixChanged(mixAfterPick(red.current.mix!, [], 'F146', 'auto')));
+        expect(modified(auto)).toBe(false);
+    });
+
+    it("a pick on the area's default mix marks the recipe modified; Auto again does not", () => {
+        const initial = reducer(undefined, { type: '@@init' });
+        expect(initial.current.mix).toBeNull();
+        const coverage = ['F106', 'F129', 'F158'].map((filter) => ({ filter }) as FilterCoverage);
+        const picked = mixAfterPick(null, coverage, 'F158', [1, 0, 0]);
+        const red = reducer(initial, mixChanged(picked));
+        expect(modified(red)).toBe(true);
+        const same = reducer(initial, mixChanged(mixAfterPick(null, coverage, 'F158', 'auto')));
+        expect(same.current.mix).toBeNull();
+        expect(modified(same)).toBe(false);
+    });
+
+    it('Off on a band marks modified; Auto back on it clears modified', () => {
+        const initial = reducer(undefined, { type: '@@init' });
+        const coverage = ['F106', 'F129', 'F158'].map((filter) => ({ filter }) as FilterCoverage);
+        const off = reducer(initial, mixChanged(mixAfterPick(null, coverage, 'F106', 'off')));
+        expect(modified(off)).toBe(true);
+        const back = reducer(
+            off,
+            mixChanged(mixAfterPick(off.current.mix, coverage, 'F106', 'auto')),
+        );
+        expect(back.current.mix).toBeNull();
+        expect(modified(back)).toBe(false);
     });
 });

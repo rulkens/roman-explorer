@@ -27,9 +27,11 @@ export const BUILD_LIMIT = 3;
 /** A hung S3 read would hold a build slot forever; 2 min still fits the ~100 MB science block on a slow link. */
 export const RANGE_READ_TIMEOUT_MS = 120_000;
 export const RETRY_AFTER_S = 2;
-/** Relative to this folder: `packages/data/cache/levels`, gitignored; `npm run cache:clear` removes it. */
-export const CACHE_ROOT_URL = '../../../cache/levels';
 /** Stands in for the cache's absolute path in 500 bodies and logs. */
 export const CACHE_LABEL = '<levels cache>';
 export const BYTES_PER_GB = 1e9;
 export const BYTES_PER_MB = 1e6;
+/** Under the main checkout, gitignored; one cache for all worktrees. `npm run cache:clear` removes it. */
+export const LEVELS_CACHE_DIR = '.data-cache/levels';
+/** Its parent is the main checkout, from any worktree. */
+export const GIT_COMMON_DIR_ARGS = ['rev-parse', '--path-format=absolute', '--git-common-dir'];

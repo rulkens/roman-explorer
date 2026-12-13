@@ -1,10 +1,13 @@
-import type { BackgroundStep } from './BackgroundStep';
-import type { ColourStep } from './ColourStep';
-import type { CombineStep } from './CombineStep';
-import type { DisplayStep } from './DisplayStep';
-import type { FadeStep } from './FadeStep';
-import type { NormaliseStep } from './NormaliseStep';
-import type { StretchStep } from './StretchStep';
+import type { BackgroundStep } from './steps/BackgroundStep';
+import type { ColourStep } from './steps/ColourStep';
+import type { CombineStep } from './steps/CombineStep';
+import type { DisplayStep } from './steps/DisplayStep';
+import type { FadeStep } from './steps/FadeStep';
+import type { LuminanceStep } from './steps/LuminanceStep';
+import type { NormaliseStep } from './steps/NormaliseStep';
+import type { SaturationStep } from './steps/SaturationStep';
+import type { StretchStep } from './steps/StretchStep';
+import type { ToneStep } from './steps/ToneStep';
 
 /**
  * One render step of a recipe, told apart by `kind`.
@@ -17,4 +20,7 @@ export type Step =
     | StretchStep
     | ColourStep
     | CombineStep
+    | LuminanceStep
+    | ToneStep
+    | SaturationStep
     | DisplayStep;

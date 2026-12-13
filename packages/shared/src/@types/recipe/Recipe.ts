@@ -1,8 +1,16 @@
+import type { MixLayer } from './MixLayer';
 import type { Step } from './Step';
 
 /**
- * A render recipe: the steps from a coadd's floats to the coloured pixel, as versioned JSON.
+ * The persisted render recipe (versioned JSON); a version 1 file is upgraded when parsed.
+ * `mix` is in filter-id order, or null: each area then shows its default filters.
  * Steps run in a fixed order and each kind appears at most once.
- * `updatedAt` is an ISO time, '' when the file has none.
  */
-export type Recipe = { version: 1; id: string; name: string; updatedAt: string; steps: Step[] };
+export type Recipe = {
+    version: 2;
+    id: string;
+    name: string;
+    updatedAt: string;
+    mix: MixLayer[] | null;
+    steps: Step[];
+};

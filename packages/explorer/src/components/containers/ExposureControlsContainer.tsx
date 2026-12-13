@@ -1,16 +1,16 @@
 import { memo, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { stepPatched } from '../../store/recipe/actions';
 import { selectSigmas } from '../../store/mosaic/selectors';
-import { selectCurrentRecipe } from '../../store/recipe/selectors';
+import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
 import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import ExposureControls from '../AreaPanel/ExposureControls/ExposureControls';
 
 /**
- * Props of ExposureControlsContainer.
+ * Props of the container that wires the exposure controls to the current recipe's steps.
  * `mix` is the area's effective mix: noise softening draws only when each of its filters has a σ.
  */
 export type ExposureControlsContainerProps = {

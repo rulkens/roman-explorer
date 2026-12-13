@@ -12,7 +12,7 @@ import type { SigmaGrid } from './SigmaGrid';
  */
 export type LevelManifest = {
     format: 'rx-levels';
-    version: 2;
+    version: 3;
     coadd: CoaddRef;
     filter: FilterId;
     corePx: number;

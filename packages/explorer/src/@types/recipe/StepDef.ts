@@ -1,5 +1,6 @@
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
+import type { DrawFacts } from '../mosaic/DrawFacts';
 import type { FieldSpec } from './FieldSpec';
 
 /**
@@ -14,4 +15,6 @@ export type StepDef<K extends StepKind> = {
     defaults: Extract<Step, { kind: K }>;
     fields: FieldSpec[];
     summary: (step: Extract<Step, { kind: K }>) => string;
+    /** Why an enabled step draws nothing now (its summary says it, its fields go disabled); null = it draws. */
+    idle?: (step: Extract<Step, { kind: K }>, facts: DrawFacts) => string | null;
 };

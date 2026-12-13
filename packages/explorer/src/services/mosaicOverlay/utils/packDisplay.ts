@@ -6,7 +6,7 @@ import {
     COMBINE_CODES,
     CURVE_CODES,
     DISPLAY_BYTES,
-    LAYER_STRIDE_FLOATS,
+    RECORD_STRIDE_FLOATS,
     MIN_FILTER_GAIN,
     MIN_SPREAD,
     MIN_STRETCH_SPAN,
@@ -15,11 +15,11 @@ import {
 import { previewLevels } from './previewLevels';
 
 /**
- * The display row both passes bind, and one Layer record per draw at the dynamic-offset stride (layouts:
- * overlayShaders.constants). A preview carries its sky, spread and tile offset in preview units (`previewLevels`),
- * from its coadd's histogram once the layer is measured, else from its own sky. σ goes over the MJy/sr spread, so it
- * is normalised like n and a preview softens like a chunk; a preview draws no fade. `planDraws` plans no draw whose
- * filter has no layer; the guard below only narrows the type.
+ * The display row every pass binds, one Layer record per draw and one Group record (its weight) per colour group,
+ * each at the dynamic-offset stride (layouts: overlayShaders.constants). A preview carries its sky, spread and tile
+ * offset in preview units (`previewLevels`), from its coadd's histogram once the layer is measured, else from its own
+ * sky. σ goes over the MJy/sr spread, so it is normalised like n and a preview softens like a chunk; a preview draws
+ * no fade. `planDraws` plans no draw whose filter has no layer; the guard below only narrows the type.
  */
 export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
     const { curve, black, white, softness, soften, noiseSigmas } = display.stretch;
@@ -38,8 +38,12 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     row[9] = noiseSigmas;
     words[10] = display.fade === null ? 0 : 1;
     row[11] = display.fade ?? 0;
+    row[12] = display.luminance;
+    const { contrast, curve: knots, tangents } = display.tone;
+    row.set([...knots.slice(0, 4), ...tangents.slice(0, 4), knots[4], tangents[4]], 16);
+    row.set([contrast, display.saturation.saturation, display.saturation.vibrance], 26);
 
-    const layers = new Float32Array(draws.length * LAYER_STRIDE_FLOATS);
+    const layers = new Float32Array(draws.length * RECORD_STRIDE_FLOATS);
     draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky, level }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
@@ -58,7 +62,6 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
             [
                 ...anchor,
                 preview ? 0 : offset,
-                ...layer.weight,
                 sky,
                 scale,
                 Math.max(layer.gain, MIN_FILTER_GAIN),
@@ -66,8 +69,10 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
                 (layer.sigmas[0] ?? NaN) / spread,
                 preview ? NaN : (layer.sigmas[level] ?? NaN) / spread,
             ],
-            k * LAYER_STRIDE_FLOATS,
+            k * RECORD_STRIDE_FLOATS,
         );
     });
-    return { display: row, layers };
+    const groups = new Float32Array(display.groupWeights.length * RECORD_STRIDE_FLOATS);
+    display.groupWeights.forEach((weight, g) => groups.set(weight, g * RECORD_STRIDE_FLOATS));
+    return { display: row, layers, groups };
 }

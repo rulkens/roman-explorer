@@ -1,12 +1,12 @@
 import { configureStore } from '@reduxjs/toolkit';
 import type { Middleware } from '@reduxjs/toolkit';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import createSagaMiddleware from 'redux-saga';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createRecipeFiles } from '../../src/services/recipeFiles/recipeFiles';
-import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
-import { colorSlice } from '../../src/store/color/colorSlice';
 import {
     libraryLoaded,
+    mixChanged,
     recipeChosen,
     recipeSaved,
     recipeSavedAs,
@@ -20,8 +20,6 @@ import {
 } from '../../src/store/recipe/recipe.constants';
 import { recipePersistenceSaga } from '../../src/store/recipe/recipePersistenceSaga';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
-import { selectionSlice } from '../../src/store/selection/selectionSlice';
-import { skycellsSlice } from '../../src/store/skycells/skycellsSlice';
 
 type Fetch = (url: string, init?: RequestInit) => Promise<Response>;
 
@@ -52,16 +50,9 @@ function start(local: Record<string, string>, fetch: Fetch, storage = fakeStorag
         seen.push((action as { type: string }).type);
         return next(action);
     };
-    const saga = createSagaMiddleware({
-        context: { skycellCache: createSkycellCache(), recipeFiles: createRecipeFiles() },
-    });
+    const saga = createSagaMiddleware({ context: { recipeFiles: createRecipeFiles() } });
     const store = configureStore({
-        reducer: {
-            recipe: recipeSlice.reducer,
-            color: colorSlice.reducer,
-            selection: selectionSlice.reducer,
-            skycells: skycellsSlice.reducer,
-        },
+        reducer: { recipe: recipeSlice.reducer },
         middleware: (getDefault) => getDefault().concat(saga, record),
     });
     const task = saga.run(recipePersistenceSaga);
@@ -145,9 +136,12 @@ describe('recipe persistence', () => {
         expect(Object.keys(recipe().saved)).toEqual(['mine-1']);
         expect(recipe().saved['mine-1'].updatedAt > mine.updatedAt).toBe(true);
 
+        const mix = [{ filter: 'F062', color: [0, 0, 1] as Vec3 }, { filter: 'F158' }];
+        store.dispatch(mixChanged(mix));
         store.dispatch(recipeSavedAs('Copy'));
         await vi.waitFor(() => expect(Object.keys(recipe().saved)).toHaveLength(2));
         const copy = recipe().current;
+        expect(recipe().saved[copy.id].mix).toEqual(mix);
         expect(copy.id).not.toBe('mine-1');
         expect(copy.id).toMatch(/^[a-z0-9-]{1,64}$/); // the dev server's id rule (recipesPlugin)
         expect(copy.name).toBe('Copy');

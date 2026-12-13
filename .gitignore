@@ -13,6 +13,7 @@ packages/data/nexus/
 packages/explorer/public/data/
 packages/data/build/
 packages/data/cache/
+.data-cache/
 .wrangler/
 shots/
 .superpowers/

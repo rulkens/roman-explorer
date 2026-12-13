@@ -5,8 +5,9 @@ import type { SeamLine } from '../../@types/SeamLine';
 import { CORNER_SKIP_PX, STRIP_PX } from '../../seamCheck.constants';
 
 /**
- * The canvas pixels of a line's strips, STRIP_PX deep on each side (`a` on the `inward` side), and of the line
- * itself +-1 px, sampled once per device px along it. The pixel a point falls in is floor(x), floor(y).
+ * The canvas pixels of a line's strips, STRIP_PX deep on each side (`a` on the `inward` side) and each tagged
+ * with its depth, and of the line itself +-1 px, sampled once per device px along it. The pixel a point falls
+ * in is floor(x), floor(y); a pixel two samples reach keeps the first one's depth.
  */
 export function linePixels(
     { wcs, from, to, inward }: SeamLine,
@@ -23,7 +24,8 @@ export function linePixels(
         );
     const [s0, s1] = [at(0), at(1)];
     const length = Math.hypot(s1[0] - s0[0], s1[1] - s0[1]);
-    const sets = { a: new Set<number>(), b: new Set<number>(), on: new Set<number>() };
+    const strips = { a: new Map<number, number>(), b: new Map<number, number>() };
+    const on = new Set<number>();
     const index = ([x, y]: Vec2): number | null => {
         const [px, py] = [Math.floor(x), Math.floor(y)];
         return px >= 0 && py >= 0 && px < width && py < height ? py * width + px : null;
@@ -41,20 +43,22 @@ export function linePixels(
         let normal: Vec2 = [-(s1[1] - s0[1]) / length, (s1[0] - s0[0]) / length];
         if (normal[0] * (q[0] - p[0]) + normal[1] * (q[1] - p[1]) < 0)
             normal = [-normal[0], -normal[1]];
-        const add = (set: Set<number>, d: number) => {
-            const j = index([p[0] + d * normal[0], p[1] + d * normal[1]]);
-            if (j !== null) set.add(j);
+        const across = (d: number) => index([p[0] + d * normal[0], p[1] + d * normal[1]]);
+        const add = (strip: Map<number, number>, d: number) => {
+            const j = across(d);
+            if (j !== null && !strip.has(j)) strip.set(j, d);
         };
         for (let d = 1; d <= STRIP_PX; d++) {
-            add(sets.a, d);
-            add(sets.b, -d);
+            add(strips.a, d);
+            add(strips.b, -d);
         }
-        for (const d of [-1, 0, 1]) add(sets.on, d);
+        for (const j of [-1, 0, 1].map(across)) if (j !== null) on.add(j);
     }
+    const tagged = (strip: Map<number, number>) => [...strip].map(([pixel, d]) => ({ pixel, d }));
     return {
-        a: [...sets.a],
-        b: [...sets.b],
-        on: [...sets.on],
+        a: tagged(strips.a),
+        b: tagged(strips.b),
+        on: [...on],
         mid: samples[samples.length >> 1] ?? null,
     };
 }

@@ -1,12 +1,11 @@
 /**
  * StepFields — an open step's body: a field for each registry spec the step carries, one table
  * for its per-filter numbers, and a reset. Which fields show follows the step's own keys, so
- * the colour step's mode decides between swatches and a map.
+ * the colour step's mode decides whether a map shows.
  */
 
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
@@ -16,7 +15,6 @@ import type { MeasuredRange } from '../../../@types/recipe/MeasuredRange';
 import { STEP_REGISTRY } from '../../../recipes/recipes.constants';
 import { drawnStep } from '../../../utils/fields/drawnStep';
 import { fieldState } from '../../../utils/fields/fieldState';
-import FilterColours from '../FilterColours/FilterColours';
 import FilterNumbers from '../FilterNumbers/FilterNumbers';
 import StepField from '../StepField/StepField';
 import { RESET_STEP_LABEL } from './StepFields.constants';
@@ -31,13 +29,14 @@ export type StepFieldsProps = {
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
+    /** The step draws nothing now: its number fields are disabled; its summary says why. */
+    readonly idle: boolean;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
         filter: FilterId,
         field: keyof FilterNormalise,
         value?: number,
     ) => void;
-    readonly onFilterColour: (filter: FilterId, colour: Vec3) => void;
     readonly onReset: (kind: StepKind) => void;
 };
 
@@ -46,9 +45,9 @@ function StepFields({
     filters,
     measured,
     sigmaAvailable,
+    idle,
     onField,
     onFilterNumber,
-    onFilterColour,
     onReset,
 }: StepFieldsProps): ReactNode {
     const values = step as Record<string, unknown>;
@@ -58,6 +57,7 @@ function StepFields({
             spec,
             (key) => values[key],
             (key) => drawn[key],
+            idle,
         );
     const carried = STEP_REGISTRY[step.kind].fields.filter(
         (spec) => spec.key in values && stateOf(spec) !== 'hidden',
@@ -69,15 +69,7 @@ function StepFields({
     return (
         <div className={styles.root}>
             {carried.map((spec) =>
-                spec.type === 'filterNumbers' ? null : spec.type === 'filterColours' ? (
-                    <FilterColours
-                        key={spec.key}
-                        label={spec.label}
-                        filters={filters}
-                        colours={values[spec.key] as Record<FilterId, Vec3>}
-                        onChange={onFilterColour}
-                    />
-                ) : (
+                spec.type === 'filterNumbers' ? null : (
                     <StepField
                         key={spec.key}
                         spec={spec}
@@ -93,6 +85,7 @@ function StepFields({
                     filters={filters}
                     perFilter={values[perFilter[0].key] as Record<FilterId, FilterNormalise>}
                     measured={measured}
+                    disabled={idle}
                     onChange={onFilterNumber}
                 />
             )}

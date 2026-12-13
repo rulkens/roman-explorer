@@ -1,9 +1,10 @@
 import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 
 /**
- * One gpuCheck case for the resolve pass: one texel in, the canvas bytes out.
- * `summed` is the rgba16float accumulate texel; `softness` the r16float weighted softness beside it.
- * `bytes` is the rgba8unorm pixel expected under `display`.
+ * One resolveCheck case: the real resolve over one texel of the composite pair (`resolveOnce`).
+ * `summed` is the rgba16float texel.
+ * `softness` is the r16float weighted softness, Σ softness · weight.
+ * `bytes` is the rgba8unorm output expected under `display`.
  */
 export type ResolveCase = {
     name: string;

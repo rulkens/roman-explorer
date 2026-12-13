@@ -10,7 +10,10 @@ import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { levelsPlugin } from '../../src/devServer/levels/levelsPlugin';
 import { decodeChunk } from '../../src/utils/levels/decodeChunk';
-import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
+import {
+    LEVEL_BUILD_FIELDS,
+    LEVEL_MANIFEST_VERSION,
+} from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
 
@@ -138,14 +141,16 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     expect(reason).not.toContain(root);
 });
 
-test('a version-1 manifest on disk counts as absent and rebuilds', async () => {
+test('a version-2 manifest on disk counts as absent and rebuilds', async () => {
     const { root, origin } = await serve(fakeReader(syntheticAsdf()));
     mkdirSync(join(root, coadd.fileSetName));
-    writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), JSON.stringify({ version: 1 }));
+    writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), JSON.stringify({ version: 2 }));
 
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
     await builtManifest(origin);
-    expect((await (await fetch(`${origin}${base}/manifest.json`)).json()).version).toBe(2);
+    expect((await (await fetch(`${origin}${base}/manifest.json`)).json()).version).toBe(
+        LEVEL_MANIFEST_VERSION,
+    );
 });
 
 test('a failure is not reported once the coadd has been built since', async () => {

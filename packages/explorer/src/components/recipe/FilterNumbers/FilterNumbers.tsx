@@ -29,6 +29,8 @@ export type FilterNumbersProps = {
     readonly perFilter: Record<FilterId, FilterNormalise>;
     /** Per filter with pooled stats; one without has not been measured yet. */
     readonly measured: Record<FilterId, MeasuredRange>;
+    /** The step is idle: as its other number fields, the boxes are disabled. */
+    readonly disabled?: boolean;
     readonly onChange: (filter: FilterId, field: keyof FilterNormalise, value?: number) => void;
 };
 
@@ -37,6 +39,7 @@ function FilterNumbers({
     filters,
     perFilter,
     measured,
+    disabled = false,
     onChange,
 }: FilterNumbersProps): ReactNode {
     if (filters.length === 0) return null;
@@ -71,6 +74,7 @@ function FilterNumbers({
                                             step="any"
                                             inputMode="decimal"
                                             className={styles.input}
+                                            disabled={disabled}
                                             aria-label={overrideLabel(filter, label)}
                                             value={perFilter[filter]?.[field] ?? ''}
                                             onChange={({ target }) => {

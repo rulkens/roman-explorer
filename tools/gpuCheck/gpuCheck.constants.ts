@@ -7,7 +7,14 @@ import type { ResolveCase } from './@types/ResolveCase';
 export const USAGE =
     'usage: npm run gpu-check -- --url http://[::1]:<port>   (a running explorer dev server)';
 /** Page modules under `page/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
-export const PAGE_CHECKS = ['nanBilinearCheck', 'resolveCheck', 'projectionCheck', 'noiseCheck'];
+export const PAGE_CHECKS = [
+    'nanBilinearCheck',
+    'resolveCheck',
+    'projectionCheck',
+    'noiseCheck',
+    'groupsCheck',
+    'finishCheck',
+];
 
 /** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
 export const NAN_BILINEAR_TEXTURE = [1, NaN, 3, 5];
@@ -18,6 +25,8 @@ export const CHECK_TARGET_PX = 4;
 /** Its uv (0.375) lies between all four taps, none with weight 0. */
 export const CHECK_TEXEL: Vec2 = [1, 1];
 export const CHECK_TOLERANCE = 1e-4;
+/** The resolve's target in the checks: float, so a hand value is compared before the canvas's 8-bit rounding. */
+export const CHECK_OUTPUT_FORMAT: GPUTextureFormat = 'rgba32float';
 /** `copyTextureToBuffer` needs rows padded to 256 bytes. */
 export const READBACK_ROW_BYTES = 256;
 /** Centre (0, 0) at rotation 0 makes the view basis the identity, so the layer's anchor +x is the view centre.
@@ -40,12 +49,12 @@ export const CHECK_DRAW: OverlayDraw = {
     previewSky: CHECK_PREVIEW_SKY,
     level: 0,
 };
-/** Lupton: the accumulate pass writes the normalised sample unstretched, so add mode's per-layer stretch goes unexercised. */
+/** One filter in one group, weight white; the accumulate pass writes its normalised sample unstretched. */
 export const CHECK_DISPLAY: MosaicDisplay = {
     layers: [
         {
             filter: 'F158',
-            weight: [1, 1, 1],
+            group: 0,
             sky: 0,
             spread: 1,
             gain: 1,
@@ -53,6 +62,7 @@ export const CHECK_DISPLAY: MosaicDisplay = {
             sigmas: [],
         },
     ],
+    groupWeights: [[1, 1, 1]],
     stretch: { curve: 'linear', black: 0, white: 1, softness: 1, soften: 'fixed', noiseSigmas: 3 },
     combine: 'lupton',
     colormap: null,
@@ -60,6 +70,9 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     fade: null,
     gain: 1,
     opacity: 1,
+    luminance: 0,
+    tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
+    saturation: { saturation: 1, vibrance: 0 },
 };
 
 /** noiseCheck: a level-1 chunk draw (gutter 1, so a 2x2 texture of equal values samples that value). Each case pools
@@ -78,20 +91,21 @@ export const FADE_DISPLAY: MosaicDisplay = {
     fade: 2,
 };
 export const FADE_EXPECTED = 0.05;
-/** v 1.9 is n 1 above sky 0.9; softness 2 · level 0's σ 0.1 / spread 1 · gain 1 = 0.2, so asinh(1/0.2) / asinh(2/0.2). */
+/** v 1.9 is 1 above sky 0.9, n 2 at gain 2; softness 2 · level 0's σ 0.1 / spread 1 = 0.2, gain left out, so
+ * asinh(2/0.2) / asinh(4/0.2). A knee scaled by the gain (0.4) reads asinh(5) / asinh(10) instead. */
 export const SOFTEN_VALUE = 1.9;
 export const SOFTEN_DISPLAY: MosaicDisplay = {
     ...NOISE_DISPLAY,
-    layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.1, 0.4] }],
-    stretch: { curve: 'asinh', black: 0, white: 2, softness: 1, soften: 'noise', noiseSigmas: 2 },
+    layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.1, 0.4], gain: 2 }],
+    stretch: { curve: 'asinh', black: 0, white: 4, softness: 1, soften: 'noise', noiseSigmas: 2 },
 };
-export const SOFTEN_EXPECTED = Math.asinh(5) / Math.asinh(10);
+export const SOFTEN_EXPECTED = Math.asinh(10) / Math.asinh(20);
 export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
-/** The softness target is r16float: 11 significant bits. */
-export const SOFTNESS_TOLERANCE = 1e-3;
+/** The group target and the composite pair are 16-bit floats: 11 significant bits. */
+export const HALF_FLOAT_TOLERANCE = 1e-3;
 
 /** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by
- * alpha too. A case's softness texel is the weighted sum, as the accumulate pass writes it. */
+ * alpha too. A case's softness texel is the weighted sum, as the composite pass writes it. */
 export const RESOLVE_CASES: ResolveCase[] = [
     // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25),
     // keeping the hue. sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel
@@ -121,7 +135,7 @@ export const RESOLVE_CASES: ResolveCase[] = [
         name: 'lupton-softness',
         summed: { r: 2, g: 2, b: 2, a: 2 },
         softness: 0.4,
-        display: { ...CHECK_DISPLAY, stretch: SOFTEN_DISPLAY.stretch },
+        display: { ...CHECK_DISPLAY, stretch: { ...SOFTEN_DISPLAY.stretch, white: 2 } },
         bytes: [227, 227, 227, 255],
     },
 ];

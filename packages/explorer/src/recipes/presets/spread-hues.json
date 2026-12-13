@@ -1,8 +1,9 @@
 {
-    "version": 1,
+    "version": 2,
     "id": "spread-hues",
     "name": "Spread hues",
     "updatedAt": "2026-12-12T00:00:00.000Z",
+    "mix": null,
     "steps": [
         {
             "kind": "background"
@@ -24,7 +25,7 @@
         },
         {
             "kind": "colour",
-            "mode": "spread"
+            "mode": "hues"
         },
         {
             "kind": "combine",

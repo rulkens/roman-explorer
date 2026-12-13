@@ -6,7 +6,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
@@ -28,6 +27,8 @@ export type StepEditorProps = {
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
+    /** Why an enabled step draws nothing now, per kind (its summary says so); a kind it lacks draws. */
+    readonly idles: Partial<Record<StepKind, string>>;
     readonly onEnable: (kind: StepKind, on: boolean) => void;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
@@ -35,7 +36,6 @@ export type StepEditorProps = {
         field: keyof FilterNormalise,
         value?: number,
     ) => void;
-    readonly onFilterColour: (filter: FilterId, colour: Vec3) => void;
     readonly onReset: (kind: StepKind) => void;
 };
 
@@ -45,10 +45,10 @@ function StepEditor({
     filters,
     measured,
     sigmaAvailable,
+    idles,
     onEnable,
     onField,
     onFilterNumber,
-    onFilterColour,
     onReset,
 }: StepEditorProps): ReactNode {
     const [openKind, setOpenKind] = useState<StepKind | null>(null);
@@ -85,9 +85,9 @@ function StepEditor({
                                 filters={filters}
                                 measured={measured}
                                 sigmaAvailable={sigmaAvailable}
+                                idle={idles[kind] !== undefined}
                                 onField={onField}
                                 onFilterNumber={onFilterNumber}
-                                onFilterColour={onFilterColour}
                                 onReset={onReset}
                             />
                         )}

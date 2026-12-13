@@ -1,5 +1,5 @@
 /**
- * shot: screenshot of the running explorer (`npm run shot -- [ra=…&dec=…&fov=…]`).
+ * shot: screenshot of the running explorer (`npm run shot -- --url URL [ra=…&dec=…&fov=…]`; flags in USAGE).
  *
  * stdout carries the one absolute path written; everything else goes to stderr. It waits for
  * `window.__romanExplorer.isSettled()` (sky ready, view skycells in, coverage drawn), then a

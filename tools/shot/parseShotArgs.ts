@@ -3,7 +3,7 @@ import {
     DEFAULT_DPR,
     DEFAULT_SIZE,
     DEFAULT_TIMEOUT_S,
-    DEFAULT_URL,
+    URL_REQUIRED,
     USAGE,
     VALUE_FLAGS,
 } from './shot.constants';
@@ -46,7 +46,8 @@ export function parseShotArgs(argv: readonly string[]): ShotOptions {
     if (hash !== '' && parseViewHash(hash) === null) {
         throw new Error(`'${hash}' is not a view: want ra, dec (degrees) and fov\n${USAGE}`);
     }
-    const url = values.get('--url') ?? DEFAULT_URL;
+    const url = values.get('--url');
+    if (url === undefined) throw new Error(`${URL_REQUIRED}\n${USAGE}`);
     if (/[?#]/.test(url)) throw new Error(`--url takes no query or hash (got '${url}')\n${USAGE}`);
     const out = values.get('--out');
     const outIsPng = out?.toLowerCase().endsWith('.png') ?? false;

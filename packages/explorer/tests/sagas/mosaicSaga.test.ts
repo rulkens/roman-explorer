@@ -2,21 +2,21 @@ import type { Action } from '@reduxjs/toolkit';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
-import type { MixLayer } from '../../src/@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import { fetchPreviewGrey } from '../../src/services/previewCache/previewCache';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
-import { mixChanged } from '../../src/store/color/actions';
 import { mosaicCapped, mosaicPreviewsOnly } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { PREVIEW_CONCURRENCY } from '../../src/store/mosaic/mosaicSaga.constants';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
-import { stepPatched } from '../../src/store/recipe/actions';
+import { mixChanged, recipeChosen, stepPatched } from '../../src/store/recipe/actions';
 import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
+import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 import { selectionChanged } from '../../src/store/selection/actions';
 import { skycellsMerged } from '../../src/store/skycells/actions';
 
@@ -66,8 +66,7 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
-        color: { mix },
-        recipe: RECIPE_INITIAL_STATE,
+        recipe: { ...RECIPE_INITIAL_STATE, current: { ...RECIPE_INITIAL_STATE.current, mix } },
         mosaic: MOSAIC_INITIAL_STATE,
     };
     const dispatched: string[] = [];
@@ -93,7 +92,12 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
         channel.put(selectionChanged({ kind: 'skycells', names: [] }));
         await tick();
     };
-    return { channel, task, overlay, levelSource, state, dispatched, select };
+    // A recipe action as the store sees it: reduced first, then taken by the sagas.
+    const putRecipe = (action: Action) => {
+        state.recipe = recipeSlice.reducer(state.recipe, action);
+        channel.put(action);
+    };
+    return { channel, task, overlay, levelSource, state, dispatched, select, putRecipe };
 }
 
 test('16 skycells stream floats after their previews; 17 give previews only; 65 cap', async () => {
@@ -120,7 +124,7 @@ test('16 skycells stream floats after their previews; 17 give previews only; 65 
 });
 
 test('a render edit or colour pick calls setDisplay and fetches nothing', async () => {
-    const { channel, task, overlay, levelSource, state, select } = start(cellsOf(2));
+    const { channel, task, overlay, levelSource, select, putRecipe } = start(cellsOf(2));
     await select();
     const manifests = vi.mocked(levelSource!.manifest).mock.calls.length;
     vi.mocked(fetchPreviewGrey).mockClear();
@@ -128,13 +132,12 @@ test('a render edit or colour pick calls setDisplay and fetches nothing', async 
     vi.mocked(overlay.setDisplay).mockClear();
 
     channel.put(stepPatched({ kind: 'stretch', patch: { black: 0.1 } }));
-    state.color.mix = [{ filter: 'F129', color: [1, 0, 1] }];
-    channel.put(mixChanged(state.color.mix));
+    putRecipe(mixChanged([{ filter: 'F129', color: [1, 0, 1] }]));
     await tick();
 
     expect(overlay.setDisplay).toHaveBeenCalledTimes(2);
     const [[edited], [picked]] = vi.mocked(overlay.setDisplay).mock.calls;
-    expect(picked.layers[0].weight).not.toEqual(edited.layers[0].weight);
+    expect(picked.groupWeights[0]).not.toEqual(edited.groupWeights[0]);
     expect(overlay.setScene).not.toHaveBeenCalled();
     expect(fetchPreviewGrey).not.toHaveBeenCalled();
     expect(levelSource!.manifest).toHaveBeenCalledTimes(manifests);
@@ -143,22 +146,37 @@ test('a render edit or colour pick calls setDisplay and fetches nothing', async 
 
 test('a mix change restarts the plan, a colour pick does not', async () => {
     const mix: MixLayer[] = [{ filter: 'F129' }];
-    const { channel, task, overlay, state, select } = start(cellsOf(1, ['F129', 'F158']), { mix });
+    const { task, overlay, select, putRecipe } = start(cellsOf(1, ['F129', 'F158']), { mix });
     await select();
     const coaddsShown = () =>
         (vi.mocked(overlay.setScene).mock.calls.at(-1)![0] as OverlayScene).cells[0].coadds.length;
     expect(coaddsShown()).toBe(1);
 
-    state.color.mix = [{ filter: 'F129', color: [0, 1, 0] }];
-    channel.put(mixChanged(state.color.mix));
+    putRecipe(mixChanged([{ filter: 'F129', color: [0, 1, 0] }]));
     await tick();
     expect(overlay.setScene).toHaveBeenCalledTimes(1);
 
-    state.color.mix = [{ filter: 'F129' }, { filter: 'F158' }];
-    channel.put(mixChanged(state.color.mix));
+    putRecipe(mixChanged([{ filter: 'F129' }, { filter: 'F158' }]));
     await tick();
     expect(overlay.setScene).toHaveBeenCalledTimes(2);
     expect(coaddsShown()).toBe(2);
+    task.cancel();
+});
+
+test('choosing a recipe with other filters re-plans the mosaic', async () => {
+    const every = ['F062', 'F087', 'F106', 'F129', 'F146', 'F158', 'F184', 'F213'];
+    const { task, overlay, select, putRecipe } = start(cellsOf(1, every));
+    await select();
+    const filtersShown = () =>
+        (vi.mocked(overlay.setScene).mock.calls.at(-1)![0] as OverlayScene).cells[0].coadds.map(
+            (c) => c.filter,
+        );
+    expect(filtersShown()).toEqual(['F106', 'F129', 'F158']);
+
+    putRecipe(recipeChosen('nasa-galactic-centre'));
+    await tick();
+    expect(overlay.setScene).toHaveBeenCalledTimes(2);
+    expect(filtersShown()).toEqual(['F062', 'F106', 'F158', 'F184', 'F213']);
     task.cancel();
 });
 

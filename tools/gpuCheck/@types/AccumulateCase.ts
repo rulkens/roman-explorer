@@ -1,12 +1,11 @@
 import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
-import type { OverlayDraw } from '../../../packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw';
+import type { AccumulateMember } from './AccumulateMember';
 
 /**
- * One gpuCheck case for the accumulate pass: a single draw read back from its targets.
- * `values` fill a 2x2 r32float texture, drawn under `display` and `draw`.
+ * One run of the real accumulate shader in gpu-check (`accumulateOnce`).
+ * Each member is drawn as one quad under `display`, all summed into one cleared target.
  */
 export type AccumulateCase = {
-    values: number[];
     display: MosaicDisplay;
-    draw: OverlayDraw;
+    members: AccumulateMember[];
 };

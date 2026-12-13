@@ -1,12 +1,7 @@
-import type { FilterId } from '../filters/FilterId';
-import type { Vec3 } from '../math/Vec3';
-
 /**
- * How the colour step gives each mixed filter its colour.
- * 'spread' spreads hues over the mix; 'fixed' names one per filter, so repeats form groups.
- * 'colormap' draws through one map instead of per-filter colours; it needs combine 'add'.
+ * How the colour step colours the mixed filters.
+ * `hues`: each mix entry's colour, else a hue spread over the mix.
+ * `colormap` ignores entry colours: every filter weighs the same, and `map` colours their mean.
+ * A colour map needs the combine step on 'add' and no luminance step (`parseRecipe` rejects both).
  */
-export type ColourMode =
-    | { mode: 'spread' }
-    | { mode: 'fixed'; colours: Record<FilterId, Vec3> } // sRGB 0-1
-    | { mode: 'colormap'; map: 'afmhot' | 'grey' };
+export type ColourMode = { mode: 'hues' } | { mode: 'colormap'; map: 'afmhot' | 'grey' };

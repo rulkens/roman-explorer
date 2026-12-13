@@ -9,7 +9,7 @@ const display: MosaicDisplay = {
     layers: [
         {
             filter: 'F158',
-            weight: [1, 0.5, 0.25],
+            group: 0,
             sky: 0.36,
             spread: 1.6,
             gain: 2,
@@ -18,13 +18,17 @@ const display: MosaicDisplay = {
         },
         {
             filter: 'F213',
-            weight: [0, 0, 1],
+            group: 1,
             sky: 0.5,
             spread: 3,
             gain: 1,
             measured: false,
             sigmas: [],
         },
+    ],
+    groupWeights: [
+        [1, 0.5, 0.25],
+        [0, 0, 1],
     ],
     stretch: {
         curve: 'log',
@@ -40,16 +44,19 @@ const display: MosaicDisplay = {
     fade: null,
     gain: 1.5,
     opacity: 0.75,
+    luminance: 0,
+    tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
+    saturation: { saturation: 1, vibrance: 0 },
 };
 const f32 = (values: number[]) => values.map(Math.fround);
 
-// Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, tileOffset 3,
-// weight 4-6, sky 7, spread 8, filterGain 9, preview 10, stretchSigma 11,
-// fadeSigma 12. Display: three u32 words, then black 3 ..
-// opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11.
+// Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, tileOffset 3, sky 4,
+// spread 5, filterGain 6, preview 7, stretchSigma 8, fadeSigma 9. Group: weight 0-2. Display: three u32 words,
+// then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11, lumAmount 12, curveY 16-19,
+// curveM 20-23, curveY4 24, curveM4 25, contrast 26, saturation 27, vibrance 28.
 describe('packDisplay', () => {
-    it('lays each layer at a 256-byte stride with weight, sky, spread, filterGain', () => {
-        const { layers } = packDisplay(display, [
+    it('lays the 48 B layer record and a weight-only group record, each at a 256-byte stride', () => {
+        const { layers, groups } = packDisplay(display, [
             {
                 anchor: [1, 2, 3],
                 filter: 'F158',
@@ -68,16 +75,17 @@ describe('packDisplay', () => {
             },
         ]);
         expect(layers.byteLength).toBe(2 * 256);
-        expect(Array.from(layers.subarray(0, 11))).toEqual(
-            f32([1, 2, 3, 0.02, 1, 0.5, 0.25, 0.36, 1.6, 2, 0]),
-        );
+        expect(Array.from(layers.subarray(0, 8))).toEqual(f32([1, 2, 3, 0.02, 0.36, 1.6, 2, 0]));
         // A preview without its coadd's histogram: no tile offset, its own sky, the preview spread; no σ pooled.
-        expect(Array.from(layers.subarray(64, 77))).toEqual(
-            f32([4, 5, 6, 0, 0, 0, 1, 0.2, PREVIEW_SPREAD, 1, 1, NaN, NaN]),
+        expect(Array.from(layers.subarray(64, 74))).toEqual(
+            f32([4, 5, 6, 0, 0.2, PREVIEW_SPREAD, 1, 1, NaN, NaN]),
         );
+        expect(groups.byteLength).toBe(2 * 256);
+        expect(Array.from(groups.subarray(0, 3))).toEqual(f32([1, 0.5, 0.25]));
+        expect(Array.from(groups.subarray(64, 67))).toEqual([0, 0, 1]);
     });
 
-    it('writes the 48-byte display row and the pooled σ over the spread at layer bytes 44 and 48', () => {
+    it('writes the display row and the pooled σ over the spread at layer bytes 32 and 36', () => {
         const noisy: MosaicDisplay = {
             ...display,
             stretch: { ...display.stretch, soften: 'noise', noiseSigmas: 2.5 },
@@ -102,16 +110,35 @@ describe('packDisplay', () => {
             },
         ]);
         const words = new Uint32Array(row.buffer);
-        expect(row.byteLength).toBe(48);
         expect(Array.from(words.subarray(0, 3))).toEqual([2, 1, 2]);
         expect(Array.from(row.subarray(3, 8))).toEqual(f32([0.1, 0.9, 0.05, 1.5, 0.75]));
         expect([words[8], row[9], words[10], row[11]]).toEqual([1, 2.5, 1, 2]);
         // Level-0 σ 0.016 and level-1 σ 0.008 over spread 1.6; a preview softens by the same σ and draws no fade.
-        expect(Array.from(layers.subarray(11, 13))).toEqual(f32([0.01, 0.005]));
-        expect(Array.from(layers.subarray(64 + 11, 64 + 13))).toEqual(f32([0.01, NaN]));
+        expect(Array.from(layers.subarray(8, 10))).toEqual(f32([0.01, 0.005]));
+        expect(Array.from(layers.subarray(64 + 8, 64 + 10))).toEqual(f32([0.01, NaN]));
 
         const plain = new Uint32Array(packDisplay(display, []).display.buffer);
         expect([plain[8], plain[10], plain[11]]).toEqual([0, 0, 0]);
+    });
+
+    it('packDisplay writes lumAmount at byte 48', () => {
+        const row = packDisplay({ ...display, luminance: 0.6 }, []).display;
+        expect(row[12]).toBe(Math.fround(0.6));
+    });
+
+    it('packDisplay writes the curve at bytes 64 and 80, contrast at 104', () => {
+        const tone = {
+            contrast: 1.5,
+            curve: [0, 0.35, 0.6, 0.8, 1],
+            tangents: [1.4, 1.2, 0.9, 0.8, 0.8],
+        };
+        const saturation = { saturation: 1.3, vibrance: 0.4 };
+        const row = packDisplay({ ...display, tone, saturation }, []).display;
+        expect(row.byteLength).toBe(128);
+        // curveY vec4f @64, curveM vec4f @80, curveY4 @96, curveM4 @100, contrast @104, saturation @108, vibrance @112.
+        expect(Array.from(row.subarray(16, 29))).toEqual(
+            f32([0, 0.35, 0.6, 0.8, 1.4, 1.2, 0.9, 0.8, 1, 0.8, 1.5, 1.3, 0.4]),
+        );
     });
 
     it('keeps a zero spread, a zero filter gain and black == white from dividing by zero', () => {
@@ -138,8 +165,8 @@ describe('packDisplay', () => {
                 level: 0,
             },
         ]);
-        expect(layers[64 + 8]).toBeGreaterThan(0);
-        expect(layers[64 + 9]).toBeGreaterThan(0);
+        expect(layers[64 + 5]).toBeGreaterThan(0);
+        expect(layers[64 + 6]).toBeGreaterThan(0);
         expect(row[4]).toBeGreaterThan(row[3]);
     });
 
@@ -157,7 +184,7 @@ describe('packDisplay', () => {
                 level: 0,
             },
         ]);
-        const [tileOffset, sky, spread, gain] = [layers[3], layers[7], layers[8], layers[9]];
+        const [tileOffset, sky, spread, gain] = [layers[3], layers[4], layers[5], layers[6]];
         for (const v of [0, 0.5, 1]) {
             const x = p2 + v * (p98 - p2);
             const float = ((x - 0.02 - 0.36) / 1.6) * 2;

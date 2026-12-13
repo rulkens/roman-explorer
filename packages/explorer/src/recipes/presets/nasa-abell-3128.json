@@ -1,0 +1,88 @@
+{
+    "version": 2,
+    "id": "nasa-abell-3128",
+    "name": "NASA Abell 3128",
+    "updatedAt": "2026-12-13T00:00:00.000Z",
+    "mix": [
+        {
+            "filter": "F062",
+            "color": [0, 0, 1]
+        },
+        {
+            "filter": "F106",
+            "color": [0, 1, 0]
+        },
+        {
+            "filter": "F146"
+        },
+        {
+            "filter": "F158",
+            "color": [1, 0, 0]
+        },
+        {
+            "filter": "F213",
+            "color": [1, 0, 0]
+        }
+    ],
+    "steps": [
+        {
+            "kind": "background"
+        },
+        {
+            "kind": "normalise",
+            "low": 1,
+            "high": 99.5,
+            "perFilter": {
+                "F062": {
+                    "gain": 1.2
+                },
+                "F106": {
+                    "gain": 0.85
+                },
+                "F158": {
+                    "gain": 1.2
+                },
+                "F213": {
+                    "gain": 1.2
+                }
+            }
+        },
+        {
+            "kind": "stretch",
+            "curve": "asinh",
+            "black": 0,
+            "white": 20,
+            "softness": 0.15,
+            "soften": "noise",
+            "noiseSigmas": 40
+        },
+        {
+            "kind": "colour",
+            "mode": "hues"
+        },
+        {
+            "kind": "combine",
+            "mode": "screen"
+        },
+        {
+            "kind": "luminance",
+            "filter": "F146",
+            "amount": 1
+        },
+        {
+            "kind": "tone",
+            "contrast": 1,
+            "curve": [0, 0.18, 0.45, 0.74, 1]
+        },
+        {
+            "kind": "saturation",
+            "saturation": 1,
+            "vibrance": 0.5
+        },
+        {
+            "kind": "display",
+            "gain": 1,
+            "opacity": 1
+        }
+    ]
+}

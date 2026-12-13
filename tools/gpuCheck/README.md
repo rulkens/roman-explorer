@@ -5,25 +5,43 @@ compares the result with values worked out by hand. The shaders have no unit tes
 their test. It needs a running explorer dev server and a GPU, so it is not in CI.
 
 ```bash
-npm run gpu-check -- --url http://[::1]:5173
+npm run gpu-check -- --url http://[::1]:5183
 ```
 
 It opens the app origin in headless Chromium on the real GPU (`tools/shot/launchGpuChromium`),
 prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fallback adapter.
-Then it imports each page check (`PAGE_CHECKS`: `page/nanBilinearCheck.ts`, `page/resolveCheck.ts`, `page/projectionCheck.ts`, `page/noiseCheck.ts`)
+Then it imports each page check (`PAGE_CHECKS`: `page/nanBilinearCheck.ts`, `page/resolveCheck.ts`, `page/projectionCheck.ts`, `page/noiseCheck.ts`, `page/groupsCheck.ts`, `page/finishCheck.ts`; their shared helpers sit in `page/harness/`)
 in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
-from the app's own modules. The page is retina (dpr 2), so projection errors are in device px.
+from the app's own modules. The groups, screen, luminance and noise cases run a whole frame through the
+overlay's own `encodeFrame` (`page/harness/groupOnce.ts`), so they prove the app's pass order, not a
+copy of it. The page is retina (dpr 2), so projection errors are in device px.
 
 | check                      | draws                                                                                                                                                              | passes when                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `nan-bilinear`             | a 2x2 r32float texture `[1, NaN, 3, 5]` onto a 4x4 target                                                                                                          | texel (1, 1) is the bilinear mean of 1, 3, 5 renormalised (1e-4)            |
-| `nan-all-transparent`      | a texture of four NaN                                                                                                                                              | every target alpha is 0                                                     |
+| `nan-bilinear`             | a 2x2 r32float texture `[1, NaN, 3, 5]` onto a 4x4 target                                                                                                          | texel (1, 1): r is the bilinear mean of 1, 3, 5 renormalised (1e-4), g (the finite count) 1 |
+| `nan-all-transparent`      | a texture of four NaN                                                                                                                                              | every target g (the finite count) is 0, so the composite discards it       |
 | `inf-white`                | the same with `[1, +Infinity, 3, 5]` (a saturated tap)                                                                                                             | the saturated tap counts as the stretch's white, not as no data (1e-4)      |
 | `highlight-hue`            | the resolve over one rgba16float texel that gain 2 lifts to linear (3, 1.5, 0.75)                                                                                  | the bytes are sRGB of (1, 0.5, 0.25), hue kept (±1)                         |
 | `lupton-black`             | the resolve, Lupton linear from black -0.1 to 0.9, over a texel of mean -0.05 (below 0, above black)                                                               | each channel less black, scaled by the stretch: sRGB of (0.08, 0.05, 0.02) (±1) |
 | `lupton-softness` | the resolve, Lupton asinh 0 to 2 at display softness 1, over a texel of mean 1 whose softness target holds 0.4 at alpha 2 | the stretch used softness 0.2: sRGB of asinh(5) / asinh(10) (±1) |
-| `noise-fade` | a level-1 chunk draw of v 1.0 over sky 0.9, pooled σ 0.4 at level 0 and 0.1 at level 1, fade k 2, linear, add | rgb 0.1 · smoothstep(0, 2, 1) = 0.05, alpha 1 (1e-4) |
-| `noise-soften` | v 1.9 over sky 0.9, pooled σ 0.1 at level 0 and 0.4 at level 1, asinh 0 to 2, noise softening at 2 σ | rgb asinh(5) / asinh(10) (1e-4) and the r16float softness target 0.2 (1e-3) |
+| `noise-fade` | a level-1 chunk draw of v 1.0 over sky 0.9, pooled σ 0.4 at level 0 and 0.1 at level 1, fade k 2, linear, add, through the composite | rgb 0.1 · smoothstep(0, 2, 1) = 0.05, alpha 1 (1e-3, half floats) |
+| `noise-soften` | v 1.9 over sky 0.9 at gain 2, pooled σ 0.1 at level 0 and 0.4 at level 1, asinh 0 to 4, noise softening at 2 σ | composite rgb asinh(10) / asinh(20) and the r16float softness target 0.2, the gain left out of the knee (1e-3) |
+| `groups-mean-stretch` | two filters of one colour group, chunk values 0.2 and 0.6 (sky 0, spread 1), asinh 0 to 1, softness 0.1, add: accumulate into the group target, then the composite | rgb asinh(4) / asinh(10) = 0.69865 (the stretched mean, not the mean of stretches 0.65630), alpha 1, softness 0.1 (1e-3) |
+| `groups-missing-member` | the same with the 0.2 member NaN | rgb asinh(6) / asinh(10) = 0.83109: a missing member never darkens its group (1e-3) |
+| `groups-lupton` | the same two members (0.2, 0.6) under combine lupton, the default preset's path: accumulate, composite, then the resolve into rgba32float | composite rgb W · mean(n) = 0.4 unstretched, alpha 1, softness 0.1; resolved sRGB of asinh(4) / asinh(10): 0.85358 (1e-3) |
+| `screen-two-groups` | two groups of one filter each, W 0.5 grey, linear 0 to 1, values 0.6 and 0.4, combine screen, composited then resolved into rgba32float | sRGB of 1 − 0.7 · 0.8 = 0.44: 0.6944 (1e-3) |
+| `screen-missing-group` | the same with the 0.4 member NaN | sRGB of 1 − exp(−(−ln 0.7) / 0.5) = 0.51: 0.7419, coverage renormalised (1e-3) |
+| `luminance-amount-1` | one colour group of W 1 at n 0.25 plus a luminance layer at n 0.5, linear 0 to 1, add, luminance amount 1: the luminance draw summed into its own target, then resolved into rgba32float | the luma set to 0.5, chromaticity kept: sRGB 0.7354 (1e-3) |
+| `luminance-amount-half` | the same at amount 0.5 | luma mix(0.25, 0.5, 0.5) = 0.375: sRGB 0.6461 (1e-3) |
+| `luminance-no-data` | the same at amount 1 with the luminance member NaN | the colour alone, 0.25: sRGB 0.5371 (1e-3) |
+| `finish-identity-<rgb>` | the resolve over a cleared composite texel of seven colours (in range, grey, over range, one channel over, one alone, a negative channel, black), add, every finishing step absent, into rgba32float | the resolve without them: the colour over max(1, peak), clamped, sRGB (1e-3) |
+| `finish-identity-gain-0.5` | (2, 1, 0.5) at display gain 0.5 | gain runs before the clip: sRGB of (1, 0.5, 0.25) (1e-3) |
+| `finish-saturation-0` | the same over linear (0.5, 0.2, 0.1) at saturation 0 | grey at its OKLab L 0.6433: 0.6433³ = 0.2662, sRGB 0.5528 (1e-3) |
+| `finish-vibrance-half` | linear (0.5, 0.25, 0.125) (OKLab C 0.081) at vibrance 0.5 | chroma × 1 + 0.5 · (1 − C / 0.33) = 1.377: sRGB (0.78636, 0.51344, 0.29730) (1e-3) |
+| `finish-curve` | grey 0.125 (L 0.5) through curve knots [0, .35, .6, .8, 1] | the middle knot, L 0.6: 0.216, sRGB 0.5021 (1e-3) |
+| `finish-curve-between-knots` | grey 0.244140625 (L 0.625, mid-segment) through the same knots | the Hermite: L 0.703125, sRGB 0.62427 (1e-3; 0.63561 without the segment width on the tangents) |
+| `finish-contrast-2` | grey 0.015625 (L 0.25) at contrast 2 | L 0.5 · 0.5² = 0.125: 0.001953, sRGB 0.02523 (1e-3) |
+| `finish-contrast-2-above-pivot` | grey 0.421875 (L 0.75) at contrast 2 | L 1 − 0.5 · 0.5² = 0.875: 0.669922, sRGB 0.83782 (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

@@ -1,8 +1,9 @@
 {
-    "version": 1,
+    "version": 2,
     "id": "mast-like",
     "name": "MAST-like",
     "updatedAt": "2026-12-12T00:00:00.000Z",
+    "mix": null,
     "steps": [
         {
             "kind": "background"
@@ -19,7 +20,8 @@
             "black": 0,
             "white": 1,
             "softness": 0.05,
-            "soften": "fixed"
+            "soften": "fixed",
+            "noiseSigmas": 20
         },
         {
             "kind": "colour",

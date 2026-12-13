@@ -59,7 +59,6 @@ function start() {
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
-        color: { mix: null },
         recipe: RECIPE_INITIAL_STATE,
         mosaic: MOSAIC_INITIAL_STATE,
     };

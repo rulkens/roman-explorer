@@ -1,4 +1,4 @@
-import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { DEFAULT_MIX_FILTERS } from './color.constants';
 

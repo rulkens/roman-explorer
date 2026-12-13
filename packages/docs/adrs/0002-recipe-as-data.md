@@ -17,12 +17,29 @@ Colour used to be a hard-coded pipeline with a settings object. The new product 
 
 - **Shape.** `Recipe = { version: 1, id, name, updatedAt, steps: Step[] }` in `packages/shared/src/@types/recipe/`, so the dev middleware and the explorer read one definition. Each kind appears at most once; optional ones may be omitted. Kinds, in order: background, normalise, stretch, colour, combine, display. Prep (source, mask, crop, bin; a `verify` row is pending, Phase C) is fixed, shown read-only as `PREP_ROWS`, and is not part of a recipe: a step nobody can edit is a label.
 - **Registry.** `STEP_REGISTRY` maps each kind to its order, label, defaults and field specs. The editor, the parser and the exposure sliders all read it, so adding a param is one edit.
-- **Presets as JSON.** Four files under `packages/explorer/src/recipes/presets/`, imported statically and parsed at load like any user file. Spread hues is the default. Presets are read-only; Save as... makes a user recipe with a random id. Saving captures what the visitor sees: the chart's per-filter colour picks are baked in as fixed colours.
-- **Version and defaults policy.** `parseRecipe` returns the recipe or reader-worded issues, leaving the file untouched. An unknown version or kind, a value out of range, or colormap with Lupton is an issue. A missing param takes its registry default, so adding params needs no version bump (Phase C, pending: a missing `soften` will parse to `fixed`, so old saves keep their look). Only a breaking change bumps `version`, with one migration.
+- **Presets as JSON.** Four files under `packages/explorer/src/recipes/presets/`, imported statically and parsed at load like any user file. Spread hues is the default. Presets are read-only; Save as... makes a user recipe with a random id. Saving captures what the visitor sees: the chart's per-filter colour picks are baked in as fixed colours (superseded 2026-12-13: the recipe holds the mix itself, see the D11 note).
+- **Version and defaults policy.** `parseRecipe` returns the recipe or reader-worded issues, leaving the file untouched. An unknown version or kind, a value out of range, or colormap with any combine but Add is an issue. A missing param takes its registry default, so adding params needs no version bump (Phase C, pending: a missing `soften` will parse to `fixed`, so old saves keep their look). Only a breaking change bumps `version`, with one migration.
 - **Pooled facts stay outside.** Measured facts (pooled percentiles, seam offsets) are derived into the display row by `selectMosaicDisplay`; the recipe holds intent only.
 - **Why no shader generator.** A fixed WGSL pipeline reads the recipe as uniforms. A recipe edit therefore uploads no texture, compiles no pipeline and answers within a frame. Reordering steps is the only thing a generator would buy, and nobody asked for it.
 
 Not decided here: editable prep (crop, a prep hash, rebuilds), reordering, recipes in the URL, production delivery.
+
+### Phase D note (2026-12-13): colour groups
+
+The colour step now also decides how filters are grouped: mixed filters with an exactly equal sRGB colour form one group, numbered in mix order (`layerGroups`), and the stretch runs once per group on the mean of its members with data. The weight is balanced over groups, not filters, and moves from the per-filter layer record to a per-group record. No recipe field changed and `version` stays 1; the one look change is add mode with repeated colours (and `colormap`, whose filters are all white and so one group), which no saved preset relied on. Spec: "Phase D: press-look steps".
+
+Phase D also grows the step list and the presets. The kinds, in order, are now background, normalise, fade, stretch, colour, combine, luminance, tone, saturation, display; fade (Phase C), luminance, tone and saturation are optional, and combine gains `screen`. There are seven preset files: Spread hues, Fixed hues, MAST-like and four NASA maps (Carina, Galactic Centre, Abell 3128, Fornax A). A colour map rejects a luminance step, as it rejects any combine but Add: a map has no chromaticity for a luminance layer to keep. Every preset lists every param, so a changed registry default cannot quietly change a preset (the "every preset parses" test holds each file to its own steps).
+
+### D11 note (2026-12-13): the recipe holds the mix
+
+Owner ruling: "the recipe should also include the filter bands". A recipe now holds its mix, which filters are on and each one's colour, and is the mix's only home: the chart's colour slice is gone, so choosing a recipe sets the chart, a band change marks the recipe modified, and Save stores it as is (no bake).
+
+- **Shape.** `Recipe = { version: 2, id, name, updatedAt, mix: MixLayer[] | null, steps }`, `MixLayer = { filter, color? }` in `packages/shared/src/@types/recipe/`, entries in filter-id order. An entry's `color` is the filter's colour; without one it takes the colour step's hue. A null mix is each area's default three filters, still a value the recipe holds.
+- **One hue mode.** With the colour on the entry, `spread` and `fixed` say the same thing, so they fold into `hues`: an uncoloured entry is spread blue to red over the drawn filters. `colormap` stays and ignores entry colours.
+- **Version 2, one migration** (this ADR's policy for a breaking change). `parseRecipe` reads version 1 through `upgradeV1`: a `fixed` step's colours become entries (plus the luminance filter, uncoloured), and a `spread` or `colormap` recipe gets a null mix. A file on disk stays version 1 until its next save.
+- **Presets** carry their mix: the NASA maps as published; Fixed hues its eight colours; Spread hues and MAST-like null, so the default look and fetch count stay as they were (owner ruling).
+
+Spec: "Phase D addendum: the recipe owns the mix".
 
 ## Consequences
 
@@ -42,7 +59,7 @@ Not decided here: editable prep (crop, a prep hash, rebuilds), reordering, recip
 
 ## Implementation notes (non-binding)
 
-`parseRecipe`, `mosaicDisplay`, `bakeColours` and `stepsEqual` are pure utils under `packages/explorer/src/utils/recipe/`; `recipePersistenceSaga` hydrates from localStorage and `GET /recipes` with the newest `updatedAt` winning per id.
+`parseRecipe`, `upgradeV1` (D11) and `sameValue` (D11a; was `stepsEqual`) are pure utils under `packages/explorer/src/utils/recipe/`; turning a recipe into GPU uniforms (`mosaicDisplay`, `measuredRanges`, `layerGroups`) lives in `packages/explorer/src/utils/display/`; `recipePersistenceSaga` hydrates from localStorage and `GET /recipes` with the newest `updatedAt` winning per id.
 
 ## References
 

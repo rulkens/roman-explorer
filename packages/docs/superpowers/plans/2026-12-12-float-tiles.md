@@ -215,7 +215,7 @@ histogramPercentile(h: Histogram, percent: number): number         // percent 0�
 | 12 | u32 LE | gutter px per side |
 | 16 | f32 LE × width × height | MJy/sr, row-major, row 0 = array row 0; NaN = no data |
 
-Histogram constants: `HISTOGRAM_BINS = 1024`, `HISTOGRAM_ASINH_MIN = -5`, `HISTOGRAM_ASINH_MAX = 10` (v ≈ −74 … 11 000 MJy/sr). Data exports gain the patterns `"./@types/levels/*"`, `"./@types/asdf/*"`, `"./utils/levels/*"`, and one `"./geometry/*"` pattern over `src/utils/geometry/` replaces the explicit geometry entries (one import path per module).
+Histogram constants: `HISTOGRAM_BINS = 16384` (1024 until D7b), `HISTOGRAM_ASINH_MIN = -5`, `HISTOGRAM_ASINH_MAX = 10` (v ≈ −74 … 11 000 MJy/sr). Data exports gain the patterns `"./@types/levels/*"`, `"./@types/asdf/*"`, `"./utils/levels/*"`, and one `"./geometry/*"` pattern over `src/utils/geometry/` replaces the explicit geometry entries (one import path per module).
 
 - [ ] Test `decodeChunk(encodeChunk(x)) round-trips NaN and -0`: a 3×2 chunk with gutter 1 holding `NaN`, `-0`, `1e-30`, `600`; values compared bitwise (`Object.is`).
 - [ ] Test `the header is little-endian RXL1` (on-disk contract): bytes 0–3 spell `RXL1`, bytes 4–7 of a width-3 chunk are `03 00 00 00`.
@@ -229,13 +229,13 @@ Histogram constants: `HISTOGRAM_BINS = 1024`, `HISTOGRAM_ASINH_MIN = -5`, `HISTO
 
 **review: yes**
 
-**Files:** `packages/data/src/devServer/levels/buildCoaddLevels.ts`, `packages/data/src/devServer/levels/levelStore.ts`, `packages/data/src/devServer/levels/httpRangeReader.ts`, `packages/data/src/devServer/levels/levels.constants.ts`, `packages/data/src/@types/devServer/{RangeReader,LevelStore}.ts`, `packages/data/tests/devServer/buildCoaddLevels.test.ts` (all create), `.gitignore` (modify: `packages/data/cache/`).
+**Files:** `packages/data/src/devServer/levels/buildCoaddLevels.ts`, `packages/data/src/devServer/levels/levelStore.ts`, `packages/data/src/devServer/levels/httpRangeReader.ts`, `packages/data/src/devServer/levels/levels.constants.ts`, `packages/data/src/@types/devServer/{RangeReader,LevelStore}.ts`, `packages/data/tests/devServer/buildCoaddLevels.test.ts` (all create), `.gitignore` (modify: `.data-cache/`).
 
 **Contract:**
 
 ```ts
 type RangeReader = { size(url: string): Promise<number>; read(url: string, start: number, endInclusive: number): Promise<Uint8Array> };
-type LevelStore = {                                     // rooted at packages/data/cache/levels
+type LevelStore = {                                     // rooted at <main checkout>/.data-cache/levels
   readManifest(fileSetName: string): Promise<LevelManifest | null>;   // null: missing, or another version
   readChunk(key: ChunkKey): Promise<Uint8Array>;         // the RXL1 bytes as written
   readEdges(fileSetName: string): Promise<Uint8Array>;
@@ -277,7 +277,7 @@ levelsPlugin(options?: { root?: string; reader?: RangeReader }): Plugin   // nam
 | `GET /levels/:program/:fileSetName/:level/:cx_:cy` | 200 `application/octet-stream` RXL1 bytes; 404 until the manifest exists |
 | `GET /levels/:program/:fileSetName/edges` | 200 RXL1 625 × 100; 404 until the manifest exists |
 
-Patterns (else 400, no disk access): program `^\d{1,6}$`; fileSetName `^r\d{5}_[a-z]_v\d+_\w+_f\d{3}$` and no `/` or `..`; level `0–5`; `cx_cy` integers inside that level's grid. Gzip the body when `Accept-Encoding` includes `gzip` (`node:zlib`). Limit 3 builds; a client abort never cancels a build. At server start log the cache size (`levels cache: 1.2 GB in packages/data/cache/levels`); at each build end log its time and the process RSS (Review focus 5). `npm run cache:clear -w @roman-explorer/data` removes `packages/data/cache/levels`.
+Patterns (else 400, no disk access): program `^\d{1,6}$`; fileSetName `^r\d{5}_[a-z]_v\d+_\w+_f\d{3}$` and no `/` or `..`; level `0–5`; `cx_cy` integers inside that level's grid. Gzip the body when `Accept-Encoding` includes `gzip` (`node:zlib`). Limit 3 builds; a client abort never cancels a build. At server start log the cache size (`levels cache: 1.2 GB in <main checkout>/.data-cache/levels`); at each build end log its time and the process RSS (Review focus 5). `npm run cache:clear -w @roman-explorer/data` removes `<main checkout>/.data-cache/levels`.
 
 - [ ] Test (`levelRoutes`) `traversal and malformed segments are rejected`: `/levels/1020/..%2F..%2Fetc/manifest.json`, `/levels/1020/r01020_x/0/0_0`, level `6`, `8_0` at level 1 → `null`; the NGC 2862 manifest, chunk `0/7_7` and edges paths parse.
 - [ ] Test (`buildQueue`) `two concurrent requests build once` and `a fourth build waits until one finishes` (deferred fake builds; `inFlight() 3`, `waiting() 1`).
@@ -693,7 +693,7 @@ Owner report: "still overexposed regions with weird colours" in the Task 19 shot
 
 1. **Colour-preserving highlights.** Never clip channels independently. In the resolve, after combine (every combine mode: add, lupton, and the colormap paths where it applies) and after `gain`, if max(R,G,B) > 1 scale the pixel's RGB by 1/max (Lupton / Siril RGB-blend style), then sRGB-encode. The shader is not vitest-testable: pin it with a GPU-check case (a page check like `nanBilinearCheck`, through the overlay's own pipelines/packers): a hand-built bright pixel (e.g. linear RGB (3, 1.5, 0.75) after gain) must come out with its hue ratio kept (2 : 1 : 0.5 → (1, 0.5, 0.25) linear before sRGB), hand-computed expected bytes. If a TS helper is genuinely needed for the expected value, it lives in the check, not as a mirror in `src/`.
 
-2. **Saturated cores are saturated, not missing.** In a coadd, NaN islands not connected to the no-coverage region (the NaN region joined to the image edge) are saturated pixels. Detect at build time in `packages/data` (flood-fill from the edge-joined NaN region over the cropped source, as `feat/v0-task8`'s `3db8927` did for preview white — `packages/explorer/src/utils/mosaic/noDataMask.ts` is the explorer twin; the data package needs its own pure util over Float32Array) and encode them as `+Infinity`; NaN keeps meaning "no data". Follow it through: binning (`finiteBlockMean` today treats ±Infinity as no data — a block with any +Inf must stay +Inf, i.e. saturated propagates to coarse levels), the histogram (excludes non-finite), edges + `pairOffset` (exclude non-finite), the chunk codec (round-trips +Inf), and the shader's `sampleFinite` (an +Inf sample counts as a valid sample whose value is the layer's white point — the value that normalises and stretches to the stretch's white — substituted BEFORE interpolation so bilinear never mixes Inf). Measure first: report the island sizes found in NGC 2862 F158 (`r01020_p_v04003001005001_142p27x59y40_f158`) and in the bright-star cell from the Task 19 shots; if any interior NaN island is plainly not a saturated core (e.g. a large masked hole), add a size cap as a named constant with a ruling. Cached builds under `packages/data/cache/levels/` predate the encoding: bump whatever makes old builds rebuild (a manifest/format version), or clear the cache via the plugin's `cache:clear`; say which.
+2. **Saturated cores are saturated, not missing.** In a coadd, NaN islands not connected to the no-coverage region (the NaN region joined to the image edge) are saturated pixels. Detect at build time in `packages/data` (flood-fill from the edge-joined NaN region over the cropped source, as `feat/v0-task8`'s `3db8927` did for preview white — `packages/explorer/src/utils/mosaic/noDataMask.ts` is the explorer twin; the data package needs its own pure util over Float32Array) and encode them as `+Infinity`; NaN keeps meaning "no data". Follow it through: binning (`finiteBlockMean` today treats ±Infinity as no data — a block with any +Inf must stay +Inf, i.e. saturated propagates to coarse levels), the histogram (excludes non-finite), edges + `pairOffset` (exclude non-finite), the chunk codec (round-trips +Inf), and the shader's `sampleFinite` (an +Inf sample counts as a valid sample whose value is the layer's white point — the value that normalises and stretches to the stretch's white — substituted BEFORE interpolation so bilinear never mixes Inf). Measure first: report the island sizes found in NGC 2862 F158 (`r01020_p_v04003001005001_142p27x59y40_f158`) and in the bright-star cell from the Task 19 shots; if any interior NaN island is plainly not a saturated core (e.g. a large masked hole), add a size cap as a named constant with a ruling. Cached builds under `<main checkout>/.data-cache/levels/` predate the encoding: bump whatever makes old builds rebuild (a manifest/format version), or clear the cache via the plugin's `cache:clear`; say which.
    Tests (hand-computed): a 6×6 source with an edge-joined NaN border and an enclosed NaN pair → the pair becomes +Inf, the border stays NaN; binning a 2×2 block with one +Inf gives +Inf, an all-NaN block gives NaN; the histogram ignores +Inf; the codec round-trips +Inf and NaN.
 
 3. **White point check.** Confirm `normalise` uses the pooled p99.5 across the selection's coadds (Task 21 pools) and not one cell. Report whether NGC 2862's core still clips hard after 1 and 2; if it does, note it for the look iteration (softening / highlight shoulder) — do not tune presets now.
@@ -843,7 +843,7 @@ type LevelManifest = { …as today; version: 2; sigma: SigmaGrid }
 
 **review: yes**
 
-**Files:** `packages/shared/src/@types/recipe/FadeStep.ts` (create), `packages/shared/src/@types/recipe/{Step,StretchStep}.ts` (modify), `packages/shared/src/@types/recipe/StretchCurve.ts` (delete; the folder is at its 12-entry cap, and importers read `StretchStep['curve']` as they already read `CombineStep['mode']`), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (modify: `CURVE_CODES` key type), `packages/explorer/src/recipes/steps/fadeStep.constants.ts` (create), `packages/explorer/src/recipes/steps/{background,normalise,stretch,colour,combine,display}Step.constants.ts` (modify: `order`, stretch fields), `packages/explorer/src/recipes/recipes.constants.ts` (modify: registry entry, `EXPOSURE_FIELDS`), `packages/explorer/src/@types/recipe/FieldSpec.ts` (modify), `packages/explorer/src/recipes/presets/*.json` (modify), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/utils/recipe/mosaicDisplay.ts` (modify), `packages/explorer/tests/recipe/{parseRecipe,mosaicDisplay}.test.ts` (modify).
+**Files:** `packages/shared/src/@types/recipe/FadeStep.ts` (create; D3 moves the step types to `recipe/steps/`), `packages/shared/src/@types/recipe/{Step,StretchStep}.ts` (modify), `packages/shared/src/@types/recipe/StretchCurve.ts` (delete; the folder is at its 12-entry cap, and importers read `StretchStep['curve']` as they already read `CombineStep['mode']`), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (modify: `CURVE_CODES` key type), `packages/explorer/src/recipes/steps/fadeStep.constants.ts` (create), `packages/explorer/src/recipes/steps/{background,normalise,stretch,colour,combine,display}Step.constants.ts` (modify: `order`, stretch fields), `packages/explorer/src/recipes/recipes.constants.ts` (modify: registry entry, `EXPOSURE_FIELDS`), `packages/explorer/src/@types/recipe/FieldSpec.ts` (modify), `packages/explorer/src/recipes/presets/*.json` (modify), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/utils/recipe/mosaicDisplay.ts` (modify), `packages/explorer/tests/recipe/{parseRecipe,mosaicDisplay}.test.ts` (modify).
 
 **Contract:**
 
@@ -894,7 +894,7 @@ sigmaTexels(grid: SigmaGrid, level: number): Float32Array          // cells×cel
 **Semantics:**
 - `σ = sampleFinite(sigmaTex, coreRect.xy + uv · coreRect.zw, 0)`; `hasσ = !preview && σ.y > 0`.
 - `n` is as today. With `fade` on and `hasσ`: `n *= smoothstep(0, fadeK, (v − tileOffset − sky) / σ.x)`.
-- `soft = soften == noise && hasσ ? noiseSigmas · σ.x / spread · filterGain : softness`.
+- `soft = soften == noise && hasσ ? noiseSigmas · σ.x / spread : softness` (gain left out since D10: it is an exposure, so the knee stays at the filter's own noise).
 - `stretch(x, d, soft)` takes the softness as an argument. Add mode stretches each layer with its own `soft`; the second target receives `soft · mean(weight)`.
 - Resolve: `soft = softTarget / a`. Lupton stretches the intensity with it. Fixed mode writes `softness` everywhere, so one path serves both.
 
@@ -939,7 +939,7 @@ Load `create-component` and `ui-ux.md` first.
 
 ```
 packages/data/src/@types/levels/SigmaGrid.ts · @types/devServer/{BuildLogger,SourceBlock}.ts · utils/noise/{robustSigma,sigmaGrid,sortFloats,noise.constants}.ts · devServer/levels/blockMd5.ts
-packages/shared/src/@types/recipe/FadeStep.ts; StretchCurve.ts deleted
+packages/shared/src/@types/recipe/FadeStep.ts (recipe/steps/ after D3); StretchCurve.ts deleted
 packages/explorer/src/recipes/steps/fadeStep.constants.ts · utils/levels/{poolSigma,sigmaMedians}.ts (fix wave S1; sigmaTexels removed)
 tools/gpuCheck/page/noiseCheck.ts
 ```
@@ -970,6 +970,493 @@ tools/gpuCheck/page/noiseCheck.ts
 - A finer σ grid.
 - Sky steps between exposures inside one coadd: NGC 2862's F213 has a 45° exposure box +0.56σ above its surroundings (F062 −0.25σ), which reads as a diagonal hue edge once black sits at p5. Every filter is finite on both sides, so it is not a coverage edge, and a per-tile offset cannot remove it. It belongs to a later sky-surface background step (look round 1, finding 8).
 
+## Phase D — press-look steps
+
+Spec: "Phase D: press-look steps". Tasks D1–D11 run after Phase C (Tasks 27–31 and its fix waves, HEAD 5649469). D1–D2 pay two Phase C debts; D3 is the ground preparation and lands before D4. Task 26's close-out already ran; Phase D's scoped review re-runs `comment-audit` and `deletion-audit` over D1–D10, and D4 adds the group passes and the identity-when-absent rule to ADR 0002 (recipe-as-data) as a dated note. D11 runs on the owner's ruling (2026-12-13, "the recipe should also include the filter bands"): D11a is its ground preparation and lands first, then D11b–D11d.
+
+- Ruling: each task appends its own display-row fields (D7 → 64 B, D8 → 128 B) rather than one task laying out the whole row — no field exists before its feature — cost: two `packDisplay` test edits.
+- Ruling: `planDraws` returns a `DrawPlan` (`{ groups }` in D4, `luminance` added in D7) rather than a new `drawPasses` helper — `services/mosaicOverlay/utils/` is at 11 entries and `planDraws` already reads the layers — cost: none.
+- Ruling: the two-point `balance` step is deferred to Phase E — look round 1 found NASA's casts are chosen gains, already `perFilter.gain` — cost if wrong: a cast gains cannot fix brings it back.
+- Coordinator ruling (after D6): the pooled histogram is ~7σ coarse at the sky, so every percentile anchor near the sky is a guess. D7b makes the pooled stats exact at the sky before any preset tuning; D7c re-lands neutral sky if it then reproduces the exact-percentile result (18/19/20 at Abell 3128). D6's code was built (f73f1a1) and reverted (482c765) and is what D7c restores.
+- Ruling (phase review, fix wave): neutral sky is removed end to end — under noise softening, which every non-MAST preset uses, a shared normalised median sits a different number of σ above black per filter and tints the sky (D10: Abell green, Fornax cyan), and no preset uses it — cost if wrong: it returns with Phase E's two-point balance, its anchors computed through the pixel path (Phase E ruling: an anchor pass, not a CPU stretch twin).
+- Ruling (phase review, fix wave): `gpu/encodeFrame.ts` holds the frame's pass sequence, and both `frameLoop` and gpu-check's `groupOnce` call it, so gpu-check proves the app's pass order, not a copy (this also answers frameLoop's size) — cost: one `FramePasses` bag of bindings.
+- Ruling (phase review, fix wave): the cross-step rules (a colour map needs Add, luminance needs a hue mode) stay in `parseRecipe` for Phase D; the editor offers the choice and the parse issue explains it. A pure `recipeConflicts` the editor reads is a Phase E item — cost: one after-the-fact issue.
+- Ruling (entanglement-radar over this text): a step that draws nothing says why through one registry row field, `StepDef.idle(step, DrawFacts)`, used by Fade (D2) and Luminance (D7), instead of per-kind branches in `StepEditorContainer` or `drawnStep` returning null; the `--url` message is one constant — cost: one optional registry field.
+- Ruling (D11, coordinator constraint: the color slice and the recipe must not mirror each other): **the recipe owns the mix.** `Recipe.mix` is its one home and the `color` slice is deleted, rather than the slice owning it with a copy in the recipe (two homes, a modified flag over two slices, the save-time bake kept). A filter's colour lives on its mix entry, so `spread` and `fixed` fold into one `hues` mode — cost: recipe `version` 2 with one upgrade, seven preset files, the `FilterColours` swatch row deleted. Owner ruling (later the same day): the generic presets keep the per-area default three, held as `mix: null`.
+- Ruling: no LMC preset in D10 — program 1008's coadds 404 (the `groupSkycells` mirroring bug, `preview-404-report.md`), so it cannot be checked against NASA's image — cost: one JSON file once the LMC renders.
+
+### Review focus additions
+
+10. **Nothing per tile or per viewport.** No readback, no framebuffer statistic, no per-cell anchor in D4–D8. Grep the diff for `mapAsync`/`copyTextureToBuffer` outside `tools/`.
+11. **Missing filters never darken, at both levels.** Within a group: the mean over finite members (count in the group target's `.g`). Across groups: divide by the coverage `a`; Screen divides its log-sum. The `groups` and `screen` checks cover a NaN member (D4, D5).
+12. **Absent means identity.** Every Phase D step absent → identity uniforms → output equals Phase C's within 1e-3 (`finish` check, D8). Spread hues and Fixed hues render as before (D4 📸 diff).
+13. **Byte layouts move in step** (extends 9). The layer record shrinks to 48 B (`weight` leaves; `stretchSigma` @32, `fadeSigma` @36), a group record is added, and the display row grows in D7 and D8. The `overlayShaders.constants.ts` comment, `packDisplay`, the WGSL structs and the `packDisplay` test change together.
+
+### Task D1: The check tools take the dev server's URL
+
+**Files:** `tools/shot/{shot.constants,parseShotArgs,shot}.ts`, `tools/gpuCheck/{gpuCheck,gpuCheck.constants}.ts`, `tools/seamCheck/{seamCheck,seamCheck.constants}.ts`, `tools/{shot,gpuCheck,seamCheck}/README.md` (modify).
+
+**Behaviour:** `DEFAULT_URL` is deleted. `shot`, `gpu-check` and `seam-check` exit 1 with their usage line when `--url` is missing; the message is one constant, `URL_REQUIRED` in `shot.constants.ts`: "--url is required: the dev server serving this checkout (several worktrees run their own; :5173 may be another's)". Why: the default `:5173` answered from another checkout, whose app code then ran under this checkout's check pages, and the title check cannot tell them apart (same app).
+
+- [ ] No new test (argument plumbing; the first run without `--url` fails loudly).
+- [ ] `npm run gpu-check` with no `--url` exits 1 with the message; with `-- --url 'http://[::1]:5183'` → all PASS.
+- [ ] Commit.
+
+### Task D2: A step that draws nothing says why — the Fade row without float data
+
+**Files:** `packages/explorer/src/@types/recipe/StepDef.ts`, `packages/explorer/src/@types/mosaic/DrawFacts.ts` (create; `@types/recipe/` is at its cap), `packages/explorer/src/utils/fields/fieldState.ts`, `packages/explorer/src/recipes/steps/fadeStep.constants.ts`, `packages/explorer/src/components/containers/StepEditorContainer.tsx`, `packages/explorer/src/components/recipe/{StepEditor,StepFields,StepRow}/*.tsx` (modify as needed), `packages/explorer/tests/recipe/fieldState.test.ts` (modify). Load `create-component` and `ui-ux.md` first.
+
+**Contract:**
+
+```ts
+type DrawFacts = { sigmaAvailable: boolean; mixed: FilterId[] };   // what the GPU has to draw with right now
+type StepDef<K> = { …as today; idle?: (step: Extract<Step, { kind: K }>, facts: DrawFacts) => string | null };   // why an enabled step draws nothing now; null = it draws
+fieldState(spec, read, readDrawn, idle: boolean): FieldState        // every field of an idle step is 'disabled'; showWhen rule unchanged otherwise
+```
+
+**Behaviour:** `FADE_STEP.idle = (_, f) => f.sigmaAvailable ? null : 'needs float data · nothing fades yet'`. An enabled idle step's row summary appends ` · ${note}`, and its open fields are disabled with the note under them, the same look as the Sigmas slider's `disabledNote`. The registry row says when its step is idle; no container branches on kind. D7 adds the luminance step's `idle`. Why: the fade reads the drawn level's pooled σ, and without it `accumulate.wgsl` skips the fade, so a live slider did nothing and said nothing (ui-ux.md: a dead control says why). `drawnStep` keeps its one job (noise softening draws as fixed without σ).
+
+- [ ] Test `every field of an idle step is disabled` (fieldState with idle true → 'disabled' for a field with and without showWhen); the existing cases pass with idle false.
+- [ ] **📸** at 1728 and 400, previews-only (no level source) with Fade on and open; then with floats: the note is gone.
+- [ ] Commit.
+
+### Task D3: Ground preparation — step types into `recipe/steps/`, display uniforms into `utils/display/`
+
+Two commits, one per move.
+
+**Files:** `packages/shared/src/@types/recipe/{BackgroundStep,NormaliseStep,FadeStep,StretchStep,ColourStep,CombineStep,DisplayStep}.ts` → `packages/shared/src/@types/recipe/steps/` (move); `packages/shared/src/@types/recipe/Step.ts`; `packages/explorer/src/utils/recipe/{mosaicDisplay,measuredRange}.ts` → `packages/explorer/src/utils/display/` (move); `packages/explorer/src/utils/recipe/recipe.constants.ts` → `packages/explorer/src/utils/display/display.constants.ts` (move, same two exports); every importer in `packages/explorer/src/`, `packages/explorer/tests/`, `packages/data/` and `tools/` (repoint).
+
+**Result:** `recipe/` holds `Recipe`, `Step`, `StepKind`, `ColourMode`, `FilterNormalise` and `steps/` (6 entries). `utils/recipe/` keeps the recipe format (8 entries); `utils/display/` holds what turns a recipe into GPU uniforms (3 entries; D4, D6 and D8 add to it). Tests stay in `tests/recipe/` (`tests/` is at its cap).
+
+- [ ] Grep afterwards: no import of `@types/recipe/(Background|Normalise|Fade|Stretch|Colour|Combine|Display)Step` and none of `utils/recipe/(mosaicDisplay|measuredRange|recipe.constants)`.
+- [ ] No new test (moves); suite, typecheck and build green.
+- [ ] Commit (×2).
+
+### Task D4: Hue groups — one stretch per group, drawn in group passes
+
+**review: yes** · **📸 screenshot milestone** (regression: nothing moved)
+
+**Files:** `packages/explorer/src/utils/display/layerGroups.ts` (create), `packages/explorer/src/@types/mosaic/LayerGroups.ts` (create), `packages/explorer/src/utils/color/balanceWeights.ts`, `packages/explorer/src/utils/display/mosaicDisplay.ts`, `packages/explorer/src/@types/overlay/LayerParams.ts`, `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/services/mosaicOverlay/shaders/{accumulate,composite,resolve}.wgsl` (`composite.wgsl` create), `packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants.ts` (`COMPOSITE_WGSL`, layout comment), `packages/explorer/src/services/mosaicOverlay/gpu/{pipelines,frameLoop,textures}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/{packDisplay,planDraws}.ts`, `packages/explorer/src/services/mosaicOverlay/@types/{PackedDisplay,DrawPlan}.ts` (`DrawPlan` create), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`GROUP_RECORD_BYTES = 16`, `LAYER_RECORD_BYTES = 48`), `packages/docs/adrs/0002-recipe-as-data.md` (dated Phase D note), tests: `packages/explorer/tests/recipe/{layerGroups,mosaicDisplay}.test.ts`, `packages/explorer/tests/color/balanceWeights.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/overlay/planDraws.test.ts` (create), `tools/gpuCheck/{gpuCheck.constants.ts,page/groupsCheck.ts}` (modify/create), every caller of `planDraws`/`balanceWeights` (`tools/gpuCheck/page/*`, `tools/seamCheck/page/*`).
+
+**Contract:**
+
+```ts
+type LayerGroups = { groupOf: Record<FilterId, number>; colours: Vec3[] };    // colours[g]: the group's sRGB colour
+layerGroups(colours: Record<FilterId, Vec3>, mix: MixLayer[]): LayerGroups    // equal sRGB (exact) → one group, numbered in mix order
+balanceWeights(colours: Vec3[]): Vec3[]                                       // was keyed by filter; now one entry per group, same rule
+type LayerParams = { filter; group: number; sky; spread; gain; measured; sigmas };   // `weight` leaves
+type MosaicDisplay = { …as Phase C; groupWeights: Vec3[] };                   // linear, balanced over groups; index = LayerParams.group
+type DrawPlan = { groups: DrawSource[][] };                                   // index = group; D7 adds `luminance`
+planDraws(scene: OverlayScene, view: OverlayView, layers: LayerParams[], isResident: (id: string) => boolean): DrawPlan
+packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay      // PackedDisplay gains `groups: Float32Array` (one record per group, 256 B stride)
+```
+
+| Binding | Contents |
+|---|---|
+| accumulate g1 b0 layer | 48 B: anchor vec3f @0, tileOffset @12, sky @16, spread @20, filterGain @24, preview @28, stretchSigma @32, fadeSigma @36 |
+| accumulate target = **group target** | rgba16float, cleared per group, blend one/one: r Σn, g Σ1 (finite members), b Σsoft, a 0 |
+| composite g0 b0 / g0 b1 | the display row (the same buffer) / the group target (`textureLoad` at the fragment position) |
+| composite g1 b0 group record | 16 B at a 256 B stride, dynamic offset: weight vec3f @0 |
+| composite targets | the Phase C pair (rgba16float rgb + a; r16float softness), cleared once per frame, blend one/one |
+| resolve | bindings unchanged |
+
+**Semantics:**
+- **Accumulate:** `n` and `soft` as Phase C (offset, sky, spread, gain, fade, pooled-σ softening); out `(n, 1, soft, 0)`. No stretch runs here any more.
+- **Composite:** `s = load`; `s.g ≤ 0` → discard; `N = s.r / s.g`, `soft = s.b / s.g`. Add: rgb `W · stretch(N, soft)`. Lupton: rgb `W · N`. Either: alpha `mean(W)`, softness target `soft · mean(W)`.
+- **Resolve:** unchanged.
+- **Frame:** clear the pair; for each group with draws, a render pass that clears the group target and draws that group's sources, then a composite pass that loads the pair; then resolve. A group with no draws is skipped.
+- **`mosaicDisplay`:** `layerGroups(layerColours(…), mix)` → `groupWeights = balanceWeights(groups.colours)`; each layer's `group = groupOf[filter]`. Per-group gains stay `perFilter.gain` on each member.
+
+- [ ] Test `layerGroups groups equal colours in mix order`: NASA Carina's fixed colours over F062…F213 (7 filters) → 3 groups, `groupOf` F062 = F087 = 0, F106 = F129 = 1, F158 = F184 = F213 = 2; spread over 5 filters → 5 groups. Property: every mixed filter is in exactly one group.
+- [ ] Update the `balanceWeights` tests to arrays; same assertions (three primaries unchanged, five spread colours sum per component to 1, blue + red leaves G at 0 with no NaN).
+- [ ] Test `mosaicDisplay weights groups, not filters`: Carina → `groupWeights` `[[0,0,1],[0,1,0],[1,0,0]]`; spread over 3 filters → the weights the per-filter rule gave.
+- [ ] Test `every drawn source lands in its layer's group pass` (planDraws: 2 cells × 3 filters in 2 groups → passes of sizes 4 and 2, ids unchanged).
+- [ ] Test `packDisplay lays the 48 B layer record and a weight-only group record`: `stretchSigma`/`fadeSigma` at record floats 8–9; group k's weight at floats `k·64 … k·64+2`.
+- [ ] GPU check `groups` (`tools/gpuCheck/page/groupsCheck.ts`), reading back the composite target. Two filters in one group, sky 0, spread 1, asinh, black 0, white 1, softness 0.1, add, W `[1,1,1]`:
+  - Values 0.2 and 0.6 → rgb `asinh(4)/asinh(10)` = 0.69865, not the mean of the two stretches (0.65630), ± 1e-3.
+  - Where the 0.2 member is NaN → `asinh(6)/asinh(10)` = 0.83109.
+  - `npm run gpu-check -- --url …` → all checks PASS.
+- [ ] **📸 Capture** (NGC 2862, floats ready). Spread hues, then Fixed hues with combine switched to add through the store, each before (D3 HEAD) and after; pixel diff ≤ 1/255 everywhere. MAST-like before/after: log the share of pixels that moved (expected only where a member clips). NASA Carina over Carina's 7 filters with combine add, before/after at 1:1 (the reds stretch as one). Rerun `seam-check` (three modes, 56/56 each) and log the frame GPU time at 4K with 7 groups in the ledger.
+- [ ] Commit.
+
+### Task D5: Screen combine
+
+**review: yes**
+
+**Files:** `packages/shared/src/@types/recipe/steps/CombineStep.ts`, `packages/explorer/src/recipes/steps/combineStep.constants.ts` (option "Screen"), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`COMBINE_CODES.screen = 2`, `SCREEN_MAX = 0.999`), `packages/explorer/src/services/mosaicOverlay/shaders/{display,composite,resolve}.wgsl`, `packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants.ts` (prepends `SCREEN_MAX`, layout comment), `packages/explorer/src/utils/recipe/parseRecipe.ts`, `packages/explorer/tests/recipe/parseRecipe.test.ts`, `tools/gpuCheck/page/groupsCheck.ts` (modify all).
+
+**Contract:** `type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' | 'screen' }`. Composite, screen: rgb `−log(1 − min(W · stretch(N, soft), SCREEN_MAX))`, alpha `mean(W)`. Resolve, screen: `c = 1 − exp(−rgb / a)`. The colormap rule becomes "colormap needs add" (rejects lupton and screen; message unchanged: "Colour map needs Combine set to Add").
+
+- [ ] Test `screen parses` and `colormap with screen is rejected on the colour step`.
+- [ ] GPU check `screen` (in `groupsCheck.ts`; resolve into an rgba32float target, gain 1, opacity 1). Two groups of one filter each, W `[0.5,0.5,0.5]` each, linear 0→1, values 0.6 and 0.4 → linear `1 − 0.7·0.8` = 0.44, sRGB 0.6944 ± 1e-3. With the 0.4 member NaN: `1 − exp(−(−ln 0.7)/0.5)` = 0.51, sRGB 0.7419 ± 1e-3 (coverage renormalised).
+- [ ] Commit.
+
+### Task D6: Neutral sky on the normalise step — reverted
+
+Built (f73f1a1, `normalise.skyFrom: 'neutral'`, `measuredRanges`) and reverted (482c765): the pooled histogram's bins are ~0.015 MJy/sr (~7σ) at the sky, so the neutral skies were guesses inside one bin and drew Abell 3128's sky yellow. It returns in D7c, on D7b's exact stats. No work here.
+
+### Task D7: The luminance layer
+
+**review: yes** · **📸 screenshot milestone** (Fornax A, luminance on/off)
+
+**Files:** `packages/shared/src/@types/recipe/steps/LuminanceStep.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/luminanceStep.constants.ts` (create), `packages/explorer/src/recipes/steps/displayStep.constants.ts` (order 10; D8 slots in at 8–9 with no renumbering), `packages/explorer/src/recipes/recipes.constants.ts` (registry), `packages/explorer/src/utils/color/layerColours.ts`, `packages/explorer/src/utils/display/{layerGroups,mosaicDisplay}.ts`, `packages/explorer/src/utils/recipe/parseRecipe.ts`, `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/services/mosaicOverlay/@types/DrawPlan.ts`, `packages/explorer/src/services/mosaicOverlay/utils/{planDraws,packDisplay}.ts`, `packages/explorer/src/services/mosaicOverlay/gpu/{pipelines,frameLoop,textures}.ts` (luminance target), `packages/explorer/src/services/mosaicOverlay/shaders/{display,resolve}.wgsl`, `overlayShaders.constants.ts`, `mosaicOverlay.constants.ts` (`DISPLAY_BYTES = 64`, `LUMA = [0.2126, 0.7152, 0.0722]`, `LUMA_MIN = 1e-5`), `packages/explorer/src/components/containers/{AreaPanelContainer,StepEditorContainer}.tsx`, `packages/explorer/src/components/AreaPanel/MixLegend/MixLegend.tsx` (load `create-component` first), tests: `packages/explorer/tests/recipe/{layerColours,layerGroups,mosaicDisplay,parseRecipe}.test.ts`, `packages/explorer/tests/overlay/{planDraws,packDisplay}.test.ts`, `tools/gpuCheck/page/groupsCheck.ts`.
+
+**Contract:**
+
+```ts
+type LuminanceStep = { kind: 'luminance'; filter: FilterId; amount: number };   // amount 0–1: 0 = the colour's own luminance, 1 = the layer's
+layerColours(colour: ColourStep, mix: MixLayer[], luminance: FilterId | null): Record<FilterId, Vec3>   // the luminance filter takes no hue
+type LayerParams = { …; group: number | 'luminance' };
+type MosaicDisplay = { …; luminance: number };                                  // amount; 0 when the step is absent or its filter is not mixed
+type DrawPlan = { groups: DrawSource[][]; luminance: DrawSource[] };
+```
+
+Fields: `filter` (choice, options = the ids of `IMAGING_FILTERS`), `amount` (0–1, step 0.05). Summary: `` `${filter} · ${Math.round(amount * 100)} %` ``. ``LUMINANCE_STEP.idle = (s, f) => f.mixed.includes(s.filter) ? null : `${s.filter} is not in the mix` `` (D2's mechanism: the row says so and its fields disable). Registry default `{ filter: 'F146', amount: 1 }`. `parseRecipe` rejects luminance under `colormap` on the luminance step: "Luminance needs Colour set to Spread or Fixed".
+
+**Behaviour:**
+- **The luminance filter takes no hue.** `spread` spreads over the mix without it; `fixed` and overrides ignore it; `mosaicDisplay` adds it as a layer with group `'luminance'` even when `fixed` does not name it.
+- **Its draws** render after the colour groups into a luminance target (rgba16float, the group target's layout) with the accumulate pipeline and no composite. The resolve binds it at g0 b3.
+- **Resolve, after the combine:** `l = load(lum)`. When `amount > 0` and `l.g > 0`: `Y_L = stretch(l.r/l.g, l.b/l.g)`; `Y = dot(c, LUMA)`; `Yt = mix(Y, Y_L, amount)`; `c = Y > LUMA_MIN ? c · Yt / Y : vec3(Yt)`. Colour coverage `a = 0` stays transparent. Display row: `lumAmount @48` (64 B).
+- **Panel:** the chart's legend shows the luminance filter as "Luminance", with a white swatch and no colour choices (`AreaPanelContainer` passes the step's filter to `layerColours`).
+
+- [ ] Test `the luminance filter takes no hue`: spread over F062, F146, F213 with luminance F146 → F062 blue, F213 red (the two-filter spread), F146 absent; under `fixed` naming F146, F146 is still absent.
+- [ ] Test `the luminance layer gets its own group; amount 0 when its filter is not mixed` (mosaicDisplay).
+- [ ] Test `luminance sources land in the luminance pass` (planDraws), `packDisplay writes lumAmount at byte 48`, and `luminance with a colour map is rejected`.
+- [ ] GPU check `luminance` (in `groupsCheck.ts`). One colour group of W `[1,1,1]` at N 0.25 (linear 0→1) plus a luminance layer at N 0.5:
+  - amount 1 → grey 0.5 linear, sRGB 0.7354 ± 1e-3.
+  - amount 0.5 → 0.375, sRGB 0.6461.
+  - A luminance texel with no data → the colour alone (0.25 → sRGB 0.5371).
+- [ ] **📸 Capture.** Fornax A: program 1060 around NGC 1316 (RA 50.674°, Dec −37.208°), a 4×4 block, mix F062, F158, F213 and F146; NASA's Fornax map (F062 blue, F158 green, F213 red), Screen, low 5, set through the store (its preset lands in D10). Luminance off and on at 1728, plus 1:1 crops of the galaxy's outskirts: with luminance on, faint structure keeps its colour with less chroma noise.
+- [ ] Commit.
+
+### Task D7b: Pooled stats exact at the sky
+
+**review: yes**
+
+**Files:** `packages/data/src/utils/levels/levels.constants.ts` (`HISTOGRAM_BINS`, `LEVEL_MANIFEST_VERSION = 3`), `packages/data/src/@types/levels/LevelManifest.ts` (`version: 3`), `packages/data/src/utils/levels/levelHistogram.ts` and `histogramPercentile.ts` (only if the chosen bins need it), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (any comment or derived constant that names the bin count), tests: `packages/data/tests/levels/histogram.test.ts`, `packages/data/tests/devServer/levelsPlugin.test.ts` (a v2 manifest rebuilds), every fixture that builds a manifest by hand.
+
+**Behaviour:** pooled p5 and p50 of each filter land within 0.1σ of the exact percentiles of the same pixels (σ = that filter's pooled level-2 σ). The smallest change that meets it wins, chosen by measurement:
+1. More equal bins of asinh(v) over the same range (one constant; merging is unchanged). The bin width at v is `(MAX − MIN)/N · √(1 + v²)` MJy/sr: 1024 bins give 0.0147 at the sky (~7σ). Take the smallest power of two that passes.
+2. Only if (1) needs a manifest histogram over ~200 KB of JSON: keep 1024 coarse bins and add a fixed fine linear window (absolute MJy/sr bounds that hold every filter's sky; counts below and above it kept so the cumulative stays exact), read by `histogramPercentile` when the percentile falls inside it.
+
+The manifest version bumps to 3, so `levelStore` rebuilds every cached coadd on its next request (chunks rebuild with it); pooling (`mergeHistograms`) is unchanged.
+
+- [ ] **Measurement, logged in the report and the ledger** (a scratchpad script over cached level-2 chunks): for NGC 2862 (program 1020, the seam-check block) and Abell 3128 (1061, D6's block), per filter: exact pooled p5 and p50, the histogram's p5 and p50 at 1024 bins and at the chosen bins, the pooled level-2 σ, and the errors in σ. The chosen bins pass: every |error| ≤ 0.1σ. Also the manifest size before and after.
+- [ ] Test `percentiles of a narrow sky land within a tenth of its σ` (histogram.test): 200 000 seeded Gaussian values, mean 0.1, σ 0.002 (a level-2 extragalactic sky) → `histogramPercentile(levelHistogram(…), 5 | 50)` within 0.0002 of the sorted sample's. Fails at 1024 bins.
+- [ ] Test `a version-2 manifest on disk counts as absent and rebuilds` (replaces the v1 case).
+- [ ] gpu-check and seam-check (cold rebuild) pass; seam numbers in the ledger.
+- [ ] Commit.
+
+### Task D7c: Neutral sky re-lands on exact stats
+
+*Landed, then removed by the phase review's fix wave (see the rulings above).*
+
+**review: yes** · **📸 screenshot milestone** (Abell 3128's sky)
+
+Runs only after D7b. Restore D6 with `git revert 482c765` (it re-applies f73f1a1: `NormaliseStep.skyFrom: 'low' | 'neutral'`, `utils/display/measuredRanges.ts`, its test, the registry field, `mosaicDisplay` and `StepEditorContainer` both calling `measuredRanges`), then fix D6's two concerns in the same commit:
+- A filter whose spread is ≤ 0 is left out of t and keeps its `low` sky (else t is NaN for every filter). Test `a flat filter does not poison the neutral sky`.
+- The normalise row shows two controls labelled "Sky": the choice is labelled "Sky from".
+
+Contract and the hand test as D6's (the reverted commit). Files: those of f73f1a1 plus `packages/explorer/tests/recipe/measuredRanges.test.ts`.
+
+- [ ] **📸 Re-run D6's evaluation** at the same Abell 3128 block, mix and recipe (D6's report, `task-D6-report.md`): `skyFrom` low vs neutral next to NASA's crop; per-channel sky medians (8-bit) and sky OKLab hue/chroma. Pass: neutral's three medians within 2/255 of each other (D6 measured 18/19/20 with exact percentiles).
+- [ ] If it fails: do not commit the revert-of-revert; log the numbers and the ruling in the ledger, and D10 keeps `low`.
+- [ ] Rerun `seam-check` with neutral on (162/162).
+- [ ] Commit.
+
+### Task D8: Tone and saturation in OKLab
+
+**review: yes**
+
+**Files:** `packages/shared/src/@types/recipe/steps/{ToneStep,SaturationStep}.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/{toneStep,saturationStep}.constants.ts` (create; `CURVE_KNOTS = 5` in `toneStep.constants.ts`), `packages/explorer/src/recipes/recipes.constants.ts`, `packages/explorer/src/@types/recipe/FieldSpec.ts` (`curve` variant), `packages/explorer/src/@types/mosaic/{ToneParams,MosaicDisplay}.ts`, `packages/explorer/src/utils/display/{monotoneTangents,mosaicDisplay}.ts`, `packages/explorer/src/utils/recipe/parseRecipe.ts`, `packages/explorer/src/services/mosaicOverlay/shaders/{finish.wgsl (create),display.wgsl,resolve.wgsl,overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/utils/packDisplay.ts`, `mosaicOverlay.constants.ts` (`DISPLAY_BYTES = 128`, `CONTRAST_PIVOT = 0.5`, `CHROMA_MAX = 0.33`), tests: `packages/explorer/tests/recipe/{monotoneTangents,parseRecipe,mosaicDisplay}.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `tools/gpuCheck/{gpuCheck.constants.ts,page/finishCheck.ts}`.
+
+**Contract:**
+
+```ts
+type ToneStep = { kind: 'tone'; contrast: number; curve: number[] };     // curve: CURVE_KNOTS output levels at OKLab L = 0, ¼, ½, ¾, 1; non-decreasing, each 0–1
+type SaturationStep = { kind: 'saturation'; saturation: number; vibrance: number };
+type ToneParams = { contrast: number; curve: number[]; tangents: number[] };   // identity: 1, [0, .25, .5, .75, 1], [1, 1, 1, 1, 1]
+type MosaicDisplay = { …; tone: ToneParams; saturation: { saturation: number; vibrance: number } };   // identity / (1, 0) when absent
+monotoneTangents(ys: number[], h: number): number[]                       // Fritsch–Carlson; h = 1 / (CURVE_KNOTS − 1)
+type FieldSpec = … | { type: 'curve'; key: string; label: string };
+```
+
+Registry orders: tone 8, saturation 9. Fields: tone `contrast` (Contrast, 0.5–2, log, step 0.01), `curve` (Curve); saturation `saturation` (0–2, step 0.01), `vibrance` (0–1, step 0.01). Summaries: `` `contrast ${contrast}` `` + `' · curve'` when the curve is not identity; `` `saturation ${saturation} · vibrance ${vibrance}` ``.
+
+**Resolve, after luminance and the colormap:**
+1. Clip hue-preservingly: negatives → 0, then `c /= max(1, max(c))`.
+2. Convert to OKLab (Ottosson's M1/M2 and inverses in `finish.wgsl`).
+3. Contrast: `L < p ? p·(L/p)^k : 1 − (1−p)·((1−L)/(1−p))^k`, with p = `CONTRAST_PIVOT`.
+4. Curve: Hermite on segment `floor(L·4)` with the knots and tangents. `(a, b) *= L′/L` when L > 0.
+5. Saturation: `C′ = C · saturation · (1 + vibrance · (1 − min(C/CHROMA_MAX, 1)))`.
+6. Back to linear sRGB; gamut: negatives → 0, `÷ max` when it exceeds 1.
+7. Clamp, sRGB, opacity. (Ruling, D8 review: display gain multiplies the linear colour before step 1, not here — after the clip a gain < 1 cannot recover clipped cores, and "absent = Phase C" fails at gain ≠ 1.)
+
+Display row: `curveY vec4f @64`, `curveM vec4f @80`, `curveY4 @96`, `curveM4 @100`, `contrast @104`, `saturation @108`, `vibrance @112` (128 B). `parseRecipe`: a `curve` field must be `CURVE_KNOTS` numbers, each 0–1 and non-decreasing, else the issue "Tone: Curve points must rise from left to right, each from 0 to 1".
+
+- [ ] Test `identity knots give unit tangents` and `tangents keep any rising curve monotone` (property, random non-decreasing knots): every tangent ≥ 0; each segment with secant d > 0 has `(m_k/d)² + (m_{k+1}/d)² ≤ 9`; a flat segment has zero tangents at both ends.
+- [ ] Test `a falling curve is rejected on the tone step` and `a curve of four points is rejected`.
+- [ ] Test `tone and saturation are identity without their steps` (mosaicDisplay) and `packDisplay writes the curve at bytes 64 and 80, contrast at 104`.
+- [ ] GPU check `finish` (`page/finishCheck.ts`, resolve into rgba32float):
+  - (1) **Identity.** Every Phase D step absent: six colours (including over-range and one-channel ones) equal the Phase C resolve within 1e-3, where the Phase C value is `clamp` + sRGB of the composite (Review focus 12).
+  - (2) **Saturation 0.** Linear (0.5, 0.2, 0.1), OKLab L 0.6433 → grey L³ ≈ 0.2663 linear, ± 2e-3.
+  - (3) **Curve.** Knots `[0, .35, .6, .8, 1]` on grey 0.125 (L 0.5) → 0.216 linear (L 0.6).
+  - (4) **Contrast 2** on grey 0.015625 (L 0.25) → 0.001953 linear.
+- [ ] Commit.
+
+### Task D9: The press steps in the editor
+
+**📸 screenshot milestone** (editor)
+
+Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning a press look, I need to set luminance, contrast, a curve and saturation where the other steps are, so that I can match a NASA image without leaving the panel. The surface is the Steps section of the area panel. Its states: each new step off and on, the curve at identity and bent, the luminance filter not mixed, widths 1728 and 400.
+
+**Files:** `packages/explorer/src/components/recipe/CurveField/{CurveField.tsx,CurveField.module.css,CurveField.constants.ts}` (create), `packages/explorer/src/components/recipe/StepField/StepField.tsx` (modify: the `curve` branch), `packages/explorer/src/components/recipe/StepFields/StepFields.tsx` and `StepEditor/StepEditor.tsx` (modify only if the new rows need it; they are registry-driven).
+
+**Behaviour:**
+- **The `CurveField` graph.** An SVG square, 160 px, the panel's width when narrower, with a diagonal guide.
+- **Its handles.** Five handles at fixed x, dragged vertically, each clamped between its neighbours' values so the curve cannot fall.
+- **Its keyboard.** Each handle is `role="slider"` with `aria-valuetext` `"input 25 %: output 0.31"`. Arrow keys move it by ±0.01, Shift by ±0.1.
+- **Its target.** The visible handle is ≥ 24 px. "Reset step" restores the identity.
+- **The Luminance row** shows a native `<select>` of filters and an Amount slider; when its filter is not mixed, the summary says so (D7).
+
+- [ ] No unit test (layout; the rules live in `parseRecipe` and `monotoneTangents`).
+- [ ] **📸 Capture** at 1728 and 400, NASA Carina recipe (store) with floats ready: Steps open with Tone open with the curve bent, Luminance open (Fornax A recipe, and with F146 unmixed), Saturation open. Then keyboard only: Tab to a curve handle, arrow it, and check that the image changes with no request.
+- [ ] Commit.
+
+### Task D10: NASA's Roman colour maps as presets, side by side with NASA
+
+**📸 screenshot milestone** (the parity check)
+
+**Files:** `packages/explorer/src/recipes/presets/{nasa-galactic-centre,nasa-abell-3128,nasa-fornax-a}.json` (create), `packages/explorer/src/recipes/presets/nasa-carina.json` (modify), `packages/explorer/src/recipes/presets/presets.constants.ts` (modify: order, and a comment naming each map's source).
+
+**Presets** (ids = filenames; `version` 1; `updatedAt` `2026-12-13T00:00:00.000Z`). Every one has background on, normalise high 99.5, stretch asinh with black 0, white 20, `soften: 'noise'`, combine `screen` and display opacity 1. Colours are sRGB: blue `[0,0,1]`, green `[0,1,0]`, red `[1,0,0]`. Per-group gains are `normalise.perFilter[f].gain` on every member of the group. Starting numbers (look round 1, tuned in (c); the tuned numbers are in the preset JSON and the ledger's D10 tuning log):
+
+| id | name | `fixed` colours | luminance | normalise low | gains · display gain | noiseSigmas (start) | source |
+|---|---|---|---|---|---|---|---|
+| `nasa-carina` | NASA Carina | F062, F087 blue; F106, F129 green; F158, F184, F213 red | — | 2 | blue ×0.85, red ×1.3 · 1.15 | 7 (≈ fixed 0.05) | STScI Carina page, direct |
+| `nasa-galactic-centre` | NASA Galactic Centre | F062, F106 blue; F158 green; F184, F213 red | — | 2 | 1 · 1 | 7 | NASA asset page, direct |
+| `nasa-abell-3128` | NASA Abell 3128 | F062 blue; F106 green; F158, F213 red | F146, amount 1 | 5 | 1 · 1 | 40 (≈ fixed 0.3) | search extract |
+| `nasa-fornax-a` | NASA Fornax A | F062 blue; F158 green; F213 red | F146, amount 1 | 5 | 1 · 1 | 40 | search extract |
+
+`PRESET_RECIPES` order: spread-hues, fixed-hues, the four NASA presets in table order, mast-like. Every preset keeps the `low` sky: D10 measured neutral drawing Abell 3128 green and Fornax A cyan under noise softening, and the phase review then removed neutral sky.
+
+- [ ] The existing `every preset parses` test covers the files; add no preset-value test.
+- [ ] **📸 Capture** (headless GPU Chromium, scratchpad script; every pick through the UI or the store, all of each preset's filters mixed, opacity 1, 1728 × 1000):
+  - **(a) Carina.** A 4×4 block in program 1059 (inside RA 158.5–160.6°, Dec −59.3…−57.8°; log its centre). NASA's STScI 25 % JPEG (0.44″/px) does not register onto our block (look round 1), so compare tone and colour on a cavity-rim crop at the same scale: our render next to `S/look1/nasa-carina-region.jpg`, plus two 1:1 crop pairs (nebulosity, star field).
+  - **(b) Abell 3128 and Fornax A** (programs 1061, 1060) next to NASA's JPEGs (`S/look1/nasa-abell-crop.jpg`; Fornax A from `science.nasa.gov` as in look round 1). Galactic Centre (1054) beside NASA's asset image if a quick download finds it.
+  - **(c) Tune.** (As briefed; D7c had landed, and D10 kept `low`, see above.) Without neutral sky, Abell 3128's sky reads slightly cool at `low` (24/27/30 at D6's view; NASA 16/11/19): close it with the group gains, not a new step. Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
+  - **(d) Seams.** Rerun `seam-check` (three modes); its `carina` field (the fix wave made it part of the default run) covers the tuned preset. Numbers go in the ledger.
+- [ ] Commit.
+
+### Task D11a: Ground preparation — `MixLayer` into shared, one list of `current`'s writers, `sameValue`
+
+**review: yes**
+
+Three commits, one per move; no behaviour changes. Spec: "Phase D addendum: the recipe owns the mix", Ground preparation.
+
+**Gates:** `npm run typecheck`, `npm test`, `npm run build`, `npm run format:check`, `npm run gpu-check -- --url 'http://[::1]:5183'`, `npm run seam-check -- --url 'http://[::1]:5183'`.
+
+**Files:**
+1. `packages/explorer/src/@types/color/MixLayer.ts` → `packages/shared/src/@types/recipe/MixLayer.ts` (move); every importer (grep `/MixLayer'`: 22 files in `packages/explorer/src/` and `packages/explorer/tests/`, `ColorState.ts` among them) (repoint).
+2. `packages/explorer/src/store/recipe/recipeWriters.constants.ts` (create), `packages/explorer/src/store/recipe/recipePersistenceSaga.ts`, `packages/explorer/src/store/mosaic/mosaicSaga.constants.ts` (modify).
+3. `packages/explorer/src/utils/recipe/stepsEqual.ts` → `sameValue.ts` (rename), `packages/explorer/src/store/recipe/selectors/selectIsModified.ts` (modify).
+
+**Contract:**
+
+```ts
+type MixLayer = { readonly filter: FilterId; readonly color?: Vec3 };   // packages/shared/src/@types/recipe/MixLayer.ts; `filter` was string
+/** Every action that changes `current`: the `current` debounce and DISPLAY_WRITERS both read it. */
+export const CURRENT_WRITERS: string[];   // recipeChosen, stepPatched, stepEnabled, stepReset, recipeStored, libraryLoaded (types)
+DISPLAY_WRITERS = [...CURRENT_WRITERS, mixChanged.type, statsMeasured.type, offsetsMeasured.type];   // mixChanged is still the color slice's here
+sameValue(a: unknown, b: unknown): boolean   // stepsEqual's body, untyped: deep, key-order-free
+```
+
+**Behaviour:** the file is named for what it holds, the recipe slice's writer lists, not for one saga as `store-layout.md`'s example names such files: three sagas read it (persistence, followDisplay, and the mosaic from D11b), and like a saga-named file it keeps the slice's import of `recipe.constants.ts` free of a cycle. `libraryLoaded` is in the list because it changes `current`; the debounce writing a loaded `current` back stores the same recipe. `selectIsModified` compares `name` and `steps` through `sameValue`, as before.
+
+- [ ] Grep afterwards: no `@types/color/MixLayer`, no `stepsEqual`, and no recipe action listed by hand in `recipePersistenceSaga.ts` or `DISPLAY_WRITERS`.
+- [ ] No new test (moves); the suite, typecheck and build are green.
+- [ ] Commit (×3).
+
+### Task D11b: The recipe owns the mix
+
+**review: yes**
+
+Spec: "Phase D addendum: the recipe owns the mix". The owner's ruling: every recipe holds its mix (the filters on, each filter's colour); choosing a recipe sets the chart's mix; a band change marks the recipe modified; Save and Save as persist it.
+
+**Gates:** `npm run typecheck`, `npm test`, `npm run build`, `npm run format:check`, `npm run gpu-check -- --url 'http://[::1]:5183'`, `npm run seam-check -- --url 'http://[::1]:5183'`.
+
+**Files:**
+- Format: `packages/shared/src/@types/recipe/{Recipe,ColourMode}.ts`, `packages/explorer/src/recipes/steps/colourStep.constants.ts`, `packages/explorer/src/recipes/presets/*.json` (all seven), `packages/explorer/src/recipes/presets/presets.constants.ts` (comment), `packages/explorer/src/utils/recipe/parseRecipe.ts`, `packages/explorer/src/utils/recipe/upgradeV1.ts` (create), `packages/explorer/src/utils/recipe/sameValue.ts`, `packages/explorer/src/utils/recipe/bakeColours.ts` (delete).
+- Colour: `packages/explorer/src/utils/color/{layerColours,mixFor}.ts` (`defaultMix` and `DEFAULT_MIX_FILTERS` stay: a null mix).
+- Store: `packages/explorer/src/store/color/` (delete: `actions`, `color.constants`, `colorSlice`, `selectors`), `packages/explorer/src/@types/store/ColorState.ts` (delete), `packages/explorer/src/@types/store/RootState.ts`, `packages/explorer/src/store/store.ts`, `packages/explorer/src/store/recipe/{recipeSlice,actions,recipeWriters.constants}.ts`, `packages/explorer/src/store/recipe/selectors/{selectMix,selectIsModified}.ts` (`selectMix` create), `packages/explorer/src/store/recipe/recipePersistenceSaga/saveSaga.ts`, `packages/explorer/src/store/mosaic/{mosaicSaga,mosaicSaga.constants}.ts`, `packages/explorer/src/store/mosaic/mosaicSaga/{currentMixSaga,showPlanSaga}.ts`, `packages/explorer/src/store/@global/selectors/selectMosaicDisplay.ts` (comment).
+- Editor: `packages/explorer/src/@types/recipe/FieldSpec.ts`, `packages/explorer/src/components/recipe/StepEditor/StepEditor.tsx`, `packages/explorer/src/components/recipe/StepFields/StepFields.tsx`, `packages/explorer/src/components/recipe/FilterColours/` (delete).
+- Containers: `packages/explorer/src/components/containers/{AreaPanelContainer,HoverCardContainer,StepEditorContainer}.tsx`.
+- Tools: `tools/seamCheck/page/seamPage.ts`.
+- Tests: `packages/explorer/tests/recipe/{parseRecipe,recipeSlice,layerColours,loadedLibrary,recipePersistenceSaga}.test.ts`, `packages/explorer/tests/recipe/sameValue.test.ts` (create), `packages/explorer/tests/recipe/bakeColours.test.ts` (delete), `packages/explorer/tests/display/{mosaicDisplay,layerGroups}.test.ts`, `packages/explorer/tests/sagas/{mosaicSaga,followDisplaySaga,currentPlanSaga,measureSaga}.test.ts` (fixtures lose `color`).
+
+Load `create-component` before touching the components.
+
+**Contract:**
+
+```ts
+// packages/shared/src/@types/recipe/
+type Recipe = { version: 2; id: string; name: string; updatedAt: string; mix: MixLayer[] | null; steps: Step[] };   // null: the area's default three
+type ColourMode = { mode: 'hues' } | { mode: 'colormap'; map: 'afmhot' | 'grey' };   // `spread` and `fixed` leave
+
+// store/recipe
+mixChanged(mix: MixLayer[])                   // recipe slice reducer: current.mix = mix; callers pass filter-id order; a pick on null starts from the area's default
+selectMix(state: RootState): MixLayer[] | null   // current.mix (replaces the color slice's selectMix)
+selectIsModified(state: RootState): boolean   // name, mix or steps differ from the source (sameValue), or the source is gone
+CURRENT_WRITERS                               // gains mixChanged
+MIX_WRITERS: string[]                         // recipeWriters.constants.ts: mixChanged, recipeChosen, libraryLoaded (the actions that change current.mix)
+MOSAIC_WRITERS                                // selection, cache, mosaicRetried as now, plus ...MIX_WRITERS
+sameValue(a: unknown, b: unknown): boolean    // now: a key holding undefined counts as absent (JSON's view, the persisted form)
+
+// utils
+upgradeV1(json: Record<string, unknown>): Record<string, unknown>   // a version 1 file as version 2, tolerant of a malformed file
+layerColours(colour: ColourStep, mix: MixLayer[], luminance: FilterId | null): Record<FilterId, Vec3>
+mixFor(coverage: FilterCoverage[], mix: MixLayer[] | null): MixLayer[]   // unchanged: null → defaultMix(coverage)
+COLOUR_MODES: { hues: ColourStep; colormap: ColourStep }            // COLOUR_STEP.defaults = hues; options 'Filter hues', 'Colour map'
+```
+
+**Behaviour:**
+- **The recipe slice is the mix's one home.** `recipeChosen`, `recipeStored`, `libraryLoaded` and `recipeRestored` carry the mix inside the recipe with no new code. The color slice's `extraReducers` (clearing picks on choose and store) go with the slice.
+- **Containers.** `AreaPanelContainer`'s `onPick` dispatches `mixChanged(mixAfterPick(selectMix, filter, pick))` (the `mix ?? shown` fallback goes), and `HoverCardContainer` reads the recipe's `selectMix`. `currentMixSaga` returns `mixFor(coverage, selectMix)`. Picks run over the recipe's whole mix, so entries this area lacks survive.
+- **`saveSaga`** stores `current` (with `updatedAt`, and the new id and name for Save as) and writes it; `bakeColours` and its `currentMixSaga` call go.
+- **`layerColours`.** `hues`: `mixColors` over the hued mix (the entry's colour, else the spread hue); `colormap`: white. The `fixed` branch goes.
+- **The editor.** `StepEditorContainer.onField`'s colour-mode switch keeps reset-then-patch (`COLOUR_MODES[mode]`); its `fixed` seeding, `onFilterColour`, `picked` and `hued` go, with `hued`/`onFilterColour` on `StepEditor` and `StepFields`, the `filterColours` field spec, `COLOUR_STEP`'s colours field and `FilterColours/`. A colour is picked on its band; *controller's call* (spec): no swatch row rewired to the mix.
+- **`upgradeV1`.** A `fixed` colour step becomes `{ kind: 'colour', mode: 'hues' }` with one entry per named filter carrying its colour, plus the luminance step's filter, uncoloured, when that step is present. A `spread` step becomes `hues`; a `spread` or `colormap` recipe gets `mix: null`. `version` becomes 2.
+- **`parseRecipe`.** Version 1 goes through `upgradeV1`, then both parse as version 2; any other version is the issue `Recipe version N is not supported; this app reads versions 1 and 2`. `mix` must be null or an array whose entries each name an `IMAGING_FILTERS` id once, with an optional `color` of three numbers from 0 to 1; each failure is one issue with `step: null` naming the entry. The result sorts by filter id and leaves no `color` key on an uncoloured entry. A v2 `spread` or `fixed` mode fails the existing choice check. The luminance-with-colormap message becomes `Luminance needs Colour set to Filter hues`.
+- **Presets**, all `version: 2`, steps as now except the colour step, entries in filter order (blue `[0,0,1]`, green `[0,1,0]`, red `[1,0,0]`):
+
+  | File | Colour step | `mix` |
+  |---|---|---|
+  | `spread-hues` | `hues` | null (the area's default three) |
+  | `fixed-hues` | `hues` | the eight imaging filters, each with its current `fixed` colour |
+  | `nasa-carina` | `hues` | F062, F087 blue · F106, F129 green · F158, F184, F213 red |
+  | `nasa-galactic-centre` | `hues` | F062, F106 blue · F158 green · F184, F213 red |
+  | `nasa-abell-3128` | `hues` | F062 blue · F106 green · F146 uncoloured · F158, F213 red |
+  | `nasa-fornax-a` | `hues` | F062 blue · F146 uncoloured · F158 green · F213 red |
+  | `mast-like` | `colormap` afmhot | null |
+
+  Owner ruling (reverses the all-eight call): Spread hues and MAST-like carry `mix: null`, the area's default three (`defaultMix` stays). Fixed hues keeps its eight coloured entries (implementer's call: its colours have no other home).
+- **`seamPage`** sets the field's mix from the preset's own: `mixChanged(selectMix(state).filter((l) => filters.includes(l.filter)))`, so NASA Carina keeps its colours and NGC 2862 under Spread hues keeps F106, F129, F158.
+
+- [ ] `parseRecipe` tests:
+  - `a version 1 fixed recipe becomes a mix of its colours and its luminance filter`: a v1 file with `fixed` `{ F062: [0,0,1], F158: [1,0,0] }` and a luminance step on F146 → `version` 2, `mix` equal to `[{ filter: 'F062', color: [0,0,1] }, { filter: 'F146' }, { filter: 'F158', color: [1,0,0] }]`, colour step `{ kind: 'colour', mode: 'hues' }`.
+  - `a version 1 spread or colour-map recipe leaves the mix to the area`: both → `mix` null; the colormap step keeps its `map`.
+  - `a mix entry naming no imaging filter, repeating one, or with a colour outside 0–1 is an issue`: each of the three files → exactly one issue, `step: null`.
+  - `the mix comes out in filter order`: `[F213, F062]` → `[F062, F213]`.
+  - `every preset parses` also asserts `out.mix` equals the file's `mix`.
+  - The unknown-version case moves to version 3; the luminance message case takes the new text.
+- [ ] `recipeSlice` test `a band pick marks the recipe modified; Auto back to the source's state does not`: from the initial state, `mixChanged(mixAfterPick(mix, 'F158', [1, 0, 0]))` → `selectIsModified` true; then `mixChanged(mixAfterPick(that, 'F158', 'auto'))` → false. The color slice's `the mix on a new recipe` test is deleted.
+- [ ] `sameValue` test `a key holding undefined counts as absent`: `{ filter: 'F158', color: undefined }` equals `{ filter: 'F158' }`; `{ filter: 'F158', color: [1, 0, 0] }` does not.
+- [ ] `mosaicSaga` test `choosing a recipe with other filters re-plans the mosaic`: cells holding every filter under Spread hues, then `recipeChosen('nasa-galactic-centre')` → a new `setScene` whose layers carry exactly F062, F106, F158, F184, F213.
+- [ ] `layerColours` tests move from `fixed` to `hues` with entry colours (an entry's colour wins; an uncoloured entry takes the spread hue; colormap is white); `bakeColours.test.ts` is deleted.
+- [ ] Grep afterwards: no `store/color`, `ColorState`, `bakeColours`, `FilterColours`, `'filterColours'`, `mode: 'spread'` or `mode: 'fixed'` (recipe sense) left in `packages/` or `tools/`.
+- [ ] seam-check: both fields green, numbers as before (the mix each field draws is unchanged).
+- [ ] Commit.
+
+### Task D11c: A band that takes no hue says why — the colour map joins luminance
+
+Load `create-component` and `ui-ux.md` first. Spec: "A band that takes no hue says why".
+
+**Gates:** `npm run typecheck`, `npm test`, `npm run build`, `npm run format:check`, `npm run gpu-check -- --url 'http://[::1]:5183'`, `npm run seam-check -- --url 'http://[::1]:5183'`.
+
+**Files:** `packages/explorer/src/components/FilterChart/FilterColourMenu/{FilterColourMenu.tsx,FilterColourMenu.constants.ts}`, `packages/explorer/src/components/FilterChart/FilterBand/FilterBand.tsx`, `packages/explorer/src/components/FilterChart/FilterChart.tsx`, `packages/explorer/src/components/AreaPanel/AreaPanel.tsx`, `packages/explorer/src/components/containers/AreaPanelContainer.tsx` (modify).
+
+**Contract:**
+
+```ts
+// FilterBand and FilterColourMenu: `luminance: boolean` becomes
+readonly noHue: string | null;   // why this filter takes no colour; the six hues are disabled and the note shows; Auto and Off stay live
+// FilterChart and AreaPanel: `luminance` stays; they gain
+readonly colormap?: boolean;     // the colour step is a map: every band takes no hue
+FILTER_COLOUR_MAP_NOTE = 'A colour map colours by brightness';   // beside FILTER_COLOUR_LUMINANCE_NOTE
+```
+
+**Behaviour:** `FilterChart` gives each band `noHue`: the luminance note for the luminance filter, else the map note under a colour map, else null. The menu disables the six hues with the note under `aria-describedby`, as the luminance rule did; Auto, now live on the luminance band too, changes nothing there (the filter is already on, uncoloured). Why: under a colour map a hue pick marked the recipe modified and changed nothing (ui-ux.md: a dead control says why).
+
+- [ ] No new test (props plumbing; the disabled rule is one comparison). D11d's 📸 shows the menu under MAST-like.
+- [ ] Commit.
+
+### Task D11d: From a cold start, each NASA preset sets its mix
+
+**📸 screenshot milestone**
+
+**Gates:** `npm run typecheck`, `npm test`, `npm run build`, `npm run format:check`, `npm run gpu-check -- --url 'http://[::1]:5183'`, `npm run seam-check -- --url 'http://[::1]:5183'`.
+
+**Files:** none in the repo (scratchpad script; numbers and paths in the ledger).
+
+Headless Chromium with the GPU flags (Metal; log the WebGL/WebGPU adapter, never the fallback), 1728 × 1000, against `http://[::1]:5183`. Each shot starts from a fresh browser context (empty localStorage). The script selects cells through the store (`selectionChanged`, as D10) and chooses the preset through the recipe row's select; it dispatches no `mixChanged`. It waits for floats ready, then captures the page.
+
+| Field | Program | Cells | View |
+|---|---|---|---|
+| NASA Carina | 1059 | 4×4 `160m57x54–57y29–32` | RA 159.2263, Dec −58.5924, fov 0.45 |
+| NASA Galactic Centre | 1054 | 2×2 `267m27x51–52y29–30` | near Sgr A*, fov 0.3 |
+| NASA Abell 3128 | 1061 | 2×2 `054m53x61–62y61–62` | D6's view |
+| NASA Fornax A | 1060 | 4×4 x62–65 y59–62 (D7's block) | fov 0.5 |
+
+- [ ] **📸** one shot per preset. Check each:
+  - the chart's lit bands are exactly the preset's mix within the area, in the map's colours (Carina: seven bands, two blue, two green, three red; Galactic Centre: five; Abell 3128 and Fornax A: their colours plus F146 marked as luminance);
+  - the recipe row shows the preset, not modified;
+  - the sky reads as D10's (8-bit medians within ~5 levels of Carina 118/99/114, Galactic Centre 143/70/19, Abell 16/9/17, Fornax 15/12/13).
+- [ ] **📸** MAST-like at the Carina block with a band menu open: hues disabled, the map note shown.
+- [ ] Behaviour checks, no shot: a band pick shows Modified, and Auto back clears it; a reload keeps the picked mix; Save as, then another recipe, then the saved one brings its mix back; choosing NASA Carina on the Fornax A block lights F062 blue and F158, F213 red (the intersection).
+- [ ] Ledger: shot paths, adapter, the sky numbers, the Spread hues preview count and time.
+- [ ] No commit: nothing in the repo changes.
+
+### File map additions
+
+```
+packages/shared/src/@types/recipe/steps/{Background,Normalise,Fade,Stretch,Colour,Combine,Display,Luminance,Tone,Saturation}Step.ts   (D3 move + D7–D8)
+packages/explorer/src/recipes/steps/{luminance,tone,saturation}Step.constants.ts · recipes/presets/nasa-{galactic-centre,abell-3128,fornax-a}.json
+packages/explorer/src/utils/display/{mosaicDisplay,measuredRanges,display.constants,layerGroups,monotoneTangents,curveSamples}.ts   (D3 move; utils/recipe/recipe.constants.ts gone)
+packages/explorer/src/services/mosaicOverlay/gpu/encodeFrame.ts · @types/{FramePasses,SizedTargets}.ts   (fix wave: the frame's passes, shared with gpu-check)
+packages/explorer/src/@types/mosaic/{LayerGroups,ToneParams}.ts
+packages/explorer/src/services/mosaicOverlay/{shaders/{composite,finish}.wgsl, @types/DrawPlan.ts}
+packages/explorer/src/components/recipe/CurveField/
+tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
+packages/shared/src/@types/recipe/MixLayer.ts   (D11a move from explorer @types/color/)
+packages/explorer/src/store/recipe/recipeWriters.constants.ts · selectors/selectMix.ts · utils/recipe/{sameValue,upgradeV1}.ts   (D11a–b)
+gone in D11: store/color/, @types/store/ColorState.ts, utils/recipe/bakeColours.ts, components/recipe/FilterColours/
+```
+
+### Definition of Done additions
+
+**Deliverables:**
+- `shot`, `gpu-check` and `seam-check` require `--url`.
+- `StepDef.idle` + `DrawFacts`; the Fade row's "needs float data" note.
+- Group passes (group target, composite pass, group records); the 48 B layer record without `weight`.
+- Manifest v3 with sky-exact histograms (D7b); `measuredRanges` (D7c's neutral sky re-landed, then the phase review removed it).
+- `CombineStep` `screen`; `LuminanceStep`, `ToneStep`, `SaturationStep` in the registry, in order 7–9; `FieldSpec` `curve`.
+- `layerGroups`, `monotoneTangents`; `MosaicDisplay` carries `groupWeights`, `luminance`, `tone`, `saturation`.
+- `CurveField`.
+- Presets NASA Galactic Centre, Abell 3128 and Fornax A; NASA Carina on Screen with per-group gains, the map sources named in `presets.constants.ts`.
+- GPU checks `groups`, `screen`, `luminance`, `finish`.
+- Recipe `version` 2 with `mix: MixLayer[] | null` and `upgradeV1`; `ColourMode` `hues` | `colormap`; `mixChanged` and `selectMix` in the recipe slice; `CURRENT_WRITERS`; the `color` slice, `bakeColours` and `FilterColours` deleted; seven presets carrying their mix; the band menu's `noHue` note (D11).
+
+**Observable behaviours:**
+- Spread hues and Fixed hues look as before over the same filters (D4 diff ≤ 1/255).
+- **NASA Carina over all seven filters reads as the press image's tone and colour:** Screen-blended hues, NASA's warm cast from the group gains, and no seam across cells (seam-check's `carina` field, green in every mode).
+- **seam-check fits out the sky's gradient before it measures a step** (fix wave, *coordinator ruling*), over the fields NGC 2862 and Carina: 324/324 at 1σ, with every line reported and no line explained away.
+- **The new steps answer within a frame with no request:** switching combine to Screen, toggling luminance, tone or saturation, dragging a curve handle.
+- Fornax A with F146 mixed: luminance on vs off visibly changes faint-structure noise; with F146 not mixed the row says so and the image is unchanged.
+- Fade without float data says why it does nothing.
+- A saved Phase C recipe loads and looks the same.
+- **Choosing a recipe sets the chart's mix** (D11): from a cold start each NASA preset lights exactly its map's bands within the area, in its colours; a band pick shows Modified and Auto back clears it; the mix survives a reload, and Save as keeps it.
+- Under a colour map the band menu disables the hues and says why.
+
+**Deferred (do not chase):**
+- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213); two-point balance (where a neutral sky returns); `recipeConflicts` for the editor; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
+- **Phase E ground prep, first** (planned: Phase E's E0b, E0e and E0g split the capped folders it adds to; the spec's "Folders at the cap" leaves the rest): five folders sit at the 12-entry cap, so the next file in any of them fails `tests/conventions`: `packages/explorer/src/utils/recipe`, `packages/explorer/src/@types/recipe`, `packages/explorer/src/utils/color`, `packages/data/src/utils/levels`, `packages/explorer/tests/sagas` (and `packages/explorer/tests/color`, at 12 after the fix wave). Plan their subfolders before Phase E lands its first helper.
+- Known gaps: previews draw NASA Carina's sky bluer than floats (one fixed softness for per-filter knees; the public build shows previews); Galactic Centre chroma; Carina's five near-black hue-flip px (half floats, noted only).
+- An LMC preset (until program 1008 renders); an Orion preset (no published map).
+- SCNR; per-target filter drops; artefact repair (bloom, ghosts, the worm).
+- Colours that outlive Off (an entry is a filter and its colour together); a swatch row for colours outside the palette (D11 deleted `FilterColours`).
+- Making the default preset press-like (the look-iteration loop decides).
+- An editable curve x (knots stay at fixed x).
+
 ### Task 26: Close-out
 
 **Files:** `packages/docs/adrs/<n>-webgpu-overlay-above-aladin.md`, `packages/docs/adrs/<n+1>-recipe-as-data.md` (via the `adr` skill), whatever the audits touch.
@@ -977,6 +1464,347 @@ tools/gpuCheck/page/noiseCheck.ts
 - [x] ADR overlay: WebGPU canvas above Aladin, WGSL AIT with f64 anchors and sphere roll, rAF after `A.aladin()`, placement and private fields read, the spike's numbers (≤ 0.32 px, 0 stale frames, Metal f32 trig drift 0.87 px).
 - [x] ADR recipe-as-data: fixed-order typed steps, registry, presets as JSON, version + defaults policy, why no shader generator.
 - [x] `comment-audit`, `deletion-audit`, `/feature-done`; Q6 note: production delivery stays open (grill Q6 stands for production).
+
+## Phase E — local contrast, sky surfaces, balance, editor rules
+
+Spec: "Phase E: local contrast, sky surfaces, balance, editor rules". Phase E runs after D11 (HEAD 64962c7; D11d's captures are paused with the dev server). Prep first: E0a–E0g, each its own commit. E0d follows E0c; E0g follows E0a and E0b, carries the whole manifest v4 and its one cold rebuild, and lands before E2. Then the feature tasks in the order E1, E2, E4, E3 (E4's rule table lands first, so E3 adds its rule as a row, never inline in `parseRecipe`), the tuning task E5 and the close-out E6. Gates for every task: `npm run typecheck`, `npm test`, `npm run build`, `npm run format:check`. The overlay gates are `npm run gpu-check -- --url 'http://[::1]:5183'` and `npm run seam-check -- --url 'http://[::1]:5183'`.
+
+**Server-dependent gates wait for the owner's go.** gpu-check, seam-check, every 📸 shot, E0g's cold rebuild and E2's measurement need a dev server, and the owner has stopped them (the cold-cache downloads). No agent starts a dev server or runs a check that needs one until the owner says so. Until then a task lands its code with the server-free gates green, and the ledger records it as "implemented, server gates pending", not complete.
+
+**Models:** opus for shader and pipeline work (E0c, E0d, E0g, E1, E2, E3), sonnet for the rest (E0a, E0b, E0e, E0f, E4, E5, E6).
+
+- Owner rulings (2026-12-13), recorded in the spec's Phase E: (1) balance anchors leave out per-group gains and overrides, so NASA's casts survive; (2) balance stays off in Spread hues and Fixed hues, decided later from E3's screenshots; (3) manifest v4 and its one cold rebuild are accepted; (4) the sky surface is off in nebula presets, and E2 stops if sky steps cannot be told from galaxy light; (5) local contrast fades out below 2 screen px when zoomed out; (6) manifest v4 stores the chunks as pre-gzipped f16, gated at 0.05σ at the sky and seam-check 324/324.
+- Ruling: balance anchors run through the pixel path on the GPU (an anchor pass), not a CPU twin of `stretch()` — the owner's rule says no CPU path for a pixel operation, and a twin is a mirror that drifts; this replaces the Phase D text "through the CPU stretch twin" — cost: one 2×1 pass and E0d's function split.
+- Ruling: local contrast reads a separately rendered, padded, coarser base view rather than clamping σ in screen pixels — a clamp changes the look with zoom, and an arcsec radius at deep zoom outgrows any screen pad — cost: a second render at ≤ ¼ of the screen's pixels, only while the step is on.
+- Ruling: the sky grid lives in `packages/data/src/utils/noise/` beside the σ grid, from one estimator (`robustSky`) — `utils/levels/` is at 12 and the two grids share their estimator — cost: none.
+- Ruling: manifest v4 is one task, E0g: f16 chunks, the plugin's `Content-Encoding`, the r16float upload and E2's sky grid measured at build, in one cold rebuild — two version bumps would cost two cold rebuilds of every cached coadd — cost: if E2 stops under ruling 4, E2 deletes the unread `sky` field, `skyGrid` and `SKY_NODES` with no version bump.
+- Ruling: the local-contrast UV map rides in its own contrast row, bound to the blur and output passes, not in the view row — the base view packs a view row of its own, which would carry a map it never reads — cost: one 32 B buffer and `packContrast`.
+- Ruling: the capped-folder split is narrowed to the folders Phase E adds files to (spec, "Folders at the cap") — refactor-ground allows only the joints the feature needs — cost: the other capped folders wait for whoever adds to them.
+
+### Review focus additions
+
+14. **Still nothing per tile or per viewport.** No readback, no frame statistic. `contrastFrame` reads the view's geometry only; the anchor pass reads pooled stats only. Grep the diff for `mapAsync`/`copyTextureToBuffer` outside `tools/`.
+15. **Shared edges really are shared.** After `skySurfaces`, the edge nodes of every neighbour pair are equal (E2 test). The bilinear surface of two neighbours agrees along the whole edge (GPU `surface` check, an edge texel from both sides).
+16. **Absent means identity, through the split.** E0c: every gpu-check passes unchanged, and NGC 2862 and Carina before/after diff ≤ 1/255. E1/E3: step absent = Phase D output within 1e-3.
+17. **Byte layouts move in step** (extends 13). Layer record 64 B (`surface` @40, `coreRect` @48), display row 144 B, the contrast row and the anchor buffer added. The layout comment in `overlayShaders.constants.ts`, `packDisplay`/`packContrast`, the WGSL structs and the `packDisplay` test change together.
+18. **Memory per levels build** (extends 5), next to the v4 rebuild. The dev server's RSS reached 2730 MB while building levels. E0g measures peak RSS per build over the cold rebuild and writes a bound into the spec's Risks; RSS that grows with the count of builds done means a buffer outlives its build. The f16 copy and the gzip buffer must not outlive their chunk's write.
+
+### Task E0a: One sky estimator returns the median and σ
+
+**Model:** sonnet · **Gates:** standard four · **📸** no
+
+**Files:** `packages/data/src/utils/noise/robustSigma.ts` → `robustSky.ts` (rename), `packages/data/src/utils/noise/sigmaGrid.ts`, `packages/data/tests/noise/robustSigma.test.ts` → `robustSky.test.ts`, `packages/data/tests/noise/sigmaGrid.test.ts`.
+
+**Contract:** `robustSky(values: Float32Array, minCount: number): { sky: number; sigma: number } | null`; `sky` is the median of the last clipped window. `sigmaGrid` reads `.sigma`.
+
+- [ ] Test `the sky is the median of the clipped window`: seeded Gaussian, mean 0.1, σ 0.002, plus 5 % outliers at +1 → sky within 0.0002 of 0.1. Existing σ cases keep their numbers.
+- [ ] No manifest change (σ grid unchanged); commit.
+
+### Task E0b: gpu-check pages split by pipeline stage
+
+**Model:** sonnet · **Gates:** standard four + gpu-check · **📸** no
+
+**Files:** `tools/gpuCheck/page/{nanBilinearCheck,noiseCheck,projectionCheck}.ts` + `projectionProbe.wgsl` → `page/checks/accumulate/`; `tools/gpuCheck/page/{resolveCheck,groupsCheck,groupsCheck.constants,finishCheck,finishCheck.constants}.ts` → `page/checks/frame/`; `tools/gpuCheck/gpuCheck.ts` and `page/harness/*` (repoint).
+
+- [ ] No new test (a move); gpu-check 38/38 PASS; commit.
+
+### Task E0c: The resolve ends at a display target; an output pass finishes
+
+**review: yes** · **Model:** opus · **Gates:** standard four + gpu-check + seam-check · **📸** regression diff (not vs NASA)
+
+**Files:** `packages/explorer/src/services/mosaicOverlay/shaders/{resolve.wgsl,output.wgsl (create),overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/gpu/{encodeFrame,frameLoop,pipelines}.ts`, `packages/explorer/src/services/mosaicOverlay/gpu/encodeOutput.ts` (create), `packages/explorer/src/services/mosaicOverlay/@types/{FramePasses,SizedTargets}.ts`, `packages/explorer/src/services/mosaicOverlay/@types/OutputPasses.ts` (create), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`DISPLAY_TARGET`), `tools/gpuCheck/page/harness/*` (resolve helpers read the output pass), `tools/gpuCheck/page/checks/frame/*`.
+
+**Contract:**
+
+```ts
+type FramePasses = { …as today, minus `output`; display: GPUTexture };      // rgba16float: display-linear rgb (combine → luminance → gain), alpha coverage 0/1
+encodeFrame(device, encoder, frame: FramePasses): void                       // unchanged sequence, ends with the resolve into `display`
+type OutputPasses = { output: GPURenderPipeline; group: GPUBindGroup; target: GPUTexture };
+encodeOutput(encoder: GPUCommandEncoder, out: OutputPasses): void           // finish (tone, saturation), sRGB, opacity → target
+```
+
+**Behaviour:** `resolve.wgsl` keeps the combine, luminance and gain and writes `vec4f(c * gain, 1)` where coverage > 0, else 0. `output.wgsl` loads `display`: alpha 0 → transparent; else `srgbEncode(finish(c))`, premultiplied by opacity. `frameLoop` and gpu-check both call `encodeFrame` then `encodeOutput`, so the check proves the app's pass order.
+
+- [ ] No new unit test (a pass split); every existing GPU check passes unchanged at its tolerance.
+- [ ] **📸** NGC 2862 (Spread hues) and Carina (NASA Carina), 1728 × 1000, at the task's base commit and after. Pixel diff ≤ 1/255 everywhere; log the max diff and the 4K frame GPU time (7 groups) in the ledger.
+- [ ] seam-check 324/324; commit.
+
+### Task E0d: The per-pixel math becomes WGSL functions with two callers
+
+**review: yes** · **Model:** opus · **Gates:** standard four + gpu-check · **📸** no
+
+**Files:** `packages/explorer/src/services/mosaicOverlay/shaders/{accumulate,composite,resolve}.wgsl`, `shaders/pixel.wgsl` (create: the shared functions), `shaders/display.wgsl` (delete: its `Display` struct and `stretch()` move into `pixel.wgsl`, beside the functions that use them), `shaders/overlayShaders.constants.ts`.
+
+**Contract (WGSL signatures):**
+
+```wgsl
+fn normalisedSample(v: f32, sky: f32, spread: f32, gain: f32) -> f32                       // (v − sky)/spread · gain; offset and surface are subtracted by the caller
+fn sampleSoftness(stretchSigma: f32, d: Display) -> f32                                       // fixed or noise softness, as accumulate today
+fn groupContribution(n: f32, soft: f32, weight: vec3f, d: Display) -> GroupSum              // what composite blends: rgb (add/screen/lupton), alpha mean(W), softness·mean(W)
+fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f                 // combine, colormap, luminance; no gain, no balance
+```
+
+**Behaviour:** the fragment entry points become texture loads, calls to these functions and the writes. The math does not change. The functions take values, not textures, so E3's anchor pass calls them on uniform inputs. `shaders/` stays at 10 entries (E1 and E3 bring it to 12).
+
+- [ ] No new test (a refactor); gpu-check 38/38 at unchanged tolerances; commit.
+
+### Task E0e: `utils/recipe/` and `@types/recipe/` split by concern
+
+**Model:** sonnet · **Gates:** standard four · **📸** no
+
+**Files** (named as they are at 64962c7):
+- `packages/explorer/src/utils/recipe/` keeps the recipe *format*: `parseRecipe`, `upgradeV1`, `stepOf`, `sameValue`, `loadedLibrary`, `luminanceFilter`, `mixedLuminance`.
+- The *editor* helpers move to `utils/recipe/editor/`: `stepIdles`, `stepSummaries`, `moveCurveKnot`, `toThreeSignificant`, `withFilterOverride`.
+- In `packages/explorer/src/@types/recipe/`, the editor types move to `@types/recipe/editor/`: `FieldSpec`, `FieldState`, `ExposureField`, `StepDef`, `PrepRow`, `RecipeOption`, `MeasuredRange`. `DiskStatus`, `DiskStatusChange`, `RecipeFiles`, `RecipeIssue` and `RecipeLibrary` stay.
+- Repoint every importer (the registry rows in `recipes/`, `utils/fields/fieldState.ts`, `utils/display/measuredRanges.ts`, the containers and `components/recipe/**`, `components/AreaPanel/RecipeRow/`, and the tests).
+
+Result: `utils/recipe/` 8 entries, `@types/recipe/` 6.
+
+- [ ] Grep: no import of a moved path's old location. No new test; commit.
+
+### Task E0f: One background record per coadd
+
+**review: yes** · **Model:** sonnet · **Gates:** standard four + gpu-check + seam-check · **📸** no
+
+**Files:** `packages/explorer/src/@types/levels/CoaddBackground.ts` (create), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/utils/display/mosaicDisplay.ts`, `packages/explorer/src/services/mosaicOverlay/utils/packDisplay.ts`, `packages/explorer/tests/display/mosaicDisplay.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `tools/gpuCheck/gpuCheck.constants.ts` (its base display's `offsets: {}`).
+
+**Contract:** `type CoaddBackground = { offset: number; surface: number }`; `MosaicDisplay.offsets` → `backgrounds: Record<string, CoaddBackground>` (surface 0 everywhere until E2). `mosaicDisplay`'s `offsets` argument and `MosaicState.offsets` keep their names: they are the solved offsets, one measured fact.
+
+- [ ] Existing offset assertions move to `backgrounds[name].offset`; no new test. Commit.
+
+### Task E0g: Manifest v4 — f16 chunks served pre-gzipped, and the sky grid
+
+**review: yes** (file format, plugin, GPU upload) · **Model:** opus · **Gates:** standard four + gpu-check + seam-check 324/324 + the cold rebuild · **📸** no
+
+Owner rulings 3 and 6. Runs after E0a (`skyGrid` reads `robustSky`) and E0b (the gpu-check path), before E2. Two commits: the codec move, then manifest v4 whole, so no v4 manifest ever lacks a field.
+
+**Gate reference σ (resolved, coordinator's call; spec Open questions):** the 0.05σ gate divides by the pooled level-0 σ. A guard keeps every level's error under 0.25σ of its own σ.
+
+**Files:**
+1. Codec move (commit 1): `packages/data/src/utils/levels/{encodeChunk,decodeChunk}.ts` → `packages/data/src/utils/codec/{encodeF32Chunk,decodeF32Chunk}.ts` (move and rename: the incumbent takes its marked name beside its f16 sibling), `CHUNK_MAGIC` and `CHUNK_HEADER_BYTES` from `utils/levels/levels.constants.ts` → `utils/codec/codec.constants.ts` (`CHUNK_MAGIC` becomes `F32_CHUNK_MAGIC`), `packages/data/tests/levels/chunkCodec.test.ts` → `packages/data/tests/codec/f32Chunk.test.ts`; repoint `packages/data/src/devServer/levels/levelStore.ts`, `packages/explorer/src/services/levelSource/levelSource.ts` and the tests. `utils/levels/` 12 → 10.
+2. f16 chunks: `packages/data/src/utils/codec/{encodeF16Chunk,decodeF16Chunk}.ts` (create), `codec.constants.ts` (`F16_CHUNK_MAGIC = 'RXH1'`, `F16_MAX = 65504`), `packages/data/src/@types/levels/F16Chunk.ts` (create), `packages/data/src/devServer/levels/{levelStore,levelsPlugin,levels.constants}.ts` (`CHUNK_EXTENSION = '.f16.gz'`, `EDGES_FILE = 'edges.f32.gz'`), `packages/data/src/@types/devServer/LevelStore.ts`; explorer: `@types/levels/{LevelSource,LevelResult}.ts`, `@types/overlay/MosaicOverlay.ts`, `services/levelSource/levelSource.ts`, `services/mosaicOverlay/gpu/textures.ts`, `store/mosaic/mosaicSaga/streamLevelsSaga.ts`; tests: `packages/data/tests/codec/f16Chunk.test.ts` (create), `packages/data/tests/fixtures/levels/abell3128-f213-L5.rxl1` (create: one real chunk, copied from the v3 cache before the rebuild), `packages/data/tests/devServer/{levelsPlugin,levelStore}.test.ts`, `packages/explorer/tests/levels/levelSource.test.ts`, `tools/gpuCheck/page/checks/accumulate/nanBilinearCheck.ts` (an r16float case).
+3. Sky grid: `packages/data/src/@types/levels/SkyGrid.ts` (create), `packages/data/src/@types/levels/LevelManifest.ts`, `packages/data/src/utils/noise/{skyGrid (create),noise.constants}.ts` (`SKY_NODES = 7`), `packages/data/src/utils/levels/levels.constants.ts` (`LEVEL_MANIFEST_VERSION = 4`), `packages/data/src/devServer/levels/buildCoaddLevels.ts`, `packages/data/tests/noise/skyGrid.test.ts` (create), `packages/data/tests/devServer/buildCoaddLevels.test.ts`.
+4. Docs: the spec's "Manifest v4" Risks line with the measured RSS bound.
+
+**Contract:**
+
+```ts
+type F16Chunk = { key: ChunkKey; width: number; height: number; gutter: number; bits: Uint16Array };   // f16 bit patterns, LE
+encodeF16Chunk(chunk: GutteredImage): Uint8Array        // RXH1; v > F16_MAX → +Inf, v < −F16_MAX → −Inf, NaN stays NaN; no gzip
+decodeF16Chunk(bytes: ArrayBuffer): Omit<F16Chunk, 'key'>   // views bytes (no copy, no float conversion); throws on a wrong magic or size
+encodeF32Chunk(chunk: GutteredImage): Uint8Array        // RXL1, was encodeChunk: now the edges file only
+decodeF32Chunk(bytes: ArrayBuffer): GutteredImage       // was decodeChunk
+type SkyGrid = { nodes: number; level: number; values: (number | null)[] };   // nodes × nodes row-major, MJy/sr, on HISTOGRAM_LEVEL
+skyGrid(level: LevelImage): SkyGrid
+type LevelManifest = { …; version: 4; sky: SkyGrid };
+LevelSource.chunk(coadd, key, signal): Promise<F16Chunk>
+MosaicOverlay.uploadLevel(chunk: F16Chunk): void        // r16float, writeTexture of `bits`, bytesPerRow width · 2
+```
+
+| Offset | Type | `RXH1` field |
+|---|---|---|
+| 0 | 4 × ASCII | magic `RXH1` |
+| 4 / 8 / 12 | u32 LE | width, height (gutter included), gutter px per side, as `RXL1` |
+| 16 | f16 LE × width × height | MJy/sr, row-major, row 0 = array row 0; NaN = no data; +Inf = saturated |
+
+**Behaviour:**
+- `levelStore.write` gzips every binary file once (`node:zlib`): each `encodeF16Chunk` result to `L<k>/<cx>_<cy>.f16.gz`, and the `encodeF32Chunk` edges file to `edges.f32.gz`. A write replaces the coadd's directory, so no v3 file survives the rebuild.
+- The plugin's chunk and edges routes keep their one shared answer: 200 with the stored bytes, `Content-Type: application/octet-stream`, `Content-Encoding: gzip` and the stored length; it reads no `Accept-Encoding` and zips nothing. Only the manifest JSON and error bodies keep `send`'s per-request gzip.
+- `levelSource.chunk` hands the fetched (browser-decompressed) bytes to `decodeF16Chunk`. `textures.put` takes the texture format and bytes per texel as arguments, with no branch inside: `uploadLevel` passes r16float and `bits`, `uploadPreview` r32float as now. The bind group layout (`unfilterable-float`, `textureLoad`) does not change.
+- The build computes the histogram, σ grids and the sky grid from the f32 pyramid, as now; f16 exists only on disk and on the wire.
+- `skyGrid` measures level 2 (1200 px): 7 × 7 nodes at 200-px spacing, each the `robustSky` median of the 200 × 200 window centred on it, clipped to the core (edge nodes one-sided, corners a quarter); too few pixels → null.
+
+- [ ] Test `an f16 chunk keeps NaN, +Inf and −Inf; a finite value above 65504 reads +Inf`: a chunk holding NaN, ±Inf, 65504, 65505, 1e6, −1e6 and 0.1 → decoded bits read NaN, +Inf, −Inf, 65504, +Inf, +Inf, −Inf and f16(0.1).
+- [ ] Test `f16 error at the sky stays under 0.05σ on a real chunk`: the fixture (Abell 3128 F213, level 5, the measured worst case), its sky = the median of its finite pixels, over every pixel within 3σ of the sky, |f16(v) − v| < 0.05 × the filter's pooled level-0 σ and < 0.25 × the chunk's own level σ.
+- [ ] Test `a chunk and the edges file are served as stored, gzip-encoded, never zipped twice` (levelsPlugin): each response carries `Content-Encoding: gzip`, its body equals the stored file byte for byte, and gunzipped it decodes to the chunk or the edges.
+- [ ] Test `a version-3 manifest counts as absent; the rebuild leaves no v3 file` (levelStore over a temp dir holding a v3 coadd).
+- [ ] Test `a node is the clipped median of its window`: a synthetic 1200² level with a +0.01 step at column 600 → nodes left of it read the base, right of it base + 0.01, nodes on column 600 the window median. Test `corner and edge windows are clipped to the core`.
+- [ ] Test `a chunk body decodes to its bits without a copy` (levelSource with a fake fetch returning `RXH1` bytes).
+- [ ] GPU check `nan-bilinear-f16`: the existing NaN-bilinear case on an r16float texture uploaded through `createTextures` from u16 bits: the NaN tap is skipped and a +Inf tap draws the stretch's white.
+- [ ] **Server-gated:** one cold rebuild of every cached coadd at 3 concurrent builds. Log the duration, the cache size before and after (expect ~38 → ~8 GB), and peak RSS per build; write the bound into the spec's Risks. If RSS grows with the count of builds done, find the retained buffer and fix it here.
+- [ ] **Server-gated:** gpu-check all PASS; seam-check 324/324.
+- [ ] Commit (×2).
+
+### Task E1: Local contrast on the composited screen image
+
+**review: yes** · **Model:** opus · **Gates:** standard four + gpu-check + seam-check (+ `contrast` mode) · **📸** side by side with NASA's images (Fornax A rings, Carina dust edges)
+
+**Files:** `packages/shared/src/@types/recipe/steps/LocalContrastStep.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/localContrastStep.constants.ts` (create), `packages/explorer/src/recipes/steps/{toneStep,saturationStep,displayStep}.constants.ts` (orders 10–12), `packages/explorer/src/recipes/recipes.constants.ts`, `packages/explorer/src/@types/overlay/ContrastFrame.ts` (create), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/utils/display/{contrastFrame (create),mosaicDisplay}.ts`, `packages/explorer/src/utils/display/display.constants.ts` (`CONTRAST_TAPS = 4`, `CONTRAST_MIN_PX = 2`, `CONTRAST_PAD_SIGMAS = 3`, `CONTRAST_FLOOR`), `packages/explorer/src/services/mosaicOverlay/shaders/{contrast.wgsl (create: luma + blur),output.wgsl,pixel.wgsl,overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/gpu/{frameLoop,pipelines,encodeOutput}.ts`, `packages/explorer/src/services/mosaicOverlay/@types/OutputPasses.ts`, `packages/explorer/src/services/mosaicOverlay/utils/{packDisplay,packContrast (create)}.ts`, `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`DISPLAY_BYTES = 144`, `CONTRAST_BYTES = 32`), `packages/explorer/src/store/mosaic/mosaicSaga/streamLevelsSaga.ts` (wants the base view's chunks), `packages/explorer/src/store/mosaic/mosaicSaga/utils/levelWants.ts`; tests: `packages/explorer/tests/display/{contrastFrame (create),mosaicDisplay}.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/sagas/streamLevelsSaga.test.ts`, `packages/explorer/tests/recipe/parseRecipe.test.ts`, `tools/gpuCheck/page/checks/frame/{contrastCheck,contrastCheck.constants}.ts` (create), `tools/seamCheck/seamCheck.constants.ts` (a `contrast` mode).
+
+**Contract:** `LocalContrastStep`, `ContrastFrame` and `contrastFrame(view, radiusArcsec)` as the spec's Contracts; `packContrast(frame: ContrastFrame): Float32Array` (the 32 B contrast row: `uvScale` vec2f @0, `uvOffset` vec2f @8, `sigmaPx` @16). The frame loop packs `contrastFrame(view, contrast.radius)` every frame, step on or off: with the step absent the output pass's identity values ignore the row, so there is no null case. Display row: `contrastCompress` @120, `contrastKnee` @124, `contrastDetail` @128 (144 B; E3 fills @116). Fields:
+- `radius`: Radius, 2–120 arcsec, log, step 0.5, unit "″".
+- `compress`: Compress, 0–1, step 0.01.
+- `knee`: Knee, 0.01–1, log.
+- `detail`: Detail, 0–3, step 0.05.
+
+Summary: `` `${radius}″ · compress ${compress} · detail ${detail}` ``. Registry defaults `{ radius: 20, compress: 0.5, knee: 0.25, detail: 1 }`.
+
+**Behaviour:**
+- Y = Rec.709 luma of the display-linear colour; ℓ = log2(max(Y, CONTRAST_FLOOR)). The base b is the coverage-weighted Gaussian of ℓ (Σw·ℓ / Σw, w = coverage) with σ = `radius` arcsec. b′ = b > log2(knee) ? log2(knee) + (1 − compress)·(b − log2(knee)) : b; ℓ′ = b′ + detail·(ℓ − b); the colour scales by 2^(ℓ′ − ℓ).
+- The base view: pixel = max(σ / CONTRAST_TAPS, CONTRAST_MIN_PX × the screen pixel) arcsec; padded by CONTRAST_PAD_SIGMAS σ per side; same centre and rotation, fov scaled by the padded width. A screen pixel maps to base UV by `uvScale`, `uvOffset`. Below 2 screen px of σ the effect fades toward identity (owner ruling 5).
+- The frame loop draws the base view only when the display's contrast is not identity: `frameViews` = [view] or [view, base]. The base view packs its own view row; the contrast row comes from the main view's `contrastFrame`.
+- `streamLevelsSaga` wants `wantedChunks` over both views, its signature gaining the step's radius, so a radius change re-wants and a stretch edit still fetches nothing.
+
+- [ ] Test `contrastFrame maps a screen pixel to the base pixel of the same sky point` (three views: zoomed out, 0.3°, 0.02°; the screen centre and a corner, ± 0.01 base px). Also `the base pixel is never finer than two screen pixels` and `the pad is three σ on every side`.
+- [ ] Test `localContrast parses; an old recipe parses unchanged; orders are 9–12` (E3 adds balance at 8).
+- [ ] Test `a contrast edit re-wants nothing; a radius change re-wants the base view` (streamLevelsSaga with fakes).
+- [ ] Test `packDisplay writes contrast at 120–128` and `packContrast lays the uv map at 0 and 8 and sigmaPx at 16`.
+- [ ] GPU check `contrast` (synthetic display texture, base built by the app's passes):
+  - (1) step absent → output = E0c output ± 1e-3;
+  - (2) a flat field Y 0.5 with compress 0.5, knee 0.25 → every pixel, the outermost row included, equals the hand value ± 1e-3 (no edge effect);
+  - (3) a vertical luma edge 0.05 | 0.8 → the base across it follows Φ(x/σ) in log2 within 2e-2;
+  - (4) a coverage hole in a flat field → its rim equals the far field ± 1e-3.
+- [ ] **📸 side by side with NASA** (headless GPU Chromium, NASA presets through the store with `localContrast` set by hand, 1728 × 1000, D10's views and NASA references):
+  - Fornax A 4×4 off/on, next to NASA's Fornax JPEG: the rings and inner dust show. Log Lp50/Lp99/Lp99.9 against NASA's.
+  - Carina D10 block off/on next to `look1/nasa-carina-region.jpg`, plus a 1:1 dust-edge crop.
+  - A bright-star crop at 1:1: no dark ring.
+  - A 100 px pan pair: overlap diff p95 ≤ 2/255.
+- [ ] seam-check: existing modes plus `contrast` (NGC 2862 and Carina fields with radius 20, compress 0.5, detail 1.2) → all lines ≤ 1σ; log the worst line. If the visit-change line fails at detail 1.2, log it and keep presets at detail ≤ 1.1 (spec Risk).
+- [ ] Commit.
+
+### Task E2: Sky surfaces from the manifest grid
+
+**review: yes** · **Model:** opus · **Gates:** standard four + gpu-check + seam-check (+ `surface` mode) · **📸** NGC 2862 before/after (no NASA image of this field; MAST F062/F213 previews are the reference)
+
+The client half only: E0g already measures the `SkyGrid` and wrote it into manifest v4.
+
+**Measure first** (server-gated: reads v4 manifests; logged in the report and ledger): at NGC 2862 (1020, the seam-check 2×2 block) and Fornax A (1060), per filter, log every node's |node − pooled p50| / pooled level-2 σ. Separate nodes on the exposure-box steps from nodes inside a galaxy, choose `SKY_NODE_REJECT` between the two populations, and log both distributions. **Owner ruling 4:** if the populations overlap, stop and report. E2 then commits only the deletion of the unread `sky` field, `skyGrid`, `SKY_NODES` and `skyGrid.test.ts`, with no version bump.
+
+**Files:** `packages/shared/src/@types/recipe/steps/BackgroundStep.ts`, `packages/explorer/src/recipes/steps/backgroundStep.constants.ts` (choice Model: Offset · Surface; `idle`: "needs float data · offsets only" without manifests), `packages/explorer/src/@types/store/MosaicState.ts` (`surfaces`), `packages/explorer/src/store/mosaic/{actions,mosaicSlice}.ts` (`surfacesMeasured`), `packages/explorer/src/store/mosaic/measureSaga/solveSeamsSaga.ts`, `packages/explorer/src/utils/seams/{skySurfaces (create),seams.constants}.ts` (`SKY_NODE_REJECT`), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts` (`surfaces`), `packages/explorer/src/utils/display/mosaicDisplay.ts`, `packages/explorer/src/services/mosaicOverlay/shaders/{accumulate,pixel}.wgsl`, `shaders/overlayShaders.constants.ts`, `packages/explorer/src/services/mosaicOverlay/gpu/{frameLoop,pipelines}.ts` (the storage buffer), `packages/explorer/src/services/mosaicOverlay/utils/packDisplay.ts` (64 B record), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`LAYER_RECORD_BYTES = 64`); tests: `packages/explorer/tests/levels/skySurfaces.test.ts` (create), `packages/explorer/tests/display/mosaicDisplay.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/sagas/measureSaga.test.ts`, `tools/gpuCheck/page/checks/accumulate/surfaceCheck.ts` (create), `tools/seamCheck/seamCheck.constants.ts` (`surface` mode).
+
+**Contract:** `BackgroundStep.model` and `skySurfaces(manifests, pairs, stats, sigmas)` as the spec's Contracts. `surfacesMeasured({ [fileSetName]: number[] })` from `solveSeamsSaga` on each manifest batch (surfaces need manifests and pooled stats, not edges). `mosaicDisplay` puts the grids in `surfaces` (index 0 all zero) and the index in `backgrounds[name].surface` when the model is `'surface'`, else 0. Layer record: `surface` u32 @40, `coreRect` vec4f @48 (the chunk's rect in core coords, 0–1), 64 B.
+
+**Behaviour:**
+- Rejected nodes (|node − pooled p50| > SKY_NODE_REJECT × pooled level-2 σ) and null nodes are filled by the normalised mean of their non-null neighbours.
+- Nodes on an edge two neighbours share (`neighbourPairs`; corners through chains of pairs) take one value, the mean of every estimate.
+- Surfaces have zero mean per connected group, as `solveOffsets`.
+- Accumulate subtracts the bilinear surface beside `tileOffset`; previews subtract it in their own units.
+
+- [ ] Test `neighbours' shared edge nodes are equal after the merge` (3 coadds in an L, one pair sharing a corner chain) and `surfaces have zero mean per connected group`.
+- [ ] Test `a rejected node takes its neighbours' mean`; `a coadd without pairs keeps its own nodes, gauge applied`.
+- [ ] Test `packDisplay lays surface at byte 40 and coreRect at 48`.
+- [ ] GPU check `surface`: a chunk with coreRect (0.25, 0.25, 0.25, 0.25) on a 3×3-node ramp → a texel at known core coords reads the hand-bilinear subtraction ± 1e-6 (synthetic r32float texture, as the other accumulate checks). An edge texel drawn from both neighbours reads the same surface.
+- [ ] **📸** NGC 2862 2×2 (Spread hues), model offset vs surface at fov 0.3, next to the F062 and F213 MAST previews (`look1/sbs1-ngc2862.jpg`). Metric: per filter, the spread of sky medians over a 6×6 grid of screen boxes, in pooled σ. Expect F213 0.56σ → ≤ 0.2σ, F062 0.25σ → ≤ 0.15σ. Plus NGC 2862's own disk at 1:1: no dark moat around the galaxy.
+- [ ] seam-check existing modes + `surface` → all ≤ 1σ; the visit-change line logged.
+- [ ] Commit.
+
+### Task E3: Two-point balance through an anchor pass
+
+**review: yes** · **Model:** opus · **Gates:** standard four + gpu-check + seam-check (+ `balance` mode) · **📸** side by side with NASA's images (Abell 3128, Fornax A skies)
+
+**Files:** `packages/shared/src/@types/recipe/steps/BalanceStep.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/balanceStep.constants.ts` (create, order 8, `idle` without measured stats), `packages/explorer/src/recipes/recipes.constants.ts`, `packages/explorer/src/@types/mosaic/{AnchorLayer (create),MosaicDisplay}.ts`, `packages/explorer/src/utils/display/{anchorLayers (create),mosaicDisplay}.ts`, `packages/explorer/src/utils/display/display.constants.ts` (`BALANCE_MIN_SPAN = 1e-4`), `packages/explorer/src/recipes/recipeRules.constants.ts` (the balance row in `RECIPE_RULES`), `packages/explorer/src/services/mosaicOverlay/shaders/{anchor.wgsl (create),resolve.wgsl,pixel.wgsl,overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/gpu/{encodeFrame,frameLoop,pipelines}.ts`, `packages/explorer/src/services/mosaicOverlay/@types/FramePasses.ts` (anchor pipeline, buffer, target), `packages/explorer/src/services/mosaicOverlay/utils/packDisplay.ts` (`balanceOn` @116, the anchor buffer); tests: `packages/explorer/tests/display/{anchorLayers (create),mosaicDisplay}.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/recipe/parseRecipe.test.ts`, `tools/gpuCheck/page/checks/frame/balanceCheck.ts` (create), `tools/seamCheck/seamCheck.constants.ts` (`balance` mode).
+
+**Contract:** `BalanceStep`, `AnchorLayer` and `MosaicDisplay.balance` as the spec's Contracts.
+
+```ts
+anchorLayers(layers: LayerParams[], stats: Record<FilterId, Histogram>, normalise: NormaliseStep): AnchorLayer[]   // measured ranges (measuredRanges), pooled p50; overrides and gains left out (owner ruling 1)
+```
+
+**Behaviour:**
+- Anchors per mixed filter: sky = pooled p50, white = pooled `normalise.high` percentile; measured ranges, gain 1, tile offset 0, surface 0, no fade.
+- `encodeFrame` begins with the anchor pass when `balance` is non-null. Its fragment shader loops over the `AnchorLayer` records for the sky (x = 0) and white (x = 1) pixels: `normalisedSample` at gain 1, the group mean, `groupContribution` per group, the luminance layer's own sum, then `resolveColour`.
+- The resolve loads both anchor texels and maps per channel before gain, weighted by `balanceOn` (0 = identity): c′ = Y(s) + (c − s) · (Y(w) − Y(s)) / (w − s); a channel with |w − s| < BALANCE_MIN_SPAN stays identity.
+- With no anchor buffer bound, a 2×1 identity target is bound, so there is one shader path.
+- `RECIPE_RULES` gains the row "Balance needs Colour set to Filter hues" (balance with a colour map), so `parseRecipe` rejects it and the editor disables the Balance checkbox under a colour map, with no new code in either.
+
+- [ ] Test `anchors read measured ranges and ignore overrides and gains` (anchorLayers: a filter with `perFilter.gain` 1.3 and a sky override → its anchor uses the pooled low/high/p50).
+- [ ] Test `balance parses; with colormap it is rejected` (via `parseRecipe`) and `enableConflict blocks balance under a colour map` (in `choiceConflicts.test.ts`).
+- [ ] Test `packDisplay writes balanceOn at 116 and one 32 B anchor record per layer`.
+- [ ] GPU check `balance` (in `balanceCheck.ts`). Three one-filter groups, synthetic values, noise softening on with different σ per filter (D10's tint case):
+  - (1) A pixel at every filter's p50 reads neutral grey, |r − g|, |g − b| ≤ 1e-3, at the anchor's luma ± 1e-3.
+  - (2) A pixel at every filter's high percentile reads neutral.
+  - (3) Blue + red only: green stays identity (no lift, no NaN).
+  - (4) Step absent = E1 output ± 1e-3.
+- [ ] **📸 side by side with NASA:** Abell 3128 and Fornax A (D10 views, their NASA presets), balance off/on, next to NASA's JPEGs. Log sky 8-bit medians and sky OKLab C/h each way. Also Spread hues at Abell and at Carina with balance on, so the nebula field shows what neutralising a nebula's median does: the input to the owner's ruling 2 decision. Plus the editor at 1728 with Colour set to Colour map: the Balance checkbox disabled with its note.
+- [ ] seam-check existing modes + `balance` → all ≤ 1σ; commit.
+
+### Task E4: The editor reads the cross-step rules
+
+**review: yes** (parser = file format) · **Model:** sonnet · **Gates:** standard four · **📸** editor at 1728 and 400
+
+Load `create-component` and `ui-ux.md` first. Runs after E0e and before E3.
+
+**Files:** `packages/explorer/src/@types/recipe/RecipeRule.ts` (create), `packages/explorer/src/utils/recipe/{recipeConflicts (create),parseRecipe}.ts`, `packages/explorer/src/utils/recipe/editor/{choiceConflicts,enableConflict}.ts` (create), `packages/explorer/src/recipes/recipeRules.constants.ts` (create: `RECIPE_RULES`), `packages/explorer/src/@types/recipe/editor/FieldState.ts` (choice: `blocked: Record<string, string>`), `packages/explorer/src/utils/fields/fieldState.ts`, `packages/explorer/src/components/containers/StepEditorContainer.tsx`, `packages/explorer/src/components/recipe/{StepField,StepRow}/*.tsx`; tests: `packages/explorer/tests/recipe/{recipeConflicts (create),choiceConflicts (create),parseRecipe,fieldState}.test.ts` (`tests/recipe/` reaches 12).
+
+**Contract:** as the spec. `type RecipeRule = (steps: Step[]) => RecipeIssue | null`. `RECIPE_RULES` lists today's two rules with their messages: "Colour map needs Combine set to Add", "Luminance needs Colour set to Filter hues"; E3 adds the balance row. `parseRecipe` calls `recipeConflicts` once instead of its inline checks (`parseRecipe.ts:119–140` at 64962c7).
+
+**Behaviour:**
+- A choice option whose pick would add an issue renders `disabled`. The field's note names the issue: "Screen: Colour map needs Combine set to Add".
+- An optional step whose enabling would add one shows its checkbox disabled with the note.
+- No container branches on kind; the container passes `choiceConflicts` / `enableConflict` results through `fieldState`.
+
+- [ ] Test `recipeConflicts finds each rule` (two cases + a clean recipe → []).
+- [ ] Test `choiceConflicts blocks only the values that add an issue` (combine under colormap → screen and lupton blocked, add free; already-conflicting recipe → no new blocks reported for the existing issue).
+- [ ] Test `enableConflict blocks luminance under a colour map` (in `choiceConflicts.test.ts`).
+- [ ] Test `parseRecipe keeps its rule messages` (existing cases pass unchanged).
+- [ ] **📸** at 1728 and 400: Colour set to Colour map with Combine open (Screen and Lupton disabled, note shown); the Luminance checkbox disabled with its note (E3 shows Balance's). Keyboard: the disabled options are skipped.
+- [ ] Commit.
+
+### Task E5: NASA presets tuned with the Phase E steps, side by side with NASA
+
+**Model:** sonnet · **Gates:** standard four + gpu-check + seam-check (existing fields, tuned presets) · **📸** side by side with NASA's images: the parity check
+
+**Files:** `packages/explorer/src/recipes/presets/{nasa-carina,nasa-galactic-centre,nasa-abell-3128,nasa-fornax-a}.json`, `packages/explorer/src/recipes/presets/presets.constants.ts` (comments only, if a source changes).
+
+D10's method, views, references and metrics (ledger "D10 tuning"), every pick through the store, opacity 1, 1728 × 1000, each round shot next to NASA's image of the field:
+- **(a) Carina:** `localContrast` for the dust edges. Start radius 8″, compress 0.3, detail 1.1; `background` stays offset (owner ruling 4), `balance` off.
+- **(b) Fornax A:** `localContrast` for the rings (start 25″, 0.6, 1.0); `balance` on if it moves the sky toward 17/14/14 without a cast; `background` surface if E2's rejection holds on the galaxy.
+- **(c) Abell 3128:** `balance` on; retune the group gains afterwards (they now sit on a neutral base).
+- **(d) Galactic Centre:** chroma. Saturation and vibrance, then the gains, toward C 0.121 / h 38°; `background` stays offset (owner ruling 4); no local contrast unless the side-by-side asks for it.
+- **(e) Fallback:** each preset in the σ-less fallback (previews-only): ≤ 5 % saturated, no single-channel blowout (D10's rule). Steps that need float data are idle there and say so.
+
+Spread hues and Fixed hues keep balance off (owner ruling 2).
+
+- [ ] **📸** Log each round's change, reason and metrics (sky RGB, blk%, sat%, Lp50/99/99.9, bg OKLab C/h) against NASA's numbers; write the final numbers into the JSON.
+- [ ] seam-check on both fields with the tuned presets → all ≤ 1σ, worst lines logged.
+- [ ] Commit.
+
+### Task E6: Close-out
+
+**Model:** sonnet (the scoped Phase E review: opus) · **Gates:** all six
+
+- [ ] `comment-audit` and `deletion-audit` over E0a–E5; `entanglement-radar` over the diff.
+- [ ] ADR 0002 (recipe-as-data) dated note: neighbourhood steps run on the composited screen image from a padded base view; balance anchors run through the pixel path. ADR 0001 (overlay) dated note: the display target and output pass; chunks as r16float from manifest v4.
+- [ ] Spec "Phase E" brought to the landed values (the f16 gate's σ, the RSS bound, `SKY_NODE_REJECT`, the tuned presets); `/feature-done`.
+
+### File map additions
+
+```
+packages/data/src/utils/codec/{encodeF32Chunk,decodeF32Chunk,encodeF16Chunk,decodeF16Chunk,codec.constants}.ts   (E0g; F32 pair moved from utils/levels/)
+packages/data/src/utils/noise/{robustSky,skyGrid}.ts · @types/levels/{SkyGrid,F16Chunk}.ts · tests/fixtures/levels/abell3128-f213-L5.rxl1
+packages/shared/src/@types/recipe/steps/{LocalContrastStep,BalanceStep}.ts
+packages/explorer/src/recipes/steps/{localContrast,balance}Step.constants.ts · recipes/recipeRules.constants.ts
+packages/explorer/src/@types/{levels/CoaddBackground,mosaic/AnchorLayer,overlay/ContrastFrame,recipe/RecipeRule}.ts · @types/recipe/editor/ (moved)
+packages/explorer/src/utils/display/{contrastFrame,anchorLayers}.ts · utils/seams/skySurfaces.ts
+packages/explorer/src/utils/recipe/recipeConflicts.ts · utils/recipe/editor/{choiceConflicts,enableConflict, + moved editor helpers}.ts
+packages/explorer/src/services/mosaicOverlay/shaders/{output,pixel,contrast,anchor}.wgsl (display.wgsl folded into pixel.wgsl) · gpu/encodeOutput.ts · @types/OutputPasses.ts · utils/packContrast.ts
+tools/gpuCheck/page/checks/{accumulate,frame}/ (moved) + {contrastCheck,contrastCheck.constants,surfaceCheck,balanceCheck}.ts
+```
+
+### Definition of Done additions
+
+**Deliverables:**
+- Manifest v4: `RXH1` f16 chunks and the edges file gzipped at build and served as stored with `Content-Encoding: gzip`; r16float upload of the raw bits; `SkyGrid`; the codec in `utils/codec/`; `robustSky`.
+- `skySurfaces`; `BackgroundStep.model`; `LocalContrastStep` and `BalanceStep` in the registry at orders 9 and 8.
+- The display target and output pass; the base view (`contrastFrame`, the contrast row); the anchor pass.
+- `recipeConflicts`, `choiceConflicts`, `enableConflict`, `RECIPE_RULES`.
+- GPU checks `nan-bilinear-f16`, `contrast`, `surface`, `balance`; seam-check modes `contrast`, `surface`, `balance`.
+- The four NASA presets retuned.
+
+**Observable behaviours:**
+- **The levels cache shrinks about fivefold after the v4 rebuild** (~38 → ~8 GB), and a warm reload shows the same image as before it (seam-check 324/324).
+- A chunk response carries `Content-Encoding: gzip` and the browser reads it with no JS decode.
+- Fornax A with its preset shows rings and inner dust next to NASA's image.
+- Carina's dust edges are crisper at 1:1 with no dark ring around a bright star.
+- **Local contrast looks the same panned:** a 100 px pan leaves the overlap within 2/255.
+- **Local contrast scales with zoom:** a zoom from fov 0.3° to 0.05° keeps its scale, the effect growing in screen pixels with the sky; zoomed out below 2 screen px it fades away.
+- **NGC 2862's F062/F213 sky patches flatten with Background set to Surface:** sky-box spread ≤ 0.2σ, and no moat round the galaxy (unless E2 stopped under ruling 4).
+- **Balance gives Abell 3128 and Fornax A a neutral sky:** under noise softening, with the preset gains still showing.
+- The editor disables Screen and Lupton under a colour map, and the Luminance and Balance checkboxes, each with its reason.
+- seam-check: every field, every mode, Phase E steps on, all lines ≤ 1σ.
+- A Phase D recipe loads and looks the same.
+
+**Deferred (do not chase):** the previews-only bluer Carina sky (no stats in the public build; needs production delivery or per-filter preview softness); σ-guided denoise; star reduction; core fill; chroma-noise filtering; a star mask for local contrast; multi-scale detail gains; splits of `utils/color` and the capped test folders (nothing in E lands there); balance in Spread hues and Fixed hues (owner ruling 2, decided from E3's shots).
 
 ## File map
 
@@ -1011,7 +1839,7 @@ packages/explorer/src/
   store/@global/selectors/{selectMosaicDisplay,selectLayerColours}.ts
   components/AreaPanel/{RecipeRow,ExposureControls}/ · components/recipe/{StepField,StepEditor,StepRow,FilterNumbers,FilterColours}/ · containers/StepEditorContainer.tsx
 tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md,page/{nanBilinearCheck,resolveCheck,projectionCheck}.ts} · tools/seamCheck/ (T21)
-.gitignore: packages/data/cache/, packages/data/recipes/saved/
+.gitignore: .data-cache/, packages/data/recipes/saved/
 ```
 
 ## Definition of Done
@@ -1044,7 +1872,7 @@ tools/gpuCheck/{gpuCheck.ts,gpuCheck.constants.ts,README.md,page/{nanBilinearChe
 **Deferred (do not chase):**
 
 - Editable prep (crop, a prep hash, rebuilds); reordering steps; a shader generated from the recipe.
-- Production tile delivery, the browser worker + OPFS cache, float16 on the wire, cache eviction.
+- Production tile delivery, the browser worker + OPFS cache, cache eviction. (Float16 on the wire lands for the dev levels in Phase E, E0g.)
 - Seam matching across projection regions or visits beyond neighbour pairs; feathering.
 - Recipes in the URL; touch-specific editor gestures; a WebGPU-less fallback.
 - Freezing stats once visible cells are in (spec Risk, only if it looks bad).

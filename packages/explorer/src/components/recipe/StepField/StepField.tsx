@@ -1,14 +1,15 @@
 /**
  * StepField — one editable field of a recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
- * The two per-filter spec types need a mix, so the editor draws those itself. A disabled number
- * field says why under the slider (its spec's `disabledNote`).
+ * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
+ * A disabled number field says why under its slider (`disabledNote`).
  */
 
 import { useId } from 'react';
 import type { ReactNode } from 'react';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
 import type { FieldSpec } from '../../../@types/recipe/FieldSpec';
+import CurveField from '../CurveField/CurveField';
 import { toThreeSignificant } from '../../../utils/recipe/toThreeSignificant';
 import { LOG_DISPLAYED, LOG_SLIDER_STEPS } from './StepField.constants';
 import styles from './StepField.module.css';
@@ -47,6 +48,11 @@ function StepField({ spec, value, onChange, disabled = false }: StepFieldProps):
                 </select>
             </div>
         );
+    }
+    if (spec.type === 'curve') {
+        return Array.isArray(value) ? (
+            <CurveField label={spec.label} curve={value} onChange={onChange} />
+        ) : null;
     }
     if (spec.type !== 'number' || typeof value !== 'number') return null;
     const min = Math.log10(spec.min);
