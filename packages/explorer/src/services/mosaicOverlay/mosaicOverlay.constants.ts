@@ -47,35 +47,31 @@ export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'no
 /** Uniform sizes in bytes (overlayShaders.constants). A draw's record sits at the dynamic-offset alignment WebGPU guarantees. */
 export const VIEW_BYTES = 64;
 export const DISPLAY_BYTES = 48;
-export const LAYER_RECORD_BYTES = 64;
-export const LAYER_STRIDE_BYTES = 256;
-export const LAYER_STRIDE_FLOATS = LAYER_STRIDE_BYTES / 4;
-/** Draw records the layer buffer holds before it first grows (doubling). */
+export const LAYER_RECORD_BYTES = 48;
+export const GROUP_RECORD_BYTES = 16;
+export const RECORD_STRIDE_BYTES = 256;
+export const RECORD_STRIDE_FLOATS = RECORD_STRIDE_BYTES / 4;
+/** Records a buffer holds before it first grows (doubling). */
 export const INITIAL_DRAW_CAPACITY = 64;
 
-/** Accumulate target: summed with blend one/one on colour and alpha, so the resolve can divide by the weight. */
-export const ACCUMULATE_TARGET: GPUColorTargetState = {
-    format: 'rgba16float',
-    blend: {
-        color: { srcFactor: 'one', dstFactor: 'one' },
-        alpha: { srcFactor: 'one', dstFactor: 'one' },
-    },
+/** Summed with blend one/one on colour and alpha: every pass adds into its targets. */
+const SUMMED: GPUBlendState = {
+    color: { srcFactor: 'one', dstFactor: 'one' },
+    alpha: { srcFactor: 'one', dstFactor: 'one' },
 };
-/** Accumulate's second target, summed like the first: Σ softness · mean(weight), which the resolve divides by alpha. */
-export const SOFTNESS_TARGET: GPUColorTargetState = {
-    format: 'r16float',
-    blend: {
-        color: { srcFactor: 'one', dstFactor: 'one' },
-        alpha: { srcFactor: 'one', dstFactor: 'one' },
-    },
-};
+/** Accumulate's target, one colour group at a time: r Σn, g Σ1 over members with a finite sample, b Σsoftness. */
+export const GROUP_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
+/** The composite's pair, summed over groups: rgb the weighted stretched values and alpha the weight, so the resolve
+ * can divide by the weight; r16float Σ softness · mean(weight), which the resolve divides by alpha. */
+export const COMPOSITE_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
+export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend: SUMMED };
 /** Mesh vertex buffers: location 0 the f32 offset from the anchor, location 1 the uv. */
 export const MESH_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
     { arrayStride: 12, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }] },
     { arrayStride: 8, attributes: [{ shaderLocation: 1, offset: 0, format: 'float32x2' }] },
 ];
-/** The resolve's fullscreen triangle. */
-export const RESOLVE_VERTICES = 3;
+/** The composite's and resolve's fullscreen triangle. */
+export const FULLSCREEN_VERTICES = 3;
 
 export const OVERLAY_EMPTY_SCENE: OverlayScene = { cells: [] };
 /** Laid over the sky where `OverlayHost.insertCanvas` puts it; input goes through to Aladin. */

@@ -31,7 +31,7 @@ function clearedTexel(
     return texture;
 }
 
-/** Runs in the page: the real resolve shader over one texel of each accumulate target, onto a 1x1 rgba8unorm
+/** Runs in the page: the real resolve shader over one texel of each composite target, onto a 1x1 rgba8unorm
  * target; returns its four bytes. */
 export async function resolveOnce(
     device: GPUDevice,

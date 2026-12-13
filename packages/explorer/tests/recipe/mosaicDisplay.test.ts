@@ -2,6 +2,7 @@ import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/steps/NormaliseStep';
 import { describe, expect, it } from 'vitest';
+import nasaCarina from '../../src/recipes/presets/nasa-carina.json';
 import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
 
@@ -66,5 +67,28 @@ describe('mosaicDisplay', () => {
             ['F106', false, []],
             ['F158', true, [0.2, 0.4]],
         ]);
+    });
+
+    it('weights groups, not filters', () => {
+        const carina = ['F062', 'F087', 'F106', 'F129', 'F158', 'F184', 'F213'];
+        const primaries = [
+            [0, 0, 1],
+            [0, 1, 0],
+            [1, 0, 0],
+        ];
+        const grouped = mosaicDisplay(
+            nasaCarina as Recipe,
+            carina.map((filter) => ({ filter })),
+            {},
+            {},
+            {},
+        );
+        expect(grouped.groupWeights).toEqual(primaries);
+        expect(grouped.layers.map((l) => l.group)).toEqual([0, 0, 1, 1, 2, 2, 2]);
+
+        const three = ['F062', 'F129', 'F213'].map((filter) => ({ filter }));
+        const spread = mosaicDisplay(spreadHues, three, {}, {}, {});
+        expect(spread.groupWeights).toEqual(primaries);
+        expect(spread.layers.map((l) => l.group)).toEqual([0, 1, 2]);
     });
 });

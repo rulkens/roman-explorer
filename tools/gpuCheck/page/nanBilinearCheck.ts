@@ -1,12 +1,14 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): the real accumulate shader over a 2x2 r32float
- * texture with one NaN (no data) or +Infinity (saturated) tap, drawn to a 4x4 rgba32float target and read back.
+ * texture with one NaN (no data) or +Infinity (saturated) tap, drawn to a 4x4 rgba32float target and read back:
+ * r the normalised sample, g 1 where it is finite (the composite averages and discards by it).
  */
 import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
 import { accumulatePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 import { PREVIEW_SPREAD } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import type { GpuCheckResult } from '../@types/GpuCheckResult';
 import { accumulateOnce } from './accumulateOnce';
+import { readTexture } from './readTexture';
 import {
     ALL_NAN_TEXTURE,
     CHECK_DISPLAY,
@@ -26,8 +28,14 @@ async function accumulatePreview(
     pipeline: GPURenderPipeline,
     values: number[],
 ): Promise<Float32Array> {
-    const check = { values, display: CHECK_DISPLAY, draw: CHECK_DRAW };
-    return (await accumulateOnce(device, pipeline, check)).sums;
+    const target = device.createTexture({
+        size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
+        format: 'rgba32float',
+        usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+    });
+    const check = { display: CHECK_DISPLAY, members: [{ values, draw: CHECK_DRAW }] };
+    accumulateOnce(device, pipeline, check, target);
+    return new Float32Array(await readTexture(device, target));
 }
 
 /**
@@ -51,17 +59,16 @@ function expectedSample(values: number[]): number {
     return (mean - CHECK_PREVIEW_SKY) / PREVIEW_SPREAD;
 }
 
-/** The sample at CHECK_TEXEL against `expectedSample`, rgb within CHECK_TOLERANCE and alpha 1. */
+/** The sample at CHECK_TEXEL against `expectedSample`, r within CHECK_TOLERANCE and g (counted) 1. */
 function sampleResult(name: string, rows: Float32Array, values: number[]): GpuCheckResult {
     const [tx, ty] = CHECK_TEXEL;
     const expected = expectedSample(values);
     const at = (ty * READBACK_ROW_BYTES) / 4 + tx * 4;
-    const [r, g, b, a] = rows.subarray(at, at + 4);
-    const worst = Math.max(...[r, g, b].map((c) => Math.abs(c - expected)));
+    const [r, g] = rows.subarray(at, at + 2);
     return {
         name,
-        pass: worst <= CHECK_TOLERANCE && a === 1,
-        detail: `texel (${tx}, ${ty}) = (${r}, ${g}, ${b}, ${a}), expected ${expected} in rgb and 1 in alpha`,
+        pass: Math.abs(r - expected) <= CHECK_TOLERANCE && g === 1,
+        detail: `texel (${tx}, ${ty}) = (${r}, ${g}), expected ${expected} in r and 1 in g`,
     };
 }
 
@@ -81,15 +88,15 @@ export async function nanBilinearCheck(): Promise<GpuCheckResult[]> {
             detail: error.message,
         }));
 
-    const alphas = empty.filter(
-        (_, i) => i % 4 === 3 && i % (READBACK_ROW_BYTES / 4) < CHECK_TARGET_PX * 4,
+    const counts = empty.filter(
+        (_, i) => i % 4 === 1 && i % (READBACK_ROW_BYTES / 4) < CHECK_TARGET_PX * 4,
     );
     return [
         sampleResult('nan-bilinear', mixed, NAN_BILINEAR_TEXTURE),
         {
             name: 'nan-all-transparent',
-            pass: alphas.every((x) => x === 0),
-            detail: `alpha over a texture of four NaN: ${[...alphas].join(', ')}`,
+            pass: counts.every((x) => x === 0),
+            detail: `count (g) over a texture of four NaN: ${[...counts].join(', ')}`,
         },
         sampleResult('inf-white', saturated, SATURATED_TEXTURE),
     ];

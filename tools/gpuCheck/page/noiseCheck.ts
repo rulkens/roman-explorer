@@ -1,48 +1,33 @@
 /**
- * Runs in the page (imported through Vite by gpuCheck.ts): the accumulate shader's σ path on a chunk draw. The fade
- * scales n by smoothstep(0, k, (v − sky) / σ) with the filter's pooled σ at the drawn level; noise softening
- * stretches with noiseSigmas · σ / spread · gain from its pooled level-0 σ and writes that softness to the r16float
- * target the resolve reads.
+ * Runs in the page (imported through Vite by gpuCheck.ts): the accumulate shader's σ path on a chunk draw, through
+ * the composite. The fade scales n by smoothstep(0, k, (v − sky) / σ) with the filter's pooled σ at the drawn level;
+ * noise softening stretches with noiseSigmas · σ / spread · gain from its pooled level-0 σ and writes that softness
+ * to the r16float target the resolve reads.
  */
 import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
-import { accumulatePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { GpuCheckResult } from '../@types/GpuCheckResult';
-import { accumulateOnce } from './accumulateOnce';
 import {
-    CHECK_TEXEL,
-    CHECK_TOLERANCE,
     FADE_DISPLAY,
     FADE_EXPECTED,
     FADE_VALUE,
+    HALF_FLOAT_TOLERANCE,
     NOISE_DRAW,
-    READBACK_ROW_BYTES,
     SOFTEN_DISPLAY,
     SOFTEN_EXPECTED,
     SOFTEN_EXPECTED_SOFTNESS,
     SOFTEN_VALUE,
-    SOFTNESS_TOLERANCE,
 } from '../gpuCheck.constants';
-
-/** IEEE half-float bits to a number (normals and subnormals; the checks write neither Infinity nor NaN). */
-function halfToFloat(bits: number): number {
-    const exponent = (bits >> 10) & 0x1f;
-    const magnitude = exponent
-        ? 2 ** (exponent - 15) * (1 + (bits & 0x3ff) / 1024)
-        : 2 ** -14 * ((bits & 0x3ff) / 1024);
-    return bits & 0x8000 ? -magnitude : magnitude;
-}
+import { groupOnce } from './groupOnce';
 
 /** Fade and noise softness against their hand values at CHECK_TEXEL; a WGSL or validation error fails both. */
 export async function noiseCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
-    const pipeline = accumulatePipeline(device, { format: 'rgba32float' });
     const run = (value: number, display: MosaicDisplay) =>
-        accumulateOnce(device, pipeline, {
-            values: [value, value, value, value],
+        groupOnce(device, {
             display,
-            draw: NOISE_DRAW,
+            members: [{ values: [value, value, value, value], draw: NOISE_DRAW }],
         });
     const faded = await run(FADE_VALUE, FADE_DISPLAY);
     const softened = await run(SOFTEN_VALUE, SOFTEN_DISPLAY);
@@ -54,25 +39,22 @@ export async function noiseCheck(): Promise<GpuCheckResult[]> {
             detail: error.message,
         }));
 
-    const [tx, ty] = CHECK_TEXEL;
-    const texel = (ty * READBACK_ROW_BYTES) / 4 + tx * 4;
-    const rgbOff = (sums: Float32Array, expected: number) =>
-        Math.max(...Array.from(sums.subarray(texel, texel + 3), (c) => Math.abs(c - expected)));
-    const fadedRgba = Array.from(faded.sums.subarray(texel, texel + 4));
-    const softenedRgb = Array.from(softened.sums.subarray(texel, texel + 3));
-    const softness = halfToFloat(softened.softnesses[(ty * READBACK_ROW_BYTES) / 2 + tx]);
+    const rgbOff = (rgba: number[], expected: number) =>
+        Math.max(...rgba.slice(0, 3).map((c) => Math.abs(c - expected)));
     return [
         {
             name: 'noise-fade',
-            pass: rgbOff(faded.sums, FADE_EXPECTED) <= CHECK_TOLERANCE && fadedRgba[3] === 1,
-            detail: `texel (${tx}, ${ty}) = (${fadedRgba.join(', ')}), expected ${FADE_EXPECTED} in rgb and 1 in alpha`,
+            pass:
+                rgbOff(faded.rgba, FADE_EXPECTED) <= HALF_FLOAT_TOLERANCE &&
+                Math.abs(faded.rgba[3] - 1) <= HALF_FLOAT_TOLERANCE,
+            detail: `rgba (${faded.rgba.join(', ')}), expected ${FADE_EXPECTED} in rgb and 1 in alpha`,
         },
         {
             name: 'noise-soften',
             pass:
-                rgbOff(softened.sums, SOFTEN_EXPECTED) <= CHECK_TOLERANCE &&
-                Math.abs(softness - SOFTEN_EXPECTED_SOFTNESS) <= SOFTNESS_TOLERANCE,
-            detail: `rgb (${softenedRgb.join(', ')}), expected ${SOFTEN_EXPECTED}; softness ${softness}, expected ${SOFTEN_EXPECTED_SOFTNESS} ±${SOFTNESS_TOLERANCE}`,
+                rgbOff(softened.rgba, SOFTEN_EXPECTED) <= HALF_FLOAT_TOLERANCE &&
+                Math.abs(softened.softness - SOFTEN_EXPECTED_SOFTNESS) <= HALF_FLOAT_TOLERANCE,
+            detail: `rgb (${softened.rgba.slice(0, 3).join(', ')}), expected ${SOFTEN_EXPECTED}; softness ${softened.softness}, expected ${SOFTEN_EXPECTED_SOFTNESS} ±${HALF_FLOAT_TOLERANCE}`,
         },
     ];
 }

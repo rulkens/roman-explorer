@@ -10,20 +10,22 @@ npm run gpu-check -- --url http://[::1]:5183
 
 It opens the app origin in headless Chromium on the real GPU (`tools/shot/launchGpuChromium`),
 prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fallback adapter.
-Then it imports each page check (`PAGE_CHECKS`: `page/nanBilinearCheck.ts`, `page/resolveCheck.ts`, `page/projectionCheck.ts`, `page/noiseCheck.ts`)
+Then it imports each page check (`PAGE_CHECKS`: `page/nanBilinearCheck.ts`, `page/resolveCheck.ts`, `page/projectionCheck.ts`, `page/noiseCheck.ts`, `page/groupsCheck.ts`)
 in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
 from the app's own modules. The page is retina (dpr 2), so projection errors are in device px.
 
 | check                      | draws                                                                                                                                                              | passes when                                                                 |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- |
-| `nan-bilinear`             | a 2x2 r32float texture `[1, NaN, 3, 5]` onto a 4x4 target                                                                                                          | texel (1, 1) is the bilinear mean of 1, 3, 5 renormalised (1e-4)            |
-| `nan-all-transparent`      | a texture of four NaN                                                                                                                                              | every target alpha is 0                                                     |
+| `nan-bilinear`             | a 2x2 r32float texture `[1, NaN, 3, 5]` onto a 4x4 target                                                                                                          | texel (1, 1): r is the bilinear mean of 1, 3, 5 renormalised (1e-4), g (the finite count) 1 |
+| `nan-all-transparent`      | a texture of four NaN                                                                                                                                              | every target g (the finite count) is 0, so the composite discards it       |
 | `inf-white`                | the same with `[1, +Infinity, 3, 5]` (a saturated tap)                                                                                                             | the saturated tap counts as the stretch's white, not as no data (1e-4)      |
 | `highlight-hue`            | the resolve over one rgba16float texel that gain 2 lifts to linear (3, 1.5, 0.75)                                                                                  | the bytes are sRGB of (1, 0.5, 0.25), hue kept (±1)                         |
 | `lupton-black`             | the resolve, Lupton linear from black -0.1 to 0.9, over a texel of mean -0.05 (below 0, above black)                                                               | each channel less black, scaled by the stretch: sRGB of (0.08, 0.05, 0.02) (±1) |
 | `lupton-softness` | the resolve, Lupton asinh 0 to 2 at display softness 1, over a texel of mean 1 whose softness target holds 0.4 at alpha 2 | the stretch used softness 0.2: sRGB of asinh(5) / asinh(10) (±1) |
-| `noise-fade` | a level-1 chunk draw of v 1.0 over sky 0.9, pooled σ 0.4 at level 0 and 0.1 at level 1, fade k 2, linear, add | rgb 0.1 · smoothstep(0, 2, 1) = 0.05, alpha 1 (1e-4) |
-| `noise-soften` | v 1.9 over sky 0.9, pooled σ 0.1 at level 0 and 0.4 at level 1, asinh 0 to 2, noise softening at 2 σ | rgb asinh(5) / asinh(10) (1e-4) and the r16float softness target 0.2 (1e-3) |
+| `noise-fade` | a level-1 chunk draw of v 1.0 over sky 0.9, pooled σ 0.4 at level 0 and 0.1 at level 1, fade k 2, linear, add, through the composite | rgb 0.1 · smoothstep(0, 2, 1) = 0.05, alpha 1 (1e-3, half floats) |
+| `noise-soften` | v 1.9 over sky 0.9, pooled σ 0.1 at level 0 and 0.4 at level 1, asinh 0 to 2, noise softening at 2 σ | composite rgb asinh(5) / asinh(10) and the r16float softness target 0.2 (1e-3) |
+| `groups-mean-stretch` | two filters of one colour group, chunk values 0.2 and 0.6 (sky 0, spread 1), asinh 0 to 1, softness 0.1, add: accumulate into the group target, then the composite | rgb asinh(4) / asinh(10) = 0.69865 (the stretched mean, not the mean of stretches 0.65630), alpha 1, softness 0.1 (1e-3) |
+| `groups-missing-member` | the same with the 0.2 member NaN | rgb asinh(6) / asinh(10) = 0.83109: a missing member never darkens its group (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

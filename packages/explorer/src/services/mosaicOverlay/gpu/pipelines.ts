@@ -1,9 +1,9 @@
-import { MESH_VERTEX_BUFFERS, SOFTNESS_TARGET } from '../mosaicOverlay.constants';
-import { ACCUMULATE_WGSL, RESOLVE_WGSL } from '../shaders/overlayShaders.constants';
+import { COMPOSITE_TARGET, MESH_VERTEX_BUFFERS, SOFTNESS_TARGET } from '../mosaicOverlay.constants';
+import { ACCUMULATE_WGSL, COMPOSITE_WGSL, RESOLVE_WGSL } from '../shaders/overlayShaders.constants';
 
 /**
- * The accumulate pipeline into `target` (the overlay's blended rgba16float; the GPU check's unblended rgba32float)
- * and SOFTNESS_TARGET. Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'.
+ * The accumulate pipeline into `target` (the overlay's GROUP_TARGET; the GPU check's unblended rgba32float).
+ * Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'.
  */
 export function accumulatePipeline(
     device: GPUDevice,
@@ -30,7 +30,36 @@ export function accumulatePipeline(
     return device.createRenderPipeline({
         layout: device.createPipelineLayout({ bindGroupLayouts: [frame, draw] }),
         vertex: { module, entryPoint: 'vs_accumulate', buffers: MESH_VERTEX_BUFFERS },
-        fragment: { module, entryPoint: 'fs_accumulate', targets: [target, SOFTNESS_TARGET] },
+        fragment: { module, entryPoint: 'fs_accumulate', targets: [target] },
+    });
+}
+
+/** One group's fullscreen composite into COMPOSITE_TARGET and SOFTNESS_TARGET; explicit: the group record is a dynamic offset. */
+export function compositePipeline(device: GPUDevice): GPURenderPipeline {
+    const module = device.createShaderModule({ code: COMPOSITE_WGSL });
+    const frame = device.createBindGroupLayout({
+        entries: [
+            { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: {} },
+            { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
+        ],
+    });
+    const group = device.createBindGroupLayout({
+        entries: [
+            {
+                binding: 0,
+                visibility: GPUShaderStage.FRAGMENT,
+                buffer: { hasDynamicOffset: true },
+            },
+        ],
+    });
+    return device.createRenderPipeline({
+        layout: device.createPipelineLayout({ bindGroupLayouts: [frame, group] }),
+        vertex: { module, entryPoint: 'vs_fullscreen' },
+        fragment: {
+            module,
+            entryPoint: 'fs_composite',
+            targets: [COMPOSITE_TARGET, SOFTNESS_TARGET],
+        },
     });
 }
 
@@ -39,7 +68,7 @@ export function resolvePipeline(device: GPUDevice, format: GPUTextureFormat): GP
     const module = device.createShaderModule({ code: RESOLVE_WGSL });
     return device.createRenderPipeline({
         layout: 'auto',
-        vertex: { module, entryPoint: 'vs_resolve' },
+        vertex: { module, entryPoint: 'vs_fullscreen' },
         fragment: { module, entryPoint: 'fs_resolve', targets: [{ format }] },
     });
 }

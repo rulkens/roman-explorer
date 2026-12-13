@@ -133,7 +133,7 @@ test('a render edit or colour pick calls setDisplay and fetches nothing', async 
 
     expect(overlay.setDisplay).toHaveBeenCalledTimes(2);
     const [[edited], [picked]] = vi.mocked(overlay.setDisplay).mock.calls;
-    expect(picked.layers[0].weight).not.toEqual(edited.layers[0].weight);
+    expect(picked.groupWeights[0]).not.toEqual(edited.groupWeights[0]);
     expect(overlay.setScene).not.toHaveBeenCalled();
     expect(fetchPreviewGrey).not.toHaveBeenCalled();
     expect(levelSource!.manifest).toHaveBeenCalledTimes(manifests);

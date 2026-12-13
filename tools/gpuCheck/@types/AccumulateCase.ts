@@ -1,9 +1,8 @@
 import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
-import type { OverlayDraw } from '../../../packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw';
+import type { AccumulateMember } from './AccumulateMember';
 
-/** One accumulate draw: a 2x2 r32float texture of `values` under `display` and `draw`. */
+/** Accumulate draws summed into one target under `display`, one quad per member. */
 export type AccumulateCase = {
-    values: number[];
     display: MosaicDisplay;
-    draw: OverlayDraw;
+    members: AccumulateMember[];
 };

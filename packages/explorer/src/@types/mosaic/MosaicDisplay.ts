@@ -1,3 +1,4 @@
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { CombineStep } from '@roman-explorer/shared/@types/recipe/steps/CombineStep';
 import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
 import type { LayerParams } from '../overlay/LayerParams';
@@ -8,6 +9,8 @@ import type { LayerParams } from '../overlay/LayerParams';
  */
 export type MosaicDisplay = {
     layers: LayerParams[];
+    /** Linear, balanced over the colour groups; index = `LayerParams.group`. */
+    groupWeights: Vec3[];
     stretch: Omit<StretchStep, 'kind'>;
     combine: CombineStep['mode'];
     colormap: 'afmhot' | 'grey' | null;

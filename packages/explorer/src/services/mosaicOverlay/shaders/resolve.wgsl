@@ -1,12 +1,7 @@
-// Fullscreen pass over the accumulate targets: weighted mean, Lupton or colormap, gain, sRGB, premultiplied out.
+// Fullscreen pass over the composite pair: weighted mean, Lupton or colormap, gain, sRGB, premultiplied out.
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var summed: texture_2d<f32>;
 @group(0) @binding(2) var softnesses: texture_2d<f32>;
-
-@vertex fn vs_resolve(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
-    // One triangle over clip (-1,-1), (3,-1), (-1,3): covers the canvas with no diagonal seam.
-    return vec4f(vec2f(f32((i << 1u) & 2u), f32(i & 2u)) * 2.0 - 1.0, 0.0, 1.0);
-}
 
 // The canvas format is 8-bit unorm (not -srgb), so the transfer curve is applied here.
 fn srgbEncode(c: vec3f) -> vec3f {

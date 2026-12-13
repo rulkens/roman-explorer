@@ -1,6 +1,6 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): the real resolve shader over each of RESOLVE_CASES, one
- * texel of the accumulate targets onto a 1x1 rgba8unorm target, read back as bytes.
+ * texel of the composite pair onto a 1x1 rgba8unorm target, read back as bytes.
  */
 import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
 import { resolvePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';

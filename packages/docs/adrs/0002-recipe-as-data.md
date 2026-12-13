@@ -24,6 +24,10 @@ Colour used to be a hard-coded pipeline with a settings object. The new product 
 
 Not decided here: editable prep (crop, a prep hash, rebuilds), reordering, recipes in the URL, production delivery.
 
+### Phase D note (2026-12-13): colour groups
+
+The colour step now also decides how filters are grouped: mixed filters with an exactly equal sRGB colour form one group, numbered in mix order (`layerGroups`), and the stretch runs once per group on the mean of its members with data. The weight is balanced over groups, not filters, and moves from the per-filter layer record to a per-group record. No recipe field changed and `version` stays 1; the one look change is add mode with repeated colours (and `colormap`, whose filters are all white and so one group), which no saved preset relied on. Spec: "Phase D: press-look steps".
+
 ## Consequences
 
 ### Positive
@@ -42,7 +46,7 @@ Not decided here: editable prep (crop, a prep hash, rebuilds), reordering, recip
 
 ## Implementation notes (non-binding)
 
-`parseRecipe`, `mosaicDisplay`, `bakeColours` and `stepsEqual` are pure utils under `packages/explorer/src/utils/recipe/`; `recipePersistenceSaga` hydrates from localStorage and `GET /recipes` with the newest `updatedAt` winning per id.
+`parseRecipe`, `bakeColours` and `stepsEqual` are pure utils under `packages/explorer/src/utils/recipe/`; turning a recipe into GPU uniforms (`mosaicDisplay`, `measuredRange`, `layerGroups`) lives in `packages/explorer/src/utils/display/`; `recipePersistenceSaga` hydrates from localStorage and `GET /recipes` with the newest `updatedAt` winning per id.
 
 ## References
 

@@ -2,12 +2,19 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { OverlayView } from '../../packages/explorer/src/@types/overlay/OverlayView';
 import type { OverlayDraw } from '../../packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw';
+import type { GroupsCase } from './@types/GroupsCase';
 import type { ResolveCase } from './@types/ResolveCase';
 
 export const USAGE =
     'usage: npm run gpu-check -- --url http://[::1]:<port>   (a running explorer dev server)';
 /** Page modules under `page/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
-export const PAGE_CHECKS = ['nanBilinearCheck', 'resolveCheck', 'projectionCheck', 'noiseCheck'];
+export const PAGE_CHECKS = [
+    'nanBilinearCheck',
+    'resolveCheck',
+    'projectionCheck',
+    'noiseCheck',
+    'groupsCheck',
+];
 
 /** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
 export const NAN_BILINEAR_TEXTURE = [1, NaN, 3, 5];
@@ -40,12 +47,12 @@ export const CHECK_DRAW: OverlayDraw = {
     previewSky: CHECK_PREVIEW_SKY,
     level: 0,
 };
-/** Lupton: the accumulate pass writes the normalised sample unstretched, so add mode's per-layer stretch goes unexercised. */
+/** One filter in one group, weight white; the accumulate pass writes its normalised sample unstretched. */
 export const CHECK_DISPLAY: MosaicDisplay = {
     layers: [
         {
             filter: 'F158',
-            weight: [1, 1, 1],
+            group: 0,
             sky: 0,
             spread: 1,
             gain: 1,
@@ -53,6 +60,7 @@ export const CHECK_DISPLAY: MosaicDisplay = {
             sigmas: [],
         },
     ],
+    groupWeights: [[1, 1, 1]],
     stretch: { curve: 'linear', black: 0, white: 1, softness: 1, soften: 'fixed', noiseSigmas: 3 },
     combine: 'lupton',
     colormap: null,
@@ -87,11 +95,25 @@ export const SOFTEN_DISPLAY: MosaicDisplay = {
 };
 export const SOFTEN_EXPECTED = Math.asinh(5) / Math.asinh(10);
 export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
-/** The softness target is r16float: 11 significant bits. */
-export const SOFTNESS_TOLERANCE = 1e-3;
+/** The group target and the composite pair are 16-bit floats: 11 significant bits. */
+export const HALF_FLOAT_TOLERANCE = 1e-3;
+
+/** groupsCheck: two filters of one colour (sky 0, spread 1, gain 1) drawn as level-1 chunks, asinh black 0 white 1
+ * softness 0.1, add. The group stretches the members' mean: 0.2 and 0.6 give asinh(0.4 / 0.1) / asinh(1 / 0.1), not
+ * the mean of their stretches (0.65630); a member with no data leaves the other's asinh(6) / asinh(10). */
+export const GROUPS_DISPLAY: MosaicDisplay = {
+    ...CHECK_DISPLAY,
+    layers: ['F062', 'F106'].map((filter) => ({ ...CHECK_DISPLAY.layers[0], filter })),
+    stretch: { curve: 'asinh', black: 0, white: 1, softness: 0.1, soften: 'fixed', noiseSigmas: 3 },
+    combine: 'add',
+};
+export const GROUPS_CASES: GroupsCase[] = [
+    { name: 'groups-mean-stretch', values: [0.2, 0.6], expected: Math.asinh(4) / Math.asinh(10) },
+    { name: 'groups-missing-member', values: [NaN, 0.6], expected: Math.asinh(6) / Math.asinh(10) },
+];
 
 /** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by
- * alpha too. A case's softness texel is the weighted sum, as the accumulate pass writes it. */
+ * alpha too. A case's softness texel is the weighted sum, as the composite pass writes it. */
 export const RESOLVE_CASES: ResolveCase[] = [
     // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25),
     // keeping the hue. sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel

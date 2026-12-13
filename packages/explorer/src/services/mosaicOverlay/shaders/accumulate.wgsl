@@ -1,10 +1,9 @@
-// One draw per chunk or preview x layer, summed (blend one/one) into two targets: rgba16float with rgb the
-// weighted values and alpha the weight, so the resolve can divide overlaps back to a mean; r16float with the
-// weighted softness, so the resolve's Lupton stretch uses the same mean softness.
+// One draw per chunk or preview x layer, one colour group per pass, summed (blend one/one) into the group target:
+// r the normalised value n, g 1 (a finite sample), b its softness. The composite divides by g, so overlapping draws
+// and a group's members average, and stretches the mean.
 struct Layer {
     anchor: vec3f,
     tileOffset: f32,
-    weight: vec3f,
     sky: f32,
     spread: f32,
     filterGain: f32,
@@ -23,7 +22,6 @@ struct Layer {
 // neighbours' pixels; a preview none.
 
 struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
-struct FOut { @location(0) sum: vec4f, @location(1) softness: f32 };
 
 fn hasSigma(sigma: f32) -> bool {
     return isFiniteValue(sigma) && sigma > 0.0;
@@ -33,7 +31,7 @@ fn hasSigma(sigma: f32) -> bool {
     return VOut(vec4f(skyToClip(layer.anchor, offset), 0.0, 1.0), uv);
 }
 
-@fragment fn fs_accumulate(in: VOut) -> FOut {
+@fragment fn fs_accumulate(in: VOut) -> @location(0) vec4f {
     let isPreview = layer.preview > 0.5;
     // A saturated pixel is the raw value whose n below is the stretch's white: drawn white, not as a hole.
     let saturated = layer.sky + layer.tileOffset + display.white * layer.spread / layer.filterGain;
@@ -42,7 +40,7 @@ fn hasSigma(sigma: f32) -> bool {
         discard;
     }
     // A preview's sky and spread re-express the float normalisation on its 0-1 scale (previewLevels), so it
-    // stretches like the floats that replace it. add stretches each layer here; lupton the summed intensity in the resolve.
+    // stretches like the floats that replace it.
     let above = (s.x - layer.tileOffset - layer.sky) / layer.spread;
     var n = above * layer.filterGain;
     if (display.fade == FADE_ON && hasSigma(layer.fadeSigma)) {
@@ -50,7 +48,5 @@ fn hasSigma(sigma: f32) -> bool {
     }
     let noiseSoft = display.noiseSigmas * layer.stretchSigma * layer.filterGain;
     let soft = select(display.softness, noiseSoft, display.soften == SOFTEN_NOISE && hasSigma(layer.stretchSigma));
-    let v = select(n, stretch(n, display, soft), display.combine == COMBINE_ADD);
-    let w = (layer.weight.x + layer.weight.y + layer.weight.z) / 3.0;
-    return FOut(vec4f(layer.weight * v, w), soft * w);
+    return vec4f(n, 1.0, soft, 0.0);
 }
