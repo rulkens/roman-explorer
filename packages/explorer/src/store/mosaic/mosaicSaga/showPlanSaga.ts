@@ -3,15 +3,17 @@ import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
 import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { MosaicPlan } from '../../../@types/mosaic/MosaicPlan';
+import { areaCoadds } from '../../../utils/mosaic/areaCoadds';
 import { streamsFloats } from '../../../utils/mosaic/streamsFloats';
 import { toScene } from '../../../utils/mosaic/toScene';
 import { contextSaga } from '../../@global/sagas/contextSaga';
 import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
 import { mosaicCapped, mosaicCleared, mosaicPreviewsOnly } from '../actions';
 import { currentMixSaga } from './currentMixSaga';
+import { currentSkycellsSaga } from './currentSkycellsSaga';
 import { showPreviewsSaga } from './showPreviewsSaga';
 import { streamLevelsSaga } from './streamLevelsSaga';
-import { manifestsInScene } from './utils/manifestsInScene';
+import { manifestsInArea } from './utils/manifestsInArea';
 import { residentInScene } from './utils/residentInScene';
 import { withManifests } from './utils/withManifests';
 
@@ -19,7 +21,7 @@ import { withManifests } from './utils/withManifests';
  * Puts a plan on the GPU: previews first, then float levels when it streams them (streamsFloats) and the
  * dev server serves them; a capped or empty plan clears the overlay. `resident` follows every overlay
  * change here, whether or not a stream runs, or a later scene would skip chunks whose textures are gone.
- * `known` keeps the manifests of the coadds that stay, so the scene draws their floats at once: a coadd
+ * `known` keeps the manifests of the area's coadds, filters off included, so the scene draws their floats at once: a coadd
  * without its manifest falls back to a preview levelled without a histogram, which renders black.
  */
 export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known: KnownManifests) {
@@ -33,7 +35,8 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     }
     if (!overlay) return;
     const planned = toScene(plan);
-    known.byFileSet = manifestsInScene(known.byFileSet, planned);
+    const area = areaCoadds(plan, yield* currentSkycellsSaga());
+    known.byFileSet = manifestsInArea(known.byFileSet, area);
     const scene = withManifests(planned, known.byFileSet);
     yield call(overlay.setScene, scene);
     resident.ids = residentInScene(resident.ids, scene);

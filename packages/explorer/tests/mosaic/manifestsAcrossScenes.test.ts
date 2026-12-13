@@ -1,4 +1,5 @@
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
+import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import { runSaga, stdChannel } from 'redux-saga';
@@ -6,10 +7,10 @@ import type { Action } from '@reduxjs/toolkit';
 import { expect, test, vi } from 'vitest';
 import type { RecipeState } from '../../src/@types/store/RecipeState';
 import type { MosaicState } from '../../src/@types/store/MosaicState';
-import type { KnownManifests } from '../../src/@types/levels/KnownManifests';
 import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
+import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import { fetchPreviewGrey } from '../../src/services/previewCache/previewCache';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
@@ -20,22 +21,13 @@ import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 import { selectionChanged } from '../../src/store/selection/actions';
 
-// The stream is faked: it "receives" a manifest for every coadd of its scene, as a finished run would.
 const selected = vi.hoisted(() => ({ cells: [] as unknown[] }));
 vi.mock('../../src/services/previewCache/previewCache', () => ({ fetchPreviewGrey: vi.fn() }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
     resolveSelection: () => selected.cells,
 }));
-vi.mock('../../src/store/mosaic/mosaicSaga/streamLevelsSaga', () => ({
-    *streamLevelsSaga(scene: OverlayScene, _resident: unknown, known: KnownManifests) {
-        for (const { coadds } of scene.cells)
-            for (const { ref } of coadds)
-                known.byFileSet[ref.fileSetName] = {
-                    coadd: ref,
-                } as unknown as LevelManifest;
-    },
-}));
 
+const VIEW: OverlayView = { centre: [10, 0], fovDeg: 1, rotationDeg: 0, size: [800, 600], dpr: 1 };
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const cellsOf = (names: string[]): Skycell[] =>
     names.map((name) => ({
@@ -75,6 +67,17 @@ function start() {
         recipe: { ...RECIPE_INITIAL_STATE, current: { ...RECIPE_INITIAL_STATE.current, mix } },
         mosaic: MOSAIC_INITIAL_STATE,
     };
+    // The real stream: a manifest arrives for every coadd asked, its chunks and edges fail.
+    const levelSource = {
+        manifest: async (coadd: CoaddRef) =>
+            ({
+                coadd,
+                corePx: 4800,
+                chunkPx: 600,
+                levels: 6,
+                wcs: { crval: [10, 0], crpix: [2399.5, 2399.5], cd: [-1e-4, 0, 0, 1e-4] },
+            }) as unknown as LevelManifest,
+    } as unknown as LevelSource;
     const channel = stdChannel();
     const task = runSaga(
         {
@@ -85,47 +88,57 @@ function start() {
             getState: () => state,
             context: {
                 skycellCache: createSkycellCache(),
-                skyAdapter: { overlayHost: { readView: () => null } },
+                skyAdapter: { overlayHost: { readView: () => VIEW } },
                 mosaicOverlay: overlay as unknown as MosaicOverlay,
-                levelSource: {} as LevelSource,
+                levelSource,
             },
         },
         mosaicSaga,
     );
+    let since = 0;
+    const mark = () => (since = vi.mocked(overlay.setScene).mock.calls.length);
     const select = async (names: string[]) => {
+        mark();
         selected.cells = cellsOf(names);
         channel.put(selectionChanged({ kind: 'skycells', names: [] }));
         await tick();
     };
     const toggle = async (filters: string[]) => {
+        mark();
         const action = mixChanged(filters.map((filter) => ({ filter })));
         state.recipe = recipeSlice.reducer(state.recipe, action);
         channel.put(action);
         await tick();
     };
-    const lastScene = () => vi.mocked(overlay.setScene).mock.calls.at(-1)![0] as OverlayScene;
+    // The scene a run starts with: later setScenes carry the manifests the run fetches.
+    const firstScene = () => vi.mocked(overlay.setScene).mock.calls[since][0] as OverlayScene;
     const manifestsShown = () =>
-        lastScene().cells.flatMap(({ coadds }) =>
+        firstScene().cells.flatMap(({ coadds }) =>
             coadds.map(({ ref, manifest }) => [ref.fileSetName, manifest !== null]),
         );
     return { task, select, toggle, manifestsShown };
 }
 
-test('a mix toggle over the same area keeps the retained coadds manifests in the scene', async () => {
+test('a filter toggled off and on keeps its manifest while the area stays', async () => {
     const { task, select, toggle, manifestsShown } = start();
     await select(['c0']);
     await toggle(['F129']);
     expect(manifestsShown()).toEqual([['c0_F129', true]]);
+    await toggle(['F129', 'F158']);
+    expect(manifestsShown()).toEqual([
+        ['c0_F129', true],
+        ['c0_F158', true],
+    ]);
     task.cancel();
 });
 
-test('an area change drops the manifests', async () => {
-    const { task, select, manifestsShown } = start();
+test('an area change drops the manifests of the area it leaves', async () => {
+    const { task, select, toggle, manifestsShown } = start();
     await select(['c0']);
+    await toggle(['F129']);
     await select(['c1']);
-    expect(manifestsShown()).toEqual([
-        ['c1_F129', false],
-        ['c1_F158', false],
-    ]);
+    expect(manifestsShown()).toEqual([['c1_F129', false]]);
+    await select(['c0']);
+    expect(manifestsShown()).toEqual([['c0_F129', false]]);
     task.cancel();
 });
