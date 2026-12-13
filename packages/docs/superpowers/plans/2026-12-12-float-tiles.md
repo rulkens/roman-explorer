@@ -1685,7 +1685,7 @@ anchorLayers(layers: LayerParams[], stats: Record<FilterId, Histogram>, normalis
 - Anchors per mixed filter: sky = pooled p50, white = pooled `normalise.high` percentile; measured ranges, gain 1, tile offset 0, no fade.
 - `encodeFrame` begins with the anchor pass when `balance` is non-null. Its fragment shader loops over the `AnchorLayer` records for the sky (x = 0) and white (x = 1) pixels: `normalisedSample` at gain 1, the group mean, `groupContribution` per group, the luminance layer's own sum, then `resolveColour`.
 - The resolve loads both anchor texels and maps per channel before gain, weighted by `balanceOn` (0 = identity): c′ = Y(s) + (c − s) · (Y(w) − Y(s)) / (w − s); a channel with |w − s| < BALANCE_MIN_SPAN stays identity.
-- With no anchor buffer bound, a 2×1 identity target is bound, so there is one shader path.
+- The 2×1 anchor target is always bound; with balance off `balanceOn` 0 leaves it unread, so there is one shader path.
 - `RECIPE_RULES` gains the row "Balance needs Colour set to Filter hues" (balance with a colour map), so `parseRecipe` rejects it and the editor disables the Balance checkbox under a colour map, with no new code in either.
 
 - [ ] Test `anchors read measured ranges and ignore overrides and gains` (anchorLayers: a filter with `perFilter.gain` 1.3 and a sky override → its anchor uses the pooled low/high/p50).
@@ -1696,7 +1696,7 @@ anchorLayers(layers: LayerParams[], stats: Record<FilterId, Histogram>, normalis
   - (2) A pixel at every filter's high percentile reads neutral.
   - (3) Blue + red only: green stays identity (no lift, no NaN).
   - (4) Step absent = E1 output ± 1e-3.
-- [ ] **📸 side by side with NASA:** Abell 3128 and Fornax A (D10 views, their NASA presets), balance off/on, next to NASA's JPEGs. Log sky 8-bit medians and sky OKLab C/h each way. Also Spread hues at Abell and at Carina with balance on, so the nebula field shows what neutralising a nebula's median does: the input to the owner's ruling 2 decision. Plus the editor at 1728 with Colour set to Colour map: the Balance checkbox disabled with its note.
+- [ ] **📸 side by side with NASA:** Abell 3128 and Fornax A (D10 views, their NASA presets), balance off/on, next to NASA's JPEGs. Log sky 8-bit medians and sky OKLab C/h each way. Also Spread hues at Abell and at Carina with balance on, so the nebula field shows what neutralising a nebula's median does: the input to the owner's ruling 2 decision. Plus a zoom into the sky, balance off and on, so the sky noise's texture is seen (the below-sky cast, spec Risks). Plus the editor at 1728 with Colour set to Colour map: the Balance checkbox disabled with its note.
 - [ ] seam-check existing modes + `balance` → all ≤ 1σ; commit.
 
 ### Task E4: The editor reads the cross-step rules

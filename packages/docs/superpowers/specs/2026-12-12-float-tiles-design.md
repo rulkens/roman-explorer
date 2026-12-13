@@ -696,7 +696,8 @@ Two-point, per channel, param-free.
 - **The anchor pass** evaluates both anchors through the shared WGSL functions: normalise, group mean, composite per combine mode, resolve, luminance. One implementation, no CPU twin to drift. (This replaces Phase D's "through the CPU stretch twin".)
 - The resolve then maps per channel, s and w being the anchors' colours: c′ = Y(s) + (c − s) · (Y(w) − Y(s)) / (w − s). The sky lands on neutral grey at its own luma, the white on neutral at its own.
 - A channel with |w − s| < BALANCE_MIN_SPAN has no signal to balance (green in a blue + red mix) and stays identity.
-- Absent step, or no measured filter → identity. Its row says "needs float data" without measured stats (`StepDef.idle`), as the public build has none.
+- The anchor target (2×1, rgba16float like the composite pair) is always bound; with the step absent `balanceOn` 0 leaves it unread, so the resolve has one shader path.
+- Absent step → identity. **Balance waits until every mixed filter is measured** (`mixMeasured`): an unmeasured filter's group would be missing from the anchors, so they would tint every other group while stats arrive. Until then its row says "waiting for every filter's float data" (`StepDef.idle`, reading `DrawFacts.mixMeasured`, the same check the draw makes), as the public build never has them.
 - Balance needs a hue mode: with `colormap` there is no colour to balance (a `recipeConflicts` rule).
 
 ### recipeConflicts
@@ -717,7 +718,7 @@ The editor reads the rules:
 type LocalContrastStep = { kind: 'localContrast'; radius: number; compress: number; knee: number; detail: number };   // radius: σ arcsec 2–120 log; compress 0–1; knee display luma 0.01–1 log; detail 0–3
 type BalanceStep = { kind: 'balance' };
 type F16Chunk = { key: ChunkKey; width: number; height: number; gutter: number; bits: Uint16Array };   // f16 bit patterns; NaN = no data, +Inf = saturated
-type AnchorLayer = { filter: FilterId; group: number | 'luminance'; sky: number; low: number; high: number; stretchSigma: number };   // MJy/sr, measured (no overrides); stretchSigma over the spread, NaN = none
+type AnchorLayer = { filter: FilterId; group: number | 'luminance'; sky: number; low: number; high: number; sigma: number };   // MJy/sr, measured (no overrides); sigma the pooled level-0 σ, NaN = none (packDisplay puts it over the spread)
 type MosaicDisplay = { …;
   contrast: Omit<LocalContrastStep, 'kind'>;                                // identity (compress 0, detail 1) when absent
   balance: AnchorLayer[] | null };                                          // null = identity
@@ -738,7 +739,7 @@ MosaicOverlay.uploadLevel(chunk: F16Chunk): void                            // r
 |---|---|
 | display row | 128 → 144 B: `balanceOn` @116 (0/1), `contrastCompress` @120, `contrastKnee` @124, `contrastDetail` @128 |
 | contrast row (new, 32 B; the blur and output passes) | `uvScale` vec2f @0, `uvOffset` vec2f @8, `sigmaPx` @16, from the frame's `contrastFrame` |
-| anchor buffer | `AnchorLayer` × ≤ 9, 32 B each |
+| anchor buffer (storage) | one record per mixed filter, ≤ 8 (the imaging filters; the luminance filter is one of them), 32 B each: weight vec3f @0, group i32 @12 (−1 luminance), sky, low, spread, stretchSigma |
 
 The view row is unchanged: each view (main, base) packs its own. Absent steps write identity values (balanceOn 0, compress 0, detail 1): one shader path.
 
@@ -755,7 +756,7 @@ Only what can break:
 - `contrastFrame`: a screen pixel maps to the base UV of the same sky point; pad = 3σ; base pixel ≥ 2 screen px.
 - `recipeConflicts`, `choiceConflicts`, `enableConflict` by hand; `parseRecipe` keeps its rule messages.
 - `packDisplay` offsets.
-- GPU checks: `nan-bilinear` on an r16float texture uploaded from u16 bits; `contrast` (absent = identity; a flat field stays flat to the outermost pixel; an edge's base follows the Gaussian; a coverage hole does not darken its rim); `balance` (a pixel at every filter's sky reads neutral grey at Y(s), and at the white anchor neutral, ± 1e-3: the pixel path and the anchor pass agree); "every Phase E step absent = Phase D output" through the split.
+- GPU checks: `nan-bilinear` on an r16float texture uploaded from u16 bits; `contrast` (absent = identity; a flat field stays flat to the outermost pixel; an edge's base follows the Gaussian; a coverage hole does not darken its rim); `balance` (a pixel at every filter's sky reads neutral grey at Y(s), and at the white anchor neutral, ± 1e-3: the pixel path and the anchor pass agree; once more with a two-filter group, Lupton and a luminance layer, the anchor pass's other branches); "every Phase E step absent = Phase D output" through the split.
 - seam-check with each new step on, and 324/324 after the v4 rebuild.
 
 ### Risks
@@ -766,7 +767,11 @@ Only what can break:
 - **Detail gain amplifies existing steps.** NGC 2862's visit-change line sits at 0.85σ; detail 1.2 can take it past 1σ. Presets keep detail ≤ 1.2 unless seam-check passes; the honest fix is that line, not a looser check.
 - **Base shimmer while panning.** The base view's grid moves with the screen, so coarse levels resample sub-pixel as the view pans; the blur damps it. E1's 📸 pans 100 px and diffs the overlap.
 - **Base data arriving.** Until the base view's chunks are resident its edges read previews (levelled to the floats); the base settles once as they arrive.
-- **Balance under fade.** Faded sky lies below the sky anchor and takes the per-channel offset, so a faded black can tint. Fade is off in every preset.
+- **Balance below the sky anchor.** The map is affine per channel, so when the sky anchor is tinted, everything below it moves off neutral, faded or not. Black itself moves: on balanceCheck's anchors c = 0 maps to (0.029, −0.005, −0.038), a dark red of about 48/0/0 after the finish's clamp. So does every pixel below `stretch.black`, and the sky's own noise dips. Dips shift one way and peaks the other, so a uniform cast turns into chroma noise. A fade adds to it (faded sky lies below the sky anchor), and fade is off in every preset. Measured at E3, balance off → on, sky 8-bit medians:
+  - NASA presets move toward NASA. Abell 3128: 16/9/17 (C 0.020) → 14/10/16 (C 0.012); NASA 16/11/19 (C 0.017/315°). Fornax A: 14/12/14 → 13/12/12; NASA 13/11/11.
+  - Spread hues at Abell: the median goes 39/20/29 → 25/26/26, but the dark sky takes a visible teal cast, the below-sky cast above.
+  - Carina: the dust turns olive and brown as the nebula's median is neutralised.
+  - These are the input to owner ruling 2. The 📸 also zooms into the sky, balance off and on, so the noise texture is seen too.
 
 **Not addressed, with the reason.**
 - **The previews-only build's bluer Carina sky.** The public build has no manifests, so no pooled stats, σ or anchors; a preview has one fixed softness for every filter's knee. The fix is production tile delivery (grill Q6) or per-filter preview softness constants, a separate decision.
