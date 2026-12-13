@@ -22,9 +22,11 @@ fn srgbEncode(c: vec3f) -> vec3f {
     let mean = (c.r + c.g + c.b) / 3.0;
     if (display.combine != COMBINE_ADD) {
         // Lupton: stretch the shared intensity and scale every channel by the same factor, keeping hue. The
-        // softness is the layers' weight-mean (display.softness everywhere in fixed mode).
+        // softness is the layers' weight-mean (display.softness everywhere in fixed mode). The channels scale from
+        // black, not 0, so a black below the sky lifts a pixel whose mean is negative.
         let soft = textureLoad(softnesses, vec2i(pos.xy), 0).r / s.a;
-        c = select(vec3f(0.0), c * stretch(mean, display, soft) / mean, mean > 0.0);
+        let above = mean - display.black;
+        c = select(vec3f(0.0), (c - display.black) * stretch(mean, display, soft) / above, above > 0.0);
     } else if (display.colormap == COLORMAP_AFMHOT) {
         c = clamp(vec3f(2.0 * mean, 2.0 * mean - 0.5, 2.0 * mean - 1.0), vec3f(0.0), vec3f(1.0));
     } else if (display.colormap == COLORMAP_GREY) {

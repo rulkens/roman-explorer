@@ -3,11 +3,12 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { OverlayView } from '../../packages/explorer/src/@types/overlay/OverlayView';
 import type { OverlayDraw } from '../../packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw';
+import type { ResolveCase } from './@types/ResolveCase';
 
 export const USAGE =
     'usage: npm run gpu-check -- --url http://[::1]:<port>   (a running explorer dev server)';
 /** Page modules under `page/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
-export const PAGE_CHECKS = ['nanBilinearCheck', 'highlightCheck', 'projectionCheck', 'noiseCheck'];
+export const PAGE_CHECKS = ['nanBilinearCheck', 'resolveCheck', 'projectionCheck', 'noiseCheck'];
 
 /** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
 export const NAN_BILINEAR_TEXTURE = [1, NaN, 3, 5];
@@ -81,16 +82,34 @@ export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
 /** The softness target is r16float: 11 significant bits. */
 export const SOFTNESS_TOLERANCE = 1e-3;
 
-/** One summed accumulate texel (rgb weighted values, alpha the weight) that the display's gain 2 lifts to linear
- * (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25), keeping the hue. */
-export const HIGHLIGHT_SUMMED: GPUColorDict = { r: 1.5, g: 0.75, b: 0.375, a: 1 };
-/** add: the resolve divides by alpha and applies gain, no stretch of its own. */
-export const HIGHLIGHT_DISPLAY: MosaicDisplay = { ...CHECK_DISPLAY, combine: 'add', gain: 2 };
-/** sRGB bytes of linear (1, 0.5, 0.25): 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5 and 255 * (1.055 *
- * 0.25^(1/2.4) - 0.055) = 137.0; alpha the opacity. Per-channel clamping gives (255, 255, 225) instead. */
-export const HIGHLIGHT_EXPECTED_BYTES = [255, 188, 137, 255];
+/** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by
+ * alpha too. A case's softness texel is the weighted sum, as the accumulate pass writes it. */
+export const RESOLVE_CASES: ResolveCase[] = [
+    // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25),
+    // keeping the hue. sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel
+    // gives (255, 255, 225) instead.
+    {
+        name: 'highlight-hue',
+        summed: { r: 1.5, g: 0.75, b: 0.375, a: 1 },
+        softness: 0,
+        display: { ...CHECK_DISPLAY, combine: 'add', gain: 2 },
+        bytes: [255, 188, 137, 255],
+    },
+    // Mean -0.05 lies below 0 but 0.05 above black -0.1: linear 0 to 1 over black..white stretches it to 0.05, and
+    // each channel less black, (0.08, 0.05, 0.02), scales by 0.05 / 0.05. sRGB: 79.9, 63.2, 38.7.
+    {
+        name: 'lupton-black',
+        summed: { r: -0.02, g: -0.05, b: -0.08, a: 1 },
+        softness: 1,
+        display: {
+            ...CHECK_DISPLAY,
+            stretch: { ...CHECK_DISPLAY.stretch, black: -0.1, white: 0.9 },
+        },
+        bytes: [80, 63, 39, 255],
+    },
+];
 /** 187.5 sits on a rounding edge, and f32 pow differs by GPU. */
-export const HIGHLIGHT_TOLERANCE_BYTES = 1;
+export const RESOLVE_TOLERANCE_BYTES = 1;
 
 /** NGC 2862: the projection check fetches the real skycells within the radius and centres on one of their corners. */
 export const PROJECTION_TARGET: Vec2 = [141.18, 26.75];
