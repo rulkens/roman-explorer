@@ -79,7 +79,7 @@ With one coadd per pair:
 
 That comes to about 6,600 pairs. At L3–L5 that is about 3.5 GB to serve, plus about 0.4 TB of MAST downloads to build it once. The full pyramid would be about 210 GB.
 
-The press report counts seven released images. The seventh field has not been identified yet.
+The press release has seven images. The seventh, Beta Carinae, is a Coronagraph Instrument test and not WFI imaging, so it has no skycells. Six fields remain.
 
 ## Controller's proposals (not yet ruled)
 
@@ -99,7 +99,7 @@ The press report counts seven released images. The seventh field has not been id
 
 ## Open questions (owner)
 
-1. **The seventh press field.** *Controller to identify from the NASA first-images page; this needs no owner input.*
+None open. Before the plan: the `refactor-ground` pass, and a choice of approach for how the client asks for a preview level (reuse the levels route with a level cap, or a separate preview manifest).
 
 ## Non-goals
 
