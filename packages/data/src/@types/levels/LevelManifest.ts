@@ -7,7 +7,7 @@ import type { SigmaGrid } from './SigmaGrid';
 /** What a client needs before asking for chunks; `histogram` is of `HISTOGRAM_LEVEL`, `edgeBin` the edges file's binning, `sigma` each level's sky noise. */
 export type LevelManifest = {
     format: 'rx-levels';
-    version: 2;
+    version: 3;
     coadd: CoaddRef;
     filter: FilterId;
     corePx: number;

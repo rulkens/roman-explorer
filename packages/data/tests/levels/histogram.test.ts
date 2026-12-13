@@ -2,14 +2,20 @@ import { expect, test } from 'vitest';
 import { histogramPercentile } from '../../src/utils/levels/histogramPercentile';
 import { levelHistogram } from '../../src/utils/levels/levelHistogram';
 import { mergeHistograms } from '../../src/utils/levels/mergeHistograms';
+import {
+    HISTOGRAM_ASINH_MAX,
+    HISTOGRAM_ASINH_MIN,
+    HISTOGRAM_BINS,
+} from '../../src/utils/levels/levels.constants';
 
 const image = (values: number[]) => ({
     width: values.length,
     height: 1,
     data: new Float32Array(values),
 });
-/** Bin width in v at value `v`, for the 1024-bin asinh range -5..10. */
-const binWidth = (v: number) => (15 / 1024) * Math.sqrt(1 + v * v);
+/** Bin width in v at value `v`: d(sinh u) = cosh u du. */
+const binWidth = (v: number) =>
+    ((HISTOGRAM_ASINH_MAX - HISTOGRAM_ASINH_MIN) / HISTOGRAM_BINS) * Math.sqrt(1 + v * v);
 
 function mulberry32(seed: number) {
     return () => {
@@ -39,6 +45,21 @@ test('merged percentiles equal one histogram over both sets', () => {
     const joint = levelHistogram(image([...a, ...b]));
     for (const q of [2, 50, 98, 99.5])
         expect(histogramPercentile(merged, q)).toBe(histogramPercentile(joint, q));
+});
+
+test('percentiles of a narrow sky land within a tenth of its σ', () => {
+    // A level-2 extragalactic sky: mean 0.1, σ 0.002 MJy/sr (Box–Muller from a seeded uniform).
+    const rand = mulberry32(7);
+    const sky = Array.from(
+        { length: 200_000 },
+        () => 0.1 + 0.002 * Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()),
+    );
+    const sorted = [...sky].sort((a, b) => a - b);
+    const h = levelHistogram(image(sky));
+    for (const q of [5, 50]) {
+        const exact = sorted[Math.floor((q / 100) * sorted.length)];
+        expect(Math.abs(histogramPercentile(h, q) - exact)).toBeLessThan(0.0002);
+    }
 });
 
 test('levelHistogram ignores no data (NaN) and saturation (+Infinity)', () => {

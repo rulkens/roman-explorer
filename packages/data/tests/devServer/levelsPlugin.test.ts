@@ -9,6 +9,7 @@ import { afterEach, expect, test } from 'vitest';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { levelsPlugin } from '../../src/devServer/levels/levelsPlugin';
 import { decodeChunk } from '../../src/utils/levels/decodeChunk';
+import { LEVEL_MANIFEST_VERSION } from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
 
@@ -124,7 +125,10 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     const manifest = await fetch(`${origin}${base}/manifest.json`);
     expect(manifest.status).toBe(500);
     expect(await manifest.text()).toMatch(/json/i);
-    writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), JSON.stringify({ version: 2 }));
+    writeFileSync(
+        join(root, coadd.fileSetName, 'manifest.json'),
+        JSON.stringify({ version: LEVEL_MANIFEST_VERSION }),
+    );
     // A current manifest exists but no chunk does, so the read fails with an fs error naming its path.
     const chunk = await fetch(`${origin}${base}/0/0_0`);
     expect(chunk.status).toBe(500);
@@ -133,12 +137,14 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     expect(reason).not.toContain(root);
 });
 
-test('a version-1 manifest on disk counts as absent and rebuilds', async () => {
+test('a version-2 manifest on disk counts as absent and rebuilds', async () => {
     const { root, origin } = await serve(fakeReader(syntheticAsdf()));
     mkdirSync(join(root, coadd.fileSetName));
-    writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), JSON.stringify({ version: 1 }));
+    writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), JSON.stringify({ version: 2 }));
 
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
     await builtManifest(origin);
-    expect((await (await fetch(`${origin}${base}/manifest.json`)).json()).version).toBe(2);
+    expect((await (await fetch(`${origin}${base}/manifest.json`)).json()).version).toBe(
+        LEVEL_MANIFEST_VERSION,
+    );
 });
