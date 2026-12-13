@@ -1,6 +1,6 @@
 /**
  * StepEditor — the processing recipe's steps in run order: the fixed prep, always on, then each render step
- * from the registry. One row is open at a time, showing that step's fields.
+ * from the registry, less those the recipe makes inert (`hidden`). One row is open at a time, showing that step's fields.
  */
 
 import { useState } from 'react';
@@ -16,7 +16,6 @@ import {
     STEP_KINDS,
     STEP_REGISTRY,
 } from '../../../processingRecipes/processingRecipes.constants';
-import { enableConflict } from '../../../utils/processingRecipe/editor/enableConflict';
 import { stepChanged } from '../../../utils/processingRecipe/steps/stepChanged';
 import StepFields from '../StepFields/StepFields';
 import StepRow from '../StepRow/StepRow';
@@ -36,6 +35,8 @@ export type StepEditorProps = {
     readonly sigmaAvailable: boolean;
     /** Why an enabled step draws nothing now, per kind (a note under its row says so); a kind it lacks draws. */
     readonly idles: Partial<Record<StepKind, string>>;
+    /** Steps the recipe makes inert (a colour map's Combine, Luminance, Balance): no row, their values kept. */
+    readonly hidden: StepKind[];
     readonly onEnable: (kind: StepKind, on: boolean) => void;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
@@ -53,6 +54,7 @@ function StepEditor({
     measured,
     sigmaAvailable,
     idles,
+    hidden,
     onEnable,
     onField,
     onFilterNumber,
@@ -71,7 +73,7 @@ function StepEditor({
             <h3 className={styles.heading}>
                 <span className={styles.headingText}>{RENDER_HEADING}</span>
             </h3>
-            {STEP_KINDS.map((kind) => {
+            {STEP_KINDS.filter((kind) => !hidden.includes(kind)).map((kind) => {
                 const { label, required, fields: specs } = STEP_REGISTRY[kind];
                 const step = steps.find((s) => s.kind === kind);
                 const enabled = step?.enabled ?? false;
@@ -83,7 +85,6 @@ function StepEditor({
                         label={label}
                         enabled={enabled}
                         open={open}
-                        enableNote={enableConflict(steps, kind)}
                         idleNote={idles[kind]}
                         onToggle={editable ? () => setOpenKind(open ? null : kind) : undefined}
                         onEnable={required ? undefined : (on) => onEnable(kind, on)}
@@ -93,7 +94,6 @@ function StepEditor({
                         {editable && (
                             <StepFields
                                 step={step}
-                                steps={steps}
                                 filters={filters}
                                 measured={measured}
                                 sigmaAvailable={sigmaAvailable}

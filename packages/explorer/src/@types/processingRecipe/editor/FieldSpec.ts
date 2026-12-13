@@ -22,7 +22,15 @@ export type FieldSpec =
           /** Under the field while it is disabled: why it does nothing, and what draws instead. */
           disabledNote?: string;
       }
-    | { type: 'choice'; key: string; label: string; options: { value: string; label: string }[] }
+    | {
+          type: 'choice';
+          key: string;
+          label: string;
+          /** Every value a file may hold; the parser checks against it. */
+          options: { value: string; label: string }[];
+          /** The editor offers only the filters in the area's mix. */
+          mixedOnly?: boolean;
+      }
     | {
           type: 'filterNumbers';
           key: string;

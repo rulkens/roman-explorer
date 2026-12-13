@@ -7,6 +7,7 @@ import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/St
 import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectAreaMix } from '../../store/@global/selectors/selectAreaMix';
+import { selectDrawnRecipe } from '../../store/@global/selectors/selectDrawnRecipe';
 import { selectMosaic } from '../../store/mosaic/selectors';
 import {
     stepEnabled,
@@ -20,6 +21,7 @@ import { measuredRanges } from '../../utils/display/measuredRanges';
 import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import { mixMeasured } from '../../utils/display/mixMeasured';
 import { stepIdles } from '../../utils/processingRecipe/editor/stepIdles';
+import { inertSteps } from '../../utils/processingRecipe/inertSteps';
 import { stepOf } from '../../utils/processingRecipe/steps/stepOf';
 import { withFilterOverride } from '../../utils/processingRecipe/editor/withFilterOverride';
 import StepEditor from '../processingRecipe/StepEditor/StepEditor';
@@ -30,6 +32,7 @@ function StepEditorContainer(): ReactNode {
     const mix = useAppSelector(selectAreaMix);
     const processingRecipe = useAppSelector(selectCurrentProcessingRecipe);
     const source = useAppSelector(selectSourceProcessingRecipe);
+    const drawn = useAppSelector(selectDrawnRecipe);
     const { stats, sigmas } = useAppSelector(selectMosaic);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
     const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
@@ -39,15 +42,16 @@ function StepEditorContainer(): ReactNode {
         () => measuredRanges({ low, high }, filters, stats),
         [filters, stats, low, high],
     );
+    // From the drawn steps: a step drawn as off is not idle, it draws nothing by design.
     const idles = useMemo(
         () =>
-            stepIdles(processingRecipe.steps, {
+            stepIdles(drawn.steps, {
                 sigmaAvailable,
-                mixed: filters,
                 mixMeasured: mixMeasured(filters, stats),
             }),
-        [processingRecipe.steps, sigmaAvailable, filters, stats],
+        [drawn.steps, sigmaAvailable, filters, stats],
     );
+    const hidden = useMemo(() => inertSteps(processingRecipe), [processingRecipe]);
 
     function onField(kind: StepKind, key: string, value: unknown) {
         if (kind !== 'colour' || key !== 'mode') {
@@ -77,6 +81,7 @@ function StepEditorContainer(): ReactNode {
             measured={measured}
             sigmaAvailable={sigmaAvailable}
             idles={idles}
+            hidden={hidden}
             onEnable={onEnable}
             onField={onField}
             onFilterNumber={onFilterNumber}

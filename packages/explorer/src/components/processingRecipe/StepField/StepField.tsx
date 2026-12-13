@@ -2,8 +2,7 @@
  * StepField — one editable field of a processing recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
  * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
- * A disabled number field says why under its slider (`disabledNote`); a choice option that would
- * break a cross-step rule is disabled and named under the select (`blocked`).
+ * A disabled number field says why under its slider (`disabledNote`).
  */
 
 import { useId } from 'react';
@@ -12,7 +11,6 @@ import Select from '@roman-explorer/shared/components/common/Select/Select';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
 import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpec';
 import CurveField from '../CurveField/CurveField';
-import { blockedNotes } from '../../../utils/processingRecipe/editor/blockedNotes';
 import { toThreeSignificant } from '../../../utils/processingRecipe/editor/toThreeSignificant';
 import { LOG_DISPLAYED, LOG_SLIDER_STEPS } from './StepField.constants';
 import styles from './StepField.module.css';
@@ -27,8 +25,6 @@ export type StepFieldProps = {
     readonly value: unknown;
     readonly onChange: (value: unknown) => void;
     readonly disabled?: boolean;
-    /** Choice options whose pick would add an issue, each with the note naming it. */
-    readonly blocked?: Record<string, string>;
 };
 
 function StepField({
@@ -36,12 +32,9 @@ function StepField({
     value,
     onChange,
     disabled = false,
-    blocked = {},
 }: StepFieldProps): ReactNode {
     const selectId = useId();
-    const notesId = useId();
     if (spec.type === 'choice') {
-        const notes = blockedNotes(spec, blocked);
         return (
             <div className={styles.root}>
                 <label className={styles.label} htmlFor={selectId}>
@@ -49,22 +42,11 @@ function StepField({
                 </label>
                 <Select
                     id={selectId}
-                    aria-describedby={notes.length > 0 ? notesId : undefined}
                     value={String(value)}
                     options={spec.options.map((option) => option.value)}
                     labels={Object.fromEntries(spec.options.map((o) => [o.value, o.label]))}
-                    disabledOptions={Object.keys(blocked)}
                     onChange={onChange}
                 />
-                {notes.length > 0 && (
-                    <div id={notesId} className={styles.blockedNotes}>
-                        {notes.map((note) => (
-                            <p key={note} className={styles.note}>
-                                {note}
-                            </p>
-                        ))}
-                    </div>
-                )}
             </div>
         );
     }

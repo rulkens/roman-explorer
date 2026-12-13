@@ -25,11 +25,6 @@
     composes: pillToggle from '../../../../../shared/src/components/common/ToggleRow/pillToggle.module.css';
 }
 
-.switch:disabled {
-    opacity: var(--opacity-disabled);
-    cursor: default;
-}
-
 /* Read by screen readers only, so the empty slot still says the step is always on. */
 .unseen {
     position: absolute;

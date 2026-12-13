@@ -12,7 +12,6 @@ import {
 import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
 import { CURVE_KNOTS } from '../../processingRecipes/steps/toneStep.constants';
 import { IMAGING_FILTERS } from '../filters/filters.constants';
-import { processingRecipeConflicts } from './processingRecipeConflicts';
 import { defaultStep } from './steps/defaultStep';
 import { upgradeV1 } from './upgradeV1';
 import { isRecord } from '../fields/isRecord';
@@ -156,7 +155,6 @@ export function parseProcessingRecipe(input: unknown): ProcessingRecipe | Proces
 
     const issues: ProcessingRecipeIssue[] = listed ? mixIssues(listed) : [];
     const found = new Map<StepKind, Step>();
-    const indexOf = new Map<StepKind, number>();
     json.steps.forEach((raw: unknown, index) => {
         const kind = isRecord(raw) ? raw.kind : undefined;
         if (!isRecord(raw) || typeof kind !== 'string' || !Object.hasOwn(STEP_REGISTRY, kind)) {
@@ -172,15 +170,9 @@ export function parseProcessingRecipe(input: unknown): ProcessingRecipe | Proces
             issues.push(...fieldIssues(kind as StepKind, step, index));
             issues.push(...orderIssues(kind as StepKind, step, index));
             found.set(kind as StepKind, step);
-            indexOf.set(kind as StepKind, index);
         }
     });
 
-    // Rules see the steps in file order; their indexes map back to the file's.
-    const fileSteps = [...found.values()];
-    const fileIndexes = [...indexOf.values()];
-    for (const { step, message } of processingRecipeConflicts(fileSteps))
-        issues.push({ step: step === null ? null : fileIndexes[step], message });
     if (issues.length) return issues;
 
     const steps = STEP_KINDS.map((kind) => found.get(kind) ?? defaultStep(kind));

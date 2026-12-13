@@ -47,16 +47,6 @@ describe('parseProcessingRecipe', () => {
             ]);
     });
 
-    it('a rule issue reports the file index of its step, past a skipped one', () => {
-        const out = parseProcessingRecipe(
-            file([{ kind: 'bogus' }, { kind: 'colour', mode: 'colormap', map: 'grey' }]),
-        );
-        expect(out).toEqual([
-            { step: 0, message: expect.stringContaining("Unknown step kind 'bogus'") },
-            { step: 1, message: 'Colour map needs Combine set to Add' },
-        ]);
-    });
-
     it('a processing recipe without a mix key gets the area default, as mix null', () => {
         const { mix: _, ...noMix } = file([]);
         expect(mixOf(parseProcessingRecipe(noMix))).toBeNull();
@@ -82,11 +72,18 @@ describe('parseProcessingRecipe', () => {
         expect(out).toEqual([{ step: 1, message: expect.stringContaining('combine') }]);
     });
 
-    it('colormap with lupton is rejected on the colour step', () => {
+    it('a colour map keeps the combine, luminance and balance the file stores', () => {
         const out = parseProcessingRecipe(
-            file([{ kind: 'stretch' }, { kind: 'colour', mode: 'colormap', map: 'grey' }]),
-        );
-        expect(out).toEqual([{ step: 1, message: 'Colour map needs Combine set to Add' }]);
+            file([
+                { kind: 'colour', mode: 'colormap', map: 'grey' },
+                { kind: 'combine', mode: 'screen' },
+                { kind: 'luminance', filter: 'F146', amount: 1 },
+                { kind: 'balance' },
+            ]),
+        ) as ProcessingRecipe;
+        expect(out.steps.find((s) => s.kind === 'combine')).toMatchObject({ mode: 'screen' });
+        expect(out.steps.find((s) => s.kind === 'luminance')).toMatchObject({ enabled: true });
+        expect(out.steps.find((s) => s.kind === 'balance')).toMatchObject({ enabled: true });
     });
 
     it('screen parses', () => {
@@ -98,29 +95,6 @@ describe('parseProcessingRecipe', () => {
             mode: 'screen',
             enabled: true,
         });
-    });
-
-    it('colormap with screen is rejected on the colour step', () => {
-        const out = parseProcessingRecipe(
-            file([
-                { kind: 'colour', mode: 'colormap', map: 'grey' },
-                { kind: 'combine', mode: 'screen' },
-            ]),
-        );
-        expect(out).toEqual([{ step: 0, message: 'Colour map needs Combine set to Add' }]);
-    });
-
-    it('luminance or balance with a colour map is rejected', () => {
-        const map = [
-            { kind: 'colour', mode: 'colormap', map: 'grey' },
-            { kind: 'combine', mode: 'add' },
-        ];
-        const lit = parseProcessingRecipe(
-            file([...map, { kind: 'luminance', filter: 'F146', amount: 1 }]),
-        );
-        expect(lit).toEqual([{ step: 2, message: 'Luminance needs Colour set to Filter hues' }]);
-        const balanced = parseProcessingRecipe(file([...map, { kind: 'balance' }]));
-        expect(balanced).toEqual([{ step: 2, message: 'Balance needs Colour set to Filter hues' }]);
     });
 
     it('a falling curve is rejected on the tone step', () => {

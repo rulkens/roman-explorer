@@ -16,7 +16,6 @@ import styles from './Select.module.css';
 /**
  * Select's props: the chosen `value` among a fixed list of `options`, some of them grouped.
  * `size` 'normal' is the Slider's height; 'small' is skymap's compact control. Named by its row's `<label htmlFor={id}>` or by `aria-label`.
- * `disabledOptions` stay listed but cannot be picked; `aria-describedby` can say why.
  */
 export type SelectProps<T extends string> = {
     readonly value: T;
@@ -28,13 +27,11 @@ export type SelectProps<T extends string> = {
     readonly icons?: Readonly<Record<T, ReactNode>>;
     /** Icons in the picker only: the closed control stays as wide as its names. */
     readonly pickerOnlyIcons?: boolean;
-    readonly disabledOptions?: readonly T[];
     readonly size?: 'normal' | 'small';
     /** Fill the container's inline size instead of sizing to the longest option; may shrink below it. */
     readonly fill?: boolean;
     readonly id?: string;
     readonly 'aria-label'?: string;
-    readonly 'aria-describedby'?: string;
 };
 
 function Select<T extends string>({
@@ -44,12 +41,10 @@ function Select<T extends string>({
     labels,
     icons,
     pickerOnlyIcons = false,
-    disabledOptions,
     size = 'normal',
     fill = false,
     id,
     'aria-label': ariaLabel,
-    'aria-describedby': ariaDescribedBy,
 }: SelectProps<T>): ReactNode {
     const selectRef = useRef<HTMLSelectElement>(null);
     const [button, setButton] = useState<HTMLButtonElement | null>(null);
@@ -92,7 +87,6 @@ function Select<T extends string>({
             key={value}
             value={value}
             className={styles.option}
-            disabled={disabledOptions?.includes(value)}
         >
             {labels?.[value] ?? value}
         </option>
@@ -106,7 +100,6 @@ function Select<T extends string>({
                 className={cx(styles.root, styles[size], fill && styles.fill)}
                 value={value}
                 aria-label={ariaLabel}
-                aria-describedby={ariaDescribedBy}
                 onChange={(e) => onChange(e.target.value as T)}
                 // Focus sits on an option only while the picker is open: its Escape closes the
                 // picker alone, not the step row or the selection listening further up.

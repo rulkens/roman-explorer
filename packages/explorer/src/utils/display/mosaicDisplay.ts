@@ -19,26 +19,27 @@ import {
     UNMEASURED_SPREAD,
 } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
+import { drawnRecipe } from '../processingRecipe/drawnRecipe';
 import { luminanceFilter } from '../processingRecipe/luminanceFilter';
-import { mixedLuminance } from '../processingRecipe/mixedLuminance';
 import { enabledStep } from '../processingRecipe/steps/enabledStep';
 import { stepOf } from '../processingRecipe/steps/stepOf';
 
 /**
- * The one row the overlay draws from: the processing recipe's steps over the area's effective `mix`, with each
+ * The one row the overlay draws from: the processing recipe's steps as the area draws them (drawnRecipe) over its effective `mix`, with each
  * filter's sky and spread from its pooled percentiles unless the processing recipe overrides them, and its pooled σ. Weights
  * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
- * The luminance step's filter is a layer of its own, though it takes no colour; its amount is 0 unmixed.
+ * The luminance step's filter is a layer of its own, though it takes no colour; its amount is 0 while it draws off.
  * A tone, saturation or local contrast step that is off draws the identity (display.constants); balance waits until
  * every mixed filter is measured (`anchorLayers`).
  */
 export function mosaicDisplay(
-    processingRecipe: ProcessingRecipe,
+    stored: ProcessingRecipe,
     mix: MixLayer[],
     stats: Record<FilterId, Histogram>,
     offsets: Record<string, number>,
     sigmas: Record<FilterId, number[][]>,
 ): MosaicDisplay {
+    const processingRecipe = drawnRecipe(stored, mix);
     const { low, high, perFilter } = stepOf(processingRecipe, 'normalise');
     const colour = stepOf(processingRecipe, 'colour');
     const { kind: _kind, enabled: _enabled, ...stretch } = stepOf(processingRecipe, 'stretch');
@@ -47,7 +48,7 @@ export function mosaicDisplay(
     const { saturation, vibrance } =
         enabledStep(processingRecipe, 'saturation') ?? SATURATION_IDENTITY;
     const { kind: _contrastKind, ...localContrast } = localContrastOf(processingRecipe);
-    const luminance = mixedLuminance(luminanceFilter(processingRecipe), mix);
+    const luminance = luminanceFilter(processingRecipe);
     const groups = layerGroups(layerColours(colour, mix, luminance), mix, luminance);
     const ranges = measuredRanges(
         { low, high },

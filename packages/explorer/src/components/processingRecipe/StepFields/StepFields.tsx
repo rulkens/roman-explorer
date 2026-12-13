@@ -15,19 +15,16 @@ import type { MeasuredRange } from '../../../@types/processingRecipe/MeasuredRan
 import { STEP_REGISTRY } from '../../../processingRecipes/processingRecipes.constants';
 import { drawnStep } from '../../../utils/fields/drawnStep';
 import { fieldState } from '../../../utils/fields/fieldState';
-import { choiceConflicts } from '../../../utils/processingRecipe/editor/choiceConflicts';
 import FilterNumbers from '../FilterNumbers/FilterNumbers';
 import StepField from '../StepField/StepField';
 import styles from './StepFields.module.css';
 
 /**
  * Props of an open step's body: the step itself and the edits its fields make.
- * `filters` are the mixed filters, the rows of its per-filter fields.
+ * `filters` are the mixed filters: the rows of its per-filter fields, the options of a `mixedOnly` choice.
  */
 export type StepFieldsProps = {
     readonly step: Step;
-    /** All the processing recipe's steps, for the options a cross-step rule blocks. */
-    readonly steps: Step[];
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
@@ -43,7 +40,6 @@ export type StepFieldsProps = {
 
 function StepFields({
     step,
-    steps,
     filters,
     measured,
     sigmaAvailable,
@@ -60,6 +56,10 @@ function StepFields({
             (key) => drawn[key],
             idle,
         );
+    const mixedOnly = (spec: FieldSpec): FieldSpec =>
+        spec.type === 'choice' && spec.mixedOnly
+            ? { ...spec, options: spec.options.filter((o) => filters.includes(o.value as FilterId)) }
+            : spec;
     const { fields, help } = STEP_REGISTRY[step.kind] as StepDef<StepKind>;
     const carried = fields.filter((spec) => spec.key in values && stateOf(spec) !== 'hidden');
     const perFilter = carried.filter(
@@ -73,11 +73,10 @@ function StepFields({
                 spec.type === 'filterNumbers' ? null : (
                     <StepField
                         key={spec.key}
-                        spec={spec}
+                        spec={mixedOnly(spec)}
                         value={values[spec.key]}
                         onChange={(value) => onField(step.kind, spec.key, value)}
                         disabled={stateOf(spec) === 'disabled'}
-                        blocked={choiceConflicts(steps, step.kind, spec)}
                     />
                 ),
             )}

@@ -54,6 +54,10 @@ Owner ruling: switching a step off and on again must not lose its edits. On/off 
 - **Presets stay as written.** They list only the steps they use; an omitted kind follows the registry defaults, as switching it on did before. The "every preset parses" test holds each listed step to the file, now with `enabled: true`.
 - **Reset** puts back the values of the processing recipe `current` came from (`selectSourceProcessingRecipe`, the registry defaults without one) and never touches the switch.
 
+### Drawn note (2026-12-14): cross-step rules replaced by derivation
+
+Owner ruling: invalid settings are prevented, not warned about. The cross-step rules table (`PROCESSING_RECIPE_RULES`, its parser pass and the editor's disabled picks and notes) is gone; this supersedes "colormap with any combine but Add is an issue" above and the rules paragraph of the Phase E note. The stored processing recipe is intent and is never rewritten for context: `drawnRecipe(recipe, areaMix)` derives what is drawn, and the display, the chart and the step editor read it (`selectDrawnRecipe` for containers). Under a colour map Combine draws as Add and Luminance and Balance as off, and the editor hides their rows; a luminance filter the area lacks draws as off. A file with a colour map and Lupton now parses, and Reset can no longer restore a combination the parser rejects.
+
 ## Consequences
 
 ### Positive

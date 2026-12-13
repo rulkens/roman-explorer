@@ -1,5 +1,7 @@
 import type { ColourMode } from '@roman-explorer/shared/@types/processingRecipe/ColourMode';
 import type { ColourStep } from '@roman-explorer/shared/@types/processingRecipe/steps/ColourStep';
+import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
+import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
 import type { StepDef } from '../../@types/processingRecipe/StepDef';
 
 /** Each mode's step with its own fields at their defaults: a mode switch and the parser start from it. */
@@ -32,4 +34,14 @@ export const COLOUR_STEP: StepDef<'colour'> = {
             ],
         },
     ],
+};
+
+/**
+ * What a colour map draws in place of the steps it makes inert: one brightness channel has nothing to
+ * combine but a sum, and no chromaticity for a luminance layer or a balance to keep. The editor hides them.
+ */
+export const COLOUR_MAP_DRAWS: Partial<Record<StepKind, Partial<Step>>> = {
+    combine: { mode: 'add' },
+    luminance: { enabled: false },
+    balance: { enabled: false },
 };

@@ -10,6 +10,7 @@ export const LUMINANCE_STEP: StepDef<'luminance'> = {
             type: 'choice',
             key: 'filter',
             label: 'Filter',
+            mixedOnly: true,
             options: IMAGING_FILTERS.map(({ id }) => ({ value: id, label: id })),
         },
         {
@@ -22,5 +23,4 @@ export const LUMINANCE_STEP: StepDef<'luminance'> = {
             scale: 'linear',
         },
     ],
-    idle: (s, f) => (f.mixed.includes(s.filter) ? null : `${s.filter} is not in the mix`),
 };

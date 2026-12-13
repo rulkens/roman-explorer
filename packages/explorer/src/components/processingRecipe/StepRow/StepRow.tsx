@@ -2,13 +2,12 @@
  * StepRow — one step in the step editor: an on/off switch (an empty slot for a step that is always
  * on), its label, and its fields, which expand while open. Escape closes an open row
  * before the section around it sees the key, and focus returns to the row's toggle so the next key
- * still works. A step whose switching on would break a cross-step rule has its switch disabled and
- * says why (`enableNote`). An opened row scrolls into the panel's view once expanded, so its fields
+ * still works. An opened row scrolls into the panel's view once expanded, so its fields
  * never open below the fold. Reset sits over the toggle's middle column, a sibling and not a child (a
  * button cannot hold a button), so its click never opens the row.
  */
 
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import type { KeyboardEvent, ReactNode, TransitionEvent } from 'react';
 import cx from 'classnames';
 import ResetButton from '@roman-explorer/shared/components/common/ResetButton/ResetButton';
@@ -23,8 +22,6 @@ export type StepRowProps = {
     readonly label: string;
     readonly enabled: boolean;
     readonly open: boolean;
-    /** The issue switching this step on would add; null once the step is on. */
-    readonly enableNote?: string | null;
     /** Why the step, though on, draws nothing now. */
     readonly idleNote?: string;
     /** Absent when there is nothing to edit: a step with no fields, or one switched off. */
@@ -42,7 +39,6 @@ function StepRow({
     label,
     enabled,
     open,
-    enableNote,
     idleNote,
     onToggle,
     onEnable,
@@ -53,7 +49,6 @@ function StepRow({
     const toggle = useRef<HTMLButtonElement>(null);
     const toggleSwitch = useRef<HTMLInputElement>(null);
     const root = useRef<HTMLDivElement>(null);
-    const noteId = useId();
 
     const reveal = () => root.current?.scrollIntoView({ block: 'nearest' });
 
@@ -92,8 +87,6 @@ function StepRow({
                         className={styles.switch}
                         checked={enabled}
                         aria-label={label}
-                        disabled={!!enableNote}
-                        aria-describedby={enableNote ? noteId : undefined}
                         onChange={(event) => onEnable(event.target.checked)}
                     />
                 </label>
@@ -131,11 +124,6 @@ function StepRow({
                         onClick={reset}
                     />
                 </span>
-            )}
-            {enableNote && (
-                <p id={noteId} className={styles.note}>
-                    {enableNote}
-                </p>
             )}
             {idleNote && <p className={styles.note}>{idleNote}</p>}
             {children && (
