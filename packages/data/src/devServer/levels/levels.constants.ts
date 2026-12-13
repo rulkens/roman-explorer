@@ -1,3 +1,5 @@
+import type { BuildStage } from '../../@types/levels/build/BuildStage';
+
 /** MAST's public S3 bucket; a coadd is `<base>/<program>/L3/<fileSetName>_coadd.asdf`. */
 export const COADD_BASE_URL = 'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public';
 /** The `#ASDF BLOCK INDEX` sits in the file's last bytes; 16 KB covers it (measured on real coadds). */
@@ -25,6 +27,9 @@ export const PROGRAM_PATTERN = /^\d{1,6}$/;
 export const FILE_SET_PATTERN = /^r(\d{5})_[a-z]_v\d+_\w+_f\d{3}$/;
 export const LEVEL_PATTERN = /^\d$/;
 export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
+
+/** A build's stages in run order; the explorer shows one Prepare row per stage, in this order. */
+export const BUILD_STAGES: readonly BuildStage[] = ['source', 'verify', 'mask', 'crop', 'bin'];
 
 export const BUILD_LIMIT = 3;
 /**

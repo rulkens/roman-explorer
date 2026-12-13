@@ -64,9 +64,9 @@ export const BUILD_STAGES: readonly BuildStage[] = ['source', 'verify', 'mask', 
 export const PREP_LABELS: Record<BuildStage, string> = { source: 'Source', verify: 'Verify', mask: 'Mask', crop: 'Crop', bin: 'Bin' };
 ```
 
-- [ ] Replace `PREP_ROWS` with `PREP_LABELS`; `StepEditor` maps `BUILD_STAGES` to rows keyed by stage. Delete `PREP_ROWS`.
-- [ ] No new test (a constant move; the compiler checks the Record).
-- [ ] The Prepare rows look exactly as before in the browser. Commit.
+- [x] Replace `PREP_ROWS` with `PREP_LABELS`; `StepEditor` maps `BUILD_STAGES` to rows keyed by stage. Delete `PREP_ROWS`.
+- [x] No new test (a constant move; the compiler checks the Record).
+- [x] The Prepare rows look exactly as before in the browser. Commit.
 
 ### Task 2: One build board replaces `failures` · review: yes
 
