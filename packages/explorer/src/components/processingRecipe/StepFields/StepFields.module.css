@@ -3,6 +3,10 @@
     gap: var(--space-4);
 }
 
+.muted {
+    opacity: var(--opacity-disabled);
+}
+
 .help {
     margin: 0;
     font-size: var(--font-size-sm);

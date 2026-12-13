@@ -25,7 +25,7 @@ export type StepRowProps = {
     readonly open: boolean;
     /** Why the step, though on, draws nothing now: a tip on its title, which is dotted-underlined while set. */
     readonly idleNote?: string;
-    /** Absent when there is nothing to edit: a step with no fields, or one switched off. */
+    /** Absent when there is nothing to edit: a step with no fields. */
     readonly onToggle?: () => void;
     /** Absent for a step that is always on (a required step, the fixed prep): no switch shows. */
     readonly onEnable?: (on: boolean) => void;

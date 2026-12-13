@@ -1,6 +1,7 @@
 /**
  * StepEditor — the processing recipe's steps in run order: the fixed prep, always on, then each render step
- * from the registry, less those the recipe makes inert (`hidden`). One row is open at a time, showing that step's fields.
+ * from the registry, less those the recipe makes inert (`hidden`). One row is open at a time, showing that step's
+ * fields; a step switched off opens too, its fields muted, so it can be set up before it is switched on.
  */
 
 import { useState } from 'react';
@@ -77,7 +78,7 @@ function StepEditor({
                 const { label, required, fields: specs } = STEP_REGISTRY[kind];
                 const step = steps.find((s) => s.kind === kind);
                 const enabled = step?.enabled ?? false;
-                const editable = step !== undefined && enabled && specs.length > 0;
+                const editable = step !== undefined && specs.length > 0;
                 const open = editable && openKind === kind;
                 return (
                     <StepRow
@@ -98,6 +99,7 @@ function StepEditor({
                                 measured={measured}
                                 sigmaAvailable={sigmaAvailable}
                                 idle={idles[kind] !== undefined}
+                                muted={!enabled}
                                 onField={onField}
                                 onFilterNumber={onFilterNumber}
                             />

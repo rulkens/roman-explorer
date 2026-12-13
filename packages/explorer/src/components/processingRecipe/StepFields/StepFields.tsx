@@ -4,6 +4,7 @@
  * the colour step's mode decides whether a map shows.
  */
 
+import cx from 'classnames';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
@@ -30,6 +31,8 @@ export type StepFieldsProps = {
     readonly sigmaAvailable: boolean;
     /** The step draws nothing now: its number fields are disabled; a tip on its row's title says why. */
     readonly idle: boolean;
+    /** The step is switched off: its fields show muted and stay editable, its values being kept. */
+    readonly muted: boolean;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
         filter: FilterId,
@@ -44,6 +47,7 @@ function StepFields({
     measured,
     sigmaAvailable,
     idle,
+    muted,
     onField,
     onFilterNumber,
 }: StepFieldsProps): ReactNode {
@@ -67,7 +71,7 @@ function StepFields({
             spec.type === 'filterNumbers',
     );
     return (
-        <div className={styles.root}>
+        <div className={cx(styles.root, muted && styles.muted)}>
             {help && <p className={styles.help}>{help}</p>}
             {carried.map((spec) =>
                 spec.type === 'filterNumbers' ? null : (
