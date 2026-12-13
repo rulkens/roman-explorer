@@ -1,0 +1,5 @@
+.root {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-8) var(--modal-inset);
+}

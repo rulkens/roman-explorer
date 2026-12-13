@@ -1,0 +1,8 @@
+.root {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-4);
+    padding: var(--space-6) var(--modal-inset);
+    border-block-start: 1px solid var(--border-divider);
+}

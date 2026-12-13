@@ -1,0 +1,55 @@
+/* The floating panel's glass, token for token: shared code cannot compose the explorer's panel
+   module. Header, content and footer inset themselves by --modal-inset, so the dividers run
+   border to border. A screen too short for it scrolls the dialog (the UA's own :modal rules). */
+.root {
+    --modal-inset: var(--space-8);
+    box-sizing: border-box;
+    inline-size: 24rem;
+    padding: 0;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+    -webkit-backdrop-filter: blur(var(--blur-panel));
+    backdrop-filter: blur(var(--blur-panel));
+    box-shadow: var(--shadow-card);
+    color: var(--color-fg);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-lg);
+    line-height: var(--line-height-base);
+    /* Drawn in the top layer, but it inherits from where it is mounted, which may pass clicks through. */
+    pointer-events: auto;
+}
+
+.root::backdrop {
+    background: var(--surface-scrim);
+}
+
+/* Fades in on open and out on close; display and overlay stay discrete so the closing fade is
+   seen before the dialog leaves the top layer. */
+.root,
+.root::backdrop {
+    transition:
+        opacity var(--duration-base) var(--ease-standard),
+        overlay var(--duration-base) allow-discrete,
+        display var(--duration-base) allow-discrete;
+}
+
+.root:not([open]),
+.root:not([open])::backdrop {
+    opacity: 0;
+    transition-duration: var(--duration-fast);
+}
+
+@starting-style {
+    .root[open],
+    .root[open]::backdrop {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .root,
+    .root::backdrop {
+        transition: none;
+    }
+}

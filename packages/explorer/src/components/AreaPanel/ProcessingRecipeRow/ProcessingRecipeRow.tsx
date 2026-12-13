@@ -1,20 +1,23 @@
 /**
- * ProcessingRecipeRow — pick, reset, save and delete a processing recipe, and say what became of the last save.
+ * ProcessingRecipeRow — pick a processing recipe (save-as beside the picker), reset, save or delete
+ * it, and say what became of the last save. Reset leads the line under the picker (the picker's row
+ * has no room left, the select being as wide as its longest name) and is the modified signal: live
+ * when the processing recipe differs from its source, muted otherwise.
  * "Deleted · Undo" outranks the save status while it shows: it is the newer fact and the
  * only one the person can still act on. The save status shows only while the processing recipe is
  * unmodified: after an edit it would describe a version that is no longer on screen.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import type { ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
+import Select from '@roman-explorer/shared/components/common/Select/Select';
 import type { DiskStatus } from '../../../@types/processingRecipe/DiskStatus';
 import type { ProcessingRecipeIssue } from '../../../@types/processingRecipe/ProcessingRecipeIssue';
 import type { ProcessingRecipeOption } from '../../../@types/processingRecipe/editor/ProcessingRecipeOption';
 import {
     DELETE_LABEL,
     DELETED_TEXT,
-    MODIFIED_TEXT,
     PRESETS_GROUP,
     PROCESSING_RECIPE_LABEL,
     RESET_LABEL,
@@ -23,6 +26,7 @@ import {
     UNDO_LABEL,
     saveStatusText,
 } from './ProcessingRecipeRow.constants';
+import ResetButton from '@roman-explorer/shared/components/common/ResetButton/ResetButton';
 import SaveAs from './SaveAs/SaveAs';
 import styles from './ProcessingRecipeRow.module.css';
 
@@ -70,6 +74,7 @@ function ProcessingRecipeRow({
     onDelete,
     onUndo,
 }: ProcessingRecipeRowProps): ReactNode {
+    const selectId = useId();
     const deleteButton = useRef<HTMLButtonElement>(null);
     const undone = useRef(false);
 
@@ -87,45 +92,45 @@ function ProcessingRecipeRow({
 
     return (
         <div className={styles.root}>
-            <label className={styles.label}>
+            <label htmlFor={selectId} className={styles.label}>
                 {PROCESSING_RECIPE_LABEL}
-                <select
-                    className={styles.select}
-                    value={currentId}
-                    onChange={(e) => onChoose(e.target.value)}
-                >
-                    {orphan && <option value={orphan.id}>{orphan.name}</option>}
-                    <optgroup label={PRESETS_GROUP}>
-                        {presets.map(({ id, name }) => (
-                            <option key={id} value={id}>
-                                {name}
-                            </option>
-                        ))}
-                    </optgroup>
-                    {saved.length > 0 && (
-                        <optgroup label={SAVED_GROUP}>
-                            {saved.map(({ id, name }) => (
-                                <option key={id} value={id}>
-                                    {name}
-                                </option>
-                            ))}
-                        </optgroup>
-                    )}
-                </select>
             </label>
+            <div className={styles.field}>
+                <Select
+                    fill
+                    id={selectId}
+                    value={currentId}
+                    options={[
+                        ...(orphan ? [orphan.id] : []),
+                        { label: PRESETS_GROUP, options: presets.map(({ id }) => id) },
+                        ...(saved.length > 0
+                            ? [{ label: SAVED_GROUP, options: saved.map(({ id }) => id) }]
+                            : []),
+                    ]}
+                    labels={Object.fromEntries(
+                        [...(orphan ? [orphan] : []), ...presets, ...saved].map(({ id, name }) => [
+                            id,
+                            name,
+                        ]),
+                    )}
+                    onChange={onChoose}
+                />
+                <SaveAs
+                    takenNames={[...presets, ...saved].map(({ name }) => name)}
+                    onSaveAs={onSaveAs}
+                />
+            </div>
             <div className={styles.line}>
-                {modified && <span className={styles.modified}>{MODIFIED_TEXT}</span>}
-                {modified && !orphan && (
-                    <Button variant="ghost" onClick={onReset}>
-                        {RESET_LABEL}
-                    </Button>
-                )}
+                <ResetButton
+                    label={RESET_LABEL}
+                    disabled={!modified || !!orphan}
+                    onClick={onReset}
+                />
                 {modified && sourceIsSaved && (
                     <Button variant="ghost" onClick={onSave}>
                         {SAVE_LABEL}
                     </Button>
                 )}
-                <SaveAs onSaveAs={onSaveAs} />
                 {sourceIsSaved && (
                     <Button ref={deleteButton} variant="ghost" onClick={onDelete}>
                         {DELETE_LABEL}

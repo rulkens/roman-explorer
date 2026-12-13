@@ -1,0 +1,18 @@
+/* The panels' heading look, so a modal reads as one of them. */
+.root {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-4);
+    padding: var(--space-4) var(--modal-inset);
+    border-block-end: 1px solid var(--border-divider);
+}
+
+.title {
+    margin: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 600;
+    letter-spacing: var(--letter-spacing-widest);
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+}

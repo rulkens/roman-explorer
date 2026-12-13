@@ -1,27 +1,37 @@
-.root {
-    display: grid;
-    row-gap: var(--space-1);
-}
-
-/* The open field takes the whole line, so the name has room at phone width. */
-.open {
-    flex-basis: 100%;
-}
-
-/* The label sits over the field, so the field starts on the processing recipe select's left edge. */
 .label {
     display: grid;
-    gap: var(--space-1);
+    gap: var(--space-2);
     color: var(--color-fg-dim);
 }
 
 /* 16px stops iOS zooming the page when the name field takes focus. */
 .name {
-    composes: field from '../fieldChrome.module.css';
-    --field-font-size: var(--font-size-input);
+    font: inherit;
+    font-size: var(--font-size-input);
+    min-block-size: var(--control-height);
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    background: var(--surface-control);
+    color: var(--color-fg);
 }
 
+.name:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+}
+
+.name[aria-invalid='true'] {
+    border-color: var(--color-status-bad);
+}
+
+.error {
+    margin: 0;
+    color: var(--color-status-bad);
+}
+
+/* Pushes Cancel and Save to the right; the hint takes what they leave. */
 .keys {
-    justify-self: end;
+    margin-inline-end: auto;
     color: var(--color-fg-dim);
 }
