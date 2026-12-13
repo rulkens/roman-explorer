@@ -1,8 +1,8 @@
 /**
  * StepField — one editable field of a recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
- * The curve is drawn by CurveField. The two per-filter spec types need a mix, so the editor draws those itself. A disabled number
- * field says why under the slider (its spec's `disabledNote`).
+ * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
+ * A disabled number field says why under its slider (`disabledNote`).
  */
 
 import { useId } from 'react';

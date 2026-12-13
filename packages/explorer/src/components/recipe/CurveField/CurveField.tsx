@@ -2,13 +2,21 @@
  * CurveField — the tone curve as a graph: one handle per knot at its fixed input, dragged or
  * arrowed vertically. A handle is held between its neighbours, so the field never emits a falling
  * curve. A handle is an HTML slider laid over the SVG so its target stays pixel-sized at any
- * graph size; `--x` / `--y` are its position as fractions of the graph.
+ * graph size; `--x` / `--y` are its position as fractions of the graph. The line is the Hermite
+ * the shader renders, not the straight joins between knots.
  */
 
 import type { CSSProperties, KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { useRef } from 'react';
+import { curveSamples } from '../../../utils/display/curveSamples';
 import { moveCurveKnot } from '../../../utils/recipe/moveCurveKnot';
-import { KEY_STEP, KEY_STEP_LARGE, OUTPUT_DECIMALS, PERCENT } from './CurveField.constants';
+import {
+    KEY_STEP,
+    KEY_STEP_LARGE,
+    OUTPUT_DECIMALS,
+    PERCENT,
+    SAMPLES_PER_SEGMENT,
+} from './CurveField.constants';
 import styles from './CurveField.module.css';
 
 export type CurveFieldProps = {
@@ -56,7 +64,9 @@ function CurveField({ label, curve, onChange }: CurveFieldProps): ReactNode {
                     <line className={styles.guide} x1="0" y1="1" x2="1" y2="0" />
                     <polyline
                         className={styles.line}
-                        points={curve.map((y, k) => `${k / last},${1 - y}`).join(' ')}
+                        points={curveSamples(curve, SAMPLES_PER_SEGMENT)
+                            .map(([x, y]) => `${x},${1 - y}`)
+                            .join(' ')}
                     />
                 </svg>
                 {curve.map((y, k) => (

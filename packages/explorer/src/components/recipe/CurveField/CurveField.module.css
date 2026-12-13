@@ -1,14 +1,7 @@
 .root {
     --curve-handle: 24px;
-    --curve-size: auto;
     display: grid;
     gap: var(--space-2);
-}
-
-@media (min-width: 600px) {
-    .root {
-        --curve-size: 160px;
-    }
 }
 
 .label {
@@ -18,7 +11,7 @@
 .graph {
     position: relative;
     margin: calc(var(--curve-handle) / 2);
-    width: var(--curve-size);
+    width: min(100%, 160px);
     aspect-ratio: 1;
     border: 1px solid var(--border-control);
     border-radius: var(--radius-md);
