@@ -10,6 +10,15 @@ import {
 const URL_ = 'https://example.test/file.asdf';
 const byteAt = (i: number) => (i * 31 + 7) & 255;
 
+/** `byteAt` has period 256, so tile one period: a per-byte callback over ~100 MB took seconds and timed out under load. */
+function patternBytes(start: number, length: number): Uint8Array<ArrayBuffer> {
+    const out = new Uint8Array(length);
+    const period = Uint8Array.from({ length: 256 }, (_, i) => byteAt(start + i));
+    for (let at = 0; at < length; at += 256)
+        out.set(period.subarray(0, Math.min(256, length - at)), at);
+    return out;
+}
+
 /** Serves `byteAt` over ranges; `tweak` can shorten or fail a part. */
 function fakeFetch(
     tweak: (start: number, bytes: Uint8Array<ArrayBuffer>) => Response | Uint8Array<ArrayBuffer> = (
@@ -29,7 +38,7 @@ function fakeFetch(
             if (fail) throw fail;
         }
         const [start, end] = range.slice('bytes='.length).split('-').map(Number);
-        const bytes = Uint8Array.from({ length: end - start + 1 }, (_, i) => byteAt(start + i));
+        const bytes = patternBytes(start, end - start + 1);
         live++;
         peak = Math.max(peak, live);
         // microtask yields, not timers: concurrency still overlaps and no wall-clock is involved
