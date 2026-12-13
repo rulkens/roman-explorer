@@ -1,15 +1,17 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, request } from 'node:http';
-import type { Server } from 'node:http';
+import type { IncomingHttpHeaders, Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import type { Connect, ViteDevServer } from 'vite';
 import { afterEach, expect, test } from 'vitest';
 import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { levelsPlugin } from '../../src/devServer/levels/levelsPlugin';
-import { decodeChunk } from '../../src/utils/levels/decodeChunk';
+import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
+import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
 import {
     LEVEL_BUILD_FIELDS,
     LEVEL_MANIFEST_VERSION,
@@ -63,6 +65,19 @@ async function until(check: () => Promise<boolean>): Promise<void> {
     throw new Error('timed out');
 }
 
+/** One GET through node:http, which (unlike fetch) hands back the body exactly as sent. */
+function rawGet(port: number, path: string) {
+    return new Promise<{ headers: IncomingHttpHeaders; body: Buffer }>((resolve, reject) => {
+        const req = request({ port, host: '127.0.0.1', path }, (res) => {
+            const parts: Buffer[] = [];
+            res.on('data', (part: Buffer) => parts.push(part));
+            res.on('end', () => resolve({ headers: res.headers, body: Buffer.concat(parts) }));
+        });
+        req.on('error', reject);
+        req.end();
+    });
+}
+
 const builtManifest = (origin: string) =>
     until(async () => (await fetch(`${origin}${base}/manifest.json`)).status === 200);
 
@@ -85,12 +100,29 @@ test('a second request is served from disk with no read', async () => {
     const reads = counter.calls;
 
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
-    const chunk = await fetch(`${origin}${base}/5/0_0`, { headers: { 'accept-encoding': 'gzip' } });
+    const chunk = await fetch(`${origin}${base}/5/0_0`);
     expect(chunk.headers.get('content-type')).toBe('application/octet-stream');
-    const top = decodeChunk(await chunk.arrayBuffer());
+    const top = decodeF16Chunk(await chunk.arrayBuffer());
     expect([top.width, top.height]).toEqual([152, 152]);
     expect((await fetch(`${origin}${base}/edges`)).status).toBe(200);
     expect(counter.calls).toBe(reads);
+});
+
+test('a chunk and the edges file are served as stored, gzip-encoded, never zipped twice', async () => {
+    const { root, port, origin } = await serve(fakeReader(syntheticAsdf()));
+    await builtManifest(origin);
+    const dir = join(root, coadd.fileSetName);
+
+    const chunk = await rawGet(port, `${base}/5/0_0`);
+    const edges = await rawGet(port, `${base}/edges`);
+    for (const { headers } of [chunk, edges]) {
+        expect(headers['content-encoding']).toBe('gzip');
+        expect(headers['content-type']).toBe('application/octet-stream');
+    }
+    expect(chunk.body.equals(readFileSync(join(dir, 'L5', '0_0.f16.gz')))).toBe(true);
+    expect(edges.body.equals(readFileSync(join(dir, 'edges.f32.gz')))).toBe(true);
+    expect(decodeF16Chunk(new Uint8Array(gunzipSync(chunk.body)).buffer).width).toBe(152);
+    expect(decodeF32Chunk(new Uint8Array(gunzipSync(edges.body)).buffer).width).toBe(625);
 });
 
 test('an aborted request still finishes its build', async () => {

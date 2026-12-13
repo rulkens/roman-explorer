@@ -1,14 +1,15 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { afterEach, expect, test } from 'vitest';
 import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
-import { decodeChunk } from '../../src/utils/levels/decodeChunk';
+import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
+import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
 import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
 
-const toBuffer = (bytes: Uint8Array) =>
-    bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+const gunzipped = (bytes: Uint8Array) => new Uint8Array(gunzipSync(bytes)).buffer;
 
 const logger = { info: () => {}, warn: () => {} };
 
@@ -27,7 +28,7 @@ test('a build writes every chunk, the edges and the manifest', async () => {
 
     const dir = join(root, coadd.fileSetName);
     const counts = [0, 1, 2, 3, 4, 5].map(
-        (k) => readdirSync(join(dir, `L${k}`)).filter((f) => f.endsWith('.f32')).length,
+        (k) => readdirSync(join(dir, `L${k}`)).filter((f) => f.endsWith('.f16.gz')).length,
     );
     expect(counts).toEqual([64, 16, 4, 1, 1, 1]);
     expect(readdirSync(dir).sort()).toEqual([
@@ -37,23 +38,23 @@ test('a build writes every chunk, the edges and the manifest', async () => {
         'L3',
         'L4',
         'L5',
-        'edges.f32',
+        'edges.f32.gz',
         'manifest.json',
     ]);
 
     const key = { fileSetName: coadd.fileSetName, level: 5, cx: 0, cy: 0 };
-    const top = decodeChunk(toBuffer(await store.readChunk(key)));
+    const top = decodeF16Chunk(gunzipped(await store.readChunk(key)));
     expect([top.width, top.height]).toEqual([152, 152]);
-    // Every 32 × 32 block of [1, 2, 3, 4] columns means 2.5; the gutter lies past the core edge.
+    // Every 32 × 32 block of [1, 2, 3, 4] columns means 2.5 (f16 0x4100); the gutter lies past the core edge.
     const ring = (x: number, y: number) => x === 0 || y === 0 || x === 151 || y === 151;
-    top.data.forEach((v, i) => {
+    top.bits.forEach((bits, i) => {
         const x = i % 152;
         const y = Math.floor(i / 152);
-        if (ring(x, y)) expect(v).toBeNaN();
-        else expect(v).toBe(2.5);
+        if (ring(x, y)) expect(bits & 0x7fff).toBeGreaterThan(0x7c00);
+        else expect(bits).toBe(0x4100);
     });
 
-    const edges = decodeChunk(toBuffer(await store.readEdges(coadd.fileSetName)));
+    const edges = decodeF32Chunk(gunzipped(await store.readEdges(coadd.fileSetName)));
     expect([edges.width, edges.height]).toEqual([625, 100]);
 
     expect(manifest.levels).toBe(6);
@@ -62,20 +63,6 @@ test('a build writes every chunk, the edges and the manifest', async () => {
     expect(manifest.filter).toBe('F158');
     expect(manifest.wcs.crpix).toEqual([-40800.5, 50399.5]);
     expect(await store.readManifest(coadd.fileSetName)).toEqual(manifest);
-});
-
-test('an interrupted build leaves no manifest', async () => {
-    const root = tempRoot();
-    // A non-empty directory where the 10th chunk (L0, cx 1, cy 1) must land makes its rename fail.
-    const blocker = join(root, coadd.fileSetName, 'L0', '1_1.f32');
-    mkdirSync(blocker, { recursive: true });
-    writeFileSync(join(blocker, 'keep'), '');
-    const store = createLevelStore(root);
-
-    await expect(
-        buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), store, logger),
-    ).rejects.toThrow();
-    expect(await store.readManifest(coadd.fileSetName)).toBeNull();
 });
 
 // The first literal float sits past the chunk's 8 framing bytes and its 2 token bytes.

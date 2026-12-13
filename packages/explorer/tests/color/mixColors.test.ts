@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { mixColors } from '../../src/utils/color/mixColors';
 
 const colorsOf = (mix: MixLayer[]) => mixColors(mix).map((f) => [...f.color]);

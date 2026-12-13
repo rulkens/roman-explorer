@@ -1,26 +1,27 @@
 import { memo, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { ColourMode } from '@roman-explorer/shared/@types/recipe/ColourMode';
-import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
-import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
-import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
+import type { ColourMode } from '@roman-explorer/shared/@types/processingRecipe/ColourMode';
+import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
+import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
+import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectMosaic } from '../../store/mosaic/selectors';
-import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
-import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
+import { stepEnabled, stepPatched, stepReset } from '../../store/processingRecipe/actions';
+import { selectCurrentProcessingRecipe } from '../../store/processingRecipe/selectors/selectCurrentProcessingRecipe';
 import { measuredRanges } from '../../utils/display/measuredRanges';
 import { drawnStep } from '../../utils/fields/drawnStep';
-import { stepIdles } from '../../utils/recipe/stepIdles';
-import { stepOf } from '../../utils/recipe/stepOf';
-import { stepSummaries } from '../../utils/recipe/stepSummaries';
-import { withFilterOverride } from '../../utils/recipe/withFilterOverride';
 import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
-import StepEditor from '../recipe/StepEditor/StepEditor';
+import { mixMeasured } from '../../utils/display/mixMeasured';
+import { stepIdles } from '../../utils/processingRecipe/editor/stepIdles';
+import { stepOf } from '../../utils/processingRecipe/stepOf';
+import { stepSummaries } from '../../utils/processingRecipe/editor/stepSummaries';
+import { withFilterOverride } from '../../utils/processingRecipe/editor/withFilterOverride';
+import StepEditor from '../processingRecipe/StepEditor/StepEditor';
 
 /**
- * Props of the container that wires the step editor to the current recipe.
+ * Props of the container that wires the step editor to the current processing recipe.
  * Only the mix comes in: its filters pick the per-filter rows and their measurements.
  */
 export type StepEditorContainerProps = {
@@ -30,29 +31,34 @@ export type StepEditorContainerProps = {
 
 function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const dispatch = useAppDispatch();
-    const recipe = useAppSelector(selectCurrentRecipe);
+    const processingRecipe = useAppSelector(selectCurrentProcessingRecipe);
     const { stats, offsets, sigmas } = useAppSelector(selectMosaic);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
     const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
-    const { low, high } = stepOf(recipe, 'normalise');
+    const { low, high } = stepOf(processingRecipe, 'normalise');
     const measured = useMemo(
         () => measuredRanges({ low, high }, filters, stats),
         [filters, stats, low, high],
     );
     const idles = useMemo(
-        () => stepIdles(recipe.steps, { sigmaAvailable, mixed: filters }),
-        [recipe.steps, sigmaAvailable, filters],
+        () =>
+            stepIdles(processingRecipe.steps, {
+                sigmaAvailable,
+                mixed: filters,
+                mixMeasured: mixMeasured(filters, stats),
+            }),
+        [processingRecipe.steps, sigmaAvailable, filters, stats],
     );
     // Summarise what draws: noise softening without σ draws Softness.
     const summaries = useMemo(
         () =>
             stepSummaries(
-                recipe.steps.map((step) => drawnStep(step, sigmaAvailable)),
+                processingRecipe.steps.map((step) => drawnStep(step, sigmaAvailable)),
                 idles,
                 Object.keys(offsets).length,
             ),
-        [recipe.steps, sigmaAvailable, idles, offsets],
+        [processingRecipe.steps, sigmaAvailable, idles, offsets],
     );
 
     function onField(kind: StepKind, key: string, value: unknown) {
@@ -65,7 +71,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
         dispatch(stepPatched({ kind: 'colour', patch: COLOUR_MODES[value as ColourMode['mode']] }));
     }
     function onFilterNumber(filter: FilterId, field: keyof FilterNormalise, value?: number) {
-        const { perFilter } = stepOf(recipe, 'normalise');
+        const { perFilter } = stepOf(processingRecipe, 'normalise');
         const next = withFilterOverride(perFilter, filter, field, value);
         dispatch(stepPatched({ kind: 'normalise', patch: { perFilter: next } }));
     }
@@ -78,7 +84,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
 
     return (
         <StepEditor
-            steps={recipe.steps}
+            steps={processingRecipe.steps}
             summaries={summaries}
             filters={filters}
             measured={measured}

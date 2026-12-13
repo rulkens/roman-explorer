@@ -12,7 +12,8 @@ import { requestId } from './requestId';
 /**
  * Everything the run still has to fetch, most wanted first: every coadd's manifest, cells nearest the
  * view first, then edges of coadds whose manifest arrived (the server has none before), then `chunks`
- * (from `wantedChunks`, so only coadds with a manifest) not already `resident` (chunk ids).
+ * (from `wantedChunks`, so only coadds with a manifest) not already `resident` (chunk ids), each once: two views
+ * want many of the same chunks, and a request listed twice would start twice.
  */
 export function levelWants(
     scene: OverlayScene,
@@ -36,7 +37,7 @@ export function levelWants(
         ...coadds
             .filter(({ ref }) => run.manifests[ref.fileSetName])
             .map(({ ref }): LevelRequest => ({ kind: 'edges', coadd: ref })),
-        ...chunks
+        ...[...new Map(chunks.map((key) => [chunkId(key), key])).values()]
             .filter((key) => !uploaded.has(chunkId(key)))
             .map((key): LevelRequest => ({
                 kind: 'chunk',

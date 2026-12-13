@@ -1,9 +1,9 @@
-import type { FieldSpec } from '../../@types/recipe/FieldSpec';
-import type { FieldState } from '../../@types/recipe/FieldState';
+import type { FieldSpec } from '../../@types/processingRecipe/editor/FieldSpec';
+import type { FieldState } from '../../@types/processingRecipe/editor/FieldState';
 
 /**
- * A number field's `showWhen` tested on the drawn steps (`readDrawn`) and on the recipe (`read`): shown where it
- * draws, disabled where only the recipe asks for it, hidden otherwise. The two differ only where data is missing
+ * A number field's `showWhen` tested on the drawn steps (`readDrawn`) and on the processing recipe (`read`): shown where it
+ * draws, disabled where only the processing recipe asks for it, hidden otherwise. The two differ only where data is missing
  * (drawnStep), so with σ this is the plain showWhen rule. An idle step's number fields are disabled (it draws nothing);
  * its choices stay live, since a choice (Luminance's filter) can be what makes it draw again.
  */

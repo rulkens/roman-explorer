@@ -1,0 +1,74 @@
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
+import type { AnchorLayer } from '../../../../../packages/explorer/src/@types/mosaic/AnchorLayer';
+import type { LayerParams } from '../../../../../packages/explorer/src/@types/overlay/LayerParams';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
+
+/** balanceCheck: one filter per colour group, blue, green and red primaries (mean W 1/3 each, so the resolve's rgb is
+ * each group's stretch), asinh black 0 white 2, add, noise softening at 2σ. MJy/sr: each filter's low percentile (its
+ * layer's sky), median and high percentile; σ is a different share of each spread (D10's tint case). */
+export const BALANCE_ANCHORS: AnchorLayer[] = [
+    { group: 0, p50: 0.12, low: 0.1, spread: 0.4, sigma: 0.01 },
+    { group: 1, p50: 0.33, low: 0.3, spread: 1, sigma: 0.015 },
+    { group: 2, p50: 0.56, low: 0.5, spread: 2, sigma: 0.04 },
+];
+const LAYER: LayerParams = { ...CHECK_DISPLAY.layers[0], gain: 1, measured: true };
+/** The layers as mosaicDisplay draws the anchors' filters with no override: sky = low, spread = high − low. */
+export const BALANCE_DISPLAY: MosaicDisplay = {
+    ...CHECK_DISPLAY,
+    layers: [
+        { ...LAYER, filter: 'F062', group: 0, sky: 0.1, spread: 0.4, sigmas: [0.01] },
+        { ...LAYER, filter: 'F158', group: 1, sky: 0.3, spread: 1, sigmas: [0.015] },
+        { ...LAYER, filter: 'F213', group: 2, sky: 0.5, spread: 2, sigmas: [0.04] },
+    ],
+    groupWeights: [
+        [0, 0, 1],
+        [0, 1, 0],
+        [1, 0, 0],
+    ],
+    stretch: { curve: 'asinh', black: 0, white: 2, softness: 1, soften: 'noise', noiseSigmas: 2 },
+    combine: 'add',
+    balance: BALANCE_ANCHORS,
+};
+/** At the medians n is 0.05, 0.03, 0.03 (blue, green, red) and the softness 0.05, 0.03, 0.04, so the sky anchor is
+ * rgb (asinh(0.75) / asinh(50), asinh(1) / asinh(66.67), asinh(1) / asinh(40)), bluish; its Rec. 709 luma 0.175351.
+ * At the high percentiles n = 1: rgb (asinh(25) / asinh(50), asinh(33.33) / asinh(66.67), asinh(20) / asinh(40)),
+ * luma 0.855309. */
+export const BALANCE_SKY_RGB: Vec3 = [0.150512, 0.180133, 0.201127];
+export const BALANCE_SKY_LUMA = 0.175351;
+export const BALANCE_WHITE_LUMA = 0.855309;
+
+/** Blue and red only: no group carries green, so both anchors' green is 0 and the channel must stay as it is. */
+export const TWO_HUE_DISPLAY: MosaicDisplay = {
+    ...BALANCE_DISPLAY,
+    layers: [BALANCE_DISPLAY.layers[0], { ...BALANCE_DISPLAY.layers[2], group: 1 }],
+    groupWeights: [
+        [0, 0, 1],
+        [1, 0, 0],
+    ],
+    balance: [BALANCE_ANCHORS[0], { ...BALANCE_ANCHORS[2], group: 1 }],
+};
+
+/** The anchor pass's other branches: blue is a two-filter group (F087: n 0.0833, softness 0.08, so its group mean
+ * differs from either member), combine Lupton, and an F146 luminance layer at amount 1. Luminance sets the luma to
+ * its own stretch, n 0.04 at softness 0.04: asinh(1) / asinh(50) = 0.191384. A wrong group mean in the anchor pass
+ * changes the sky anchor's hue, so the pixel at every median would no longer come out neutral. */
+export const MIXED_ANCHORS: AnchorLayer[] = [
+    BALANCE_ANCHORS[0],
+    { group: 0, p50: 0.25, low: 0.2, spread: 0.6, sigma: 0.024 },
+    ...BALANCE_ANCHORS.slice(1),
+    { group: 'luminance', p50: 0.24, low: 0.2, spread: 1, sigma: 0.02 },
+];
+export const MIXED_DISPLAY: MosaicDisplay = {
+    ...BALANCE_DISPLAY,
+    layers: [
+        BALANCE_DISPLAY.layers[0],
+        { ...LAYER, filter: 'F087', group: 0, sky: 0.2, spread: 0.6, sigmas: [0.024] },
+        ...BALANCE_DISPLAY.layers.slice(1),
+        { ...LAYER, filter: 'F146', group: 'luminance', sky: 0.2, spread: 1, sigmas: [0.02] },
+    ],
+    combine: 'lupton',
+    luminance: 1,
+    balance: MIXED_ANCHORS,
+};
+export const MIXED_SKY_LUMA = 0.191384;

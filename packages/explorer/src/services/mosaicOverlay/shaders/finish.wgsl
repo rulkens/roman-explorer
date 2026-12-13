@@ -57,7 +57,7 @@ fn finish(rgb: vec3f, d: Display) -> vec3f {
     let lms = pow(fitUnit(max(rgb, vec3f(0.0))) * M1, vec3f(1.0 / 3.0));
     var lab = lms * M2;
     let l = clamp(lab.x, 0.0, 1.0);
-    let toned = curveL(contrastL(l, d.contrast), d);
+    let toned = curveL(contrastL(l, d.toneContrast), d);
     // Lightness only: (a, b) follow L so the chroma-to-lightness ratio, the saturation, is kept.
     let ab = select(vec2f(0.0), lab.yz * toned / l, l > 0.0);
     let c = length(ab);

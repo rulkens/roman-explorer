@@ -2,7 +2,7 @@ import type { Action } from '@reduxjs/toolkit';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
@@ -14,9 +14,13 @@ import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { PREVIEW_CONCURRENCY } from '../../src/store/mosaic/mosaicSaga.constants';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
-import { mixChanged, recipeChosen, stepPatched } from '../../src/store/recipe/actions';
-import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
-import { recipeSlice } from '../../src/store/recipe/recipeSlice';
+import {
+    mixChanged,
+    processingRecipeChosen,
+    stepPatched,
+} from '../../src/store/processingRecipe/actions';
+import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
+import { processingRecipeSlice } from '../../src/store/processingRecipe/processingRecipeSlice';
 import { selectionChanged } from '../../src/store/selection/actions';
 import { skycellsMerged } from '../../src/store/skycells/actions';
 
@@ -66,7 +70,10 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
-        recipe: { ...RECIPE_INITIAL_STATE, current: { ...RECIPE_INITIAL_STATE.current, mix } },
+        processingRecipe: {
+            ...PROCESSING_RECIPE_INITIAL_STATE,
+            current: { ...PROCESSING_RECIPE_INITIAL_STATE.current, mix },
+        },
         mosaic: MOSAIC_INITIAL_STATE,
     };
     const dispatched: string[] = [];
@@ -92,12 +99,12 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
         channel.put(selectionChanged({ kind: 'skycells', names: [] }));
         await tick();
     };
-    // A recipe action as the store sees it: reduced first, then taken by the sagas.
-    const putRecipe = (action: Action) => {
-        state.recipe = recipeSlice.reducer(state.recipe, action);
+    // A processing recipe action as the store sees it: reduced first, then taken by the sagas.
+    const putProcessingRecipe = (action: Action) => {
+        state.processingRecipe = processingRecipeSlice.reducer(state.processingRecipe, action);
         channel.put(action);
     };
-    return { channel, task, overlay, levelSource, state, dispatched, select, putRecipe };
+    return { channel, task, overlay, levelSource, state, dispatched, select, putProcessingRecipe };
 }
 
 test('16 skycells stream floats after their previews; 17 give previews only; 65 cap', async () => {
@@ -124,7 +131,7 @@ test('16 skycells stream floats after their previews; 17 give previews only; 65 
 });
 
 test('a render edit or colour pick calls setDisplay and fetches nothing', async () => {
-    const { channel, task, overlay, levelSource, select, putRecipe } = start(cellsOf(2));
+    const { channel, task, overlay, levelSource, select, putProcessingRecipe } = start(cellsOf(2));
     await select();
     const manifests = vi.mocked(levelSource!.manifest).mock.calls.length;
     vi.mocked(fetchPreviewGrey).mockClear();
@@ -132,7 +139,7 @@ test('a render edit or colour pick calls setDisplay and fetches nothing', async 
     vi.mocked(overlay.setDisplay).mockClear();
 
     channel.put(stepPatched({ kind: 'stretch', patch: { black: 0.1 } }));
-    putRecipe(mixChanged([{ filter: 'F129', color: [1, 0, 1] }]));
+    putProcessingRecipe(mixChanged([{ filter: 'F129', color: [1, 0, 1] }]));
     await tick();
 
     expect(overlay.setDisplay).toHaveBeenCalledTimes(2);
@@ -146,26 +153,28 @@ test('a render edit or colour pick calls setDisplay and fetches nothing', async 
 
 test('a mix change restarts the plan, a colour pick does not', async () => {
     const mix: MixLayer[] = [{ filter: 'F129' }];
-    const { task, overlay, select, putRecipe } = start(cellsOf(1, ['F129', 'F158']), { mix });
+    const { task, overlay, select, putProcessingRecipe } = start(cellsOf(1, ['F129', 'F158']), {
+        mix,
+    });
     await select();
     const coaddsShown = () =>
         (vi.mocked(overlay.setScene).mock.calls.at(-1)![0] as OverlayScene).cells[0].coadds.length;
     expect(coaddsShown()).toBe(1);
 
-    putRecipe(mixChanged([{ filter: 'F129', color: [0, 1, 0] }]));
+    putProcessingRecipe(mixChanged([{ filter: 'F129', color: [0, 1, 0] }]));
     await tick();
     expect(overlay.setScene).toHaveBeenCalledTimes(1);
 
-    putRecipe(mixChanged([{ filter: 'F129' }, { filter: 'F158' }]));
+    putProcessingRecipe(mixChanged([{ filter: 'F129' }, { filter: 'F158' }]));
     await tick();
     expect(overlay.setScene).toHaveBeenCalledTimes(2);
     expect(coaddsShown()).toBe(2);
     task.cancel();
 });
 
-test('choosing a recipe with other filters re-plans the mosaic', async () => {
+test('choosing a processing recipe with other filters re-plans the mosaic', async () => {
     const every = ['F062', 'F087', 'F106', 'F129', 'F146', 'F158', 'F184', 'F213'];
-    const { task, overlay, select, putRecipe } = start(cellsOf(1, every));
+    const { task, overlay, select, putProcessingRecipe } = start(cellsOf(1, every));
     await select();
     const filtersShown = () =>
         (vi.mocked(overlay.setScene).mock.calls.at(-1)![0] as OverlayScene).cells[0].coadds.map(
@@ -173,7 +182,7 @@ test('choosing a recipe with other filters re-plans the mosaic', async () => {
         );
     expect(filtersShown()).toEqual(['F106', 'F129', 'F158']);
 
-    putRecipe(recipeChosen('nasa-galactic-centre'));
+    putProcessingRecipe(processingRecipeChosen('nasa-galactic-centre'));
     await tick();
     expect(overlay.setScene).toHaveBeenCalledTimes(2);
     expect(filtersShown()).toEqual(['F062', 'F106', 'F158', 'F184', 'F213']);

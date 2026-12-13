@@ -1,8 +1,0 @@
-.root {
-    display: grid;
-    gap: var(--space-4);
-}
-
-.reset {
-    justify-self: start;
-}

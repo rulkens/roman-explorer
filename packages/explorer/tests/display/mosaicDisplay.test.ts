@@ -1,25 +1,28 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
-import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/steps/NormaliseStep';
+import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
+import type { NormaliseStep } from '@roman-explorer/shared/@types/processingRecipe/steps/NormaliseStep';
 import { describe, expect, it } from 'vitest';
-import nasaCarina from '../../src/recipes/presets/nasa-carina.json';
-import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
-import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
+import nasaCarina from '../../src/processingRecipes/presets/nasa-carina.json';
+import { STEP_REGISTRY } from '../../src/processingRecipes/processingRecipes.constants';
+import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
 
-const spreadHues = RECIPE_INITIAL_STATE.current;
+const spreadHues = PROCESSING_RECIPE_INITIAL_STATE.current;
 // Two equal bins over asinh(v) in [0, 2]: p50 = sinh(1), p99.5 = sinh(1.99).
 const histogram: Histogram = { min: 0, max: 2, counts: [1, 1] };
 const SINH_1 = 1.1752012;
 const SINH_1_99 = 3.5894192;
 
 /** Normalise at p50 → p99.5, whatever the preset holds, with these overrides. */
-function withNormalise(recipe: Recipe, perFilter: NormaliseStep['perFilter']): Recipe {
-    const steps = recipe.steps.map((s) =>
+function withNormalise(
+    processingRecipe: ProcessingRecipe,
+    perFilter: NormaliseStep['perFilter'],
+): ProcessingRecipe {
+    const steps = processingRecipe.steps.map((s) =>
         s.kind === 'normalise' ? { ...s, low: 50, high: 99.5, perFilter } : s,
     );
-    return { ...recipe, steps };
+    return { ...processingRecipe, steps };
 }
 
 describe('mosaicDisplay', () => {
@@ -78,8 +81,8 @@ describe('mosaicDisplay', () => {
             [1, 0, 0],
         ];
         const grouped = mosaicDisplay(
-            nasaCarina as Recipe,
-            (nasaCarina as Recipe).mix ?? [],
+            nasaCarina as ProcessingRecipe,
+            (nasaCarina as ProcessingRecipe).mix ?? [],
             {},
             {},
             {},
@@ -140,5 +143,39 @@ describe('mosaicDisplay', () => {
         expect(present.tone.contrast).toBe(1.4);
         expect(present.tone.tangents[2]).not.toBeCloseTo(1, 3);
         expect(present.saturation).toEqual({ saturation: 1.2, vibrance: 0.3 });
+    });
+
+    it('balance is null without its step and until every mixed filter is measured', () => {
+        const balanced = {
+            ...spreadHues,
+            steps: [...spreadHues.steps, { kind: 'balance' as const }],
+        };
+        const mix = [{ filter: 'F106' }, { filter: 'F158' }];
+        const both = { F106: histogram, F158: histogram };
+        expect(mosaicDisplay(spreadHues, mix, both, {}, {}).balance).toBeNull();
+        expect(mosaicDisplay(balanced, mix, { F158: histogram }, {}, {}).balance).toBeNull();
+        const anchors = mosaicDisplay(balanced, mix, both, {}, {}).balance;
+        expect(anchors?.map((a) => a.group)).toEqual([0, 1]);
+    });
+
+    it('local contrast is identity without its step, its params with it', () => {
+        expect(mosaicDisplay(spreadHues, [], {}, {}, {}).localContrast).toMatchObject({
+            compress: 0,
+            detail: 1,
+        });
+        const step = {
+            kind: 'localContrast' as const,
+            radius: 30,
+            compress: 0.4,
+            knee: 0.2,
+            detail: 1.3,
+        };
+        const steps = [...spreadHues.steps, step];
+        expect(mosaicDisplay({ ...spreadHues, steps }, [], {}, {}, {}).localContrast).toEqual({
+            radius: 30,
+            compress: 0.4,
+            knee: 0.2,
+            detail: 1.3,
+        });
     });
 });

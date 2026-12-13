@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CURVE_KNOTS } from '../../src/recipes/steps/toneStep.constants';
+import { CURVE_KNOTS } from '../../src/processingRecipes/steps/toneStep.constants';
 import { curveSamples } from '../../src/utils/display/curveSamples';
 import { monotoneTangents } from '../../src/utils/display/monotoneTangents';
 

@@ -1,12 +1,14 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
-import type { LevelChunk } from '@roman-explorer/data/@types/levels/LevelChunk';
+import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
 import { buffers, channel } from 'redux-saga';
 import type { Channel } from 'redux-saga';
 import { call, fork, put, race, select, take } from 'redux-saga/effects';
 import type { LevelRequest } from '../../../@types/levels/LevelRequest';
 import type { LevelResult } from '../../../@types/levels/LevelResult';
 import type { LevelSource } from '../../../@types/levels/LevelSource';
+import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
@@ -15,6 +17,8 @@ import type { MosaicState } from '../../../@types/store/MosaicState';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { contextSaga } from '../../@global/sagas/contextSaga';
+import { CURRENT_WRITERS } from '../../processingRecipe/processingRecipeWriters.constants';
+import { selectLocalContrast } from '../../processingRecipe/selectors/selectLocalContrast';
 import { viewSettled } from '../../sky/actions';
 import { levelEdgesArrived, levelManifestArrived, mosaicProgress, mosaicReady } from '../actions';
 import { COARSE_PROGRESS_LEVEL, RESIDENT_CHUNK_LIMIT } from '../mosaicSaga.constants';
@@ -24,7 +28,7 @@ import { nextRequests } from './utils/nextRequests';
 import { progressOf } from './utils/progressOf';
 import { requestId } from './utils/requestId';
 import { touchResident } from './utils/touchResident';
-import { wantedChunks } from './utils/wantedChunks';
+import { wantedFrameChunks } from './utils/wantedFrameChunks';
 import { withManifests } from './utils/withManifests';
 
 async function fetchLevel(
@@ -75,11 +79,13 @@ function abortUnwanted({ inFlight }: StreamRun, wants: LevelRequest[]): void {
 /** Fills the coadd's manifest into the scene the overlay draws, and hands it on to be measured. */
 function* manifestArrivedSaga(
     run: StreamRun,
+    known: KnownManifests,
     initial: OverlayScene,
     manifest: LevelManifest,
     overlay: MosaicOverlay,
 ) {
     run.manifests[manifest.coadd.fileSetName] = manifest;
+    known.byFileSet[manifest.coadd.fileSetName] = manifest;
     const scene = withManifests(initial, run.manifests);
     yield call(overlay.setScene, scene);
     yield put(levelManifestArrived(manifest));
@@ -94,7 +100,7 @@ function* manifestArrivedSaga(
 function* chunkArrivedSaga(
     run: StreamRun,
     resident: ResidentChunks,
-    chunk: LevelChunk,
+    chunk: F16Chunk,
     onScreen: ChunkKey[],
     overlay: MosaicOverlay,
 ) {
@@ -119,12 +125,17 @@ function* chunkArrivedSaga(
 }
 
 /**
- * Streams one scene's float levels coarse to fine: after every arrival and every settled view it
- * recomputes what is wanted, aborts what no longer is, and starts what fits the two lanes
- * (`nextRequests`). Cancelling it (a new scene) aborts everything in flight. `resident` is shared
- * across runs; `showPlanSaga` has already pruned it to the scene.
+ * Streams one scene's float levels coarse to fine for every view a frame draws (`frameViews`: the screen's and
+ * local contrast's base view): after every arrival, settled view and processing recipe change it recomputes what is wanted,
+ * aborts what no longer is, and starts what fits the two lanes (`nextRequests`). A processing recipe edit that leaves the views
+ * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
+ * flight. `resident` and `known` are shared across runs; `showPlanSaga` has already pruned them to the scene.
  */
-export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunks) {
+export function* streamLevelsSaga(
+    initial: OverlayScene,
+    resident: ResidentChunks,
+    known: KnownManifests,
+) {
     const source = yield* contextSaga('levelSource');
     const overlay = yield* contextSaga('mosaicOverlay');
     const { overlayHost } = yield* contextSaga('skyAdapter');
@@ -142,13 +153,14 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
     const results = channel<LevelResult>(buffers.expanding());
     let scene = initial;
     let view = overlayHost.readView();
+    let contrast: LocalContrastStep = yield select(selectLocalContrast);
     let complete = false;
     // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
     // Fine chunks are not, as the spec's throttle asks; a cold build would otherwise show the previews' full bar.
     let report = true;
     try {
         while (true) {
-            const chunks = wantedChunks(scene, view);
+            const chunks = wantedFrameChunks(scene, view, contrast);
             const wants = levelWants(scene, view, chunks, run, resident.ids);
             abortUnwanted(run, wants);
             run.total = run.done + wants.length;
@@ -162,11 +174,14 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
                 run.inFlight.set(requestId(request), abort);
                 yield fork(fetchLevelSaga, source, request, abort.signal, results);
             }
-            const [result] = (yield race([take(results), take(viewSettled.type)])) as (
-                LevelResult | undefined
-            )[];
+            const [result] = (yield race([
+                take(results),
+                take(viewSettled.type),
+                take(CURRENT_WRITERS),
+            ])) as (LevelResult | undefined)[];
             if (!result) {
                 view = overlayHost.readView();
+                contrast = yield select(selectLocalContrast);
                 continue;
             }
             // Not in flight: aborted after its result was put. Dropped, so a restarted request counts once.
@@ -178,13 +193,13 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
                 report = true;
             }
             if (result.kind === 'manifest')
-                scene = yield* manifestArrivedSaga(run, initial, result.manifest, overlay);
+                scene = yield* manifestArrivedSaga(run, known, initial, result.manifest, overlay);
             else if (result.kind === 'chunk')
                 yield* chunkArrivedSaga(
                     run,
                     resident,
                     result.chunk,
-                    wantedChunks(scene, overlayHost.readView()),
+                    wantedFrameChunks(scene, overlayHost.readView(), contrast),
                     overlay,
                 );
             else if (result.kind === 'edges')

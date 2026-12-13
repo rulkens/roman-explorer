@@ -1,4 +1,7 @@
-import { CURRENT_WRITERS, MIX_WRITERS } from '../recipe/recipeWriters.constants';
+import {
+    CURRENT_WRITERS,
+    MIX_WRITERS,
+} from '../processingRecipe/processingRecipeWriters.constants';
 import { selectionChanged, selectionCleared } from '../selection/actions';
 import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
 import { mosaicRetried, offsetsMeasured, statsMeasured } from './actions';
@@ -18,14 +21,14 @@ export const MOSAIC_WRITERS = [
 // nor a colour pick, which must fetch nothing.
 export const RETRY_WRITERS: string[] = [selectionChanged.type, mosaicRetried.type];
 
-/** What restyles the mosaic without rebuilding it: every change to the current recipe (its mix included) and the measured facts. */
+/** What restyles the mosaic without rebuilding it: every change to the current processing recipe (its mix included) and the measured facts. */
 export const DISPLAY_WRITERS: string[] = [
     ...CURRENT_WRITERS,
     statsMeasured.type,
     offsetsMeasured.type,
 ];
 
-/** Float chunks kept on the GPU: 256 × 600² r32float is about 370 MB. */
+/** Float chunks kept on the GPU: 256 × 600² r16float is about 185 MB. */
 export const RESIDENT_CHUNK_LIMIT = 256;
 /** Progress is put on chunks of this level or coarser only: a fine level is hundreds of arrivals. */
 export const COARSE_PROGRESS_LEVEL = 3;

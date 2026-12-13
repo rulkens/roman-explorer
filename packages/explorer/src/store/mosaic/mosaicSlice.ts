@@ -1,22 +1,17 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
-import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
-import type { SigmaGrid } from '@roman-explorer/data/@types/levels/SigmaGrid';
-import { hasCounts } from '@roman-explorer/data/utils/levels/hasCounts';
-import { mergeHistograms } from '@roman-explorer/data/utils/levels/mergeHistograms';
-import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
+import type { MeasuredPools } from '../../@types/mosaic/MeasuredPools';
 import type { MosaicProgress } from '../../@types/mosaic/MosaicProgress';
 import type { GpuStatus } from '../../@types/overlay/GpuStatus';
 import type { MosaicState } from '../../@types/store/MosaicState';
-import { poolSigma } from '../../utils/levels/poolSigma';
 import { MOSAIC_INITIAL_STATE } from './mosaic.constants';
 
-// A new selection restarts progress and offsets; session facts survive it (see MosaicState).
+// An empty or capped plan restarts progress and offsets; its pools are measureBatchSaga's to empty, their one writer.
 function selectionReset(
-    { stats, sigmas, pooled, gpu }: MosaicState,
+    { stats, sigmas, gpu }: MosaicState,
     status: MosaicState['status'],
 ): MosaicState {
-    return { ...MOSAIC_INITIAL_STATE, status, stats, sigmas, pooled, gpu };
+    return { ...MOSAIC_INITIAL_STATE, status, stats, sigmas, gpu };
 }
 
 export const mosaicSlice = createSlice({
@@ -40,24 +35,9 @@ export const mosaicSlice = createSlice({
         mosaicCleared(state): MosaicState {
             return selectionReset(state, 'idle');
         },
-        // The pooled guard lives here, so a manifest fetched again is never counted twice. An empty histogram is
-        // pooled but never stored: every reader of stats takes percentiles of it.
-        statsMeasured(
-            state,
-            action: PayloadAction<{
-                fileSetName: string;
-                filter: FilterId;
-                histogram: Histogram;
-                sigma: SigmaGrid;
-            }>,
-        ) {
-            const { fileSetName, filter, histogram, sigma } = action.payload;
-            if (state.pooled.includes(fileSetName)) return;
-            state.pooled.push(fileSetName);
-            state.sigmas[filter] = poolSigma(state.sigmas[filter] ?? [], sigma);
-            if (!hasCounts(histogram)) return;
-            const pooled = state.stats[filter];
-            state.stats[filter] = pooled ? mergeHistograms(pooled, histogram) : histogram;
+        statsMeasured(state, action: PayloadAction<MeasuredPools>) {
+            state.stats = action.payload.stats;
+            state.sigmas = action.payload.sigmas;
         },
         offsetsMeasured(state, action: PayloadAction<Record<string, number>>) {
             state.offsets = action.payload;

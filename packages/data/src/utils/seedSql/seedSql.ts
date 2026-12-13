@@ -1,6 +1,6 @@
 import type { Skycell } from '../../@types/skycells/Skycell';
 import { INSERT_BATCH, TABLES_CLEARED } from './seedSql.constants';
-import { skycellHp } from '../skycellHp';
+import { skycellHp } from '../skycells/skycellHp';
 
 const quote = (text: string) => `'${text.replaceAll("'", "''")}'`;
 

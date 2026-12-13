@@ -1,6 +1,6 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
-import type { LevelChunk } from '@roman-explorer/data/@types/levels/LevelChunk';
+import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
 import type { LevelImage } from '@roman-explorer/data/@types/levels/LevelImage';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 
@@ -11,6 +11,6 @@ import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelMani
  */
 export type LevelSource = {
     manifest(coadd: CoaddRef, signal: AbortSignal): Promise<LevelManifest>;
-    chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal): Promise<LevelChunk>;
+    chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal): Promise<F16Chunk>;
     edges(coadd: CoaddRef, signal: AbortSignal): Promise<LevelImage>;
 };

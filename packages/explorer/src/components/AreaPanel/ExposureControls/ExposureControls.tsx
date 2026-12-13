@@ -1,21 +1,24 @@
 /**
  * ExposureControls — the few step fields worth a slider on the panel itself. They are not
- * state of their own: each reads and writes the current recipe through the registry's FieldSpec.
- * Without σ a noise-mode recipe draws with Softness, so Softness shows and Sigmas says why it is off.
+ * state of their own: each reads and writes the current processing recipe through the registry's FieldSpec.
+ * Without σ a noise-mode processing recipe draws with Softness, so Softness shows and Sigmas says why it is off.
  */
 
 import type { ReactNode } from 'react';
-import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
-import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import { EXPOSURE_FIELDS, STEP_REGISTRY } from '../../../recipes/recipes.constants';
+import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
+import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
+import {
+    EXPOSURE_FIELDS,
+    STEP_REGISTRY,
+} from '../../../processingRecipes/processingRecipes.constants';
 import { drawnStep } from '../../../utils/fields/drawnStep';
 import { fieldState } from '../../../utils/fields/fieldState';
 import { fieldValue } from '../../../utils/fields/fieldValue';
-import StepField from '../../recipe/StepField/StepField';
+import StepField from '../../processingRecipe/StepField/StepField';
 import styles from './ExposureControls.module.css';
 
 /**
- * Props of the panel's exposure sliders: the current recipe's steps and a field writer.
+ * Props of the panel's exposure sliders: the current processing recipe's steps and a field writer.
  * `onChange` patches one param, named by its step `kind` and `key`.
  */
 export type ExposureControlsProps = {

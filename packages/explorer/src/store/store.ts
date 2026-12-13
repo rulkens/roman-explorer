@@ -2,14 +2,14 @@ import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 import type { SagaContext } from '../@types/store/SagaContext';
 import { createLevelSource } from '../services/levelSource/levelSource';
-import { createRecipeFiles } from '../services/recipeFiles/recipeFiles';
+import { createProcessingRecipeFiles } from '../services/processingRecipeFiles/processingRecipeFiles';
 import { createSkycellCache } from '../services/skycellCache/skycellCache';
 import { levelEdgesArrived } from './mosaic/actions';
 import { skycellsSlice } from './skycells/skycellsSlice';
 import { selectionSlice } from './selection/selectionSlice';
 import { searchSlice } from './search/searchSlice';
 import { mosaicSlice } from './mosaic/mosaicSlice';
-import { recipeSlice } from './recipe/recipeSlice';
+import { processingRecipeSlice } from './processingRecipe/processingRecipeSlice';
 import { skySlice } from './sky/skySlice';
 import { layersSlice } from './layers/layersSlice';
 import { debugSlice } from './debug/debugSlice';
@@ -22,7 +22,7 @@ export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
     context: {
         skycellCache,
         levelSource: import.meta.env.DEV ? createLevelSource() : null,
-        recipeFiles: import.meta.env.DEV ? createRecipeFiles() : null,
+        processingRecipeFiles: import.meta.env.DEV ? createProcessingRecipeFiles() : null,
     },
 });
 
@@ -33,7 +33,7 @@ export const store = configureStore({
         selection: selectionSlice.reducer,
         search: searchSlice.reducer,
         mosaic: mosaicSlice.reducer,
-        recipe: recipeSlice.reducer,
+        processingRecipe: processingRecipeSlice.reducer,
         layers: layersSlice.reducer,
         debug: debugSlice.reducer,
     },

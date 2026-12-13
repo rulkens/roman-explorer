@@ -1,5 +1,4 @@
-import type { LevelChunk } from '@roman-explorer/data/@types/levels/LevelChunk';
-import type { LevelImage } from '@roman-explorer/data/@types/levels/LevelImage';
+import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { GreyImage } from '../../../@types/overlay/GreyImage';
 import { createCache } from '../../cache/createCache';
@@ -8,7 +7,10 @@ import { LAYER_RECORD_BYTES } from '../mosaicOverlay.constants';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { previewId } from '../utils/previewId';
 
-/** The overlay's r32float textures, keyed by `chunkId` / `previewId`. Unbounded: the streaming saga evicts chunks. */
+/**
+ * The overlay's textures, keyed by `chunkId` / `previewId`: r16float chunks (their f16 bits uploaded as they arrive)
+ * and r32float previews. Unbounded: the streaming saga evicts chunks.
+ */
 export function createTextures(device: GPUDevice) {
     const cache = createCache<string, OverlayTexture>();
 
@@ -20,20 +22,22 @@ export function createTextures(device: GPUDevice) {
     function put(
         id: string,
         owner: string,
-        { width, height, data }: LevelImage | GreyImage,
+        { width, height }: GreyImage | F16Chunk,
+        texels: Float32Array | Uint16Array,
+        format: GPUTextureFormat,
         previewSky: number | null,
     ): void {
         drop(id);
         const texture = device.createTexture({
             size: [width, height],
-            format: 'r32float',
+            format,
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
         });
         // writeTexture, unlike a buffer copy, needs no 256 B row alignment.
         device.queue.writeTexture(
             { texture },
-            data as Float32Array<ArrayBuffer>,
-            { bytesPerRow: width * 4 },
+            texels as ArrayBufferView<ArrayBuffer>,
+            { bytesPerRow: width * texels.BYTES_PER_ELEMENT },
             [width, height],
         );
         cache.set(id, { id, owner, texture, bindGroup: null, boundTo: null, previewSky });
@@ -44,11 +48,11 @@ export function createTextures(device: GPUDevice) {
     }
 
     return {
-        uploadLevel: (chunk: LevelChunk) =>
-            put(chunkId(chunk.key), chunk.key.fileSetName, chunk, null),
+        uploadLevel: (chunk: F16Chunk) =>
+            put(chunkId(chunk.key), chunk.key.fileSetName, chunk, chunk.bits, 'r16float', null),
         uploadPreview(cell: string, filter: FilterId, grey: GreyImage): void {
             const id = previewId(cell, filter);
-            put(id, id, grey, grey.sky);
+            put(id, id, grey, grey.data, 'r32float', grey.sky);
         },
         has: (id: string) => cache.has(id),
         previewSky: (id: string) => cache.get(id)?.previewSky ?? null,

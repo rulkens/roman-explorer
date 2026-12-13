@@ -1,0 +1,87 @@
+{
+    "version": 2,
+    "id": "nasa-galactic-centre",
+    "name": "NASA Galactic Centre",
+    "updatedAt": "2026-12-13T00:00:00.000Z",
+    "mix": [
+        {
+            "filter": "F062",
+            "color": [0, 0, 1]
+        },
+        {
+            "filter": "F106",
+            "color": [0, 0, 1]
+        },
+        {
+            "filter": "F158",
+            "color": [0, 1, 0]
+        },
+        {
+            "filter": "F184",
+            "color": [1, 0, 0]
+        },
+        {
+            "filter": "F213",
+            "color": [1, 0, 0]
+        }
+    ],
+    "steps": [
+        {
+            "kind": "background"
+        },
+        {
+            "kind": "normalise",
+            "low": 10,
+            "high": 99.5,
+            "perFilter": {
+                "F062": {
+                    "gain": 0.55
+                },
+                "F106": {
+                    "gain": 0.55
+                },
+                "F158": {
+                    "gain": 0.55
+                },
+                "F184": {
+                    "gain": 2.6
+                },
+                "F213": {
+                    "gain": 2.6
+                }
+            }
+        },
+        {
+            "kind": "stretch",
+            "curve": "asinh",
+            "black": 0,
+            "white": 20,
+            "softness": 0.05,
+            "soften": "noise",
+            "noiseSigmas": 7
+        },
+        {
+            "kind": "colour",
+            "mode": "hues"
+        },
+        {
+            "kind": "combine",
+            "mode": "screen"
+        },
+        {
+            "kind": "tone",
+            "contrast": 1,
+            "curve": [0, 0.32, 0.6, 0.74, 0.76]
+        },
+        {
+            "kind": "saturation",
+            "saturation": 1.2,
+            "vibrance": 0
+        },
+        {
+            "kind": "display",
+            "gain": 1.3,
+            "opacity": 1
+        }
+    ]
+}

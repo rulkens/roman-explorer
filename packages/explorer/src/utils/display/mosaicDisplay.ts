@@ -1,13 +1,15 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { balanceWeights } from '../color/balanceWeights';
+import { anchorLayers } from './anchorLayers';
 import { layerColours } from '../color/layerColours';
-import { CURVE_KNOTS } from '../../recipes/steps/toneStep.constants';
+import { CURVE_KNOTS } from '../../processingRecipes/steps/toneStep.constants';
 import { layerGroups } from './layerGroups';
+import { localContrastOf } from './localContrastOf';
 import { measuredRanges } from './measuredRanges';
 import { monotoneTangents } from './monotoneTangents';
 import {
@@ -17,32 +19,35 @@ import {
     UNMEASURED_SPREAD,
 } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
-import { luminanceFilter } from '../recipe/luminanceFilter';
-import { mixedLuminance } from '../recipe/mixedLuminance';
-import { stepOf } from '../recipe/stepOf';
+import { luminanceFilter } from '../processingRecipe/luminanceFilter';
+import { mixedLuminance } from '../processingRecipe/mixedLuminance';
+import { stepOf } from '../processingRecipe/stepOf';
 
 /**
- * The one row the overlay draws from: the recipe's steps over the area's effective `mix`, with each
- * filter's sky and spread from its pooled percentiles unless the recipe overrides them, and its pooled σ. Weights
+ * The one row the overlay draws from: the processing recipe's steps over the area's effective `mix`, with each
+ * filter's sky and spread from its pooled percentiles unless the processing recipe overrides them, and its pooled σ. Weights
  * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
  * The luminance step's filter is a layer of its own, though it takes no colour; its amount is 0 unmixed.
- * An absent tone or saturation step draws the identity (TONE_IDENTITY, SATURATION_IDENTITY).
+ * An absent tone, saturation or local contrast step draws the identity (display.constants); balance waits until
+ * every mixed filter is measured (`anchorLayers`).
  */
 export function mosaicDisplay(
-    recipe: Recipe,
+    processingRecipe: ProcessingRecipe,
     mix: MixLayer[],
     stats: Record<FilterId, Histogram>,
     offsets: Record<string, number>,
     sigmas: Record<FilterId, number[][]>,
 ): MosaicDisplay {
-    const { low, high, perFilter } = stepOf(recipe, 'normalise');
-    const colour = stepOf(recipe, 'colour');
-    const { kind: _kind, ...stretch } = stepOf(recipe, 'stretch');
-    const { gain, opacity } = stepOf(recipe, 'display');
-    const { contrast, curve } = recipe.steps.find((s) => s.kind === 'tone') ?? TONE_IDENTITY;
+    const { low, high, perFilter } = stepOf(processingRecipe, 'normalise');
+    const colour = stepOf(processingRecipe, 'colour');
+    const { kind: _kind, ...stretch } = stepOf(processingRecipe, 'stretch');
+    const { gain, opacity } = stepOf(processingRecipe, 'display');
+    const { contrast, curve } =
+        processingRecipe.steps.find((s) => s.kind === 'tone') ?? TONE_IDENTITY;
     const { saturation, vibrance } =
-        recipe.steps.find((s) => s.kind === 'saturation') ?? SATURATION_IDENTITY;
-    const luminance = mixedLuminance(luminanceFilter(recipe), mix);
+        processingRecipe.steps.find((s) => s.kind === 'saturation') ?? SATURATION_IDENTITY;
+    const { kind: _contrastKind, ...localContrast } = localContrastOf(processingRecipe);
+    const luminance = mixedLuminance(luminanceFilter(processingRecipe), mix);
     const groups = layerGroups(layerColours(colour, mix, luminance), mix, luminance);
     const ranges = measuredRanges(
         { low, high },
@@ -67,18 +72,22 @@ export function mosaicDisplay(
         ];
     });
 
+    const balanced = processingRecipe.steps.some((step) => step.kind === 'balance');
+
     return {
         layers,
         groupWeights: balanceWeights(groups.colours),
         stretch,
-        combine: stepOf(recipe, 'combine').mode,
+        combine: stepOf(processingRecipe, 'combine').mode,
         colormap: colour.mode === 'colormap' ? colour.map : null,
-        offsets: recipe.steps.some((step) => step.kind === 'background') ? offsets : {},
-        fade: recipe.steps.find((step) => step.kind === 'fade')?.k ?? null,
+        offsets: processingRecipe.steps.some((step) => step.kind === 'background') ? offsets : {},
+        fade: processingRecipe.steps.find((step) => step.kind === 'fade')?.k ?? null,
         gain,
         opacity,
-        luminance: luminance ? stepOf(recipe, 'luminance').amount : 0,
+        luminance: luminance ? stepOf(processingRecipe, 'luminance').amount : 0,
         tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
         saturation: { saturation, vibrance },
+        localContrast,
+        balance: balanced ? anchorLayers(layers, stats, { low, high }) : null,
     };
 }

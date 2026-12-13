@@ -10,7 +10,7 @@ import { createSkycellCache } from '../../src/services/skycellCache/skycellCache
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
-import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
+import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { selectionChanged } from '../../src/store/selection/actions';
 
 // The stream is faked: it records the resident list it is handed, then "uploads" one chunk per coadd.
@@ -59,7 +59,7 @@ function start() {
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
-        recipe: RECIPE_INITIAL_STATE,
+        processingRecipe: PROCESSING_RECIPE_INITIAL_STATE,
         mosaic: MOSAIC_INITIAL_STATE,
     };
     const channel = stdChannel();

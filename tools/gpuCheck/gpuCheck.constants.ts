@@ -6,14 +6,16 @@ import type { ResolveCase } from './@types/ResolveCase';
 
 export const USAGE =
     'usage: npm run gpu-check -- --url http://[::1]:<port>   (a running explorer dev server)';
-/** Page modules under `page/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
+/** Page modules under `page/checks/`, each exporting a function of its file's name that returns GpuCheckResult[]. */
 export const PAGE_CHECKS = [
-    'nanBilinearCheck',
-    'resolveCheck',
-    'projectionCheck',
-    'noiseCheck',
-    'groupsCheck',
-    'finishCheck',
+    'accumulate/nanBilinearCheck',
+    'frame/resolveCheck',
+    'accumulate/projectionCheck',
+    'accumulate/noiseCheck',
+    'frame/groupsCheck',
+    'frame/finishCheck',
+    'frame/contrastCheck',
+    'frame/balanceCheck',
 ];
 
 /** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
@@ -21,12 +23,18 @@ export const NAN_BILINEAR_TEXTURE = [1, NaN, 3, 5];
 export const ALL_NAN_TEXTURE = [NaN, NaN, NaN, NaN];
 /** Texel (1, 0) is saturated: its tap must count as the layer's white point, not as no data. */
 export const SATURATED_TEXTURE = [1, Infinity, 3, 5];
+/** nan-bilinear-f16: the f16 bits of 1, NaN, +Infinity and 5 as a level chunk's r16float, both edge cases at once. */
+export const NAN_BILINEAR_F16_BITS = new Uint16Array([0x3c00, 0x7e00, 0x7c00, 0x4500]);
+/** The same texels as numbers (f16 holds each exactly), for the hand value. */
+export const NAN_BILINEAR_F16_VALUES = [1, NaN, Infinity, 5];
 export const CHECK_TARGET_PX = 4;
 /** Its uv (0.375) lies between all four taps, none with weight 0. */
 export const CHECK_TEXEL: Vec2 = [1, 1];
 export const CHECK_TOLERANCE = 1e-4;
-/** The resolve's target in the checks: float, so a hand value is compared before the canvas's 8-bit rounding. */
+/** The output pass's target in the checks: float, so a hand value is compared before the canvas's 8-bit rounding. */
 export const CHECK_OUTPUT_FORMAT: GPUTextureFormat = 'rgba32float';
+/** The resolve check's target: the canvas's 8 bits, so its cases compare bytes. */
+export const CHECK_BYTES_FORMAT: GPUTextureFormat = 'rgba8unorm';
 /** `copyTextureToBuffer` needs rows padded to 256 bytes. */
 export const READBACK_ROW_BYTES = 256;
 /** Centre (0, 0) at rotation 0 makes the view basis the identity, so the layer's anchor +x is the view centre.
@@ -73,6 +81,8 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     luminance: 0,
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
+    localContrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
+    balance: null,
 };
 
 /** noiseCheck: a level-1 chunk draw (gutter 1, so a 2x2 texture of equal values samples that value). Each case pools
@@ -107,7 +117,7 @@ export const HALF_FLOAT_TOLERANCE = 1e-3;
 /** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by
  * alpha too. A case's softness texel is the weighted sum, as the composite pass writes it. */
 export const RESOLVE_CASES: ResolveCase[] = [
-    // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the resolve must scale it to (1, 0.5, 0.25),
+    // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the output pass must scale it to (1, 0.5, 0.25),
     // keeping the hue. sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel
     // gives (255, 255, 225) instead.
     {

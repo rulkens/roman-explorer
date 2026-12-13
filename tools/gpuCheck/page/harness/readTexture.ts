@@ -1,18 +1,20 @@
-import { CHECK_TARGET_PX, READBACK_ROW_BYTES } from '../../gpuCheck.constants';
+import { READBACK_ROW_BYTES } from '../../gpuCheck.constants';
 
-/** Runs in the page: a CHECK_TARGET_PX square `texture`'s bytes, rows READBACK_ROW_BYTES apart. */
-export async function readTexture(device: GPUDevice, texture: GPUTexture): Promise<ArrayBuffer> {
-    const px = CHECK_TARGET_PX;
+/** Runs in the page: `texture`'s bytes, rows `rowBytes` apart (a multiple of 256; enough for a CHECK_TARGET_PX square). */
+export async function readTexture(
+    device: GPUDevice,
+    texture: GPUTexture,
+    rowBytes = READBACK_ROW_BYTES,
+): Promise<ArrayBuffer> {
     const readback = device.createBuffer({
-        size: READBACK_ROW_BYTES * px,
+        size: rowBytes * texture.height,
         usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
     const encoder = device.createCommandEncoder();
-    encoder.copyTextureToBuffer(
-        { texture },
-        { buffer: readback, bytesPerRow: READBACK_ROW_BYTES },
-        [px, px],
-    );
+    encoder.copyTextureToBuffer({ texture }, { buffer: readback, bytesPerRow: rowBytes }, [
+        texture.width,
+        texture.height,
+    ]);
     device.queue.submit([encoder.finish()]);
     await readback.mapAsync(GPUMapMode.READ);
     const bytes = readback.getMappedRange().slice(0);

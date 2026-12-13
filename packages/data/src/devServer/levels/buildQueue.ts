@@ -1,3 +1,4 @@
+import { createLimiter } from './createLimiter';
 import type { BuildQueue } from '../../@types/devServer/BuildQueue';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 import type { LevelManifest } from '../../@types/levels/LevelManifest';
@@ -12,26 +13,9 @@ export function createBuildQueue(
     limit: number,
 ): BuildQueue {
     const pending = new Map<string, Promise<LevelManifest>>();
-    const queued: (() => void)[] = [];
-    let running = 0;
-    // A finished build hands its slot straight to the next in line, so `running` stays put.
-    const acquire = () =>
-        running < limit
-            ? (running++, Promise.resolve())
-            : new Promise<void>((go) => queued.push(go));
-    const release = () => {
-        const next = queued.shift();
-        if (next) next();
-        else running--;
-    };
-    async function run(coadd: CoaddRef): Promise<LevelManifest> {
-        await acquire();
-        try {
-            return await build(coadd);
-        } finally {
-            release();
-            pending.delete(coadd.fileSetName);
-        }
+    const limited = createLimiter(limit);
+    function run(coadd: CoaddRef): Promise<LevelManifest> {
+        return limited(() => build(coadd)).finally(() => pending.delete(coadd.fileSetName));
     }
     return {
         ensure(coadd) {
@@ -41,7 +25,5 @@ export function createBuildQueue(
             pending.set(coadd.fileSetName, job);
             return job;
         },
-        inFlight: () => running,
-        waiting: () => queued.length,
     };
 }

@@ -9,10 +9,11 @@ import type { SigmaGrid } from './SigmaGrid';
  * Sizes are in pixels; `wcs` places the core on the sky.
  * `histogram` is of `HISTOGRAM_LEVEL`; `edgeBin` is the edges file's binning.
  * `sigma` is each level's sky noise.
+ * Early v4 manifests also carry an unread `sky`; it parses.
  */
 export type LevelManifest = {
     format: 'rx-levels';
-    version: 3;
+    version: 4;
     coadd: CoaddRef;
     filter: FilterId;
     corePx: number;

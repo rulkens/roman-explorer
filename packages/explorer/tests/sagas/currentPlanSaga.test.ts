@@ -18,13 +18,15 @@ const cell: Skycell = {
     filters: ['F106', 'F129', 'F158', 'F213'].map(entry),
 };
 
-test("the recipe's mix reaches the plan's layers, restricted to the area, colour left to the display", async () => {
+test("the processing recipe's mix reaches the plan's layers, restricted to the area, colour left to the display", async () => {
     const skycellCache = createSkycellCache();
     mergeSkycells(skycellCache, [cell], []);
     const state = {
         selection: { current: { kind: 'skycells', names: ['c1'] } },
         skycells: { area: { status: 'ready' } },
-        recipe: { current: { mix: [{ filter: 'F106', color: [1, 0, 1] }, { filter: 'F213' }] } },
+        processingRecipe: {
+            current: { mix: [{ filter: 'F106', color: [1, 0, 1] }, { filter: 'F213' }] },
+        },
     };
     const plan: MosaicPlan = await runSaga(
         { getState: () => state, context: { skycellCache } },

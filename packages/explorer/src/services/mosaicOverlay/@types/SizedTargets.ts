@@ -1,10 +1,10 @@
 import type { FramePasses } from './FramePasses';
 
 /**
- * The part of a frame that follows the canvas size: the targets and the bind groups that read them.
- * The frame loop rebuilds it, destroying the old targets, whenever the canvas changes size.
+ * The part of one view's frame that follows its size: the targets and the bind groups that read them.
+ * The frame loop rebuilds a view's set, destroying the old targets, whenever that view's size changes.
  */
 export type SizedTargets = Pick<
     FramePasses,
-    'members' | 'sums' | 'softnesses' | 'luminance' | 'compositeGroup' | 'resolveGroup'
+    'members' | 'sums' | 'softnesses' | 'luminance' | 'display' | 'compositeGroup' | 'resolveGroup'
 >;

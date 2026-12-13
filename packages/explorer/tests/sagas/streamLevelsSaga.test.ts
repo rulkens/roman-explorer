@@ -6,8 +6,11 @@ import { expect, test, vi } from 'vitest';
 import type { ResidentChunks } from '../../src/@types/levels/ResidentChunks';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
+import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import { mosaicProgress } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
+import { stepPatched } from '../../src/store/processingRecipe/actions';
+import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { streamLevelsSaga } from '../../src/store/mosaic/mosaicSaga/streamLevelsSaga';
 import { viewSettled } from '../../src/store/sky/actions';
 
@@ -69,8 +72,11 @@ function start(
         initialView = centred,
         mosaic = MOSAIC_INITIAL_STATE,
         resident = { ids: [] } as ResidentChunks,
+        processingRecipe = PROCESSING_RECIPE_INITIAL_STATE.current,
     } = {},
 ) {
+    // The store the saga selects from; a test swaps `processingRecipe.current` before it puts a processing recipe action.
+    const state = { mosaic, processingRecipe: { current: processingRecipe } };
     const dispatched: unknown[] = [];
     const calls: Call[] = [];
     const record =
@@ -112,7 +118,7 @@ function start(
         {
             channel,
             dispatch: (action: unknown) => void dispatched.push(action),
-            getState: () => ({ mosaic }),
+            getState: () => state,
             context: {
                 levelSource,
                 mosaicOverlay: overlay,
@@ -122,10 +128,11 @@ function start(
         streamLevelsSaga,
         scene,
         resident,
+        { byFileSet: {} },
     );
     const open = (kind: Call['kind']) =>
         calls.filter((c) => c.kind === kind && !c.settled && !c.signal.aborted);
-    return { calls, open, view, channel, task, overlay, dispatched };
+    return { calls, open, view, channel, task, overlay, dispatched, state };
 }
 
 const answer = (call: Call) =>
@@ -290,4 +297,60 @@ test('a chunk from the previous run is neither refetched nor left uncounted', as
         Array(3).fill(coaddOf(FAR_FILTER).fileSetName),
     );
     second.task.cancel();
+});
+
+test('a contrast edit re-wants nothing; a radius change re-wants the base view', async () => {
+    // 0.45° north of the coadd at fov 0.05°: off screen, and 3σ of a 20″ radius does not reach it; 3σ of 120″ does.
+    const withContrast = (radius: number, compress: number): ProcessingRecipe => ({
+        ...PROCESSING_RECIPE_INITIAL_STATE.current,
+        steps: [
+            ...PROCESSING_RECIPE_INITIAL_STATE.current.steps,
+            { kind: 'localContrast', radius, compress, knee: 0.25, detail: 1 },
+        ],
+    });
+    const { calls, open, channel, task, state } = start(1, {
+        initialView: { ...centred, centre: [10, 20.45], fovDeg: 0.05 },
+        processingRecipe: withContrast(20, 0.5),
+    });
+    const chunkCalls = () => calls.filter((c) => c.kind === 'chunk');
+    await tick();
+    answer(open('manifest')[0]);
+    await tick();
+    expect(chunkCalls()).toEqual([]);
+
+    state.processingRecipe.current = withContrast(20, 0.8);
+    channel.put(stepPatched({ kind: 'localContrast', patch: { compress: 0.8 } }));
+    await tick();
+    expect(chunkCalls()).toEqual([]);
+
+    state.processingRecipe.current = withContrast(120, 0.8);
+    channel.put(stepPatched({ kind: 'localContrast', patch: { radius: 120 } }));
+    await tick();
+    expect(chunkCalls().map((c) => c.key)).toEqual([
+        { fileSetName: coaddOf('F062').fileSetName, level: 5, cx: 0, cy: 0 },
+    ]);
+    task.cancel();
+});
+
+test('a chunk both views want is asked for once', async () => {
+    const processingRecipe: ProcessingRecipe = {
+        ...PROCESSING_RECIPE_INITIAL_STATE.current,
+        steps: [
+            ...PROCESSING_RECIPE_INITIAL_STATE.current.steps,
+            { kind: 'localContrast', radius: 20, compress: 0.5, knee: 0.25, detail: 1 },
+        ],
+    };
+    const { calls, open, task } = start(1, { processingRecipe });
+    await tick();
+    answer(open('manifest')[0]);
+    await tick();
+    for (let step = 0; step < 10 && open('chunk').length > 0; step++) {
+        open('chunk').forEach(answer);
+        await tick();
+    }
+    const asked = calls.filter((c) => c.kind === 'chunk').map((c) => JSON.stringify(c.key));
+    // The base view's coarse chunks are the screen's: the three coarse chunks, once each.
+    expect(asked).toHaveLength(3);
+    expect(new Set(asked).size).toBe(3);
+    task.cancel();
 });

@@ -30,10 +30,11 @@ async function main(): Promise<void> {
 
         const results: GpuCheckResult[] = [];
         for (const check of PAGE_CHECKS) {
-            const module = `/@fs${fileURLToPath(new URL(`./page/${check}.ts`, import.meta.url))}`;
+            const module = `/@fs${fileURLToPath(new URL(`./page/checks/${check}.ts`, import.meta.url))}`;
+            const exported = check.slice(check.lastIndexOf('/') + 1);
             const ran: GpuCheckResult[] = await page.evaluate(
                 async ([path, name]) => (await import(/* @vite-ignore */ path))[name](),
-                [module, check],
+                [module, exported],
             );
             for (const r of ran) console.log(`${r.name} ${r.pass ? 'PASS' : 'FAIL'}  ${r.detail}`);
             results.push(...ran);

@@ -11,14 +11,16 @@ import { drawableLevel } from '../../../packages/explorer/src/services/mosaicOve
 import { viewBasis } from '../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import {
     mixChanged,
-    recipeChosen,
+    processingRecipeChosen,
     stepEnabled,
     stepPatched,
-} from '../../../packages/explorer/src/store/recipe/actions';
-import { selectMix } from '../../../packages/explorer/src/store/recipe/selectors/selectMix';
+} from '../../../packages/explorer/src/store/processingRecipe/actions';
+import { selectMix } from '../../../packages/explorer/src/store/processingRecipe/selectors/selectMix';
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { skycellCache, store } from '../../../packages/explorer/src/store/store';
+import { devicePx } from '../../../packages/explorer/src/utils/display/devicePx';
 import { chunkId } from '../../../packages/explorer/src/utils/levels/chunkId';
+import { poolStats } from '../../../packages/explorer/src/utils/levels/poolStats';
 import { targetLevel } from '../../../packages/explorer/src/utils/levels/targetLevel';
 import { visibleChunks } from '../../../packages/explorer/src/utils/levels/visibleChunks';
 import type { DrawnState } from '../@types/DrawnState';
@@ -75,7 +77,7 @@ export async function seamSetup({ cells, filters, preset }: SeamField): Promise<
             return { program: entry.program, fileSetName: entry.fileSetName };
         });
     });
-    store.dispatch(recipeChosen(preset));
+    store.dispatch(processingRecipeChosen(preset));
     store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } }));
     // The field's filters, coloured as the preset's own mix colours them (a null mix colours none).
     const mix = selectMix(store.getState()) ?? filters.map((filter) => ({ filter }));
@@ -93,10 +95,13 @@ export function seamGoto(fovDeg: number): void {
     appContext('skyAdapter').setView({ center: geometry.corner, fovDeg, rotationDeg: 0 });
 }
 
-export function seamMode({ soften, fade }: SeamMode): void {
+export function seamMode({ soften, fade, contrast, balance }: SeamMode): void {
     store.dispatch(stepPatched({ kind: 'stretch', patch: { soften } }));
     store.dispatch(stepEnabled({ kind: 'fade', on: fade !== null }));
     if (fade !== null) store.dispatch(stepPatched({ kind: 'fade', patch: { k: fade } }));
+    store.dispatch(stepEnabled({ kind: 'localContrast', on: contrast !== null }));
+    if (contrast !== null) store.dispatch(stepPatched({ kind: 'localContrast', patch: contrast }));
+    store.dispatch(stepEnabled({ kind: 'balance', on: balance }));
 }
 
 export function seamBackground(on: boolean): void {
@@ -122,15 +127,19 @@ export function seamDrawn(): DrawnState {
         }),
     );
     const names = manifests.map((m) => m.coadd.fileSetName);
-    const pooled = names.filter((n) => mosaic.pooled.includes(n)).length;
+    // The plan is exactly these coadds, so its pools are these manifests pooled, count for count.
+    const expected = Object.entries(poolStats(manifests).stats);
+    const pooled = expected.filter(([filter, { counts }]) =>
+        mosaic.stats[filter]?.counts.every((count, bin) => count === counts[bin]),
+    ).length;
     const offsets = names.filter((n) => n in mosaic.offsets).length;
     const atTarget = Object.values(levels).filter((l) => l === target).length;
     const drawn =
         mosaic.status === 'ready' &&
         atTarget === names.length &&
-        pooled === names.length &&
+        pooled === expected.length &&
         offsets === names.length;
-    const detail = `status ${mosaic.status}, target L${target}, ${atTarget}/${names.length} drawn there, pooled ${pooled}, offsets ${offsets}`;
+    const detail = `status ${mosaic.status}, target L${target}, ${atTarget}/${names.length} drawn there, pooled ${pooled}/${expected.length} filters, offsets ${offsets}`;
     return { drawn, detail, levels };
 }
 
@@ -142,8 +151,7 @@ export function drawnOffsets(): Record<string, number> {
 export function seamMidpoints(): (Vec2 | null)[] {
     const view = readView();
     const m = viewBasis(view.centre, view.rotationDeg);
-    const width = Math.round(view.size[0] * view.dpr);
-    const height = Math.round(view.size[1] * view.dpr);
+    const [width, height] = devicePx(view);
     return geometry.boundaries.map((line) => {
         const { mid } = linePixels(line, (sky) => screenOf(m, view, sky), width, height);
         return mid === null ? null : [(mid % width) / view.dpr, Math.floor(mid / width) / view.dpr];

@@ -7,7 +7,7 @@ import { INVENTORY, MOC, SEED } from './buildIndex.constants';
 import { coverageMocs } from './utils/coverage/coverageMocs';
 import { pixelFilterCounts } from './utils/coverage/pixelFilterCounts';
 import { skycellPixels } from './utils/coverage/skycellPixels';
-import { groupSkycells } from './utils/groupSkycells';
+import { groupSkycells } from './utils/skycells/groupSkycells';
 import { seedSql } from './utils/seedSql/seedSql';
 
 const rows: InventoryRow[] = [];

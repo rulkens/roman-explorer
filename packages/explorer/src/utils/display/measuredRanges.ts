@@ -1,8 +1,8 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/steps/NormaliseStep';
+import type { NormaliseStep } from '@roman-explorer/shared/@types/processingRecipe/steps/NormaliseStep';
 import { histogramPercentile } from '@roman-explorer/data/utils/levels/histogramPercentile';
-import type { MeasuredRange } from '../../@types/recipe/MeasuredRange';
+import type { MeasuredRange } from '../../@types/processingRecipe/MeasuredRange';
 
 /**
  * Each measured filter's sky and spread (MJy/sr) from its pooled histogram; a filter without one is absent. The sky

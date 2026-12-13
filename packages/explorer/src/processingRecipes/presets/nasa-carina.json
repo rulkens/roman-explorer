@@ -1,0 +1,108 @@
+{
+    "version": 2,
+    "id": "nasa-carina",
+    "name": "NASA Carina",
+    "updatedAt": "2026-12-13T00:00:00.000Z",
+    "mix": [
+        {
+            "filter": "F062",
+            "color": [0, 0, 1]
+        },
+        {
+            "filter": "F087",
+            "color": [0, 0, 1]
+        },
+        {
+            "filter": "F106",
+            "color": [0, 1, 0]
+        },
+        {
+            "filter": "F129",
+            "color": [0, 1, 0]
+        },
+        {
+            "filter": "F158",
+            "color": [1, 0, 0]
+        },
+        {
+            "filter": "F184",
+            "color": [1, 0, 0]
+        },
+        {
+            "filter": "F213",
+            "color": [1, 0, 0]
+        }
+    ],
+    "steps": [
+        {
+            "kind": "background"
+        },
+        {
+            "kind": "normalise",
+            "low": 0.5,
+            "high": 99.5,
+            "perFilter": {
+                "F106": {
+                    "gain": 1.3
+                },
+                "F129": {
+                    "gain": 1.3
+                },
+                "F158": {
+                    "gain": 1.55
+                },
+                "F184": {
+                    "gain": 1.55
+                },
+                "F213": {
+                    "gain": 1.55
+                },
+                "F062": {
+                    "gain": 1.3
+                },
+                "F087": {
+                    "gain": 1.3
+                }
+            }
+        },
+        {
+            "kind": "stretch",
+            "curve": "asinh",
+            "black": 0,
+            "white": 20,
+            "softness": 0.03,
+            "soften": "noise",
+            "noiseSigmas": 7
+        },
+        {
+            "kind": "colour",
+            "mode": "hues"
+        },
+        {
+            "kind": "combine",
+            "mode": "screen"
+        },
+        {
+            "kind": "localContrast",
+            "radius": 8,
+            "compress": 0.5,
+            "knee": 0.16,
+            "detail": 1.3
+        },
+        {
+            "kind": "tone",
+            "contrast": 1,
+            "curve": [0.12, 0.42, 0.7, 0.86, 0.96]
+        },
+        {
+            "kind": "saturation",
+            "saturation": 1.05,
+            "vibrance": 0
+        },
+        {
+            "kind": "display",
+            "gain": 0.94,
+            "opacity": 1
+        }
+    ]
+}

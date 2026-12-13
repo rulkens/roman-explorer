@@ -1,4 +1,4 @@
-import type { LevelChunk } from '@roman-explorer/data/@types/levels/LevelChunk';
+import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
 import type { LevelImage } from '@roman-explorer/data/@types/levels/LevelImage';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import type { LevelRequest } from './LevelRequest';
@@ -11,6 +11,6 @@ import type { LevelRequest } from './LevelRequest';
 export type LevelResult = { request: LevelRequest } & (
     | { kind: 'manifest'; manifest: LevelManifest }
     | { kind: 'edges'; edges: LevelImage }
-    | { kind: 'chunk'; chunk: LevelChunk }
+    | { kind: 'chunk'; chunk: F16Chunk }
     | { kind: 'failed' }
 );

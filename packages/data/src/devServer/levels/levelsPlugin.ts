@@ -63,6 +63,19 @@ async function send(
 }
 
 /**
+ * A chunk or the edges file as the store holds it, already gzipped: sent whatever `Accept-Encoding` says
+ * (every browser takes gzip), never zipped again.
+ */
+function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
+    res.writeHead(200, {
+        'Content-Type': 'application/octet-stream',
+        'Content-Encoding': 'gzip',
+        'Content-Length': gzipped.length,
+    });
+    res.end(gzipped);
+}
+
+/**
  * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: the
  * manifest request answers 202 at once and the client polls, so neither a slow build nor a
  * client that hangs up ever holds or cancels it. A failed build answers the next manifest
@@ -112,11 +125,11 @@ function levelsMiddleware(
             return send(req, res, 202, 'text/plain', '');
         }
         if (!(await store.readManifest(fileSetName))) return send(req, res, 404, 'text/plain', '');
-        const bytes =
+        const gzipped =
             route.kind === 'chunk'
                 ? await store.readChunk(route.key)
                 : await store.readEdges(fileSetName);
-        return send(req, res, 200, 'application/octet-stream', bytes);
+        return sendStored(res, gzipped);
     }
 
     return (req, res, next) => {

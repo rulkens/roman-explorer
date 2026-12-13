@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { coverageByFilter } from '../../utils/selection/coverageByFilter';
 import FilterChart from '../FilterChart/FilterChart';
 import { SELECT_HINT } from '../shared/selectHint.constants';

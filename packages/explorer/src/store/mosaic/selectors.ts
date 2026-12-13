@@ -6,7 +6,7 @@ export function selectMosaic({ mosaic }: RootState): MosaicState {
     return mosaic;
 }
 
-/** Each filter's σ pool (session-wide); `everyFilterHasSigma` reads it against the area's mix. */
+/** Each filter's σ pool over the current area's coadds; `everyFilterHasSigma` reads it against the area's mix. */
 export function selectSigmas({ mosaic }: RootState): Record<FilterId, number[][]> {
     return mosaic.sigmas;
 }

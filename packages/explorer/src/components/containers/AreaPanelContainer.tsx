@@ -1,13 +1,13 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { mosaicRetried } from '../../store/mosaic/actions';
-import { mixChanged } from '../../store/recipe/actions';
+import { mixChanged } from '../../store/processingRecipe/actions';
 import { selectionCleared } from '../../store/selection/actions';
 import { useAppDispatch, useAppSelector, useSkycellCache } from '../../store/hooks';
 import { layerColours } from '../../utils/color/layerColours';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
 import { mixFor } from '../../utils/color/mixFor';
-import { mixedLuminance } from '../../utils/recipe/mixedLuminance';
+import { mixedLuminance } from '../../utils/processingRecipe/mixedLuminance';
 import { coverageByFilter } from '../../utils/selection/coverageByFilter';
 import { formatExposure } from '../../utils/selection/formatExposure';
 import { programIds } from '../../utils/selection/programIds';
@@ -15,12 +15,12 @@ import { resolveSelection } from '../../utils/selection/resolveSelection';
 import { typicalExposure } from '../../utils/selection/typicalExposure';
 import AreaPanel from '../AreaPanel/AreaPanel';
 import ExposureControlsContainer from './ExposureControlsContainer';
-import RecipeRowContainer from './RecipeRowContainer';
+import ProcessingRecipeRowContainer from './ProcessingRecipeRowContainer';
 import StepEditorContainer from './StepEditorContainer';
 import { selectMosaic } from '../../store/mosaic/selectors';
-import { selectColourStep } from '../../store/recipe/selectors/selectColourStep';
-import { selectLuminanceFilter } from '../../store/recipe/selectors/selectLuminanceFilter';
-import { selectMix } from '../../store/recipe/selectors/selectMix';
+import { selectColourStep } from '../../store/processingRecipe/selectors/selectColourStep';
+import { selectLuminanceFilter } from '../../store/processingRecipe/selectors/selectLuminanceFilter';
+import { selectMix } from '../../store/processingRecipe/selectors/selectMix';
 import { selectCurrentSelection } from '../../store/selection/selectors';
 import { selectAreaStatus, selectGeneration } from '../../store/skycells/selectors';
 
@@ -66,15 +66,15 @@ function AreaPanelContainer(): ReactNode {
             luminance={shownLuminance}
             colormap={colourStep.mode === 'colormap'}
             mosaic={mosaic}
-            recipeControls={
+            processingRecipeControls={
                 <>
-                    <RecipeRowContainer />
+                    <ProcessingRecipeRowContainer />
                     <ExposureControlsContainer mix={shown} />
                 </>
             }
             steps={<StepEditorContainer mix={shown} />}
             devServer={import.meta.env.DEV}
-            // A pick edits the recipe's whole mix, so entries this area lacks survive it.
+            // A pick edits the processing recipe's whole mix, so entries this area lacks survive it.
             onPick={(filter, pick) =>
                 dispatch(mixChanged(mixAfterPick(mix, coverage, filter, pick)))
             }

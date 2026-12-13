@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseSRegion } from '../../src/utils/parseSRegion';
+import { parseSRegion } from '../../src/utils/skycells/parseSRegion';
 
 test('parseSRegion parses the double-space MAST polygon', () => {
     const region =
