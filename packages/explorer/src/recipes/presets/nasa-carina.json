@@ -77,9 +77,14 @@
             "mode": "screen"
         },
         {
+            "kind": "tone",
+            "contrast": 1,
+            "curve": [0.12, 0.42, 0.7, 0.88, 1]
+        },
+        {
             "kind": "saturation",
-            "saturation": 1.15,
-            "vibrance": 0.3
+            "saturation": 0.5,
+            "vibrance": 0
         },
         {
             "kind": "display",
