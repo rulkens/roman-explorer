@@ -17,6 +17,7 @@ function states(soften: 'fixed' | 'noise', sigmaAvailable: boolean) {
             spec(key),
             (k) => values[k],
             (k) => drawn[k],
+            false,
         ),
     );
 }
@@ -33,5 +34,13 @@ describe('fieldState', () => {
 
     it('fixed without σ is as with it', () => {
         expect(states('fixed', false)).toEqual(['shown', 'hidden']);
+    });
+});
+
+describe('fieldState of an idle step', () => {
+    it('disables every field, with or without showWhen', () => {
+        const none = () => undefined;
+        expect(fieldState(spec('black'), none, none, true)).toBe('disabled');
+        expect(fieldState(spec('softness'), none, none, true)).toBe('disabled');
     });
 });

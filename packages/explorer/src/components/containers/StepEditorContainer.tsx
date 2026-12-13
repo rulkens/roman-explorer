@@ -15,6 +15,7 @@ import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions'
 import { selectCurrentRecipe } from '../../store/recipe/selectors';
 import { layerColours } from '../../utils/color/layerColours';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
+import { stepIdles } from '../../utils/recipe/stepIdles';
 import { measuredRange } from '../../utils/recipe/measuredRange';
 import { stepOf } from '../../utils/recipe/stepOf';
 import { stepSummary } from '../../utils/recipe/stepSummary';
@@ -46,14 +47,20 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
             ),
         [filters, stats, low, high],
     );
+    const idles = useMemo(
+        () => stepIdles(recipe.steps, { sigmaAvailable, mixed: filters }),
+        [recipe.steps, sigmaAvailable, filters],
+    );
     const summaries = useMemo(() => {
         const out: Partial<Record<StepKind, string>> = Object.fromEntries(
             recipe.steps.map((step) => [step.kind, stepSummary(step)]),
         );
+        for (const [kind, note] of Object.entries(idles))
+            out[kind as StepKind] = `${out[kind as StepKind]} · ${note}`;
         if (out.background)
             out.background = backgroundSummary(out.background, Object.keys(offsets).length);
         return out;
-    }, [recipe.steps, offsets]);
+    }, [recipe.steps, offsets, idles]);
 
     function onField(kind: StepKind, key: string, value: unknown) {
         if (kind !== 'colour' || key !== 'mode') {
@@ -96,6 +103,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
             filters={filters}
             measured={measured}
             sigmaAvailable={sigmaAvailable}
+            idles={idles}
             onEnable={onEnable}
             onField={onField}
             onFilterNumber={onFilterNumber}
