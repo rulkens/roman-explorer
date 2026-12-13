@@ -11,6 +11,10 @@ import { fieldValue } from '../../../utils/recipe/fieldValue';
 import StepField from '../../recipe/StepField/StepField';
 import styles from './ExposureControls.module.css';
 
+/**
+ * Props of the panel's exposure sliders: the current recipe's steps and a field writer.
+ * `onChange` patches one param, named by its step `kind` and `key`.
+ */
 export type ExposureControlsProps = {
     readonly steps: Step[];
     readonly onChange: (kind: StepKind, key: string, value: unknown) => void;

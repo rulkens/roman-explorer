@@ -9,7 +9,7 @@ import styles from './MixLegend.module.css';
 
 /**
  * Props of the mix legend: one swatch per entry of `colors`.
- * `colors` come from `mixColors`, so automatic hues are already resolved.
+ * `colors` are each filter's colour under the recipe (`layerColours`): mode and picks resolved.
  */
 export type MixLegendProps = {
     readonly colors: FilterColor[];

@@ -17,6 +17,10 @@ import StepRow from '../StepRow/StepRow';
 import { PREPARE_HEADING, RENDER_HEADING, STEP_OFF_SUMMARY } from './StepEditor.constants';
 import styles from './StepEditor.module.css';
 
+/**
+ * Props of the step editor: the current recipe's steps and the edits it can make.
+ * `filters` and `measured` feed the per-filter fields of an open step.
+ */
 export type StepEditorProps = {
     readonly steps: Step[];
     /** Per step in the recipe; a step it lacks is switched off. */

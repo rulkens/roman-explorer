@@ -4,10 +4,11 @@ import type { LevelImage } from '../levels/LevelImage';
 import type { LevelManifest } from '../levels/LevelManifest';
 
 /**
- * The on-disk level cache, one folder per file set. `write` lands the manifest last, so a
- * manifest from `readManifest` means every chunk and the edges exist; null means none, or one
- * built with other `LEVEL_BUILD_FIELDS` (version, sizes), which then rebuilds. Reads return the RXL1 bytes as written; callers have validated `fileSetName`
- * (it becomes a path).
+ * The on-disk cache of coadd float pyramids, one folder per file set.
+ * `write` lands the manifest last: a manifest from `readManifest` means its chunks and edges exist.
+ * `readManifest` gives null when there is none, or for one built with other `LEVEL_BUILD_FIELDS`
+ * (version, sizes), which then rebuilds.
+ * Reads return the RXL1 bytes as written; callers have validated `fileSetName` (it becomes a path).
  */
 export type LevelStore = {
     readManifest(fileSetName: string): Promise<LevelManifest | null>;

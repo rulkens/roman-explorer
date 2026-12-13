@@ -22,6 +22,10 @@ import { withFilterOverride } from '../../utils/recipe/withFilterOverride';
 import StepEditor from '../recipe/StepEditor/StepEditor';
 import { backgroundSummary } from '../recipe/StepEditor/StepEditor.constants';
 
+/**
+ * Props of the container that wires the step editor to the current recipe.
+ * Only the mix comes in: its filters pick the per-filter rows and their measurements.
+ */
 export type StepEditorContainerProps = {
     /** The area's effective mix, as the panel shows it. */
     readonly mix: MixLayer[];

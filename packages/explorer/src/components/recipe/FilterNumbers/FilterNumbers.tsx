@@ -18,6 +18,11 @@ import {
 } from './FilterNumbers.constants';
 import styles from './FilterNumbers.module.css';
 
+/**
+ * Props of the normalise step's per-filter override table.
+ * `specs` are its columns, `filters` its rows, `perFilter` the overrides typed so far.
+ * `onChange` without a value clears that override.
+ */
 export type FilterNumbersProps = {
     readonly specs: Extract<FieldSpec, { type: 'filterNumbers' }>[];
     readonly filters: FilterId[];

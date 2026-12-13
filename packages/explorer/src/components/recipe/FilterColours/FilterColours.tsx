@@ -11,6 +11,10 @@ import { fromCssHex } from '../../../utils/color/css/fromCssHex';
 import { NO_COLOUR, swatchLabel } from './FilterColours.constants';
 import styles from './FilterColours.module.css';
 
+/**
+ * Props of the fixed colour mode's swatches, one per filter in `filters`.
+ * `colours` are sRGB 0-1 by filter; a filter missing from it shows `NO_COLOUR`.
+ */
 export type FilterColoursProps = {
     readonly label: string;
     readonly filters: FilterId[];
