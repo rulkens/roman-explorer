@@ -2,12 +2,12 @@
 .header {
     display: flex;
     align-items: baseline;
-    width: 100%;
+    inline-size: 100%;
     padding: var(--space-3) 0 var(--space-2);
     background: transparent;
     border: 0;
     font: inherit;
-    text-align: left;
+    text-align: start;
     cursor: pointer;
     user-select: none;
 }
@@ -23,7 +23,7 @@
     display: inline-block;
     font-size: var(--font-size-sm);
     color: var(--color-fg-ghost);
-    margin-right: var(--space-3);
+    margin-inline-end: var(--space-3);
     transition: var(--transition-chevron), var(--transition-color);
 }
 
@@ -58,11 +58,11 @@
 }
 
 .body {
-    min-height: 0;
+    min-block-size: 0;
     overflow: hidden;
-    padding-left: var(--space-5);
-    margin-left: var(--space-2);
-    border-left: 1px solid var(--border-divider);
+    padding-inline-start: var(--space-5);
+    margin-inline-start: var(--space-2);
+    border-inline-start: 1px solid var(--border-divider);
     opacity: 0;
     transition: var(--transition-fade);
 }

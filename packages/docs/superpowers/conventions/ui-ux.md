@@ -102,6 +102,9 @@ Report: packages/docs/superpowers/conventions/ui-ux.md self-check, two screensho
   reserved spacer elements, no literal pixel values. When a shared component cannot do what a surface needs,
   make an own component of it instead of bending the shared one with CSS. Why: "no css workaround, proper,
   2026 implementations of modern CSS".
+  A px is a 1px hairline, a 2px border/outline/shadow, or an off-scale length on a line marked
+  `/* geometry: <why> */`, which also allows a physical property for a picture's own x/y axes
+  (`cssLogicalProperties` and `cssRawPixels` tests).
 - **Space shows grouping.** Related things are closer to each other than to anything else; a border or
   panel is added only when space cannot do it. Edges align to a shared line. [NN-proximity, NN-region, HIG-layout]
 - **Hierarchy by weight and colour before size.** At most three text sizes in one view; secondary text

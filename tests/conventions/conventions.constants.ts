@@ -30,3 +30,17 @@ export const MAX_SELECTORS_PER_FILE = 5;
 
 /** Properties whose `<name>-*` siblings are not their longhands (`position-area` is no part of `position`). */
 export const CSS_NON_SHORTHANDS = ['position'];
+
+/** A trailing `/* geometry: <why> *\/` on a CSS line exempts it from the logical-property and raw-px rules; the reason is required. */
+export const CSS_GEOMETRY_MARKER = /\/\*\s*geometry:\s*(\S[^*]*?)\s*\*\//;
+/** Physical box and inset properties; each has a logical twin (`inset-inline-start`, `block-size`, `margin-block-end`…). */
+export const CSS_PHYSICAL_PROPERTY =
+    /^(top|right|bottom|left|(min-|max-)?(width|height)|(margin|padding|scroll-margin|scroll-padding)-(top|right|bottom|left)|border-(top|right|bottom|left)(-\w+)?|border-(top|bottom)-(left|right)-radius)$/;
+/** Physical keywords where a logical one exists (`text-align: start`). */
+export const CSS_PHYSICAL_VALUES: Readonly<Record<string, readonly string[]>> = {
+    'text-align': ['left', 'right'],
+    float: ['left', 'right'],
+    clear: ['left', 'right'],
+};
+/** Where a 2px length is a stroke, not a gap: focus rings, borders, rims. 1px is allowed anywhere. */
+export const CSS_HAIRLINE_PROPERTY = /^(border|outline|box-shadow)/;

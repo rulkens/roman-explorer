@@ -7,10 +7,10 @@
     appearance: none;
     -webkit-appearance: none;
     position: relative;
-    width: 28px;
-    height: 16px;
+    inline-size: 28px; /* geometry: the switch's track */
+    block-size: var(--space-8);
     border: 1px solid var(--border-control);
-    border-radius: 999px;
+    border-radius: 999px; /* geometry: fully round ends */
     background: var(--surface-control);
     cursor: pointer;
     flex-shrink: 0;
@@ -22,10 +22,10 @@
 .pillToggle::before {
     content: '';
     position: absolute;
-    top: 1px;
-    left: 1px;
-    width: 12px;
-    height: 12px;
+    inset-block-start: 1px;
+    inset-inline-start: 1px;
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
     border-radius: 50%;
     background: var(--color-fg-muted);
     transition: transform var(--duration-base) ease;
@@ -44,7 +44,7 @@
 }
 
 .pillToggle:checked::before {
-    transform: translateX(12px);
+    transform: translateX(var(--space-6));
 }
 
 .pillToggle:focus-visible {

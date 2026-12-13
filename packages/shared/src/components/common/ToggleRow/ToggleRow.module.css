@@ -9,9 +9,9 @@
 }
 
 /* Phones: a full touch-height row, so neighbouring switches' hit areas never overlap. */
-@media (max-width: 640px) {
+@media (width <= 640px) {
     .root {
-        min-height: var(--touch-target);
+        min-block-size: var(--touch-target);
         padding-block: 0;
     }
 }
