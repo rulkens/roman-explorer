@@ -17,7 +17,7 @@ export const EDGE_SIDES: readonly EdgeSide[] = ['xLow', 'xHigh', 'yLow', 'yHigh'
 /**
  * asinh(v) range and bin count of the level histogram: v of about -74 to 11 000 MJy/sr. A bin is
  * 15/N · √(1 + v²) MJy/sr wide: 0.0009 at a 0.1 sky, under the darkest level-2 sky σ measured (0.0015).
- * 16 384 is the smallest power of two whose pooled p5/p50 land within 0.1σ of exact; ~35 KB of JSON.
+ * 16 384 is the smallest power of two whose pooled p5/p50 land within 0.1σ of exact; a manifest is ~40 KB of JSON.
  */
 export const HISTOGRAM_BINS = 16384;
 export const HISTOGRAM_ASINH_MIN = -5;
