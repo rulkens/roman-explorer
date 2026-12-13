@@ -7,6 +7,10 @@ import { SELECT_HINT } from '../shared/selectHint.constants';
 import { HOVER_EMPTY_HINT, HOVER_TITLE } from './HoverCard.constants';
 import styles from './HoverCard.module.css';
 
+/**
+ * Props of the card describing the skycell under the pointer.
+ * `skycell` is null when nothing is hovered or the skycell is not in the cache yet.
+ */
 export type HoverCardProps = {
     readonly skycell: Skycell | null;
     /** The mix this skycell is coloured with. */

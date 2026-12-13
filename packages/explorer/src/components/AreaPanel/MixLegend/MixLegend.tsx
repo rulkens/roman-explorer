@@ -9,6 +9,10 @@ import { cssRgb } from '../../../utils/color/css/cssRgb';
 import { MIX_LEGEND_LABEL, MIX_LEGEND_LUMINANCE_LABEL } from './MixLegend.constants';
 import styles from './MixLegend.module.css';
 
+/**
+ * Props of the mix legend: one swatch per entry of `colors`.
+ * `colors` are each filter's colour under the recipe (`layerColours`): mode and picks resolved.
+ */
 export type MixLegendProps = {
     readonly colors: FilterColor[];
     /** The mixed filter the luminance step names, else null. */

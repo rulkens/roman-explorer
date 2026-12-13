@@ -30,6 +30,9 @@ import {
 } from './FilterChart.constants';
 import styles from './FilterChart.module.css';
 
+/**
+ * Props of the filter chart: which filters a set of skycells has, and the colour mix.
+ */
 export type FilterChartProps = {
     /** Lit filters; any other table filter draws as a dim outline. */
     readonly coverage: FilterCoverage[];

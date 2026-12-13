@@ -1,2 +1,5 @@
-/** A 2-vector: [x, y], or [ra, dec] in degrees when it names a sky position. */
+/**
+ * A 2-vector: [x, y].
+ * When it names a sky position it is [ra, dec] in degrees.
+ */
 export type Vec2 = [number, number];

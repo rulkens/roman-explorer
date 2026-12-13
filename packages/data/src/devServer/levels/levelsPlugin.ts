@@ -102,12 +102,11 @@ function levelsMiddleware(
         const { fileSetName } = route.coadd;
         if (route.kind === 'manifest') {
             const reason = failures.get(fileSetName);
-            if (reason !== undefined) {
-                failures.delete(fileSetName);
-                return send(req, res, 500, 'text/plain', reason);
-            }
+            failures.delete(fileSetName);
+            // A build that landed since the failure wins: the reason is stale.
             const manifest = await store.readManifest(fileSetName);
             if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
+            if (reason !== undefined) return send(req, res, 500, 'text/plain', reason);
             queue.ensure(route.coadd).catch(() => {}); // `build` keeps the reason for the next poll
             res.setHeader('Retry-After', RETRY_AFTER_S);
             return send(req, res, 202, 'text/plain', '');

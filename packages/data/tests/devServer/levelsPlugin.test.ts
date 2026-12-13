@@ -6,10 +6,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Connect, ViteDevServer } from 'vite';
 import { afterEach, expect, test } from 'vitest';
+import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { levelsPlugin } from '../../src/devServer/levels/levelsPlugin';
 import { decodeChunk } from '../../src/utils/levels/decodeChunk';
-import { LEVEL_MANIFEST_VERSION } from '../../src/utils/levels/levels.constants';
+import {
+    LEVEL_BUILD_FIELDS,
+    LEVEL_MANIFEST_VERSION,
+} from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
 
@@ -125,11 +129,11 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     const manifest = await fetch(`${origin}${base}/manifest.json`);
     expect(manifest.status).toBe(500);
     expect(await manifest.text()).toMatch(/json/i);
+    // A current manifest but no chunk, so the read fails with an fs error naming its path.
     writeFileSync(
         join(root, coadd.fileSetName, 'manifest.json'),
-        JSON.stringify({ version: LEVEL_MANIFEST_VERSION }),
+        JSON.stringify(LEVEL_BUILD_FIELDS),
     );
-    // A current manifest exists but no chunk does, so the read fails with an fs error naming its path.
     const chunk = await fetch(`${origin}${base}/0/0_0`);
     expect(chunk.status).toBe(500);
     const reason = await chunk.text();
@@ -147,4 +151,20 @@ test('a version-2 manifest on disk counts as absent and rebuilds', async () => {
     expect((await (await fetch(`${origin}${base}/manifest.json`)).json()).version).toBe(
         LEVEL_MANIFEST_VERSION,
     );
+});
+
+test('a failure is not reported once the coadd has been built since', async () => {
+    let failed!: () => void;
+    const failing = new Promise<void>((resolve) => (failed = resolve));
+    const broken: RangeReader = {
+        size: async () => (failed(), Promise.reject(new Error('S3 is down'))),
+        read: async () => new Uint8Array(),
+    };
+    const { root, origin } = await serve(broken);
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
+    await failing;
+    const quiet = { info() {}, warn() {} };
+    await buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), createLevelStore(root), quiet);
+
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
 });

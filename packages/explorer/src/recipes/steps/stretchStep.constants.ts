@@ -1,8 +1,6 @@
 import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const STRETCH_STEP: StepDef<'stretch'> = {
-    kind: 'stretch',
-    order: 4,
     required: true,
     label: 'Stretch',
     defaults: {

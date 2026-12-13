@@ -19,6 +19,14 @@ test('traversal and malformed segments are rejected', () => {
     expect(parseLevelRoute(`${base}/manifest.json/extra`)).toBeNull();
 });
 
+test("a program that is not the file set's rNNNNN is rejected", () => {
+    expect(parseLevelRoute(`/levels/1021/${fileSetName}/manifest.json`)).toBeNull();
+    expect(parseLevelRoute(`/levels/01020/${fileSetName}/manifest.json`)).toEqual({
+        kind: 'manifest',
+        coadd,
+    });
+});
+
 test('the manifest, a chunk and the edges paths parse', () => {
     expect(parseLevelRoute(`${base}/manifest.json`)).toEqual({ kind: 'manifest', coadd });
     expect(parseLevelRoute(`${base}/0/7_7`)).toEqual({

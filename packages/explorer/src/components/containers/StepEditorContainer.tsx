@@ -7,16 +7,22 @@ import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { selectMosaic, selectSigmaAvailable } from '../../store/mosaic/selectors';
+import { selectMosaic } from '../../store/mosaic/selectors';
 import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
 import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
 import { measuredRanges } from '../../utils/display/measuredRanges';
+import { drawnStep } from '../../utils/fields/drawnStep';
 import { stepIdles } from '../../utils/recipe/stepIdles';
 import { stepOf } from '../../utils/recipe/stepOf';
 import { stepSummaries } from '../../utils/recipe/stepSummaries';
 import { withFilterOverride } from '../../utils/recipe/withFilterOverride';
+import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import StepEditor from '../recipe/StepEditor/StepEditor';
 
+/**
+ * Props of the container that wires the step editor to the current recipe.
+ * Only the mix comes in: its filters pick the per-filter rows and their measurements.
+ */
 export type StepEditorContainerProps = {
     /** The area's effective mix, as the panel shows it. */
     readonly mix: MixLayer[];
@@ -25,10 +31,9 @@ export type StepEditorContainerProps = {
 function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const dispatch = useAppDispatch();
     const recipe = useAppSelector(selectCurrentRecipe);
-    const { stats, offsets } = useAppSelector(selectMosaic);
-    const sigmaAvailable = useAppSelector(selectSigmaAvailable);
-
+    const { stats, offsets, sigmas } = useAppSelector(selectMosaic);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
+    const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
     const { low, high } = stepOf(recipe, 'normalise');
     const measured = useMemo(
@@ -39,9 +44,15 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
         () => stepIdles(recipe.steps, { sigmaAvailable, mixed: filters }),
         [recipe.steps, sigmaAvailable, filters],
     );
+    // Summarise what draws: noise softening without σ draws Softness.
     const summaries = useMemo(
-        () => stepSummaries(recipe.steps, idles, Object.keys(offsets).length),
-        [recipe.steps, idles, offsets],
+        () =>
+            stepSummaries(
+                recipe.steps.map((step) => drawnStep(step, sigmaAvailable)),
+                idles,
+                Object.keys(offsets).length,
+            ),
+        [recipe.steps, sigmaAvailable, idles, offsets],
     );
 
     function onField(kind: StepKind, key: string, value: unknown) {

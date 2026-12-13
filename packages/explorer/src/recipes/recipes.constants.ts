@@ -14,6 +14,7 @@ import { SATURATION_STEP } from './steps/saturationStep.constants';
 import { STRETCH_STEP } from './steps/stretchStep.constants';
 import { TONE_STEP } from './steps/toneStep.constants';
 
+/** One entry per step kind, keyed in step order: STEP_KINDS reads the key order. */
 export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     background: BACKGROUND_STEP,
     normalise: NORMALISE_STEP,
@@ -28,9 +29,7 @@ export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
 };
 
 /** Kinds in step order, the order a recipe's steps always come out in. */
-export const STEP_KINDS = (Object.keys(STEP_REGISTRY) as StepKind[]).sort(
-    (a, b) => STEP_REGISTRY[a].order - STEP_REGISTRY[b].order,
-);
+export const STEP_KINDS = Object.keys(STEP_REGISTRY) as StepKind[];
 
 /** Fixed prep, shown read-only above the steps; not part of a recipe. */
 export const PREP_ROWS: PrepRow[] = [
@@ -51,3 +50,9 @@ export const EXPOSURE_FIELDS: ExposureField[] = [
     { kind: 'stretch', key: 'noiseSigmas' },
     { kind: 'display', key: 'opacity' },
 ];
+
+/** Number params that must sit strictly below another of the same step: the shader divides by their span. */
+export const ORDERED_PARAMS = [
+    { kind: 'normalise', low: 'low', high: 'high' },
+    { kind: 'stretch', low: 'black', high: 'white' },
+] as const;

@@ -164,13 +164,22 @@ export async function seamMeasure(zoom: string, background: boolean): Promise<Se
     const stepRow = (kind: string, line: SeamLine, required: boolean): SeamRow => {
         const { a, b } = pixelsOf(line);
         const segments = segmentSteps(data, a, b, SEAM_SEGMENTS);
+        const name = `${kind} ${zoom} L${level} bg-${background ? 'on' : 'off'} ${line.name}`;
+        // No stretch drawn on both sides measures nothing: a required row fails rather than pass vacuously.
+        if (segments.length === 0)
+            return {
+                name,
+                pass: !required,
+                detail: `nothing drawn on both sides (${a.length}|${b.length} px)`,
+                ratio: null,
+            };
         const worstRatio = (steps: ChannelStep[]) => Math.max(...steps.map((s) => s.ratio));
         const steps = segments.reduce((w, s) => (worstRatio(s) > worstRatio(w) ? s : w));
         const pass = segments.every((seg) =>
             seg.every((s) => s.step <= SEAM_STEP_MAX_SIGMA * s.sigma),
         );
         return {
-            name: `${kind} ${zoom} L${level} bg-${background ? 'on' : 'off'} ${line.name}`,
+            name,
             pass: pass || !required,
             detail: `${describeSteps(steps)} worst of ${segments.length}  (${a.length}|${b.length} px)${required ? '' : pass ? '  no step' : '  step shown'}`,
             ratio: required ? worstRatio(steps) : null,

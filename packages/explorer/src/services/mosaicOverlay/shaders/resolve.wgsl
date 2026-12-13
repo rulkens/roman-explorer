@@ -21,9 +21,10 @@ fn srgbEncode(c: vec3f) -> vec3f {
     }
     let mean = (c.r + c.g + c.b) / 3.0;
     if (display.combine == COMBINE_LUPTON) {
-        // Lupton: stretch the shared intensity and scale every channel by the same factor, keeping hue. The
-        // softness is the groups' weight-mean (display.softness everywhere in fixed mode). The channels scale from
-        // black, not 0, so a black below the sky lifts a pixel whose mean is negative.
+        // Lupton: stretch the shared intensity and scale every channel by the same factor. The channels scale
+        // from black, not 0 (Lupton 2004 subtracts the sky), so the hue kept is that of the colour above black: a
+        // black off 0 shifts the raw channel ratios, and a black below the sky lifts a pixel whose mean is
+        // negative. The softness is the groups' weight-mean (display.softness everywhere in fixed mode).
         let soft = textureLoad(softnesses, vec2i(pos.xy), 0).r / s.a;
         let above = mean - display.black;
         c = select(vec3f(0.0), (c - display.black) * stretch(mean, display, soft) / above, above > 0.0);

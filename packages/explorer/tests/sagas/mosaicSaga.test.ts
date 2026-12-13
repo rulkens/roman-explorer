@@ -12,6 +12,7 @@ import { createSkycellCache } from '../../src/services/skycellCache/skycellCache
 import { mosaicCapped, mosaicPreviewsOnly } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
+import { PREVIEW_CONCURRENCY } from '../../src/store/mosaic/mosaicSaga.constants';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
 import { mixChanged, recipeChosen, stepPatched } from '../../src/store/recipe/actions';
 import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
@@ -193,5 +194,22 @@ test('Retry restarts an unchanged plan that left tiles failed, a cache merge doe
     await select();
     expect(fetchPreviewGrey).toHaveBeenCalledTimes(2);
     expect(overlay.uploadPreview).toHaveBeenCalledWith('c0', 'F129', GREY);
+    task.cancel();
+});
+
+test('previews fetch and decode at most PREVIEW_CONCURRENCY at a time, and all of them land', async () => {
+    const { overlay, task, select } = start(cellsOf(20, ['F129', 'F158']));
+    const live = { now: 0, peak: 0 };
+    vi.mocked(fetchPreviewGrey).mockImplementation(async () => {
+        live.peak = Math.max(live.peak, ++live.now);
+        await tick();
+        live.now -= 1;
+        return GREY;
+    });
+    await select();
+    for (let i = 0; i < 40 && vi.mocked(overlay.uploadPreview).mock.calls.length < 40; i++)
+        await tick();
+    expect(live.peak).toBe(PREVIEW_CONCURRENCY);
+    expect(overlay.uploadPreview).toHaveBeenCalledTimes(40);
     task.cancel();
 });
