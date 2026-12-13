@@ -4,6 +4,11 @@ import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 import { createSkyAdapter } from '../../services/skyAdapter/createSkyAdapter';
 import styles from './SkyView.module.css';
 
+/**
+ * Props of the Aladin sky view.
+ * `onReady` gets the sky adapter once Aladin is up.
+ * Keep it stable: a new callback creates the adapter again.
+ */
 export type SkyViewProps = {
     readonly onReady: (adapter: SkyAdapter) => void;
 };

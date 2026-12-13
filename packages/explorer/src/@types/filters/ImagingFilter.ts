@@ -1,4 +1,7 @@
-/** One Roman imaging filter, simplified from the published effective-area plot. */
+/**
+ * One Roman imaging filter, as the filter chart draws it.
+ * Simplified from the published effective-area plot.
+ */
 export type ImagingFilter = {
     readonly id: string;
     /** Band edges, µm. */

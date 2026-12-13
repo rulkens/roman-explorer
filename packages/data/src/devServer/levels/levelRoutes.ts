@@ -34,7 +34,8 @@ function chunkRoute(
 export function parseLevelRoute(pathname: string): LevelRoute | null {
     const [empty, prefix, program, fileSetName, ...rest] = pathname.split('/');
     if (empty !== '' || prefix !== LEVELS_ROUTE_PREFIX) return null;
-    if (!PROGRAM_PATTERN.test(program ?? '') || !FILE_SET_PATTERN.test(fileSetName ?? ''))
+    const named = FILE_SET_PATTERN.exec(fileSetName ?? '');
+    if (!PROGRAM_PATTERN.test(program ?? '') || !named || Number(named[1]) !== Number(program))
         return null;
     const coadd = { program: Number(program), fileSetName };
     if (rest.length === 2) return chunkRoute(coadd, rest[0], rest[1]);

@@ -7,6 +7,7 @@ import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
 import { fetchPreviewGrey } from '../../../services/previewCache/previewCache';
 import { mosaicProgress } from '../actions';
+import { PREVIEW_CONCURRENCY } from '../mosaicSaga.constants';
 import { progressOf } from './utils/progressOf';
 
 function* uploadPreviewSaga(
@@ -28,7 +29,10 @@ function* uploadPreviewSaga(
     yield put(mosaicProgress(progressOf(run)));
 }
 
-/** Every cell's preview in every mixed filter onto the GPU, all at once, counted in the mosaic's progress. A cancel aborts the fetches. */
+/**
+ * Every cell's preview in every mixed filter onto the GPU, PREVIEW_CONCURRENCY at a time, counted in the mosaic's
+ * progress. A cancel aborts the fetches.
+ */
 export function* showPreviewsSaga(overlay: MosaicOverlay, scene: OverlayScene) {
     const previews = scene.cells.flatMap((cell) =>
         cell.coadds.map((coadd) => ({ cell: cell.name, coadd })),
@@ -37,11 +41,22 @@ export function* showPreviewsSaga(overlay: MosaicOverlay, scene: OverlayScene) {
     const abort = new AbortController();
     try {
         yield put(mosaicProgress(progressOf(run)));
-        yield all(
-            previews.map(({ cell, coadd }) =>
-                call(uploadPreviewSaga, overlay, cell, coadd.filter, coadd.ref, run, abort.signal),
-            ),
-        );
+        const queue = [...previews];
+        function* workerSaga() {
+            for (let next = queue.shift(); next; next = queue.shift()) {
+                const { cell, coadd } = next;
+                yield call(
+                    uploadPreviewSaga,
+                    overlay,
+                    cell,
+                    coadd.filter,
+                    coadd.ref,
+                    run,
+                    abort.signal,
+                );
+            }
+        }
+        yield all(Array.from({ length: PREVIEW_CONCURRENCY }, () => call(workerSaga)));
     } finally {
         if ((yield cancelled()) as boolean) abort.abort();
     }

@@ -24,7 +24,8 @@ fewer and better, not more.
 - **Module header ≤ 10 lines.** Loosened from 5 on 2026-09-22: a type file's
   header is the whole of its documentation, and five lines could not say what
   the type is for and how a reader uses it.
-- **Comment lines ≤ half the code lines in the file.**
+- **Comment lines ≤ half the code lines in the file.** Type files are exempt: their
+  doc comments are the documentation (see [Types](#types)).
 - **No cross-file line-number citations.** Name the file and the symbol —
   `buildSkycell`, not `buildSkycell.ts:112-140`. Line numbers in another file rot
   on the next edit there, silently.
@@ -38,6 +39,25 @@ maths unreadable without its derivation.
 Past the budget, one of two things is true. Either the material is not
 load-bearing — cut it. Or it is, but it belongs somewhere durable: link the spec
 or plan instead of inlining a summary that will drift from it.
+
+## Types
+
+**Every exported type has a multi-line doc comment** directly above it (owner ruling,
+2026-12-13): `/**` on its own line, then what the type _is_ and stands for, in domain
+words, then one fact per line (a unit, a field's meaning, a landmine), then ` */`.
+Two to four lines is typical. A component's exported `<Name>Props` counts.
+
+```ts
+/**
+ * One square tile of float pixels (MJy/sr) from a level of a coadd's pyramid.
+ * Its gutter overlaps the neighbouring chunks, so sampling across a chunk edge is seamless.
+ * Gutter pixels past the core edge are NaN.
+ */
+export type LevelChunk = GutteredImage & { key: ChunkKey };
+```
+
+Read the code that builds and uses a type before describing it: a guessed unit is worse
+than none. `tests/conventions/typeDocs.test.ts` enforces the shape, not the truth.
 
 ## Earns its place
 
@@ -72,8 +92,8 @@ where editing this file alone breaks something in another.
   got here. A comment written as a diff is stale the moment the next change lands.
 - **Echoes.** The same fact explained in three files. It has one home; the others
   point at it or say nothing.
-- **Essays on a type.** A `.d.ts` exporting one type needs a line of purpose plus
-  units on the non-obvious fields, not a page.
+- **Essays on a type.** A type needs what it is plus a few facts (see [Types](#types)),
+  not a page.
 - **Decorative banners.** A box-drawing divider carrying no information is
   formatting, not documentation.
 
@@ -84,6 +104,9 @@ already editing it for another reason. A mass comment rewrite is an enormous
 diff with no behaviour change, it cannot be meaningfully reviewed, and it
 destroys `git blame` across the tree — the cost lands on every future
 investigation, which is precisely the thing good comments are supposed to help.
+
+The one exception is the [Types](#types) rule: it landed as a single sweep, so its
+convention test could hold every type from then on.
 
 ## See also
 

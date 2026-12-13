@@ -5,6 +5,10 @@ import type { LayerId } from '../../@types/layers/LayerId';
 import { DEBUG_TITLE, LAYERS_HEADING } from './DebugToolbar.constants';
 import styles from './DebugToolbar.module.css';
 
+/**
+ * Props of the debug toolbar: one toggle row per sky layer.
+ * `layers` come in LAYERS order, each with its current visibility.
+ */
 export type DebugToolbarProps = {
     readonly layers: readonly { id: LayerId; label: string; visible: boolean }[];
     readonly onToggleLayer: (id: LayerId) => void;

@@ -19,7 +19,7 @@ struct Layer {
 struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 
 @vertex fn vs_accumulate(@location(0) offset: vec3f, @location(1) uv: vec2f) -> VOut {
-    return VOut(vec4f(skyToClip(layer.anchor, offset), 0.0, 1.0), uv);
+    return VOut(skyToClip(layer.anchor, offset), uv);
 }
 
 @fragment fn fs_accumulate(in: VOut) -> @location(0) vec4f {

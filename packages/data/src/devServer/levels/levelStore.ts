@@ -3,7 +3,7 @@ import { dirname, join, resolve, sep } from 'node:path';
 import type { ChunkKey } from '../../@types/levels/ChunkKey';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
 import { encodeChunk } from '../../utils/levels/encodeChunk';
-import { LEVEL_MANIFEST_VERSION } from '../../utils/levels/levels.constants';
+import { LEVEL_BUILD_FIELDS } from '../../utils/levels/levels.constants';
 import {
     CHUNK_EXTENSION,
     EDGES_FILE,
@@ -40,7 +40,11 @@ export function createLevelStore(root: string): LevelStore {
                 throw error;
             });
             const manifest = text === null ? null : JSON.parse(text);
-            return manifest?.version === LEVEL_MANIFEST_VERSION ? manifest : null;
+            // One built with other build constants (a version or gutter change) is absent: it rebuilds.
+            const current = Object.entries(LEVEL_BUILD_FIELDS).every(
+                ([key, value]) => manifest?.[key] === value,
+            );
+            return current ? manifest : null;
         },
         readChunk: async (key) => readFile(chunkPath(key)),
         readEdges: async (fileSetName) => readFile(join(dirOf(fileSetName), EDGES_FILE)),

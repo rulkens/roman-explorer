@@ -43,3 +43,6 @@ export const DISPLAY_WRITERS: string[] = [
 export const RESIDENT_CHUNK_LIMIT = 256;
 /** Progress is put on chunks of this level or coarser only: a fine level is hundreds of arrivals. */
 export const COARSE_PROGRESS_LEVEL = 3;
+
+/** Previews fetched and decoded at once: past the browser's connection limit more only queue, while each decode holds ~5 MB. */
+export const PREVIEW_CONCURRENCY = 6;

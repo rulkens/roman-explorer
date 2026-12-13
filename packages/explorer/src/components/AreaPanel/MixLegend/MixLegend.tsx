@@ -7,6 +7,10 @@ import { cssRgb } from '../../../utils/color/css/cssRgb';
 import { MIX_LEGEND_LABEL } from './MixLegend.constants';
 import styles from './MixLegend.module.css';
 
+/**
+ * Props of the mix legend: one swatch per entry of `colors`.
+ * `colors` come from `mixColors`, so automatic hues are already resolved.
+ */
 export type MixLegendProps = {
     readonly colors: FilterColor[];
 };

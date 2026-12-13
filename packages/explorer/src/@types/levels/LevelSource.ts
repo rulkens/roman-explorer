@@ -5,8 +5,9 @@ import type { LevelImage } from '@roman-explorer/data/@types/levels/LevelImage';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 
 /**
- * The float pyramid over HTTP (the dev server's `/levels` routes). `manifest` waits out a build by polling;
- * every call rejects on abort and on an error status, with the server's reason in the message.
+ * The float pyramid over HTTP: the dev server's `/levels` routes.
+ * `manifest` waits out a build by polling.
+ * Every call rejects on abort and on an error status, with the server's reason in the message.
  */
 export type LevelSource = {
     manifest(coadd: CoaddRef, signal: AbortSignal): Promise<LevelManifest>;
