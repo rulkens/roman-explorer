@@ -5,8 +5,9 @@
  *   1 add), colormap u32 @8 (0 none, 1 afmhot, 2 grey), black @12, white @16, softness @20, gain @24, opacity @28,
  *   soften u32 @32 (0 fixed, 1 noise), noiseSigmas @36, fade u32 @40 (0 off, 1 on), fadeK @44.
  * Layer, accumulate g1 b0, dynamic offset at a 256 B stride (64 B): anchor vec3f @0, tileOffset @12, weight vec3f @16,
- *   sky @28, spread @32, filterGain @36, preview @40 (1: no gutter), coreRect vec4f @48 (x0, y0, w, h of the core).
- * Accumulate g1 b1: the r32float values; g1 b2, b3: the drawn level's and level 0's r32float σ grids; all 'unfilterable-float'.
+ *   sky @28, spread @32, filterGain @36, preview @40 (1: no gutter), stretchSigma @44 and fadeSigma @48 (the filter's
+ *   pooled σ at level 0 and at the drawn level, over the spread; NaN = none), padded to 64 B.
+ * Accumulate g1 b1: the r32float values, 'unfilterable-float'.
  * Targets: @location(0) rgba16float, @location(1) r16float Σ softness · mean(weight). Resolve g0 b1, g0 b2: those two.
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */

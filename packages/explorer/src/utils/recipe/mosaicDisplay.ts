@@ -8,17 +8,19 @@ import { balanceWeights } from '../color/balanceWeights';
 import { layerColours } from '../color/layerColours';
 import { measuredRange } from './measuredRange';
 import { UNMEASURED_SKY, UNMEASURED_SPREAD } from './recipe.constants';
+import { sigmaMedians } from '../levels/sigmaMedians';
 import { stepOf } from './stepOf';
 
 /**
  * The one row the overlay draws from: the recipe's steps over the area's effective `mix`, with each
- * filter's sky and spread from its pooled percentiles unless the recipe overrides them.
+ * filter's sky and spread from its pooled percentiles unless the recipe overrides them, and its pooled σ.
  */
 export function mosaicDisplay(
     recipe: Recipe,
     mix: MixLayer[],
     stats: Record<FilterId, Histogram>,
     offsets: Record<string, number>,
+    sigmas: Record<FilterId, number[][]>,
 ): MosaicDisplay {
     const normalise = stepOf(recipe, 'normalise');
     const colour = stepOf(recipe, 'colour');
@@ -39,6 +41,7 @@ export function mosaicDisplay(
                 spread: set.spread ?? measured?.spread ?? UNMEASURED_SPREAD,
                 gain: set.gain ?? 1,
                 measured: histogram !== undefined,
+                sigmas: sigmaMedians(sigmas[filter] ?? []),
             },
         ];
     });

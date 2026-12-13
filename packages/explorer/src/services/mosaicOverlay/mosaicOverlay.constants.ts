@@ -3,7 +3,6 @@ import {
     HISTOGRAM_ASINH_MAX,
     SOURCE_PX,
 } from '@roman-explorer/data/utils/levels/levels.constants';
-import type { Vec4 } from '@roman-explorer/shared/@types/math/Vec4';
 import type { StretchStep } from '@roman-explorer/shared/@types/recipe/StretchStep';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { OverlayScene } from '../../@types/overlay/OverlayScene';
@@ -70,8 +69,6 @@ export const SOFTNESS_TARGET: GPUColorTargetState = {
         alpha: { srcFactor: 'one', dstFactor: 'one' },
     },
 };
-/** A preview's coreRect: it binds the 1×1 NaN σ texture, so any rect samples no σ. */
-export const PREVIEW_CORE_RECT: Vec4 = [0, 0, 1, 1];
 /** Mesh vertex buffers: location 0 the f32 offset from the anchor, location 1 the uv. */
 export const MESH_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
     { arrayStride: 12, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }] },

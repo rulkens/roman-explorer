@@ -48,10 +48,6 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
         );
         textures.retain(owners);
         meshes.retain(owners);
-        // σ arrives with the manifest, so a chunk, drawn only once its coadd has one, always finds its level's grid.
-        scene.cells.forEach(({ coadds }) =>
-            coadds.forEach(({ manifest }) => manifest && textures.uploadSigma(manifest)),
-        );
         changed();
     }
 

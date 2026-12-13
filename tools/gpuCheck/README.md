@@ -22,9 +22,8 @@ from the app's own modules. The page is retina (dpr 2), so projection errors are
 | `highlight-hue`            | the resolve over one rgba16float texel that gain 2 lifts to linear (3, 1.5, 0.75)                                                                                  | the bytes are sRGB of (1, 0.5, 0.25), hue kept (±1)                         |
 | `lupton-black`             | the resolve, Lupton linear from black -0.1 to 0.9, over a texel of mean -0.05 (below 0, above black)                                                               | each channel less black, scaled by the stretch: sRGB of (0.08, 0.05, 0.02) (±1) |
 | `lupton-softness` | the resolve, Lupton asinh 0 to 2 at display softness 1, over a texel of mean 1 whose softness target holds 0.4 at alpha 2 | the stretch used softness 0.2: sRGB of asinh(5) / asinh(10) (±1) |
-| `noise-fade`               | a chunk draw of v 1.0 over sky 0.9 with a 6x6 σ grid of 0.1, fade k 2, linear, add                                                                                 | rgb 0.1 · smoothstep(0, 2, 1) = 0.05, alpha 1 (1e-4)                        |
-| `noise-soften`             | v 1.9 over sky 0.9, asinh 0 to 2, noise softening at 2 σ                                                                                                           | rgb asinh(5) / asinh(10) (1e-4) and the r16float softness target 0.2 (1e-3) |
-| `noise-placement` | the noise-soften draw over a σ grid linear in column and row, the chunk covering core x 0.5–1, y 0.25–0.75 | softness 2 · σ at the chunk's own core point, 0.9875 (1e-3) |
+| `noise-fade` | a level-1 chunk draw of v 1.0 over sky 0.9, pooled σ 0.4 at level 0 and 0.1 at level 1, fade k 2, linear, add | rgb 0.1 · smoothstep(0, 2, 1) = 0.05, alpha 1 (1e-4) |
+| `noise-soften` | v 1.9 over sky 0.9, pooled σ 0.1 at level 0 and 0.4 at level 1, asinh 0 to 2, noise softening at 2 σ | rgb asinh(5) / asinh(10) (1e-4) and the r16float softness target 0.2 (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

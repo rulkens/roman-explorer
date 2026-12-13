@@ -17,8 +17,9 @@ import { previewLevels } from './previewLevels';
 /**
  * The display row both passes bind, and one Layer record per draw at the dynamic-offset stride (layouts:
  * overlayShaders.constants). A preview carries its sky, spread and tile offset in preview units (`previewLevels`),
- * from its coadd's histogram once the layer is measured, else from its own sky. `planDraws` plans no draw whose filter
- * has no layer; the guard below only narrows the type.
+ * from its coadd's histogram once the layer is measured, else from its own sky. σ goes over the MJy/sr spread, so it
+ * is normalised like n and a preview softens like a chunk; a preview draws no fade. `planDraws` plans no draw whose
+ * filter has no layer; the guard below only narrows the type.
  */
 export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
     const { curve, black, white, softness, soften, noiseSigmas } = display.stretch;
@@ -39,7 +40,7 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     row[11] = display.fade ?? 0;
 
     const layers = new Float32Array(draws.length * LAYER_STRIDE_FLOATS);
-    draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky, coreRect }, k) => {
+    draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky, level }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
         const offset = display.offsets[fileSetName] ?? 0;
@@ -62,8 +63,8 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
                 scale,
                 Math.max(layer.gain, MIN_FILTER_GAIN),
                 preview ? 1 : 0,
-                0, // coreRect is a vec4f: 16 B aligned, so byte 44 is padding
-                ...coreRect,
+                (layer.sigmas[0] ?? NaN) / spread,
+                preview ? NaN : (layer.sigmas[level] ?? NaN) / spread,
             ],
             k * LAYER_STRIDE_FLOATS,
         );

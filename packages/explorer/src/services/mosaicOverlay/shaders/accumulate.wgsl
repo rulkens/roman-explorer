@@ -9,22 +9,25 @@ struct Layer {
     spread: f32,
     filterGain: f32,
     preview: f32,
-    coreRect: vec4f,
+    // The filter's pooled σ over its spread (normalised, gain not applied), NaN = not pooled: one number per filter
+    // and level for the whole mosaic, so softness and fade match across every boundary. The stretch takes level 0's,
+    // so the softness holds at a level swap; the fade the drawn level's.
+    stretchSigma: f32,
+    fadeSigma: f32,
 };
 @group(0) @binding(1) var<uniform> display: Display;
 @group(1) @binding(0) var<uniform> layer: Layer;
 @group(1) @binding(1) var values: texture_2d<f32>;
-// 6x6 σ grids (MJy/sr, NaN = none) over the whole core; a preview binds a 1x1 NaN to both. The fade tests S/N on
-// the drawn level's; the stretch takes level 0's, so the softness holds when a finer level replaces a coarser one
-// (a finer level's σ is ~1.5x its coarser neighbour's: a visible jump at every swap).
-@group(1) @binding(2) var sigmas: texture_2d<f32>;
-@group(1) @binding(3) var stretchSigmas: texture_2d<f32>;
 
 // CHUNK_GUTTER (= GUTTER_PX) is prepended by overlayShaders.constants: a chunk carries a ring of its
 // neighbours' pixels; a preview none.
 
 struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 struct FOut { @location(0) sum: vec4f, @location(1) softness: f32 };
+
+fn hasSigma(sigma: f32) -> bool {
+    return isFiniteValue(sigma) && sigma > 0.0;
+}
 
 @vertex fn vs_accumulate(@location(0) offset: vec3f, @location(1) uv: vec2f) -> VOut {
     return VOut(vec4f(skyToClip(layer.anchor, offset), 0.0, 1.0), uv);
@@ -40,17 +43,13 @@ struct FOut { @location(0) sum: vec4f, @location(1) softness: f32 };
     }
     // A preview's sky and spread re-express the float normalisation on its 0-1 scale (previewLevels), so it
     // stretches like the floats that replace it. add stretches each layer here; lupton the summed intensity in the resolve.
-    let above = s.x - layer.tileOffset - layer.sky;
-    var n = above / layer.spread * layer.filterGain;
-    let coreUv = layer.coreRect.xy + in.uv * layer.coreRect.zw;
-    let sigma = sampleFinite(sigmas, coreUv, 0i, 0.0);
-    if (display.fade == FADE_ON && sigma.y > 0.0) {
-        n *= smoothstep(0.0, display.fadeK, above / sigma.x);
+    let above = (s.x - layer.tileOffset - layer.sky) / layer.spread;
+    var n = above * layer.filterGain;
+    if (display.fade == FADE_ON && hasSigma(layer.fadeSigma)) {
+        n *= smoothstep(0.0, display.fadeK, above / layer.fadeSigma);
     }
-    // σ in MJy/sr goes through the same normalisation as the value, so the knee sits noiseSigmas σ above the sky.
-    let stretchSigma = sampleFinite(stretchSigmas, coreUv, 0i, 0.0);
-    let noiseSoft = display.noiseSigmas * stretchSigma.x / layer.spread * layer.filterGain;
-    let soft = select(display.softness, noiseSoft, display.soften == SOFTEN_NOISE && stretchSigma.y > 0.0);
+    let noiseSoft = display.noiseSigmas * layer.stretchSigma * layer.filterGain;
+    let soft = select(display.softness, noiseSoft, display.soften == SOFTEN_NOISE && hasSigma(layer.stretchSigma));
     let v = select(n, stretch(n, display, soft), display.combine == COMBINE_ADD);
     let w = (layer.weight.x + layer.weight.y + layer.weight.z) / 3.0;
     return FOut(vec4f(layer.weight * v, w), soft * w);

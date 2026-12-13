@@ -16,24 +16,17 @@ import {
     CHECK_TEXEL,
     CHECK_TOLERANCE,
     NAN_BILINEAR_TEXTURE,
-    NO_SIGMA,
     READBACK_ROW_BYTES,
     SATURATED_TEXTURE,
 } from '../gpuCheck.constants';
 
-/** The preview draw over a 2x2 texture of `values` (a preview binds the 1x1 NaN σ to both); the rgba rows read back. */
+/** The preview draw over a 2x2 texture of `values`; the rgba rows read back. */
 async function accumulatePreview(
     device: GPUDevice,
     pipeline: GPURenderPipeline,
     values: number[],
 ): Promise<Float32Array> {
-    const check = {
-        values,
-        display: CHECK_DISPLAY,
-        draw: CHECK_DRAW,
-        sigma: NO_SIGMA,
-        stretchSigma: NO_SIGMA,
-    };
+    const check = { values, display: CHECK_DISPLAY, draw: CHECK_DRAW };
     return (await accumulateOnce(device, pipeline, check)).sums;
 }
 

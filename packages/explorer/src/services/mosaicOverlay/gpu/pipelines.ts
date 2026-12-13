@@ -17,17 +17,14 @@ export function accumulatePipeline(
             { binding: 1, visibility: both, buffer: {} },
         ],
     });
-    const r32float = (binding: number): GPUBindGroupLayoutEntry => ({
-        binding,
-        visibility: GPUShaderStage.FRAGMENT,
-        texture: { sampleType: 'unfilterable-float' },
-    });
     const draw = device.createBindGroupLayout({
         entries: [
             { binding: 0, visibility: both, buffer: { hasDynamicOffset: true } },
-            r32float(1),
-            r32float(2),
-            r32float(3),
+            {
+                binding: 1,
+                visibility: GPUShaderStage.FRAGMENT,
+                texture: { sampleType: 'unfilterable-float' },
+            },
         ],
     });
     return device.createRenderPipeline({

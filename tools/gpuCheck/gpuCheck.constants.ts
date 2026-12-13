@@ -1,4 +1,3 @@
-import type { LevelImage } from '@roman-explorer/data/@types/levels/LevelImage';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/MosaicDisplay';
 import type { OverlayView } from '../../packages/explorer/src/@types/overlay/OverlayView';
@@ -39,13 +38,21 @@ export const CHECK_DRAW: OverlayDraw = {
     fileSetName: 'check',
     histogram: null,
     previewSky: CHECK_PREVIEW_SKY,
-    coreRect: [0, 0, 1, 1],
+    level: 0,
 };
-/** What a preview binds as its σ grid: one NaN, so it never fades or softens by noise. */
-export const NO_SIGMA: LevelImage = { width: 1, height: 1, data: new Float32Array([NaN]) };
 /** Lupton: the accumulate pass writes the normalised sample unstretched, so add mode's per-layer stretch goes unexercised. */
 export const CHECK_DISPLAY: MosaicDisplay = {
-    layers: [{ filter: 'F158', weight: [1, 1, 1], sky: 0, spread: 1, gain: 1, measured: true }],
+    layers: [
+        {
+            filter: 'F158',
+            weight: [1, 1, 1],
+            sky: 0,
+            spread: 1,
+            gain: 1,
+            measured: true,
+            sigmas: [],
+        },
+    ],
     stretch: { curve: 'linear', black: 0, white: 1, softness: 1, soften: 'fixed', noiseSigmas: 3 },
     combine: 'lupton',
     colormap: null,
@@ -55,44 +62,31 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     opacity: 1,
 };
 
-/** noiseCheck: a chunk draw (gutter 1, so a 2x2 texture of equal values samples that value) over a 6x6 σ grid of 0.1. */
-export const NOISE_DRAW: OverlayDraw = { ...CHECK_DRAW, previewSky: null };
-export const NOISE_SIGMA: LevelImage = {
-    width: 6,
-    height: 6,
-    data: new Float32Array(36).fill(0.1),
-};
+/** noiseCheck: a level-1 chunk draw (gutter 1, so a 2x2 texture of equal values samples that value). Each case pools
+ * σ 0.1 at the level its step reads and 0.4 at the other, so reading the wrong level fails it. */
+export const NOISE_DRAW: OverlayDraw = { ...CHECK_DRAW, previewSky: null, level: 1 };
 const NOISE_DISPLAY: MosaicDisplay = {
     ...CHECK_DISPLAY,
     layers: [{ ...CHECK_DISPLAY.layers[0], sky: 0.9 }],
     combine: 'add',
 };
-/** v 1.0 is 1σ above sky 0.9: n 0.1 times smoothstep(0, 2, 1) = 0.5, stretched linearly 0 -> 1. */
+/** v 1.0 is 1σ (the drawn level's) above sky 0.9: n 0.1 times smoothstep(0, 2, 1) = 0.5, stretched linearly 0 -> 1. */
 export const FADE_VALUE = 1;
-export const FADE_DISPLAY: MosaicDisplay = { ...NOISE_DISPLAY, fade: 2 };
+export const FADE_DISPLAY: MosaicDisplay = {
+    ...NOISE_DISPLAY,
+    layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.4, 0.1] }],
+    fade: 2,
+};
 export const FADE_EXPECTED = 0.05;
-/** v 1.9 is n 1 above sky 0.9; softness 2 · 0.1 / spread 1 · gain 1 = 0.2, so asinh(1/0.2) / asinh(2/0.2). */
+/** v 1.9 is n 1 above sky 0.9; softness 2 · level 0's σ 0.1 / spread 1 · gain 1 = 0.2, so asinh(1/0.2) / asinh(2/0.2). */
 export const SOFTEN_VALUE = 1.9;
 export const SOFTEN_DISPLAY: MosaicDisplay = {
     ...NOISE_DISPLAY,
+    layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.1, 0.4] }],
     stretch: { curve: 'asinh', black: 0, white: 2, softness: 1, soften: 'noise', noiseSigmas: 2 },
 };
 export const SOFTEN_EXPECTED = Math.asinh(5) / Math.asinh(10);
 export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
-/** σ = 0.1 · (column + 1) + 0.01 · (row + 1): linear on both axes, so the bilinear sample is exact and a transposed
- * or unmapped lookup lands elsewhere. */
-export const PLACEMENT_SIGMA: LevelImage = {
-    width: 6,
-    height: 6,
-    data: Float32Array.from(
-        { length: 36 },
-        (_, k) => 0.1 * ((k % 6) + 1) + 0.01 * (Math.floor(k / 6) + 1),
-    ),
-};
-/** A chunk covering the core's x 0.5–1, y 0.25–0.75. CHECK_TEXEL's uv 0.375 maps to core (0.6875, 0.4375), texel
- * (3.625, 2.125) of the grid: σ 0.4625 + 0.03125, softness 2 · 0.49375. The whole core would give 2 · 0.3025. */
-export const PLACEMENT_DRAW: OverlayDraw = { ...NOISE_DRAW, coreRect: [0.5, 0.25, 0.5, 0.5] };
-export const PLACEMENT_EXPECTED_SOFTNESS = 0.9875;
 /** The softness target is r16float: 11 significant bits. */
 export const SOFTNESS_TOLERANCE = 1e-3;
 

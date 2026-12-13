@@ -7,12 +7,10 @@ import {
     DISPLAY_BYTES,
     INITIAL_DRAW_CAPACITY,
     LAYER_STRIDE_BYTES,
-    PREVIEW_CORE_RECT,
     RESOLVE_VERTICES,
     SOFTNESS_TARGET,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
-import { coreRect } from '../../../utils/levels/coreRect';
 import { packDisplay } from '../utils/packDisplay';
 import { packView } from '../utils/packView';
 import { planDraws } from '../utils/planDraws';
@@ -110,9 +108,7 @@ export function startFrameLoop(
                     fileSetName: coadd.ref.fileSetName,
                     histogram: coadd.manifest?.histogram ?? null,
                     previewSky: textures.previewSky(id),
-                    coreRect: chunk
-                        ? coreRect(chunk.key, chunk.manifest.corePx, chunk.manifest.chunkPx)
-                        : PREVIEW_CORE_RECT,
+                    level: chunk?.key.level ?? 0,
                 })),
             );
             ensureCapacity(sources.length);
@@ -134,7 +130,7 @@ export function startFrameLoop(
         const drawLayout = accumulate.getBindGroupLayout(1);
         sources.forEach((source, k) => {
             const mesh = gpuMeshes[k];
-            sum.setBindGroup(1, textures.bindGroup(source, drawLayout, layerBuffer), [
+            sum.setBindGroup(1, textures.bindGroup(source.id, drawLayout, layerBuffer), [
                 k * LAYER_STRIDE_BYTES,
             ]);
             sum.setVertexBuffer(0, mesh.offsets);

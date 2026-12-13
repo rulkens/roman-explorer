@@ -7,8 +7,24 @@ import { packDisplay } from '../../src/services/mosaicOverlay/utils/packDisplay'
 
 const display: MosaicDisplay = {
     layers: [
-        { filter: 'F158', weight: [1, 0.5, 0.25], sky: 0.36, spread: 1.6, gain: 2, measured: true },
-        { filter: 'F213', weight: [0, 0, 1], sky: 0.5, spread: 3, gain: 1, measured: false },
+        {
+            filter: 'F158',
+            weight: [1, 0.5, 0.25],
+            sky: 0.36,
+            spread: 1.6,
+            gain: 2,
+            measured: true,
+            sigmas: [0.016, 0.008],
+        },
+        {
+            filter: 'F213',
+            weight: [0, 0, 1],
+            sky: 0.5,
+            spread: 3,
+            gain: 1,
+            measured: false,
+            sigmas: [],
+        },
     ],
     stretch: {
         curve: 'log',
@@ -28,7 +44,8 @@ const display: MosaicDisplay = {
 const f32 = (values: number[]) => values.map(Math.fround);
 
 // Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, tileOffset 3,
-// weight 4-6, sky 7, spread 8, filterGain 9, preview 10, coreRect 12-15. Display: three u32 words, then black 3 ..
+// weight 4-6, sky 7, spread 8, filterGain 9, preview 10, stretchSigma 11,
+// fadeSigma 12. Display: three u32 words, then black 3 ..
 // opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11.
 describe('packDisplay', () => {
     it('lays each layer at a 256-byte stride with weight, sky, spread, filterGain', () => {
@@ -39,7 +56,7 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f158',
                 histogram: null,
                 previewSky: null,
-                coreRect: [0, 0, 1, 1],
+                level: 0,
             },
             {
                 anchor: [4, 5, 6],
@@ -47,20 +64,20 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f213',
                 histogram: null,
                 previewSky: 0.2,
-                coreRect: [0, 0, 1, 1],
+                level: 0,
             },
         ]);
         expect(layers.byteLength).toBe(2 * 256);
         expect(Array.from(layers.subarray(0, 11))).toEqual(
             f32([1, 2, 3, 0.02, 1, 0.5, 0.25, 0.36, 1.6, 2, 0]),
         );
-        // A preview without its coadd's histogram: no tile offset, its own sky, the preview spread.
-        expect(Array.from(layers.subarray(64, 80))).toEqual(
-            f32([4, 5, 6, 0, 0, 0, 1, 0.2, PREVIEW_SPREAD, 1, 1, 0, 0, 0, 1, 1]),
+        // A preview without its coadd's histogram: no tile offset, its own sky, the preview spread; no σ pooled.
+        expect(Array.from(layers.subarray(64, 77))).toEqual(
+            f32([4, 5, 6, 0, 0, 0, 1, 0.2, PREVIEW_SPREAD, 1, 1, NaN, NaN]),
         );
     });
 
-    it('writes the 48-byte display row and coreRect at layer byte 48', () => {
+    it('writes the 48-byte display row and the pooled σ over the spread at layer bytes 44 and 48', () => {
         const noisy: MosaicDisplay = {
             ...display,
             stretch: { ...display.stretch, soften: 'noise', noiseSigmas: 2.5 },
@@ -73,7 +90,15 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f158',
                 histogram: null,
                 previewSky: null,
-                coreRect: [0.25, 0.75, 0.125, 0.0625],
+                level: 1,
+            },
+            {
+                anchor: [1, 0, 0],
+                filter: 'F158',
+                fileSetName: 'r_f158',
+                histogram: null,
+                previewSky: 0.2,
+                level: 0,
             },
         ]);
         const words = new Uint32Array(row.buffer);
@@ -81,7 +106,9 @@ describe('packDisplay', () => {
         expect(Array.from(words.subarray(0, 3))).toEqual([2, 1, 2]);
         expect(Array.from(row.subarray(3, 8))).toEqual(f32([0.1, 0.9, 0.05, 1.5, 0.75]));
         expect([words[8], row[9], words[10], row[11]]).toEqual([1, 2.5, 1, 2]);
-        expect(Array.from(layers.subarray(12, 16))).toEqual([0.25, 0.75, 0.125, 0.0625]);
+        // Level-0 σ 0.016 and level-1 σ 0.008 over spread 1.6; a preview softens by the same σ and draws no fade.
+        expect(Array.from(layers.subarray(11, 13))).toEqual(f32([0.01, 0.005]));
+        expect(Array.from(layers.subarray(64 + 11, 64 + 13))).toEqual(f32([0.01, NaN]));
 
         const plain = new Uint32Array(packDisplay(display, []).display.buffer);
         expect([plain[8], plain[10], plain[11]]).toEqual([0, 0, 0]);
@@ -100,7 +127,7 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f158',
                 histogram: null,
                 previewSky: 0.2,
-                coreRect: [0, 0, 1, 1],
+                level: 0,
             },
             {
                 anchor: [1, 0, 0],
@@ -108,7 +135,7 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f158',
                 histogram: null,
                 previewSky: null,
-                coreRect: [0, 0, 1, 1],
+                level: 0,
             },
         ]);
         expect(layers[64 + 8]).toBeGreaterThan(0);
@@ -127,7 +154,7 @@ describe('packDisplay', () => {
                 fileSetName: 'r_f158',
                 histogram,
                 previewSky: 0.2,
-                coreRect: [0, 0, 1, 1],
+                level: 0,
             },
         ]);
         const [tileOffset, sky, spread, gain] = [layers[3], layers[7], layers[8], layers[9]];

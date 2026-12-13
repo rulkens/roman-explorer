@@ -35,7 +35,7 @@ function r32float(device: GPUDevice, { width, height, data }: LevelImage): GPUTe
 export async function accumulateOnce(
     device: GPUDevice,
     pipeline: GPURenderPipeline,
-    { values, display: shown, draw: drawn, sigma, stretchSigma }: AccumulateCase,
+    { values, display: shown, draw: drawn }: AccumulateCase,
 ) {
     const px = CHECK_TARGET_PX;
     const view = packView(viewBasis(CHECK_VIEW.centre, CHECK_VIEW.rotationDeg), CHECK_VIEW);
@@ -65,8 +65,6 @@ export async function accumulateOnce(
         entries: [
             { binding: 0, resource: { buffer: layer, size: LAYER_RECORD_BYTES } },
             { binding: 1, resource: texture.createView() },
-            { binding: 2, resource: r32float(device, sigma).createView() },
-            { binding: 3, resource: r32float(device, stretchSigma).createView() },
         ],
     });
     const readbacks = targets.map(() =>
