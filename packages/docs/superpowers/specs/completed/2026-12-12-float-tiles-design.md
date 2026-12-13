@@ -1,5 +1,7 @@
 # Float tiles and colour recipes — design
 
+Since R1 (2026-12-13) the code says ProcessingRecipe and the UI says Preset; this record keeps the original "recipe" wording.
+
 Status: draft 2026-12-12, revised with the owner's builder-check rulings · rulings: [design ledger](../../../../../.superpowers/sdd/float-tiles/progress.md) (Owner rulings, ask Cx9A, Prjo, 2JbD, 9TLH) · research: [Roman preview image pipeline](../../../research/reports/Roman%20preview%20image%20pipeline.md) · sibling: [filter chart](2026-12-12-filter-chart-design.md) (builds the mix slice this spec consumes) · measured: seam/decode spike and overlay spike (2026-12-12, scratchpad `spike/seams-report.md`, `overlay-spike/REPORT.md`; facts carried below)
 
 Calls the owner did not make are marked *controller's call* with a one-line reason; everything else is an owner ruling.
