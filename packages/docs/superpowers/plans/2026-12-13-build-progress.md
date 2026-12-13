@@ -97,10 +97,10 @@ export type BuildBoard = {
 
 **Behaviour:** `queued` resets an entry (read/total 0, stage/reason null). `running` sets phase only. `stage` sets `stage`, phase `running`. `failed` keeps the current `stage`. `subscribe` calls the listener after every change with the new entry. The middleware drops its `failures` map: `ensure` → `queued`; the build wrapper → `running` on entry, `done`/`failed(reasonOf(error))` on settle. The manifest route keeps a route-local `Set<string>` of failures it has answered: board `failed` and not in the set → add, 500 with `reason`; in the set → delete, `ensure` → 202.
 
-- [ ] Test `buildBoard queued resets a failed entry` and `buildBoard failed keeps the stage it stopped in` (hand cases).
-- [ ] Test `buildBoard notifies subscribers with the whole entry`.
-- [ ] Existing `levelsPlugin.test.ts` cases (202 → 200, failure → one 500 → rebuild) pass unchanged.
-- [ ] Commit.
+- [x] Test `buildBoard queued resets a failed entry` and `buildBoard failed keeps the stage it stopped in` (hand cases).
+- [x] Test `buildBoard notifies subscribers with the whole entry`.
+- [x] Existing `levelsPlugin.test.ts` cases (202 → 200, failure → one 500 → rebuild) pass unchanged.
+- [x] Commit.
 
 ### Task 3: StepRow's leading slot gets one owner
 

@@ -200,3 +200,24 @@ test('a failure is not reported once the coadd has been built since', async () =
 
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
 });
+
+test('a failed build answers 500 once, then the next request builds again', async () => {
+    const inner = fakeReader(syntheticAsdf());
+    let failures = 1;
+    const flaky: RangeReader = {
+        size: async (url) =>
+            failures-- > 0 ? Promise.reject(new Error('S3 is down')) : inner.size(url),
+        read: inner.read,
+    };
+    const { origin } = await serve(flaky);
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
+    let failed: Response | undefined;
+    await until(
+        async () => (failed = await fetch(`${origin}${base}/manifest.json`)).status !== 202,
+    );
+    expect(failed!.status).toBe(500);
+    expect(await failed!.text()).toBe('S3 is down');
+
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
+    await builtManifest(origin);
+});

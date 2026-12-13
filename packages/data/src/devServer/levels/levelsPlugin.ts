@@ -10,6 +10,7 @@ import type { LevelsPluginOptions } from '../../@types/devServer/LevelsPluginOpt
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 import { buildCoaddLevels } from './buildCoaddLevels';
+import { createBuildBoard } from './buildBoard';
 import { levelsCacheRoot } from './levelsCacheRoot';
 import { createBuildQueue } from './buildQueue';
 import { createHttpRangeReader } from './httpRangeReader';
@@ -87,24 +88,31 @@ function levelsMiddleware(
     logger: Logger,
 ): Connect.NextHandleFunction {
     const store = createLevelStore(root);
-    const failures = new Map<string, string>();
+    const board = createBuildBoard();
+    // Failures already answered 500: delivery bookkeeping, so the route keeps it, not the board.
+    const answered = new Set<string>();
     // A 500 body or a log line names the cache folder, never its absolute path.
     const reasonOf = (error: unknown) =>
         (error instanceof Error ? error.message : String(error)).replaceAll(root, CACHE_LABEL);
     async function build(coadd: CoaddRef) {
         const { fileSetName } = coadd;
         const started = performance.now();
+        board.running(fileSetName);
         try {
             // A request that saw no manifest just before a build landed it must not start a second one.
             const cached = await store.readManifest(fileSetName);
-            if (cached) return cached;
+            if (cached) {
+                board.done(fileSetName);
+                return cached;
+            }
             const manifest = await buildCoaddLevels(coadd, reader, store, logger);
+            board.done(fileSetName);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);
             logger.info(`levels: built ${fileSetName} in ${seconds} s, ${memoryLine()}`);
             return manifest;
         } catch (error) {
             const reason = reasonOf(error);
-            failures.set(fileSetName, reason);
+            board.failed(fileSetName, reason);
             logger.error(`levels: ${fileSetName} failed: ${reason}`);
             throw error;
         }
@@ -114,13 +122,17 @@ function levelsMiddleware(
     async function answer(route: LevelRoute, req: IncomingMessage, res: ServerResponse) {
         const { fileSetName } = route.coadd;
         if (route.kind === 'manifest') {
-            const reason = failures.get(fileSetName);
-            failures.delete(fileSetName);
             // A build that landed since the failure wins: the reason is stale.
             const manifest = await store.readManifest(fileSetName);
             if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
-            if (reason !== undefined) return send(req, res, 500, 'text/plain', reason);
-            queue.ensure(route.coadd).catch(() => {}); // `build` keeps the reason for the next poll
+            const known = board.get(fileSetName);
+            if (known?.phase === 'failed' && !answered.has(fileSetName)) {
+                answered.add(fileSetName);
+                return send(req, res, 500, 'text/plain', known.reason ?? '');
+            }
+            answered.delete(fileSetName);
+            board.queued(fileSetName);
+            queue.ensure(route.coadd).catch(() => {}); // the board keeps the reason for the next poll
             res.setHeader('Retry-After', RETRY_AFTER_S);
             return send(req, res, 202, 'text/plain', '');
         }
