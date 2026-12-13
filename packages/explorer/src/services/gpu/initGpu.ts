@@ -1,28 +1,11 @@
 import type { GpuContext } from '../../@types/overlay/GpuContext';
 
-/**
- * Adapter, device, canvas context. `requestDevice` rejects a feature the adapter lacks, a limit above its maximum
- * and a limit key it does not know, so the ask is dropped-and-clamped against the adapter first; what was granted
- * lives on `device.features` / `device.limits`. Throws without WebGPU or an adapter: the caller reports it.
- */
-export async function initGpu(
-    canvas: HTMLCanvasElement,
-    options?: Pick<GPUDeviceDescriptor, 'requiredFeatures' | 'requiredLimits'>,
-): Promise<GpuContext> {
+/** Adapter, device, canvas context. Throws without WebGPU or an adapter: the caller reports it. */
+export async function initGpu(canvas: HTMLCanvasElement): Promise<GpuContext> {
     if (!navigator.gpu) throw new Error('WebGPU is not supported in this browser');
     const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
     if (!adapter) throw new Error('no WebGPU adapter available');
-
-    const requiredFeatures = (options?.requiredFeatures ?? []).filter((f) =>
-        adapter.features.has(f),
-    );
-    const adapterLimits = adapter.limits as unknown as Record<string, number | undefined>;
-    const requiredLimits: Record<string, number> = {};
-    for (const [key, value] of Object.entries(options?.requiredLimits ?? {})) {
-        const max = adapterLimits[key];
-        if (max !== undefined && value !== undefined) requiredLimits[key] = Math.min(value, max);
-    }
-    const device = await adapter.requestDevice({ requiredFeatures, requiredLimits });
+    const device = await adapter.requestDevice();
 
     // lib.dom has no 'webgpu' overload of HTMLCanvasElement.getContext (OffscreenCanvas has one).
     const context = canvas.getContext('webgpu') as GPUCanvasContext | null;

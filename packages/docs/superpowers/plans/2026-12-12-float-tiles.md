@@ -442,8 +442,8 @@ viewBasis(centre: Vec2, rotationDeg: number): Mat3                  // f64; maps
 
 ```ts
 type GpuContext = { device: GPUDevice; context: GPUCanvasContext; format: GPUTextureFormat; canvas: HTMLCanvasElement };
-initGpu(canvas: HTMLCanvasElement, options?: { requiredFeatures?: GPUFeatureName[]; requiredLimits?: Record<string, number> }): Promise<GpuContext>
-// throws without navigator.gpu or an adapter; drops unsupported features, clamps limits (skymap packages/shared/src/services/gpu/device.ts, minus timestamp-query);
+initGpu(canvas: HTMLCanvasElement): Promise<GpuContext>
+// throws without navigator.gpu or an adapter; asks for no optional features or limits;
 // configures alphaMode 'premultiplied' with getPreferredCanvasFormat()
 ACCUMULATE_WGSL = [projection, sampling, accumulate].join('\n');  RESOLVE_WGSL = resolve
 ```
