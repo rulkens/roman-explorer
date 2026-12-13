@@ -26,6 +26,7 @@ Our own pyramid already holds the right data at every scale; only the small leve
 - **settled by the project:** one coadd fills each skycell × filter pair, chosen by the rule the full-resolution path already uses: the longest exposure, ties broken by higher program, then higher fileSetName (`packages/data/src/utils/skycells/groupSkycells.ts`). Previews then match what full resolution draws. Example: a busy LMC F146 pair has 988 visits of 60–240 s, and the rule picks a 240 s one. Stacking stays out of scope.
 - **owner:** the LMC gets only its latest visit per pair (latest `exposure_start_time`), not the longest exposure.
 - **owner (on the controller's suggestion):** a region's visit rule applies in the one place that already picks a visit: `groupSkycells`, at seed time. The seed reads the region list, so the D1 `coadd` table holds the region's pick, and full resolution and previews both read it. Small and large LMC selections then draw the same visit, with no visit logic in the app. Outside curated regions the longest exposure still applies.
+- **owner:** outside curated regions, a selection above 16 skycells shows the coverage outline only. The MAST quick-look previews are removed from the explorer entirely.
 
 ## Measurements
 
@@ -95,12 +96,11 @@ The press report counts seven released images. The seventh field has not been id
 
 ## Open questions (owner)
 
-1. **The seventh press field.**
-2. **Outside the curated regions.** Above 16 skycells, show MAST previews, the coverage outline only, or nothing?
-3. **Where previews are served from.** A static bucket or CDN, in the same layout as `.data-cache/levels`, or something else? This also decides whether grill Q6 is reopened.
+1. **The seventh press field.** *Controller to identify from the NASA first-images page; this needs no owner input.*
+2. **Where previews are served from.** A static bucket or CDN, in the same layout as `.data-cache/levels`, or something else? This also decides whether grill Q6 is reopened.
    - **Q6 history:** Q6 chose 8-bit tiles with the stretch baked in.
    - **Since then:** the float-tiles work has shipped f16 levels with the stretch on the GPU.
-4. **How a region is defined in the list.** A centre plus radius, a polygon, or explicit skycell names? And who builds it: an npm script in `packages/data`?
+3. **How a region is defined in the list.** A centre plus radius, a polygon, or explicit skycell names? And who builds it: an npm script in `packages/data`?
 
 ## Non-goals
 
