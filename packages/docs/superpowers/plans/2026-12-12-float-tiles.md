@@ -1403,7 +1403,6 @@ Headless Chromium with the GPU flags (Metal; log the WebGL/WebGPU adapter, never
   - the chart's lit bands are exactly the preset's mix within the area, in the map's colours (Carina: seven bands, two blue, two green, three red; Galactic Centre: five; Abell 3128 and Fornax A: their colours plus F146 marked as luminance);
   - the recipe row shows the preset, not modified;
   - the sky reads as D10's (8-bit medians within ~5 levels of Carina 118/99/114, Galactic Centre 143/70/19, Abell 16/9/17, Fornax 15/12/13).
-- [ ] **📸** Spread hues at the Carina block, cold (the new default look: hues over all seven filters). Log the preview count and the time to previews drawn.
 - [ ] **📸** MAST-like at the Carina block with a band menu open: hues disabled, the map note shown.
 - [ ] Behaviour checks, no shot: a band pick shows Modified, and Auto back clears it; a reload keeps the picked mix; Save as, then another recipe, then the saved one brings its mix back; choosing NASA Carina on the Fornax A block lights F062 blue and F158, F213 red (the intersection).
 - [ ] Ledger: shot paths, adapter, the sky numbers, the Spread hues preview count and time.
@@ -1440,7 +1439,7 @@ gone in D11: store/color/, @types/store/ColorState.ts, utils/recipe/bakeColours.
 - Recipe `version` 2 with `mix: MixLayer[] | null` and `upgradeV1`; `ColourMode` `hues` | `colormap`; `mixChanged` and `selectMix` in the recipe slice; `CURRENT_WRITERS`; the `color` slice, `bakeColours` and `FilterColours` deleted; seven presets carrying their mix; the band menu's `noHue` note (D11).
 
 **Observable behaviours:**
-- Spread hues and Fixed hues look as before over the same filters (D4 diff ≤ 1/255); D11 then mixes every filter under them.
+- Spread hues and Fixed hues look as before over the same filters (D4 diff ≤ 1/255).
 - **NASA Carina over all seven filters reads as the press image's tone and colour:** Screen-blended hues, NASA's warm cast from the group gains, and no seam across cells (seam-check's `carina` field, green in every mode).
 - **seam-check fits out the sky's gradient before it measures a step** (fix wave, *coordinator ruling*), over the fields NGC 2862 and Carina: 324/324 at 1σ, with every line reported and no line explained away.
 - **The new steps answer within a frame with no request:** switching combine to Screen, toggling luminance, tone or saturation, dragging a curve handle.

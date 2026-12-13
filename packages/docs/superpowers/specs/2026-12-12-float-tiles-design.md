@@ -129,12 +129,11 @@ type StepDef<K extends StepKind> = {
 type FieldSpec =
   | { type: 'number'; key: string; label: string; min: number; max: number; step: number; scale: 'linear' | 'log'; unit?: string }
   | { type: 'choice'; key: string; label: string; options: { value: string; label: string }[] }
-  | { type: 'filterNumbers'; key: string; label: string; field: keyof FilterNormalise }
-  | { type: 'filterColours'; key: string; label: string };
+  | { type: 'filterNumbers'; key: string; label: string; field: keyof FilterNormalise };
 type RecipeIssue = { step: number | null; message: string };   // reader's words, shown beside the cause
 ```
 
-Pure utils (one per file): `parseRecipe(json: unknown): Recipe | RecipeIssue[]` (unknown version or kind, or colormap + lupton → issues, the file untouched; a missing param → registry default, so adding params needs no version bump; a breaking change bumps `version` with one migration); `layerColours(colour, mix, overrides): Record<FilterId, Vec3>` (sRGB; `spread` delegates to `chromaticColors`; the chart's dropdown reads it too); `balanceWeights(colours): Record<FilterId, Vec3>` (linearise, white-balance; Phase D: one entry per colour group, `Vec3[]`); `mosaicDisplay(recipe, mix, stats, offsets): MosaicDisplay` (the body of `selectMosaicDisplay`).
+Pure utils (one per file): `parseRecipe(json: unknown): Recipe | RecipeIssue[]` (unknown version or kind, or colormap + lupton → issues, the file untouched; a missing param → registry default, so adding params needs no version bump; a breaking change bumps `version` with one migration); `layerColours(colour, mix, luminance): Record<FilterId, Vec3>` (sRGB; `hues` delegates to `mixColors`; the chart's dropdown reads it too); `balanceWeights(colours): Record<FilterId, Vec3>` (linearise, white-balance; Phase D: one entry per colour group, `Vec3[]`); `mosaicDisplay(recipe, mix, stats, offsets): MosaicDisplay` (the body of `selectMosaicDisplay`).
 
 **Level wire format.** A coadd's core (4800 px after crop) is binned into levels 0–5 (4800 … 150 px, exact halvings) and cut into chunks of at most 600 px: 8×8 chunks at level 0, 4×4, 2×2, then one each for levels 3–5 (*controller's call*: 600 = 4800/8 keeps every chunk 1.4 MB and lets deep zoom fetch only what is on screen). Each chunk carries a 1-px gutter from its neighbours (NaN past the core) so the manual bilinear needs no cross-texture taps.
 
@@ -527,7 +526,7 @@ Deleted: the `color` slice (`store/color/`, `ColorState`, `RootState.color`), `b
 
 **Rules.**
 - **An area shows the intersection; the recipe keeps every entry.** The chart, the hover card and the mosaic draw `mixFor(coverage, recipe.mix)`. A pick edits the recipe's whole mix (`mixAfterPick`), so the entries of filters this area lacks survive it and Save keeps them. A null mix (the generic presets) is the area's default three (`defaultMix`: F106/F129/F158 where all three are observed, else the shortest, middle and longest); a pick on it starts from that default and marks the recipe modified, as the mix is no longer null. An area with none of the recipe's filters shows the empty-mix state ("Pick a filter in the chart").
-- **A hue is derived wherever no colour is set.** `chromaticColors` spreads over the drawn hued filters, blue to red, as before; Spread hues and MAST-like carry uncoloured entries. A colour map ignores entry colours.
+- **A hue is derived wherever no colour is set.** `chromaticColors` spreads over the drawn hued filters, blue to red, as before; Spread hues and MAST-like carry `null` (the area's default three, uncoloured). A colour map ignores entry colours.
 - **The luminance filter is an entry like any other.** The luminance step names which mixed filter sets luminance and takes no hue; unmixed, the step draws nothing and its row says so (D7, unchanged).
 - **Writers.** The recipe slice's writer lists live beside it in `store/recipe/recipeWriters.constants.ts`. `CURRENT_WRITERS` gains `mixChanged`, so a pick restyles at once and reaches `current` in localStorage: the mix now survives a reload. `MIX_WRITERS` names the actions that change `current.mix` (`mixChanged`, `recipeChosen`, `libraryLoaded`), and `MOSAIC_WRITERS` takes it whole. A step edit writes no mix, so a slider tick does not re-plan.
 - **Undo and Save carry the mix inside the recipe.** `recipeRestored` and `saveSaga` need nothing new; `saveSaga` stores `current` as it is.
@@ -540,14 +539,14 @@ Deleted: the `color` slice (`store/color/`, `ColorState`, `RootState.color`), `b
 | Preset | Colour step | Mix |
 |---|---|---|
 | Spread hues | hues | null (the area's default three) |
-| Fixed hues | hues | the eight, each with its former `fixed` colour |
+| Fixed hues | hues | F106, F129, F158, each with its former `fixed` colour |
 | NASA Carina | hues | F062, F087 blue · F106, F129 green · F158, F184, F213 red |
 | NASA Galactic Centre | hues | F062, F106 blue · F158 green · F184, F213 red |
 | NASA Abell 3128 | hues | F062 blue · F106 green · F146 uncoloured (luminance) · F158, F213 red |
 | NASA Fornax A | hues | F062 blue · F146 uncoloured (luminance) · F158 green · F213 red |
 | MAST-like | colormap afmhot | null (the area's default three) |
 
-**Owner ruling (2026-12-13, reverses the all-eight call):** the generic presets keep three filters, as before: the same default look and fetch count. *Controller's call* on how: the per-area default (`defaultMix`) becomes a value the recipe holds, `mix: null`, still the recipe's one field; `mixFor` keeps its null branch and is the only reader that branches on it. Spread hues and MAST-like carry `null`. *Implementer's call:* Fixed hues keeps its eight coloured entries, since its colours have no other home (null would make it Spread hues); cost: an area fetches up to eight filters under it.
+**Owner ruling (2026-12-13, reverses the all-eight call):** the generic presets keep three filters, as before: the same default look and fetch count. *Controller's call* on how: the per-area default (`defaultMix`) becomes a value the recipe holds, `mix: null`, still the recipe's one field; `mixFor` keeps its null branch and is the only reader that resolves it; a band pick materialises it (`mixAfterPick` takes the area's default as the base, and a result equal to that default stays null). Spread hues and MAST-like carry `null`. *Fix round 1:* Fixed hues carries the natural three (F106, F129, F158) as coloured entries, since its colours have no other home (null would make it Spread hues): three fetches, as before. Where an area lacks the triple it draws the intersection, not a default.
 
 **Version 2, one upgrade** (ADR 0002: a breaking change bumps `version` with one migration). `parseRecipe` reads versions 1 and 2, and a version 1 file goes through `upgradeV1` first:
 - a `fixed` colour step becomes `hues`, with one entry per named filter carrying its colour, plus the luminance step's filter, uncoloured, when that step is present;
@@ -561,11 +560,11 @@ A file stays as it was until its next Save writes version 2; a persisted `curren
 - `sameValue`: a key holding `undefined` counts as absent.
 - `mosaicSaga`: choosing a recipe with other filters re-plans the mosaic (`recipeChosen` in `MOSAIC_WRITERS`).
 - No new test for the deletions, the writer list or the menu rule: plumbing the suite and the 📸 cover.
-- 📸 from a cold start (fresh storage): each NASA preset, in its own field, sets the chart to its map and draws it; one shot of Spread hues at the Carina block shows the new default look.
+- 📸 from a cold start (fresh storage): each NASA preset, in its own field, sets the chart to its map and draws it.
 
 **Risks.**
-- **The default look changes**, and an area fetches every filter's previews (above). D11d logs the preview count and time at the Carina block.
-- **The version 1 upgrade guesses** the mix of a saved `spread` or `colormap` recipe. It takes the presets' mix; those saves carried no picks, since picks were baked into `fixed`.
+- **Fixed hues draws the intersection** where an area lacks F106, F129 or F158; the generic presets otherwise draw and fetch what they did before D11.
+- **The version 1 upgrade guesses nothing:** a saved `spread` or `colormap` recipe becomes `mix: null`, as version 1 drew it; a `fixed` one becomes its colours as entries.
 - **Off forgets a filter's colour.** An entry is a filter and its colour together, so Off then Auto gives the spread hue, not the old colour; choosing the recipe again restores it. Rejected alternative: an on-list plus a colour map that outlives Off, at the cost of a new shape in the chart, `mixFor`, `layerColours` and `mixColors`.
 
 ## Open questions
