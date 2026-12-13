@@ -59,7 +59,7 @@ function FilterNumbers({
                                 <th scope="row" className={styles.filter}>
                                     {filter}
                                 </th>
-                                {specs.map(({ field, label }) => (
+                                {specs.map(({ field, label, above = -Infinity }) => (
                                     <td key={field} className={styles.cell}>
                                         <input
                                             type="number"
@@ -70,7 +70,11 @@ function FilterNumbers({
                                             value={perFilter[filter]?.[field] ?? ''}
                                             onChange={({ target }) => {
                                                 if (target.value === '') onChange(filter, field);
-                                                else if (Number.isFinite(target.valueAsNumber))
+                                                // parseRecipe rejects a value at or below `above`: it never enters the recipe.
+                                                else if (
+                                                    Number.isFinite(target.valueAsNumber) &&
+                                                    target.valueAsNumber > above
+                                                )
                                                     onChange(filter, field, target.valueAsNumber);
                                             }}
                                         />
