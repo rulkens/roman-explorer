@@ -3,6 +3,7 @@ import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import { histogramPercentile } from '@roman-explorer/data/utils/levels/histogramPercentile';
 import type { MosaicDisplay } from '../../src/@types/mosaic/MosaicDisplay';
 import { PREVIEW_SPREAD } from '../../src/services/mosaicOverlay/mosaicOverlay.constants';
+import { packContrast } from '../../src/services/mosaicOverlay/utils/packContrast';
 import { packDisplay } from '../../src/services/mosaicOverlay/utils/packDisplay';
 
 const display: MosaicDisplay = {
@@ -47,13 +48,15 @@ const display: MosaicDisplay = {
     luminance: 0,
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
+    contrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
 };
 const f32 = (values: number[]) => values.map(Math.fround);
 
 // Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, tileOffset 3, sky 4,
 // spread 5, filterGain 6, preview 7, stretchSigma 8, fadeSigma 9. Group: weight 0-2. Display: three u32 words,
 // then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11, lumAmount 12, curveY 16-19,
-// curveM 20-23, curveY4 24, curveM4 25, contrast 26, saturation 27, vibrance 28.
+// curveM 20-23, curveY4 24, curveM4 25, contrast 26, saturation 27, vibrance 28, contrastCompress 30,
+// contrastKnee 31, contrastDetail 32.
 describe('packDisplay', () => {
     it('lays the 48 B layer record and a weight-only group record, each at a 256-byte stride', () => {
         const { layers, groups } = packDisplay(display, [
@@ -134,11 +137,28 @@ describe('packDisplay', () => {
         };
         const saturation = { saturation: 1.3, vibrance: 0.4 };
         const row = packDisplay({ ...display, tone, saturation }, []).display;
-        expect(row.byteLength).toBe(128);
+        expect(row.byteLength).toBe(144);
         // curveY vec4f @64, curveM vec4f @80, curveY4 @96, curveM4 @100, contrast @104, saturation @108, vibrance @112.
         expect(Array.from(row.subarray(16, 29))).toEqual(
             f32([0, 0.35, 0.6, 0.8, 1.4, 1.2, 0.9, 0.8, 1, 0.8, 1.5, 1.3, 0.4]),
         );
+    });
+
+    it('packDisplay writes contrast at 120–128', () => {
+        const contrast = { radius: 30, compress: 0.4, knee: 0.2, detail: 1.3 };
+        const row = packDisplay({ ...display, contrast }, []).display;
+        expect(Array.from(row.subarray(30, 33))).toEqual(f32([0.4, 0.2, 1.3]));
+    });
+
+    it('packContrast lays the uv map at 0 and 8 and sigmaPx at 16', () => {
+        const row = packContrast({
+            view: { centre: [0, 0], fovDeg: 1, rotationDeg: 0, size: [10, 10], dpr: 1 },
+            uvScale: [0.001, 0.002],
+            uvOffset: [0.25, 0.3],
+            sigmaPx: 3.5,
+        });
+        expect(row.byteLength).toBe(32);
+        expect(Array.from(row.subarray(0, 5))).toEqual(f32([0.001, 0.002, 0.25, 0.3, 3.5]));
     });
 
     it('keeps a zero spread, a zero filter gain and black == white from dividing by zero', () => {

@@ -1,41 +1,48 @@
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { GpuContext } from '../../../@types/overlay/GpuContext';
 import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
-import type { OverlayView } from '../../../@types/overlay/OverlayView';
+import { contrastFrame } from '../../../utils/display/contrastFrame';
+import { CONTRAST_IDENTITY } from '../../../utils/display/display.constants';
+import { frameViews } from '../../../utils/display/frameViews';
 import type { DrawPlan } from '../@types/DrawPlan';
+import type { FullscreenPass } from '../@types/FullscreenPass';
 import type { OverlayState } from '../@types/OverlayState';
 import type { SizedTargets } from '../@types/SizedTargets';
 import {
-    COMPOSITE_TARGET,
+    CONTRAST_BYTES,
+    CONTRAST_SAMPLER,
     DISPLAY_BYTES,
-    DISPLAY_TARGET,
     GROUP_TARGET,
     INITIAL_DRAW_CAPACITY,
-    LUMINANCE_TARGET,
     RECORD_STRIDE_BYTES,
-    SOFTNESS_TARGET,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
+import { packContrast } from '../utils/packContrast';
 import { packDisplay } from '../utils/packDisplay';
 import { packView } from '../utils/packView';
 import { planDraws } from '../utils/planDraws';
 import { viewAnchor } from '../utils/viewAnchor';
 import { viewBasis } from '../utils/viewBasis';
+import { blurPasses } from './blurPasses';
 import { encodeFrame } from './encodeFrame';
 import { encodeOutput } from './encodeOutput';
 import {
     accumulatePipeline,
+    blurPipelines,
     compositePipeline,
     outputPipeline,
     resolvePipeline,
 } from './pipelines';
 import type { createSceneMeshes } from './sceneMeshes';
 import type { createTextures } from './textures';
+import { viewTargets } from './viewTargets';
 
 /**
  * A requestAnimationFrame loop that reads `host.readView()` and redraws only when the view moved or `state.dirty`.
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
- * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here); the passes
- * a frame encodes are `encodeFrame`'s, then `encodeOutput`'s.
+ * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here). A frame
+ * draws each of `frameViews` through `encodeFrame` (the screen's, then local contrast's base view), then
+ * `encodeOutput`'s blur of the base and the output pass.
  */
 export function startFrameLoop(
     { device, context, format, canvas }: GpuContext,
@@ -48,6 +55,7 @@ export function startFrameLoop(
     const composite = compositePipeline(device);
     const resolve = resolvePipeline(device);
     const output = outputPipeline(device, format);
+    const blurs = blurPipelines(device);
     const uniform = (size: number) =>
         device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     /** `buffer`, or a larger one (doubling) when `records` records at the dynamic-offset stride do not fit. */
@@ -56,75 +64,42 @@ export function startFrameLoop(
         buffer.destroy();
         return uniform(Math.max(records * RECORD_STRIDE_BYTES, 2 * buffer.size));
     };
-    const viewBuffer = uniform(VIEW_BYTES);
     const displayBuffer = uniform(DISPLAY_BYTES);
-    const frameGroup = device.createBindGroup({
-        layout: accumulate.getBindGroupLayout(0),
-        entries: [
-            { binding: 0, resource: { buffer: viewBuffer } },
-            { binding: 1, resource: { buffer: displayBuffer } },
-        ],
-    });
+    const contrastBuffer = uniform(CONTRAST_BYTES);
+    const sampler = device.createSampler(CONTRAST_SAMPLER);
+    // Per view, in frameViews order: its view row and frame group, and its targets.
+    const viewBuffers = [uniform(VIEW_BYTES), uniform(VIEW_BYTES)];
+    const frameGroups = viewBuffers.map((viewBuffer) =>
+        device.createBindGroup({
+            layout: accumulate.getBindGroupLayout(0),
+            entries: [
+                { binding: 0, resource: { buffer: viewBuffer } },
+                { binding: 1, resource: { buffer: displayBuffer } },
+            ],
+        }),
+    );
+    const sizedAt = (size: Vec2) => viewTargets(device, composite, resolve, displayBuffer, size);
+    // The base exists from the first frame, so the output pass always has a blurred base to bind; while the step
+    // draws the identity it is neither redrawn nor read.
+    const sized: SizedTargets[] = [sizedAt([1, 1]), sizedAt([1, 1])];
+    let blur = blurPasses(device, blurs, contrastBuffer, sized[1].display);
+    let outputGroup: GPUBindGroup | null = null;
     let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES);
     let groupBuffer = uniform(RECORD_STRIDE_BYTES);
-    let sized: SizedTargets | null = null;
     let drawn = '';
 
-    function resize(width: number, height: number, { size }: OverlayView): SizedTargets {
-        canvas.width = width;
-        canvas.height = height;
-        canvas.style.width = `${size[0]}px`;
-        canvas.style.height = `${size[1]}px`;
-        if (sized)
-            [sized.members, sized.sums, sized.softnesses, sized.luminance, sized.display].forEach(
-                (t) => t.destroy(),
-            );
-        const [members, sums, softnesses, luminance, displayTarget] = [
-            GROUP_TARGET,
-            COMPOSITE_TARGET,
-            SOFTNESS_TARGET,
-            LUMINANCE_TARGET,
-            DISPLAY_TARGET,
-        ].map(({ format }) =>
-            device.createTexture({
-                size: [width, height],
-                format,
-                usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-            }),
-        );
-        const compositeGroup = device.createBindGroup({
-            layout: composite.getBindGroupLayout(0),
-            entries: [
-                { binding: 0, resource: { buffer: displayBuffer } },
-                { binding: 1, resource: members.createView() },
-            ],
-        });
-        const resolveGroup = device.createBindGroup({
-            layout: resolve.getBindGroupLayout(0),
-            entries: [
-                { binding: 0, resource: { buffer: displayBuffer } },
-                { binding: 1, resource: sums.createView() },
-                { binding: 2, resource: softnesses.createView() },
-                { binding: 3, resource: luminance.createView() },
-            ],
-        });
-        const outputGroup = device.createBindGroup({
-            layout: output.getBindGroupLayout(0),
-            entries: [
-                { binding: 0, resource: { buffer: displayBuffer } },
-                { binding: 1, resource: displayTarget.createView() },
-            ],
-        });
-        return {
-            members,
-            sums,
-            softnesses,
-            luminance,
-            display: displayTarget,
-            compositeGroup,
-            resolveGroup,
-            outputGroup,
-        };
+    /** View `k`'s targets at `size`, rebuilt (with what reads them) only when the size changed. */
+    function resize(k: number, [width, height]: Vec2): void {
+        const { display } = sized[k];
+        if (display.width === width && display.height === height) return;
+        const { members, sums, softnesses, luminance } = sized[k];
+        [members, sums, softnesses, luminance, display].forEach((t) => t.destroy());
+        sized[k] = sizedAt([width, height]);
+        if (k === 1) {
+            blur.forEach(({ target }) => target.destroy());
+            blur = blurPasses(device, blurs, contrastBuffer, sized[1].display);
+        }
+        outputGroup = null;
     }
 
     function draw(): void {
@@ -134,23 +109,51 @@ export function startFrameLoop(
         const width = Math.round(view.size[0] * view.dpr);
         const height = Math.round(view.size[1] * view.dpr);
         if (width === 0 || height === 0) return;
-        if (!sized || canvas.width !== width || canvas.height !== height)
-            sized = resize(width, height, view);
-
-        const m = viewBasis(view.centre, view.rotationDeg);
-        device.queue.writeBuffer(viewBuffer, 0, packView(m, view));
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width;
+            canvas.height = height;
+            canvas.style.width = `${view.size[0]}px`;
+            canvas.style.height = `${view.size[1]}px`;
+        }
         const { display } = state;
-        const { groups, luminance: lit }: DrawPlan = display
-            ? planDraws(
-                  state.scene,
-                  view,
-                  display.layers,
-                  display.groupWeights.length,
-                  textures.has,
-              )
-            : { groups: [], luminance: [] };
-        // Records in pass order: every group's draws, then the luminance draws.
-        const sources = [...groups.flat(), ...lit];
+        const contrast = display?.contrast ?? CONTRAST_IDENTITY;
+        const views = frameViews(view, contrast);
+        views.forEach((v, k) => resize(k, k ? v.size : [width, height]));
+        outputGroup ??= device.createBindGroup({
+            layout: output.getBindGroupLayout(0),
+            entries: [
+                { binding: 0, resource: { buffer: displayBuffer } },
+                { binding: 1, resource: sized[0].display.createView() },
+                { binding: 2, resource: { buffer: contrastBuffer } },
+                { binding: 3, resource: blur[1].target.createView() },
+                { binding: 4, resource: sampler },
+            ],
+        });
+
+        // Both views share the centre and rotation (contrastFrame), so one basis and one anchor per mesh.
+        const m = viewBasis(view.centre, view.rotationDeg);
+        views.forEach((v, k) => device.queue.writeBuffer(viewBuffers[k], 0, packView(m, v)));
+        device.queue.writeBuffer(
+            contrastBuffer,
+            0,
+            packContrast(contrastFrame(view, contrast.radius)),
+        );
+        const plans = views.map((v): DrawPlan =>
+            display
+                ? planDraws(
+                      state.scene,
+                      v,
+                      display.layers,
+                      display.groupWeights.length,
+                      textures.has,
+                  )
+                : { groups: [], luminance: [] },
+        );
+        // Records in pass order: per view, every group's draws, then the luminance draws.
+        const counts = plans.map(
+            ({ groups, luminance }) => groups.flat().length + luminance.length,
+        );
+        const sources = plans.flatMap(({ groups, luminance }) => [...groups.flat(), ...luminance]);
         const gpuMeshes = sources.map((source) => meshes.of(source));
         if (display) {
             const packed = packDisplay(
@@ -172,25 +175,25 @@ export function startFrameLoop(
         }
 
         const drawLayout = accumulate.getBindGroupLayout(1);
-        const { outputGroup, ...targets } = sized;
         const encoder = device.createCommandEncoder();
-        encodeFrame(device, encoder, {
-            accumulate,
-            composite,
-            resolve,
-            ...targets,
-            frameGroup,
-            groupBuffer,
-            groupCounts: groups.map((group) => group.length),
-            luminanceCount: lit.length,
-            sourceGroup: (k) => textures.bindGroup(sources[k].id, drawLayout, layerBuffer),
-            sourceMesh: (k) => gpuMeshes[k],
-        });
-        encodeOutput(encoder, {
-            output,
-            group: outputGroup,
-            target: context.getCurrentTexture(),
-        });
+        plans.forEach(({ groups, luminance }, k) =>
+            encodeFrame(device, encoder, {
+                accumulate,
+                composite,
+                resolve,
+                ...sized[k],
+                frameGroup: frameGroups[k],
+                groupBuffer,
+                firstRecord: counts.slice(0, k).reduce((sum, n) => sum + n, 0),
+                groupCounts: groups.map((group) => group.length),
+                luminanceCount: luminance.length,
+                sourceGroup: (r) => textures.bindGroup(sources[r].id, drawLayout, layerBuffer),
+                sourceMesh: (r) => gpuMeshes[r],
+            }),
+        );
+        const target = context.getCurrentTexture();
+        const final: FullscreenPass = { pipeline: output, group: outputGroup, target };
+        encodeOutput(encoder, views.length > 1 ? [...blur, final] : [final]);
         device.queue.submit([encoder.finish()]);
         state.dirty = false;
         drawn = signature;

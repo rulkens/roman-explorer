@@ -93,10 +93,12 @@ export function seamGoto(fovDeg: number): void {
     appContext('skyAdapter').setView({ center: geometry.corner, fovDeg, rotationDeg: 0 });
 }
 
-export function seamMode({ soften, fade }: SeamMode): void {
+export function seamMode({ soften, fade, contrast }: SeamMode): void {
     store.dispatch(stepPatched({ kind: 'stretch', patch: { soften } }));
     store.dispatch(stepEnabled({ kind: 'fade', on: fade !== null }));
     if (fade !== null) store.dispatch(stepPatched({ kind: 'fade', patch: { k: fade } }));
+    store.dispatch(stepEnabled({ kind: 'localContrast', on: contrast !== null }));
+    if (contrast !== null) store.dispatch(stepPatched({ kind: 'localContrast', patch: contrast }));
 }
 
 export function seamBackground(on: boolean): void {

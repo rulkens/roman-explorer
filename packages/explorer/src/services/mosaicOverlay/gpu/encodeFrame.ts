@@ -34,7 +34,7 @@ export function encodeFrame(
             { binding: 0, resource: { buffer: frame.groupBuffer, size: GROUP_RECORD_BYTES } },
         ],
     });
-    let k = 0;
+    let k = frame.firstRecord;
     /** Sums the next `count` sources into `target`, cleared first; `k` walks the records in order. */
     const sumInto = (target: GPUTexture, count: number) => {
         const sum = encoder.beginRenderPass({ colorAttachments: [attach(target, 'clear')] });

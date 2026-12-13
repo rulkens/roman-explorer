@@ -103,6 +103,7 @@ export async function groupOnce(
         luminance: lit,
         display: resolved,
         groupCounts: groups.map((group) => group.length),
+        firstRecord: 0,
         luminanceCount: luminance.length,
         sourceGroup: (k) =>
             memberBindGroup(textures, sources[k], k, accumulate.getBindGroupLayout(1), records),

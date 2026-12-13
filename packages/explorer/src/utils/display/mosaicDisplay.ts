@@ -8,6 +8,7 @@ import { balanceWeights } from '../color/balanceWeights';
 import { layerColours } from '../color/layerColours';
 import { CURVE_KNOTS } from '../../recipes/steps/toneStep.constants';
 import { layerGroups } from './layerGroups';
+import { localContrastOf } from './localContrastOf';
 import { measuredRanges } from './measuredRanges';
 import { monotoneTangents } from './monotoneTangents';
 import {
@@ -26,7 +27,7 @@ import { stepOf } from '../recipe/stepOf';
  * filter's sky and spread from its pooled percentiles unless the recipe overrides them, and its pooled σ. Weights
  * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
  * The luminance step's filter is a layer of its own, though it takes no colour; its amount is 0 unmixed.
- * An absent tone or saturation step draws the identity (TONE_IDENTITY, SATURATION_IDENTITY).
+ * An absent tone, saturation or local contrast step draws the identity (display.constants).
  */
 export function mosaicDisplay(
     recipe: Recipe,
@@ -42,6 +43,7 @@ export function mosaicDisplay(
     const { contrast, curve } = recipe.steps.find((s) => s.kind === 'tone') ?? TONE_IDENTITY;
     const { saturation, vibrance } =
         recipe.steps.find((s) => s.kind === 'saturation') ?? SATURATION_IDENTITY;
+    const { kind: _contrastKind, ...localContrast } = localContrastOf(recipe);
     const luminance = mixedLuminance(luminanceFilter(recipe), mix);
     const groups = layerGroups(layerColours(colour, mix, luminance), mix, luminance);
     const ranges = measuredRanges(
@@ -84,5 +86,6 @@ export function mosaicDisplay(
         luminance: luminance ? stepOf(recipe, 'luminance').amount : 0,
         tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
         saturation: { saturation, vibrance },
+        contrast: localContrast,
     };
 }

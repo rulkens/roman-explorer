@@ -2,8 +2,9 @@ import type { GpuMesh } from './GpuMesh';
 
 /**
  * What `encodeFrame` binds and draws. `members` is the group target, `sums`/`softnesses` the composite pair. Sources
- * are numbered in record order: every group's, then the luminance filter's; `sourceGroup(k)` binds record k's
- * texture, the record itself read at k · RECORD_STRIDE_BYTES.
+ * are numbered in record order from `firstRecord`: every group's, then the luminance filter's; `sourceGroup(k)` binds
+ * record k's texture, the record itself read at k · RECORD_STRIDE_BYTES. A frame's views share one layer buffer, each
+ * view's records after the previous view's.
  */
 export type FramePasses = {
     accumulate: GPURenderPipeline;
@@ -22,6 +23,7 @@ export type FramePasses = {
     display: GPUTexture;
     /** Sources per colour group (index = group), then the luminance filter's count. */
     groupCounts: number[];
+    firstRecord: number;
     luminanceCount: number;
     sourceGroup: (k: number) => GPUBindGroup;
     sourceMesh: (k: number) => Pick<GpuMesh, 'offsets' | 'uv' | 'indices' | 'indexCount'>;

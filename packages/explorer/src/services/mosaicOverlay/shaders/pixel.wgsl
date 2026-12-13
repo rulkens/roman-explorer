@@ -1,6 +1,7 @@
 // The per-pixel math on values, not textures: the passes call it on their texels, and an anchor pass can call it on
-// uniform inputs, so both run one implementation. The display row is one uniform buffer bound in every pass (byte
-// layout: overlayShaders.constants). Names it needs (isFiniteValue, SCREEN_MAX, LUMA, LUMA_MIN) come before it.
+// uniform inputs, so both run one implementation. The display row is one uniform buffer every pass but the blur
+// binds (byte layout: overlayShaders.constants). Names it needs (isFiniteValue, SCREEN_MAX, LUMA, LUMA_MIN,
+// CONTRAST_FLOOR) come before it.
 struct Display {
     curve: u32,
     combine: u32,
@@ -22,6 +23,18 @@ struct Display {
     contrast: f32,
     saturation: f32,
     vibrance: f32,
+    pad116: f32,
+    contrastCompress: f32,
+    contrastKnee: f32,
+    contrastDetail: f32,
+};
+
+// The contrast row (blur and output passes): a screen pixel p reads the base at uv p · uvScale + uvOffset; σ in base
+// pixels.
+struct Contrast {
+    uvScale: vec2f,
+    uvOffset: vec2f,
+    sigmaPx: f32,
 };
 
 const CURVE_LINEAR = 1u;
@@ -113,4 +126,20 @@ fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f {
         c = select(vec3f(yt), c * yt / y, y > LUMA_MIN);
     }
     return c;
+}
+
+fn logLuma(c: vec3f) -> f32 {
+    return log2(max(dot(c, LUMA), CONTRAST_FLOOR));
+}
+
+// Local contrast in log2 luma (spec "Local contrast"): `b` is this pixel's base, the blurred log luma. Above the knee
+// the base is compressed; the detail ℓ − b is scaled; the colour scales as a whole, keeping chromaticity. `amount`
+// fades the step toward the identity (0). Compress 0 and detail 1 give back c.
+fn localContrast(c: vec3f, b: f32, d: Display, amount: f32) -> vec3f {
+    let l = logLuma(c);
+    let knee = log2(d.contrastKnee);
+    let compress = d.contrastCompress * amount;
+    let detail = 1.0 + (d.contrastDetail - 1.0) * amount;
+    let base = select(b, knee + (1.0 - compress) * (b - knee), b > knee);
+    return c * exp2(base + detail * (l - b) - l);
 }

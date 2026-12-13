@@ -1,3 +1,4 @@
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/recipe/steps/LocalContrastStep';
 import type { SaturationStep } from '@roman-explorer/shared/@types/recipe/steps/SaturationStep';
 import type { ToneStep } from '@roman-explorer/shared/@types/recipe/steps/ToneStep';
 import { IDENTITY_CURVE } from '../../recipes/steps/toneStep.constants';
@@ -19,3 +20,23 @@ export const SATURATION_IDENTITY: SaturationStep = {
     saturation: 1,
     vibrance: 0,
 };
+
+/** What an absent local contrast step draws: compress 0 and detail 1 leave every pixel as it is (radius and knee
+ * then change nothing). */
+export const CONTRAST_IDENTITY: LocalContrastStep = {
+    kind: 'localContrast',
+    radius: 20,
+    compress: 0,
+    knee: 0.25,
+    detail: 1,
+};
+/** The base view's pixel is at most σ / CONTRAST_TAPS, so the Gaussian spans enough taps to stay smooth... */
+export const CONTRAST_TAPS = 4;
+/** ...and at least CONTRAST_MIN_PX screen pixels, so the base never costs more than a quarter of the screen. */
+export const CONTRAST_MIN_PX = 2;
+/** The base view extends this many σ past every screen edge, and the blur reaches as far: an edge pixel's base is
+ * real sky, never a clamp. */
+export const CONTRAST_PAD_SIGMAS = 3;
+/** Display luma floor before log2: below 8-bit sRGB's first step (3e-4 linear), so every shown level keeps its log. */
+export const CONTRAST_FLOOR = 1e-4;
+export const ARCSEC_PER_DEG = 3600;

@@ -135,6 +135,40 @@ describe('parseRecipe', () => {
         expect(out.steps[1]).toEqual({ kind: 'fade', k: 2 });
     });
 
+    it('localContrast parses; an old recipe parses unchanged; orders are 9–12', () => {
+        const out = parseRecipe(
+            file([
+                { kind: 'tone', contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1] },
+                { kind: 'localContrast', radius: 30 },
+            ]),
+        ) as Recipe;
+        // Missing params from the registry; the step runs after luminance's place and before tone.
+        expect(out.steps.map((s) => s.kind).slice(-3)).toEqual([
+            'localContrast',
+            'tone',
+            'display',
+        ]);
+        expect(out.steps.at(-3)).toEqual({
+            kind: 'localContrast',
+            radius: 30,
+            compress: 0.5,
+            knee: 0.25,
+            detail: 1,
+        });
+        expect(parseRecipe(file([{ kind: 'localContrast', radius: 200 }]))).toEqual([
+            { step: 0, message: 'Local contrast: Radius must be a number from 2 to 120' },
+        ]);
+
+        // A Phase D recipe (tone and saturation after luminance's place) keeps its steps as they were.
+        const old = PRESET_RECIPES.map((p) => p as Recipe).find((p) =>
+            p.steps.some((step) => step.kind === 'saturation'),
+        )!;
+        expect((parseRecipe(old) as Recipe).steps).toEqual(old.steps);
+
+        const order = ['luminance', 'localContrast', 'tone', 'saturation', 'display'] as const;
+        expect(order.map((kind) => STEP_REGISTRY[kind].order)).toEqual([7, 9, 10, 11, 12]);
+    });
+
     it('a missing required step is added in order, an optional one stays out', () => {
         const out = parseRecipe(file([{ kind: 'display', gain: 2, opacity: 1 }])) as Recipe;
         expect(out.steps.map((s) => s.kind)).toEqual([

@@ -1,5 +1,6 @@
 import {
     COMPOSITE_TARGET,
+    CONTRAST_TARGET,
     DISPLAY_TARGET,
     MESH_VERTEX_BUFFERS,
     SOFTNESS_TARGET,
@@ -7,6 +8,7 @@ import {
 import {
     ACCUMULATE_WGSL,
     COMPOSITE_WGSL,
+    CONTRAST_WGSL,
     OUTPUT_WGSL,
     RESOLVE_WGSL,
 } from '../shaders/overlayShaders.constants';
@@ -82,6 +84,18 @@ export function resolvePipeline(device: GPUDevice): GPURenderPipeline {
         vertex: { module, entryPoint: 'vs_fullscreen' },
         fragment: { module, entryPoint: 'fs_resolve', targets: [DISPLAY_TARGET] },
     });
+}
+
+/** The base view's blur passes into CONTRAST_TARGET, across then down (`blurPasses` takes them in that order). */
+export function blurPipelines(device: GPUDevice): GPURenderPipeline[] {
+    const module = device.createShaderModule({ code: CONTRAST_WGSL });
+    return ['fs_blurAcross', 'fs_blurDown'].map((entryPoint) =>
+        device.createRenderPipeline({
+            layout: 'auto',
+            vertex: { module, entryPoint: 'vs_fullscreen' },
+            fragment: { module, entryPoint, targets: [CONTRAST_TARGET] },
+        }),
+    );
 }
 
 /** The fullscreen output pass onto the canvas (`format`), premultiplied by the shader itself, so unblended. */

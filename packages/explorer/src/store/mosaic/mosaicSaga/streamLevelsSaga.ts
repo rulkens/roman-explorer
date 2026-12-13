@@ -1,6 +1,7 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/recipe/steps/LocalContrastStep';
 import { buffers, channel } from 'redux-saga';
 import type { Channel } from 'redux-saga';
 import { call, fork, put, race, select, take } from 'redux-saga/effects';
@@ -10,11 +11,15 @@ import type { LevelSource } from '../../../@types/levels/LevelSource';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
+import type { OverlayView } from '../../../@types/overlay/OverlayView';
 import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
 import type { MosaicState } from '../../../@types/store/MosaicState';
+import { frameViews } from '../../../utils/display/frameViews';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { contextSaga } from '../../@global/sagas/contextSaga';
+import { CURRENT_WRITERS } from '../../recipe/recipeWriters.constants';
+import { selectContrast } from '../../recipe/selectors/selectContrast';
 import { viewSettled } from '../../sky/actions';
 import { levelEdgesArrived, levelManifestArrived, mosaicProgress, mosaicReady } from '../actions';
 import { COARSE_PROGRESS_LEVEL, RESIDENT_CHUNK_LIMIT } from '../mosaicSaga.constants';
@@ -119,10 +124,11 @@ function* chunkArrivedSaga(
 }
 
 /**
- * Streams one scene's float levels coarse to fine: after every arrival and every settled view it
- * recomputes what is wanted, aborts what no longer is, and starts what fits the two lanes
- * (`nextRequests`). Cancelling it (a new scene) aborts everything in flight. `resident` is shared
- * across runs; `showPlanSaga` has already pruned it to the scene.
+ * Streams one scene's float levels coarse to fine for every view a frame draws (`frameViews`: the screen's and
+ * local contrast's base view): after every arrival, settled view and recipe change it recomputes what is wanted,
+ * aborts what no longer is, and starts what fits the two lanes (`nextRequests`). A recipe edit that leaves the views
+ * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
+ * flight. `resident` is shared across runs; `showPlanSaga` has already pruned it to the scene.
  */
 export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunks) {
     const source = yield* contextSaga('levelSource');
@@ -142,13 +148,16 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
     const results = channel<LevelResult>(buffers.expanding());
     let scene = initial;
     let view = overlayHost.readView();
+    let contrast: LocalContrastStep = yield select(selectContrast);
+    const wantedOver = (v: OverlayView) =>
+        frameViews(v, contrast).flatMap((drawn) => wantedChunks(scene, drawn));
     let complete = false;
     // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
     // Fine chunks are not, as the spec's throttle asks; a cold build would otherwise show the previews' full bar.
     let report = true;
     try {
         while (true) {
-            const chunks = wantedChunks(scene, view);
+            const chunks = wantedOver(view);
             const wants = levelWants(scene, view, chunks, run, resident.ids);
             abortUnwanted(run, wants);
             run.total = run.done + wants.length;
@@ -162,11 +171,14 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
                 run.inFlight.set(requestId(request), abort);
                 yield fork(fetchLevelSaga, source, request, abort.signal, results);
             }
-            const [result] = (yield race([take(results), take(viewSettled.type)])) as (
-                LevelResult | undefined
-            )[];
+            const [result] = (yield race([
+                take(results),
+                take(viewSettled.type),
+                take(CURRENT_WRITERS),
+            ])) as (LevelResult | undefined)[];
             if (!result) {
                 view = overlayHost.readView();
+                contrast = yield select(selectContrast);
                 continue;
             }
             // Not in flight: aborted after its result was put. Dropped, so a restarted request counts once.
@@ -184,7 +196,7 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
                     run,
                     resident,
                     result.chunk,
-                    wantedChunks(scene, overlayHost.readView()),
+                    wantedOver(overlayHost.readView()),
                     overlay,
                 );
             else if (result.kind === 'edges')

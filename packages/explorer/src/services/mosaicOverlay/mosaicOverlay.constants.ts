@@ -61,7 +61,8 @@ export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'no
 
 /** Uniform sizes in bytes (overlayShaders.constants). A draw's record sits at the dynamic-offset alignment WebGPU guarantees. */
 export const VIEW_BYTES = 64;
-export const DISPLAY_BYTES = 128;
+export const DISPLAY_BYTES = 144;
+export const CONTRAST_BYTES = 32;
 export const LAYER_RECORD_BYTES = 48;
 export const GROUP_RECORD_BYTES = 16;
 export const RECORD_STRIDE_BYTES = 256;
@@ -85,12 +86,17 @@ export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend:
 /** The resolve's target, unblended: display-linear rgb (combine, luminance, gain) and alpha the coverage, 0 or 1; the
  * output pass finishes it. Half floats like the pair upstream, so the split loses no precision the frame keeps. */
 export const DISPLAY_TARGET: GPUColorTargetState = { format: 'rgba16float' };
+/** The base view's blur targets, unblended: r Σ g·w·ℓ, g Σ g·w (contrast.wgsl). Filterable, so the output pass samples
+ * the base bilinearly with the hardware. */
+export const CONTRAST_TARGET: GPUColorTargetState = { format: 'rg16float' };
+/** The output pass's sampler over the blurred base: clamped, so the base's outermost texels stand past its edge. */
+export const CONTRAST_SAMPLER: GPUSamplerDescriptor = { magFilter: 'linear', minFilter: 'linear' };
 /** Mesh vertex buffers: location 0 the f32 offset from the anchor, location 1 the uv. */
 export const MESH_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
     { arrayStride: 12, attributes: [{ shaderLocation: 0, offset: 0, format: 'float32x3' }] },
     { arrayStride: 8, attributes: [{ shaderLocation: 1, offset: 0, format: 'float32x2' }] },
 ];
-/** The fullscreen passes' triangle (composite, resolve, output). */
+/** The fullscreen passes' triangle (composite, resolve, blur, output). */
 export const FULLSCREEN_VERTICES = 3;
 
 export const OVERLAY_EMPTY_SCENE: OverlayScene = { cells: [] };

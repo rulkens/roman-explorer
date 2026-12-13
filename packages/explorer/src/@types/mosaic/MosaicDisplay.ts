@@ -1,5 +1,6 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { CombineStep } from '@roman-explorer/shared/@types/recipe/steps/CombineStep';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/recipe/steps/LocalContrastStep';
 import type { SaturationStep } from '@roman-explorer/shared/@types/recipe/steps/SaturationStep';
 import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
 import type { CoaddBackground } from '../levels/CoaddBackground';
@@ -27,4 +28,6 @@ export type MosaicDisplay = {
     /** Identity when the step is absent (contrast 1, straight curve), as is saturation (1, vibrance 0). */
     tone: ToneParams;
     saturation: Omit<SaturationStep, 'kind'>;
+    /** Identity (compress 0, detail 1) when the step is absent. */
+    contrast: Omit<LocalContrastStep, 'kind'>;
 };

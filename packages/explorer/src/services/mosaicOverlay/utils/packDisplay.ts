@@ -42,6 +42,8 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     const { contrast, curve: knots, tangents } = display.tone;
     row.set([...knots.slice(0, 4), ...tangents.slice(0, 4), knots[4], tangents[4]], 16);
     row.set([contrast, display.saturation.saturation, display.saturation.vibrance], 26);
+    const { compress, knee, detail } = display.contrast;
+    row.set([compress, knee, detail], 30);
 
     const layers = new Float32Array(draws.length * RECORD_STRIDE_FLOATS);
     draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky, level }, k) => {

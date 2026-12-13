@@ -143,4 +143,25 @@ describe('mosaicDisplay', () => {
         expect(present.tone.tangents[2]).not.toBeCloseTo(1, 3);
         expect(present.saturation).toEqual({ saturation: 1.2, vibrance: 0.3 });
     });
+
+    it('local contrast is identity without its step, its params with it', () => {
+        expect(mosaicDisplay(spreadHues, [], {}, {}, {}).contrast).toMatchObject({
+            compress: 0,
+            detail: 1,
+        });
+        const step = {
+            kind: 'localContrast' as const,
+            radius: 30,
+            compress: 0.4,
+            knee: 0.2,
+            detail: 1.3,
+        };
+        const steps = [...spreadHues.steps, step];
+        expect(mosaicDisplay({ ...spreadHues, steps }, [], {}, {}, {}).contrast).toEqual({
+            radius: 30,
+            compress: 0.4,
+            knee: 0.2,
+            detail: 1.3,
+        });
+    });
 });
