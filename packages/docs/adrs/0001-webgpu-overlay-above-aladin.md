@@ -5,7 +5,7 @@
 - **Decision-makers:** project owner (overlay ruling 2026-12-12), controller
 - **Supersedes:** —
 - **Superseded by:** —
-- **Related:** [float-tiles plan](../superpowers/plans/2026-12-12-float-tiles.md), [float-tiles design](../superpowers/specs/2026-12-12-float-tiles-design.md) (rows 2 and 9), [ADR 0002](0002-recipe-as-data.md)
+- **Related:** [float-tiles plan](../superpowers/plans/completed/2026-12-12-float-tiles.md), [float-tiles design](../superpowers/specs/completed/2026-12-12-float-tiles-design.md) (rows 2 and 9), [ADR 0002](0002-recipe-as-data.md)
 
 ## Context
 

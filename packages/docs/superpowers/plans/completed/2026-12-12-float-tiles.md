@@ -1,6 +1,6 @@
 # Float tiles and colour recipes Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../../conventions/plan-style.md): contract code yes, implementation code no.
 
 **Goal:** One seamless, tunable colour image of a Roman selection: float32 levels served by a Vite dev middleware, coloured on the GPU from one set of uniforms that a recipe (typed render steps) describes, with MAST previews standing in until the floats arrive.
 
@@ -8,7 +8,7 @@
 
 **Tech stack:** present only (TS 6.0.3, React 19.2.5, RTK 2.12.0, redux-saga 1.5.0, Vite 8.3.5, vitest 4.1.12, Playwright 1.59.1, Node ≥ 24). No new runtime dependency: own lz4 block decoder, targeted YAML extraction, plain WGSL via `?raw`. `packages/data` gains `vite` 8.3.5 as a devDependency for the `Plugin` type (already in the repo through the explorer). WebGPU types come from TS's `lib.dom`.
 
-**Spec:** [`../specs/2026-12-12-float-tiles-design.md`](../specs/2026-12-12-float-tiles-design.md) (approved; its "Ground preparation" section names the prep commits and the phase-2 growth this plan carries out).
+**Spec:** [`../../specs/completed/2026-12-12-float-tiles-design.md`](../../specs/completed/2026-12-12-float-tiles-design.md) (approved; its "Ground preparation" section names the prep commits and the phase-2 growth this plan carries out).
 
 **Spike references** (verified code and facts; the scratchpad copies are volatile, these are the kept ones): `.superpowers/sdd/float-tiles/spikes/` in the main checkout: `seams/lib.mjs` (verified lz4 framing, block index read, NaN-aware binning), `seams/seams-report.md`, `overlay/overlay.wgsl` + `overlay/main.js` (algebraic AIT, f64 view basis, sphere roll, placement), `overlay/REPORT.md`, `fixtures/ngc2862-142p27x59y40-f158-head.bin` (first 2 MB of a real coadd: YAML only) and its `_preview.png`. Port from these; do not import them.
 
@@ -49,14 +49,14 @@ Phase B tasks name the chart's symbols by these placeholders. Task 13 replaces e
 
 ## Global constraints
 
-- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/` (filename = symbol). No inline types. Vectors and matrices are `Vec2`–`Vec4` / `Mat2`–`Mat4` from `@roman-explorer/shared/@types/math/` (`Mat2`/`Mat3` are flat, **column-major**). Constants in `<thing>.constants.ts`, SCREAMING_SNAKE. Comments follow [`comments.md`](../conventions/comments.md).
+- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/` (filename = symbol). No inline types. Vectors and matrices are `Vec2`–`Vec4` / `Mat2`–`Mat4` from `@roman-explorer/shared/@types/math/` (`Mat2`/`Mat3` are flat, **column-major**). Constants in `<thing>.constants.ts`, SCREAMING_SNAKE. Comments follow [`comments.md`](../../conventions/comments.md).
 - Pure logic in `utils/` (no I/O, clock, randomness, globals); sagas, plugins, services and containers orchestrate. Sagas end in `Saga`, reach services through `contextSaga(key)`, and keep shared step state in an explicit object. Services are folder modules with one entry file. Caches use `createCache`. Store layout per `.claude/rules/store-layout.md`. Files ≤ 250 lines, folders ≤ 12 entries.
 - Units: float values are **MJy/sr**; sky positions are degrees `[ra, dec]`; pixel coordinates are **0-based**, row 0 = array row 0 (FITS y = 1, south), column 0 = array column 0.
 - Fixed numbers (spec): source array 5000 × 5000 float32 (block 0, `roman.data`); crop border 100 → core 4800; levels 0–5 = 4800, 2400, 1200, 600, 300, 150 px; chunk ≤ 600 px (8×8, 4×4, 2×2, then 1 per level 3–5); gutter 1 px; histogram from level 2; edges binned 8×; ≤ 3 builds at once; manifests + edges ≤ 2 in flight, chunks ≤ 4; float cap `MAX_FLOAT_SKYCELLS = 16`, preview cap `MAX_MOSAIC_SKYCELLS = 64` (kept).
 - Source URL: `https://stpubdata.s3.us-east-1.amazonaws.com/roman/public/<program>/L3/<fileSetName>_coadd.asdf` (the bucket `previewUrl` already uses, `_coadd.asdf` instead of `_preview.png`).
-- Tests: [`testing.md`](../conventions/testing.md). Hand-computed values, round trips and properties; no mirrors, no restated constants, no type tests. `npx vitest run <path>`; all with `npm test`. Test homes: `packages/data/tests/<area>/`, `packages/explorer/tests/<area>/`, `packages/shared/tests/<area>/`, `tests/tools/`.
+- Tests: [`testing.md`](../../conventions/testing.md). Hand-computed values, round trips and properties; no mirrors, no restated constants, no type tests. `npx vitest run <path>`; all with `npm test`. Test homes: `packages/data/tests/<area>/`, `packages/explorer/tests/<area>/`, `packages/shared/tests/<area>/`, `tests/tools/`.
 - **Known, bounded duplication (Task 4 → Task 14):** `packages/data/src/@types/levels/CoaddRef.ts` is created in Task 4 while `packages/explorer/src/@types/mosaic/CoaddRef.ts` still exists; Task 14 deletes the explorer copy and repoints its importers. Ruling: its importers are the chart's files, so moving it before the rebase only buys conflicts — cost if wrong: one extra conflict-free commit.
-- UI: [`ui-ux.md`](../conventions/ui-ux.md) read first; `create-component` loaded before any `components/**` edit; tokens only; props-only components import nothing from the store.
+- UI: [`ui-ux.md`](../../conventions/ui-ux.md) read first; `create-component` loaded before any `components/**` edit; tokens only; props-only components import nothing from the store.
 - Screenshots and GPU checks: **headless GPU Chromium only**, never headed. `npm run shot -- '<hash>' --url 'http://[::1]:<port>' --out <file>`, or a throwaway Playwright script in the session scratchpad reusing `tools/shot/launchGpuChromium.ts`, logging the WebGPU adapter (`requestAdapter().info`) and failing on a software adapter. Leave the dev server running. NGC 2862: `ra=141.18&dec=26.75&fov=0.5`; its F158 coadd is `r01020_p_v04003001005001_142p27x59y40_f158` (program 1020).
 - **📸 screenshot milestone** tasks end with the capture listed; the controller sends the images to the owner (`show_images`) before the next dispatch.
 - Commits: one per task, staged by path, message in the plan's voice, ending `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Never push.
@@ -123,11 +123,11 @@ decodeLz4Chunks(data: Uint8Array, rawSize: number): Uint8Array             // da
 
 **lz4 framing (verified, spike `lib.mjs` `decode`):** the used bytes are a run of chunks `[u32 BE compressed length L][u32 LE raw size][L − 4 bytes of raw lz4 block]`; the u32 BE length counts the raw-size field. Each lz4 block is standard (token: literal length high nibble, match length low nibble + 4, 15 = extended by bytes until one < 255; 2-byte LE offset; the last sequence has literals only). Overlapping matches copy byte by byte. Block 0 decodes to exactly 100 000 000 bytes; `decodeLz4Chunks` throws when the total differs from `rawSize`.
 
-- [ ] Test `parseBlockHeader reads used and data size from a synthetic header`: build 54 bytes by hand (magic, 48, flags 0, `lz4\0`, allocated 1000, used 900, data 4000) → `usedSize 900`, `dataSize 4000`, `headerSize 48`. And `throws without the block magic`.
-- [ ] Test `parseBlockIndex lists the offsets after the index marker`: tail text `…\n#ASDF BLOCK INDEX\n%YAML 1.1\n---\n- 2457600\n- 67591234\n...\n` → `[2457600, 67591234]`; a tail without the marker throws.
-- [ ] Test `decodeLz4Chunks decodes a two-chunk fixture to known floats`: hand-assemble two chunks. Chunk 1 is literals only, encoding float32 LE `[1.5, NaN, -2]` (token `0xC0`, 12 literal bytes). Chunk 2 is 4 literal bytes of `0.25` then a match of offset 4, length 12 (token `0x48`, offset `04 00`), giving four `0.25`. Expect `Float32Array` `[1.5, NaN, -2, 0.25, 0.25, 0.25, 0.25]` (NaN checked with `Number.isNaN`). Also `throws when the decoded size differs from rawSize`.
-- [ ] Implement; the lz4 block body is a port of `lz4Block` in the spike's `lib.mjs` onto `Uint8Array` (no `Buffer`).
-- [ ] Commit.
+- [x] Test `parseBlockHeader reads used and data size from a synthetic header`: build 54 bytes by hand (magic, 48, flags 0, `lz4\0`, allocated 1000, used 900, data 4000) → `usedSize 900`, `dataSize 4000`, `headerSize 48`. And `throws without the block magic`.
+- [x] Test `parseBlockIndex lists the offsets after the index marker`: tail text `…\n#ASDF BLOCK INDEX\n%YAML 1.1\n---\n- 2457600\n- 67591234\n...\n` → `[2457600, 67591234]`; a tail without the marker throws.
+- [x] Test `decodeLz4Chunks decodes a two-chunk fixture to known floats`: hand-assemble two chunks. Chunk 1 is literals only, encoding float32 LE `[1.5, NaN, -2]` (token `0xC0`, 12 literal bytes). Chunk 2 is 4 literal bytes of `0.25` then a match of offset 4, length 12 (token `0x48`, offset `04 00`), giving four `0.25`. Expect `Float32Array` `[1.5, NaN, -2, 0.25, 0.25, 0.25, 0.25]` (NaN checked with `Number.isNaN`). Also `throws when the decoded size differs from rawSize`.
+- [x] Implement; the lz4 block body is a port of `lz4Block` in the spike's `lib.mjs` onto `Uint8Array` (no `Buffer`).
+- [x] Commit.
 
 ### Task 2: The tree: science block, shape and TAN WCS on the core
 
@@ -146,11 +146,11 @@ tanPixelToSky(wcs: TanWcs, pixel: Vec2): Vec2                   // gnomonic depr
 
 **Extraction:** `source` and `shape` from the `roman:` → `data: !core/ndarray-1.1.0` entry (two-space indent; the fixture's line `  data: !core/ndarray-1.1.0` / `    source: 0` / `    shape: [5000, 5000]`); `crpix`, `crval`, `cdelt`, `pc` from the block after `fitswcs_imaging`. Core crpix = file crpix − `cropPx` on both axes. NGC 2862 F158: crpix `[-40700.5, 50499.5]`, crval `[141.92307692307693, 27.486426250381285]`, cdelt `1.5277777777777777e-05` both, pc `[[-1, 0], [0, 1]]`.
 
-- [ ] Cut the fixture from `spikes/fixtures/ngc2862-142p27x59y40-f158-head.bin`: its first 5 lines, the `fitswcs_imaging` transform block (around line 1663) and the `data:` entry (line 1723) with their parent keys, keeping the original indentation.
-- [ ] Test `parseAsdfTree reads source 0, shape and the core WCS of NGC 2862 F158`: `source 0`, `shape [5000, 5000]`, core crpix `[-40800.5, 50399.5]`, crval as above, `cd` column-major `[-1.5277777777777777e-05, 0, 0, 1.5277777777777777e-05]`.
-- [ ] Test `tanPixelToSky puts the core corners on the skycell's s_region` (the independent reference; also settles gwcs's crpix origin): take the four `s_region` corners of `r01020_p_v04003001005001_142p27x59y40_f158` from `packages/data/mast/inventory.jsonl` (gitignored; copy the four numbers into the test with a comment naming the source). Full-frame pixel corners `(-0.5, -0.5)`, `(4999.5, 4999.5)` etc. are core pixels `(-100.5, -100.5)` … `(4899.5, 4899.5)`; each lands within 0.2″ of its `s_region` corner. If the error is ~1 px (0.055″ … 0.08″) in a constant direction, the origin is off by one: fix `parseAsdfTree`, not the tolerance. If `python3 -I` with `asdf` + `gwcs` is available, also pin `wcs(100, 100)` from gwcs on the real file as a second literal.
-- [ ] Test `tanPixelToSky returns crval at crpix` (fixed point).
-- [ ] Commit.
+- [x] Cut the fixture from `spikes/fixtures/ngc2862-142p27x59y40-f158-head.bin`: its first 5 lines, the `fitswcs_imaging` transform block (around line 1663) and the `data:` entry (line 1723) with their parent keys, keeping the original indentation.
+- [x] Test `parseAsdfTree reads source 0, shape and the core WCS of NGC 2862 F158`: `source 0`, `shape [5000, 5000]`, core crpix `[-40800.5, 50399.5]`, crval as above, `cd` column-major `[-1.5277777777777777e-05, 0, 0, 1.5277777777777777e-05]`.
+- [x] Test `tanPixelToSky puts the core corners on the skycell's s_region` (the independent reference; also settles gwcs's crpix origin): take the four `s_region` corners of `r01020_p_v04003001005001_142p27x59y40_f158` from `packages/data/mast/inventory.jsonl` (gitignored; copy the four numbers into the test with a comment naming the source). Full-frame pixel corners `(-0.5, -0.5)`, `(4999.5, 4999.5)` etc. are core pixels `(-100.5, -100.5)` … `(4899.5, 4899.5)`; each lands within 0.2″ of its `s_region` corner. If the error is ~1 px (0.055″ … 0.08″) in a constant direction, the origin is off by one: fix `parseAsdfTree`, not the tolerance. If `python3 -I` with `asdf` + `gwcs` is available, also pin `wcs(100, 100)` from gwcs on the real file as a second literal.
+- [x] Test `tanPixelToSky returns crval at crpix` (fixed point).
+- [x] Commit.
 
 ### Task 3: Edges, crop, NaN-aware binning and chunking
 
@@ -174,11 +174,11 @@ chunkLevel(image: LevelImage, fileSetName: string, level: number, chunkPx: numbe
 
 **Binning:** each output pixel is the mean of the finite values among its 2×2 (or `bin`×`bin`) block; NaN only when all are NaN. **Edges layout:** four strips of the full 5000 array, before the crop: x-low = columns 0–199, x-high = columns 4800–4999, y-low = rows 0–199, y-high = rows 4800–4999. Each binned 8× → 25 × 625 (x strips) or 625 × 25 (y strips). The x strips are transposed (strip column → output row, strip row → output column) so all four are 625 wide; output rows 0–24 x-low, 25–49 x-high, 50–74 y-low, 75–99 y-high (row block k = `EDGE_SIDES[k]`; `cutEdges` and Task 9's `pairOffset` both index by it). **Chunks:** chunk `(cx, cy)` covers core columns `cx·600 … cx·600 + w − 1`, rows likewise (`w = min(600, side)`); the gutter ring holds the neighbouring core pixels, NaN past the core edge.
 
-- [ ] Test `binLevel averages finite values and keeps NaN only for an all-NaN block`: 4×4 input rows `[1,3,NaN,NaN]`, `[5,7,NaN,NaN]`, `[2,NaN,8,8]`, `[NaN,NaN,8,NaN]` → 2×2 `[4, NaN, 2, 8]`.
-- [ ] Test `cropCore keeps the centre`: 6×6 ramp `v = row·10 + col`, border 1 → 4×4 starting at 11, row 0 `[11,12,13,14]`.
-- [ ] Test `cutEdges transposes the x strips`: a 16×16 image `v = row·100 + col`, overlap 4, bin 2 → 8 wide × 8 tall; output row 0 (x-low, binned columns 0–1 down the rows) is `[50.5, 250.5, …]`; output row 6 (y-high, binned rows 12–13) is `[1250.5, 1252.5, …]`.
-- [ ] Test `chunk gutters equal the neighbour's edge and NaN past the core`: 8×8 ramp, chunkPx 4, gutter 1 → 4 chunks of 6×6; chunk (0,0)'s right gutter column holds core column 4 for rows 0–4 (its bottom-right gutter is core (4,4)); its top gutter row and left gutter column are all NaN.
-- [ ] Commit.
+- [x] Test `binLevel averages finite values and keeps NaN only for an all-NaN block`: 4×4 input rows `[1,3,NaN,NaN]`, `[5,7,NaN,NaN]`, `[2,NaN,8,8]`, `[NaN,NaN,8,NaN]` → 2×2 `[4, NaN, 2, 8]`.
+- [x] Test `cropCore keeps the centre`: 6×6 ramp `v = row·10 + col`, border 1 → 4×4 starting at 11, row 0 `[11,12,13,14]`.
+- [x] Test `cutEdges transposes the x strips`: a 16×16 image `v = row·100 + col`, overlap 4, bin 2 → 8 wide × 8 tall; output row 0 (x-low, binned columns 0–1 down the rows) is `[50.5, 250.5, …]`; output row 6 (y-high, binned rows 12–13) is `[1250.5, 1252.5, …]`.
+- [x] Test `chunk gutters equal the neighbour's edge and NaN past the core`: 8×8 ramp, chunkPx 4, gutter 1 → 4 chunks of 6×6; chunk (0,0)'s right gutter column holds core column 4 for rows 0–4 (its bottom-right gutter is core (4,4)); its top gutter row and left gutter column are all NaN.
+- [x] Commit.
 
 ### Task 4: The chunk codec, histograms and the manifest type
 
@@ -217,13 +217,13 @@ histogramPercentile(h: Histogram, percent: number): number         // percent 0�
 
 Histogram constants: `HISTOGRAM_BINS = 16384` (1024 until D7b), `HISTOGRAM_ASINH_MIN = -5`, `HISTOGRAM_ASINH_MAX = 10` (v ≈ −74 … 11 000 MJy/sr). Data exports gain the patterns `"./@types/levels/*"`, `"./@types/asdf/*"`, `"./utils/levels/*"`, and one `"./geometry/*"` pattern over `src/utils/geometry/` replaces the explicit geometry entries (one import path per module).
 
-- [ ] Test `decodeChunk(encodeChunk(x)) round-trips NaN and -0`: a 3×2 chunk with gutter 1 holding `NaN`, `-0`, `1e-30`, `600`; values compared bitwise (`Object.is`).
-- [ ] Test `the header is little-endian RXL1` (on-disk contract): bytes 0–3 spell `RXL1`, bytes 4–7 of a width-3 chunk are `03 00 00 00`.
-- [ ] Test `decodeChunk throws on a short body and on a wrong magic`.
-- [ ] Test `histogramPercentile on a small set`: values `[1, 1, 1, 1, 2, 2, 3, 100]` → the 50th percentile lies within one bin width of 1.5 (in v), the 0th ≈ 1, the 100th ≈ 100 (bin width at v is `Δasinh · √(1+v²)`).
-- [ ] Test `merged percentiles equal one histogram over both sets` (property): two random-seeded arrays (fixed seed, in the test), `histogramPercentile(merge(h(a), h(b)), q)` equals `histogramPercentile(h(a ∪ b), q)` exactly for q ∈ {2, 50, 98, 99.5}.
-- [ ] Test `levelHistogram ignores NaN` (count total = finite count).
-- [ ] Commit.
+- [x] Test `decodeChunk(encodeChunk(x)) round-trips NaN and -0`: a 3×2 chunk with gutter 1 holding `NaN`, `-0`, `1e-30`, `600`; values compared bitwise (`Object.is`).
+- [x] Test `the header is little-endian RXL1` (on-disk contract): bytes 0–3 spell `RXL1`, bytes 4–7 of a width-3 chunk are `03 00 00 00`.
+- [x] Test `decodeChunk throws on a short body and on a wrong magic`.
+- [x] Test `histogramPercentile on a small set`: values `[1, 1, 1, 1, 2, 2, 3, 100]` → the 50th percentile lies within one bin width of 1.5 (in v), the 0th ≈ 1, the 100th ≈ 100 (bin width at v is `Δasinh · √(1+v²)`).
+- [x] Test `merged percentiles equal one histogram over both sets` (property): two random-seeded arrays (fixed seed, in the test), `histogramPercentile(merge(h(a), h(b)), q)` equals `histogramPercentile(h(a ∪ b), q)` exactly for q ∈ {2, 50, 98, 99.5}.
+- [x] Test `levelHistogram ignores NaN` (count total = finite count).
+- [x] Commit.
 
 ### Task 5: Building a coadd's levels to disk
 
@@ -248,9 +248,9 @@ buildCoaddLevels(coadd: CoaddRef, reader: RangeReader, store: LevelStore): Promi
 
 **Build steps:** size → read the last 16 384 bytes → `parseBlockIndex` → read `[0, offsets[0])` → `parseAsdfTree(…, 100)` → read the science block `[offsets[source], offsets[source+1])` (to the tail start when it is the last block) → `parseBlockHeader` → `decodeLz4Chunks(data, rows·cols·4)` → `cutEdges` → `cropCore` → five `binLevel`s → `chunkLevel` each → `levelHistogram(level 2)` → `store.write`. **Disk:** `<root>/<fileSetName>/manifest.json`, `…/edges.f32`, `…/L<k>/<cx>_<cy>.f32`; files are written to a temp name and renamed, the manifest last, so its presence means everything exists. The manifest's `filter` comes from `parseFileSetName(coadd.fileSetName)` (existing, `packages/data/src/utils/`) inside the build: the file set name is its one source, so no caller passes it.
 
-- [ ] Test `a build writes every chunk, the edges and the manifest`: a fake `RangeReader` serving a synthetic ASDF in memory (a YAML head carrying the fixture's `data:` and `fitswcs_imaging` lines with `shape: [5000, 5000]`, one lz4 block whose chunks are a 16-byte literal plus one long match, so the 100 MB array is a repeating 4-float pattern and the fixture stays small, and a block index tail), a temp dir. Assert: 64 + 16 + 4 + 1 + 1 + 1 chunk files; `decodeChunk` of `L5/0_0` is 152 × 152 with gutter NaN; manifest `levels 6`, `chunkPx 600`, core crpix shifted by 100.
-- [ ] Test `an interrupted build leaves no manifest`: a store whose chunk write throws on the 10th file → `readManifest` null.
-- [ ] Commit.
+- [x] Test `a build writes every chunk, the edges and the manifest`: a fake `RangeReader` serving a synthetic ASDF in memory (a YAML head carrying the fixture's `data:` and `fitswcs_imaging` lines with `shape: [5000, 5000]`, one lz4 block whose chunks are a 16-byte literal plus one long match, so the 100 MB array is a repeating 4-float pattern and the fixture stays small, and a block index tail), a temp dir. Assert: 64 + 16 + 4 + 1 + 1 + 1 chunk files; `decodeChunk` of `L5/0_0` is 152 × 152 with gutter NaN; manifest `levels 6`, `chunkPx 600`, core crpix shifted by 100.
+- [x] Test `an interrupted build leaves no manifest`: a store whose chunk write throws on the 10th file → `readManifest` null.
+- [x] Commit.
 
 ### Task 6: The levels dev plugin, 202 protocol and cache clearing
 
@@ -279,12 +279,12 @@ levelsPlugin(options?: { root?: string; reader?: RangeReader }): Plugin   // nam
 
 Patterns (else 400, no disk access): program `^\d{1,6}$`; fileSetName `^r\d{5}_[a-z]_v\d+_\w+_f\d{3}$` and no `/` or `..`; level `0–5`; `cx_cy` integers inside that level's grid. Gzip the body when `Accept-Encoding` includes `gzip` (`node:zlib`). Limit 3 builds; a client abort never cancels a build. At server start log the cache size (`levels cache: 1.2 GB in <main checkout>/.data-cache/levels`); at each build end log its time and the process RSS (Review focus 5). `npm run cache:clear -w @roman-explorer/data` removes `<main checkout>/.data-cache/levels`.
 
-- [ ] Test (`levelRoutes`) `traversal and malformed segments are rejected`: `/levels/1020/..%2F..%2Fetc/manifest.json`, `/levels/1020/r01020_x/0/0_0`, level `6`, `8_0` at level 1 → `null`; the NGC 2862 manifest, chunk `0/7_7` and edges paths parse.
-- [ ] Test (`buildQueue`) `two concurrent requests build once` and `a fourth build waits until one finishes` (deferred fake builds; `inFlight() 3`, `waiting() 1`).
-- [ ] Test (`levelsPlugin`, a real `http.Server` on port 0 with the plugin's middleware, a fake reader, a temp dir) `a cold manifest answers 202, then 200 once built`; `a second request is served from disk with no read` (reader call count unchanged); `an aborted request still finishes its build` (destroy the socket, then the manifest appears).
-- [ ] Wire `levelsPlugin()` into `packages/explorer/vite.config.ts` beside `react()`.
-- [ ] **📸 Capture:** with the dev server up, `curl -sI` the NGC 2862 F158 manifest twice (202 with `Retry-After`, then 200 after ~10 s) and a chunk (`/levels/1020/r01020_p_v04003001005001_142p27x59y40_f158/3/0_0`, 200, second call instant). Then a throwaway Playwright script (GPU Chromium) that loads the app origin, fetches that level-3 chunk in page context, maps it to grey with an asinh stretch between its 50th and 99.5th percentile, draws it to a 2D canvas (NaN transparent over a checkerboard) and screenshots it: the owner's first look at a float level. Log the curl lines in the report.
-- [ ] Commit.
+- [x] Test (`levelRoutes`) `traversal and malformed segments are rejected`: `/levels/1020/..%2F..%2Fetc/manifest.json`, `/levels/1020/r01020_x/0/0_0`, level `6`, `8_0` at level 1 → `null`; the NGC 2862 manifest, chunk `0/7_7` and edges paths parse.
+- [x] Test (`buildQueue`) `two concurrent requests build once` and `a fourth build waits until one finishes` (deferred fake builds; `inFlight() 3`, `waiting() 1`).
+- [x] Test (`levelsPlugin`, a real `http.Server` on port 0 with the plugin's middleware, a fake reader, a temp dir) `a cold manifest answers 202, then 200 once built`; `a second request is served from disk with no read` (reader call count unchanged); `an aborted request still finishes its build` (destroy the socket, then the manifest appears).
+- [x] Wire `levelsPlugin()` into `packages/explorer/vite.config.ts` beside `react()`.
+- [x] **📸 Capture:** with the dev server up, `curl -sI` the NGC 2862 F158 manifest twice (202 with `Retry-After`, then 200 after ~10 s) and a chunk (`/levels/1020/r01020_p_v04003001005001_142p27x59y40_f158/3/0_0`, 200, second call instant). Then a throwaway Playwright script (GPU Chromium) that loads the app origin, fetches that level-3 chunk in page context, maps it to grey with an asinh stretch between its 50th and 99.5th percentile, draws it to a 2D canvas (NaN transparent over a checkerboard) and screenshots it: the owner's first look at a float level. Log the curl lines in the report.
+- [x] Commit.
 
 ### Task 7: The recipe format, registry, parser and presets
 
@@ -346,11 +346,11 @@ parseRecipe(json: unknown): Recipe | RecipeIssue[]
 
 `fixed-hues` colours (hue = 240° × (1 − ln(λ/0.62)/ln(2.125/0.62)), λ = band centre from the chart's `IMAGING_FILTERS`, HSV full saturation): F062 `[0,0,1]`, F087 `[0,1,0.9055]`, F106 `[0,1,0.26]`, F129 `[0.3855,1,0]`, F146 `[0.789,1,0]`, F158 `[1,0.9685,0]`, F184 `[1,0.465,0]`, F213 `[1,0,0]`.
 
-- [ ] Test `every preset parses` (persisted format: iterate the four JSON files, each returns a `Recipe`).
-- [ ] Test `an unknown version returns one issue and no recipe`; `an unknown step kind is named in the issue`; `colormap with lupton is rejected on the colour step` (`step` = its index).
-- [ ] Test `a missing param takes its registry default` (`stretch` without `softness` → 0.05) and `a missing required step is added in order`.
-- [ ] Test `registry invariants`: each entry's `kind` equals its key, `defaults.kind` equals the key, `order` values are distinct, labels non-empty.
-- [ ] Commit.
+- [x] Test `every preset parses` (persisted format: iterate the four JSON files, each returns a `Recipe`).
+- [x] Test `an unknown version returns one issue and no recipe`; `an unknown step kind is named in the issue`; `colormap with lupton is rejected on the colour step` (`step` = its index).
+- [x] Test `a missing param takes its registry default` (`stretch` without `softness` → 0.05) and `a missing required step is added in order`.
+- [x] Test `registry invariants`: each entry's `kind` equals its key, `defaults.kind` equals the key, `order` values are distinct, labels non-empty.
+- [x] Commit.
 
 ### Task 8: The recipes dev plugin
 
@@ -358,8 +358,8 @@ parseRecipe(json: unknown): Recipe | RecipeIssue[]
 
 **Contract:** `recipesPlugin(options?: { root?: string }): Plugin` (name `roman:recipes`, `apply: 'serve'`, root default `packages/data/recipes/saved`). `GET /recipes` → 200 JSON array of every `<id>.json` (unparseable files skipped and logged); `PUT /recipes/:id` → 204 after writing `<id>.json` (temp + rename), 400 with a plain reason when `id` fails `/^[a-z0-9-]{1,64}$/`, the body is not a JSON object, its `id` differs or `version` is not a number; `DELETE /recipes/:id` → 204 (also when absent).
 
-- [ ] Test `PUT then GET returns the recipe`; `DELETE removes it`; `an id with ../ or uppercase answers 400 and writes nothing` (temp dir stays empty); `a body whose id differs from the path answers 400`.
-- [ ] Commit.
+- [x] Test `PUT then GET returns the recipe`; `DELETE removes it`; `an id with ../ or uppercase answers 400 and writes nothing` (temp dir stays empty); `a body whose id differs from the path answers 400`.
+- [x] Commit.
 
 ### Task 9: Seam offsets and layer weights
 
@@ -382,13 +382,13 @@ balanceWeights(colours: Record<FilterId, Vec3>): Record<FilterId, Vec3>
 
 **Rules:** a pair needs the same `filter`, equal `crval` and `cd` (exact), and `crpixB − crpixA` of exactly `(−4800, 0)` → side `xHigh`, `(+4800, 0)` → `xLow`, `(0, −4800)` → `yHigh`, `(0, +4800)` → `yLow` (spike: B = x+1 neighbour has crpix.x 4800 smaller; `pc = diag(−1, 1)`). A's strip on `side` faces B's opposite strip, both located through `EDGE_SIDES` (Task 3), never a hand-written row offset; `pairOffset` is the median of `A − B` over positions finite in both. The shader subtracts `o` from each tile. `linearise` is the sRGB transfer (`c ≤ 0.04045 ? c/12.92 : ((c+0.055)/1.055)^2.4`). `balanceWeights` linearises, then scales each RGB component so it sums to 1 over the filters; a component whose total is 0 stays 0.
 
-- [ ] Test `neighbourPairs finds x and y neighbours and skips other filters and regions`: four manifests (A; B at crpix.x − 4800; C at crpix.y − 4800; D like B but `filter` F087; E like B but another `crval`) → `[{A,B,'xHigh'}, {A,C,'yHigh'}]`.
-- [ ] Test `pairOffset recovers a known constant`: edges where B's facing strip = A's strip − 0.03 with some NaN → `0.03` (± 1e-6).
-- [ ] Test `solveOffsets on a 3-tile chain`: A–B 0.03, B–C −0.01 → A 0.016667, B −0.013333, C −0.003333 (± 1e-6).
-- [ ] Test `solveOffsets: zero mean per group, identical neighbours stay 0` (property: two disconnected groups; a group of offsets 0 → all 0).
-- [ ] Test `linearise 0.5 → 0.21404`.
-- [ ] Test `balanceWeights sums each lit component to 1`: three chromatic colours (blue, green, red) → unchanged unit vectors; five spread colours → each component total 1 (± 1e-9); two filters blue + red → G components 0, no NaN (Review focus 3).
-- [ ] Commit.
+- [x] Test `neighbourPairs finds x and y neighbours and skips other filters and regions`: four manifests (A; B at crpix.x − 4800; C at crpix.y − 4800; D like B but `filter` F087; E like B but another `crval`) → `[{A,B,'xHigh'}, {A,C,'yHigh'}]`.
+- [x] Test `pairOffset recovers a known constant`: edges where B's facing strip = A's strip − 0.03 with some NaN → `0.03` (± 1e-6).
+- [x] Test `solveOffsets on a 3-tile chain`: A–B 0.03, B–C −0.01 → A 0.016667, B −0.013333, C −0.003333 (± 1e-6).
+- [x] Test `solveOffsets: zero mean per group, identical neighbours stay 0` (property: two disconnected groups; a group of offsets 0 → all 0).
+- [x] Test `linearise 0.5 → 0.21404`.
+- [x] Test `balanceWeights sums each lit component to 1`: three chromatic colours (blue, green, red) → unchanged unit vectors; five spread colours → each component total 1 (± 1e-9); two filters blue + red → G components 0, no NaN (Review focus 3).
+- [x] Commit.
 
 ### Task 10: Which chunks to fetch and which level to draw
 
@@ -412,10 +412,10 @@ drawableLevel(visibleByLevel: ChunkKey[][], isResident: (key: ChunkKey) => boole
 One home for "what is on screen": the fetch side (`wantedChunks`) and the draw side (the overlay builds `visibleByLevel` for `drawableLevel`, Task 16) both call `visibleChunks`, so they cannot disagree. **`wantedChunks`:** for each coadd with a manifest whose cell is in view: target level (`targetLevel`) = the coarsest `L` whose pixel (`|cd| · 2^L`, degrees) is ≤ the screen's device pixel (`fovDeg / (size.x · dpr)`); clamp to 0–5. Emit every level from 5 down to the target (coarse first); within a level (`visibleChunks`), chunks whose centre is within `viewRadius + chunkRadius` of the view centre, ordered by distance (centre outwards). Nothing out of view. `viewRadiusOf(view)` = half the view diagonal in degrees.
 **`drawableLevel`:** the finest level whose visible list is non-empty and fully resident; else null. One answer per cell × filter, so parents never double-count.
 
-- [ ] Test `the level choice is a ≤ classifier`: a view whose device pixel equals level 2's pixel exactly picks 2; a hair coarser still 2; a hair finer picks 1 (boundary distinguishes `<` from `≤`).
-- [ ] Test `coarse levels come first and nothing out of view`: a scene with one cell in view and one 5° away → only the first cell's keys, with levels in non-increasing order (5 first).
-- [ ] Test `centre outwards within a level`: level 0 at a deep zoom → the chunk under the view centre is first.
-- [ ] Commit.
+- [x] Test `the level choice is a ≤ classifier`: a view whose device pixel equals level 2's pixel exactly picks 2; a hair coarser still 2; a hair finer picks 1 (boundary distinguishes `<` from `≤`).
+- [x] Test `coarse levels come first and nothing out of view`: a scene with one cell in view and one 5° away → only the first cell's keys, with levels in non-increasing order (5 first).
+- [x] Test `centre outwards within a level`: level 0 at a deep zoom → the chunk under the view centre is first.
+- [x] Commit.
 
 ### Task 11: Sky meshes and the view basis
 
@@ -434,10 +434,10 @@ viewBasis(centre: Vec2, rotationDeg: number): Mat3                  // f64; maps
 
 `viewBasis` is the spike's `writeView` rows (`r0`, `m1`, `m2` in `overlay/main.js`), column-major. Mesh pixel → sky goes through `tanPixelToSky` (Task 2) at level `L` pixel centres scaled by `2^L`.
 
-- [ ] Test `viewBasis maps the centre to +x and north to +z` (fixed points: centre `[141.18, 26.75]`, rotation 0 → `[1,0,0]`; the pole direction projects onto +z with no y); `a 90° roll turns north to ±y` (hand sign from the spike's `m1/m2`).
-- [ ] Test `chunkMesh offsets plus anchor are unit vectors and the corners match tanPixelToSky` (level 5 single chunk; a level-L chunk's interior corner is core pixel `cx·600·2^L − 0.5`, so the level-5 chunk's first vertex = `toUnitVector(tanPixelToSky(wcs, [-0.5, -0.5]))` within 1e-7).
-- [ ] Test `previewMesh spans the core`: its corner vertices sit 2 % in from the given corners along both edges (spherical bilinear at 0.02 / 0.98).
-- [ ] Commit.
+- [x] Test `viewBasis maps the centre to +x and north to +z` (fixed points: centre `[141.18, 26.75]`, rotation 0 → `[1,0,0]`; the pole direction projects onto +z with no y); `a 90° roll turns north to ±y` (hand sign from the spike's `m1/m2`).
+- [x] Test `chunkMesh offsets plus anchor are unit vectors and the corners match tanPixelToSky` (level 5 single chunk; a level-L chunk's interior corner is core pixel `cx·600·2^L − 0.5`, so the level-5 chunk's first vertex = `toUnitVector(tanPixelToSky(wcs, [-0.5, -0.5]))` within 1e-7).
+- [x] Test `previewMesh spans the core`: its corner vertices sit 2 % in from the given corners along both edges (spherical bilinear at 0.02 / 0.98).
+- [x] Commit.
 
 ### Task 12: WebGPU device, the WGSL passes and the GPU check
 
@@ -469,10 +469,10 @@ ACCUMULATE_WGSL = [projection, sampling, accumulate].join('\n');  RESOLVE_WGSL =
 
 **GPU check** (`npm run gpu-check -- --url http://[::1]:<port>`, needs the dev server; not in CI): launches `launchGpuChromium`, fails on a software adapter, loads the app origin, imports `tools/gpuCheck/page/nanBilinearCheck.ts` in page context through Vite (`/@fs/<abs path>`), which builds the accumulate pipeline from `ACCUMULATE_WGSL` over a 2×2 r32float texture `[1, NaN, 3, 5]` drawn to a 4×4 `rgba32float` target with weight `[1,1,1]`, sky 0, spread 1, lupton (the accumulate pass writes the sample unstretched), linear, and reads it back. Pass: a texel between taps 1, 3, 5 equals their weight-renormalised mean within 1e-4; a texture of four NaN leaves alpha 0. Prints PASS/FAIL per check and exits non-zero on a failure.
 
-- [ ] `initGpu` and the shaders; no unit test (GPU code runs only on a GPU; the check below is the test).
-- [ ] `npm run gpu-check` → `nan-bilinear PASS`, adapter logged.
-- [ ] **📸 Capture:** a throwaway scratchpad Playwright script (GPU Chromium) that, in page context through Vite, uses `initGpu`, `ACCUMULATE_WGSL`/`RESOLVE_WGSL`, `chunkMesh`, `viewBasis` and the level-2 chunks (2×2) of the NGC 2862 F158 coadd from `/levels/…`, decoded with `decodeChunk`, into a 1000×1000 canvas with view centre = the coadd's centre, fov 0.45°, grey weight `[1,1,1]`, sky/spread from the manifest histogram's 50th/99.5th percentile, asinh preset A display. Screenshot: one seamless grey float tile from the real shaders; two crops at 1:1 near a chunk boundary show no seam.
-- [ ] Commit.
+- [x] `initGpu` and the shaders; no unit test (GPU code runs only on a GPU; the check below is the test).
+- [x] `npm run gpu-check` → `nan-bilinear PASS`, adapter logged.
+- [x] **📸 Capture:** a throwaway scratchpad Playwright script (GPU Chromium) that, in page context through Vite, uses `initGpu`, `ACCUMULATE_WGSL`/`RESOLVE_WGSL`, `chunkMesh`, `viewBasis` and the level-2 chunks (2×2) of the NGC 2862 F158 coadd from `/levels/…`, decoded with `decodeChunk`, into a 1000×1000 canvas with view centre = the coadd's centre, fov 0.45°, grey weight `[1,1,1]`, sky/spread from the manifest histogram's 50th/99.5th percentile, asinh preset A display. Screenshot: one seamless grey float tile from the real shaders; two crops at 1:1 near a chunk boundary show no seam.
+- [x] Commit.
 
 ---
 
@@ -803,9 +803,9 @@ blockMd5(used: Uint8Array): string                     // lowercase hex, node:cr
 
 Real coadds carry checksums: NGC 2862 F158 block 0 is `17c7cd3d5dbcf5027026ca1a3345aa45`, measured 2026-12-12.
 
-- [ ] Test `parseBlockHeader reads the checksum and null for all zeros`: extend the synthetic 54-byte header with 16 bytes `0x01…0x10` → `checksum` equals them; with all zeros → `null`.
-- [ ] Test `a block whose bytes differ from its MD5 fails the build and writes no manifest`: the existing synthetic ASDF gets its header checksum set to the real MD5 of its used bytes (computed in the test with `node:crypto`), and the build passes. Flip one byte of the used data and the build rejects with `/MD5 mismatch/`, and `readManifest` is null.
-- [ ] Commit.
+- [x] Test `parseBlockHeader reads the checksum and null for all zeros`: extend the synthetic 54-byte header with 16 bytes `0x01…0x10` → `checksum` equals them; with all zeros → `null`.
+- [x] Test `a block whose bytes differ from its MD5 fails the build and writes no manifest`: the existing synthetic ASDF gets its header checksum set to the real MD5 of its used bytes (computed in the test with `node:crypto`), and the build passes. Flip one byte of the used data and the build rejects with `/MD5 mismatch/`, and `readManifest` is null.
+- [x] Commit.
 
 ### Task 28: Measured σ grids in the manifest
 
@@ -830,14 +830,14 @@ type LevelManifest = { …as today; version: 2; sigma: SigmaGrid }
 - **Speed:** sort each cell's sample once; clipping narrows a window over the sorted sample, and the median and MAD are read off that window. The build log adds `σ grids <ms>`, and the budget is ≤ 300 ms per coadd.
 - **The store:** `levelStore.readManifest` answers the manifest only when `version === LEVEL_MANIFEST_VERSION`, null otherwise, so an old cache rebuilds in place. The atomic writes overwrite it.
 
-- [ ] Test `robustSigma clips an outlier by hand`: `[1, 2, 4, 8, 100]` with minCount 3 → 2.2239 (± 1e-6). The first pass gives median 4, MAD 3 (σ 4.4478) and drops 100; the second gives median 3, MAD 1.5 and keeps all, so σ = 1.4826 · 1.5. Without clipping the answer would be 4.4478. Also `fewer than minCount finite values → null`.
-- [ ] Test `robustSigma finds the sky σ under sources`: 10 000 seeded Gaussian values, σ 0.1 (a Box–Muller over a fixed LCG in the test), plus 1 000 at +5 … +50 → within 3 % of 0.1.
-- [ ] Test `sigmaGrid lays cells row-major from array row 0 and nulls empty cells`: a 60×60 image with cells 6. Cell (r, c) alternates ±s with s = 0.01·(r·6 + c + 1), so median 0 and MAD s. Expect `grid[r·6 + c]` = 1.4826·s; cell (5, 5) is all NaN → `null`.
-- [ ] Test `σ halves per 2×2 bin on independent noise` (pins the estimator to the √n law): a 240×240 seeded Gaussian, σ 1 → the mean of `sigmaGrid(binLevel(img))` over the mean of `sigmaGrid(img)` is 0.5 ± 0.03.
-- [ ] Extend `a build writes every chunk, the edges and the manifest`: `sigma.levels` holds 6 arrays of 36.
-- [ ] Test (levelsPlugin) `a version-1 manifest on disk counts as absent and rebuilds`: seed the temp dir with a v1 manifest → 202, then a v2 manifest.
-- [ ] Report, not a test: build NGC 2862 F158 for real and log the median σ per level, plus the ratio between neighbouring levels (the correlated-noise factor; independent noise would give 0.5).
-- [ ] Commit.
+- [x] Test `robustSigma clips an outlier by hand`: `[1, 2, 4, 8, 100]` with minCount 3 → 2.2239 (± 1e-6). The first pass gives median 4, MAD 3 (σ 4.4478) and drops 100; the second gives median 3, MAD 1.5 and keeps all, so σ = 1.4826 · 1.5. Without clipping the answer would be 4.4478. Also `fewer than minCount finite values → null`.
+- [x] Test `robustSigma finds the sky σ under sources`: 10 000 seeded Gaussian values, σ 0.1 (a Box–Muller over a fixed LCG in the test), plus 1 000 at +5 … +50 → within 3 % of 0.1.
+- [x] Test `sigmaGrid lays cells row-major from array row 0 and nulls empty cells`: a 60×60 image with cells 6. Cell (r, c) alternates ±s with s = 0.01·(r·6 + c + 1), so median 0 and MAD s. Expect `grid[r·6 + c]` = 1.4826·s; cell (5, 5) is all NaN → `null`.
+- [x] Test `σ halves per 2×2 bin on independent noise` (pins the estimator to the √n law): a 240×240 seeded Gaussian, σ 1 → the mean of `sigmaGrid(binLevel(img))` over the mean of `sigmaGrid(img)` is 0.5 ± 0.03.
+- [x] Extend `a build writes every chunk, the edges and the manifest`: `sigma.levels` holds 6 arrays of 36.
+- [x] Test (levelsPlugin) `a version-1 manifest on disk counts as absent and rebuilds`: seed the temp dir with a v1 manifest → 202, then a v2 manifest.
+- [x] Report, not a test: build NGC 2862 F158 for real and log the median σ per level, plus the ratio between neighbouring levels (the correlated-noise factor; independent noise would give 0.5).
+- [x] Commit.
 
 ### Task 29: The fade step and noise-aware softening in the recipe
 
@@ -864,10 +864,10 @@ type MosaicDisplay = { …as today; fade: number | null };            // k, null
 - **Presets:** `spread-hues`, `fixed-hues` and `nasa-carina` get `"soften": "noise", "noiseSigmas": 20` (the Phase C fix wave's measurement; it supersedes Task 30's retune to 4); `mast-like` gets `"soften": "fixed"`; none has `fade`.
 - **`mosaicDisplay`:** `fade = steps has fade ? fade.k : null`.
 
-- [ ] Test `a stretch without soften parses to fixed` (a saved v1 recipe keeps its look) and `a recipe with fade lists it between normalise and stretch`.
-- [ ] The existing `every preset parses` and `registry invariants` tests cover the rest. Add no preset-value test.
-- [ ] Test `mosaicDisplay carries fade k, null without the step`.
-- [ ] Commit.
+- [x] Test `a stretch without soften parses to fixed` (a saved v1 recipe keeps its look) and `a recipe with fade lists it between normalise and stretch`.
+- [x] The existing `every preset parses` and `registry invariants` tests cover the rest. Add no preset-value test.
+- [x] Test `mosaicDisplay carries fade k, null without the step`.
+- [x] Commit.
 
 ### Task 30: The GPU draws with σ
 
@@ -904,18 +904,18 @@ sigmaTexels(grid: SigmaGrid, level: number): Float32Array          // cells×cel
 
 **Fix wave S1 (coordinator ruling), supersedes the σ textures above.** A per-cell σ drew a step wherever two cells of unequal depth met, so σ is pooled: one number per filter and level, the median of the finite cells of every coadd seen (`poolSigma`, `sigmaMedians`, `mosaic.sigmas`). The layer record carries `stretchSigma` @44 (level 0) and `fadeSigma` @48 (the drawn level), both over the spread, NaN when not pooled; a preview softens by them and draws no fade. Removed: the σ textures and their upload and cache, g1 b2/b3, `sigmaTexels`, `coreRect`, `PREVIEW_CORE_RECT`, the `noise-placement` gpu-check. `OverlayDraw` carries `level` in place of `coreRect`.
 
-- [ ] Test `packDisplay writes the 48-byte display row and coreRect at layer byte 48`: soften `noise` → u32 1 at float 8, noiseSigmas at 9, fade k at 11 with u32 1 at 10. A chunk draw's `coreRect` lands at record floats 12–15, and a preview's is `(0, 0, 1, 1)`.
-- [ ] Test `sigmaTexels maps null to NaN`: a grid with one null → that texel `Number.isNaN`, the rest copied row-major.
-- [ ] GPU check `noise` (`tools/gpuCheck/page/noiseCheck.ts`), a 2×2 r32float data texture with every value equal, and a 6×6 σ texture of 0.1:
+- [x] Test `packDisplay writes the 48-byte display row and coreRect at layer byte 48`: soften `noise` → u32 1 at float 8, noiseSigmas at 9, fade k at 11 with u32 1 at 10. A chunk draw's `coreRect` lands at record floats 12–15, and a preview's is `(0, 0, 1, 1)`.
+- [x] Test `sigmaTexels maps null to NaN`: a grid with one null → that texel `Number.isNaN`, the rest copied row-major.
+- [x] GPU check `noise` (`tools/gpuCheck/page/noiseCheck.ts`), a 2×2 r32float data texture with every value equal, and a 6×6 σ texture of 0.1:
   - (1) Fade: v 1.0, sky 0.9, spread 1, fade k 2, linear 0→1, add → rgb 0.05 (`0.1 · smoothstep(0,2,1)` = 0.1 · 0.5), alpha 1 (± 1e-4).
   - (2) Noise softness: v 1.9, sky 0.9, asinh, black 0, white 2, soften noise, noiseSigmas 2 → rgb `asinh(5)/asinh(10)` = 0.771267, and the softness target 0.2 (± 1e-3, r16float).
   - `npm run gpu-check` → `nan-bilinear`, `projection`, `noise` PASS.
-- [ ] **📸 Capture**, at NGC 2862 with program 1020 selected and floats ready (headless GPU Chromium; toggles go through the store in the throwaway script until Task 31 has the controls):
+- [x] **📸 Capture**, at NGC 2862 with program 1020 selected and floats ready (headless GPU Chromium; toggles go through the store in the throwaway script until Task 31 has the controls):
   - (a) Spread hues with soften fixed vs noise, cropped 1:1 across two neighbouring cells of unequal depth: with noise, their noise looks alike.
   - (b) Fade off vs k 2 on the sky.
   - (c) A zoom across one level swap (fov 0.12° → 0.08°), with noise on, as two frames either side: check for the jump in the spec's Risks.
   - Retune `noiseSigmas` in the three presets from (a); the value goes into the preset JSON in this commit.
-- [ ] Commit.
+- [x] Commit.
 
 ### Task 31: Fade and soften in the editor
 
@@ -931,9 +931,9 @@ Load `create-component` and `ui-ux.md` first.
 - The Prepare section shows the Verify row from `PREP_ROWS`.
 - With Soften at "noise", the exposure controls show "Sigmas 3 σ" where "Softness" was.
 
-- [ ] No unit test (layout; `showWhen` is one comparison).
-- [ ] **📸 Capture** at 1728 and 400: Steps open with Stretch open in fixed and then noise mode; Fade on; the exposure controls in noise mode.
-- [ ] Commit.
+- [x] No unit test (layout; `showWhen` is one comparison).
+- [x] **📸 Capture** at 1728 and 400: Steps open with Stretch open in fixed and then noise mode; Fade on; the exposure controls in noise mode.
+- [x] Commit.
 
 ### File map additions
 
@@ -998,9 +998,9 @@ Spec: "Phase D: press-look steps". Tasks D1–D11 run after Phase C (Tasks 27–
 
 **Behaviour:** `DEFAULT_URL` is deleted. `shot`, `gpu-check` and `seam-check` exit 1 with their usage line when `--url` is missing; the message is one constant, `URL_REQUIRED` in `shot.constants.ts`: "--url is required: the dev server serving this checkout (several worktrees run their own; :5173 may be another's)". Why: the default `:5173` answered from another checkout, whose app code then ran under this checkout's check pages, and the title check cannot tell them apart (same app).
 
-- [ ] No new test (argument plumbing; the first run without `--url` fails loudly).
-- [ ] `npm run gpu-check` with no `--url` exits 1 with the message; with `-- --url 'http://[::1]:5183'` → all PASS.
-- [ ] Commit.
+- [x] No new test (argument plumbing; the first run without `--url` fails loudly).
+- [x] `npm run gpu-check` with no `--url` exits 1 with the message; with `-- --url 'http://[::1]:5183'` → all PASS.
+- [x] Commit.
 
 ### Task D2: A step that draws nothing says why — the Fade row without float data
 
@@ -1016,9 +1016,9 @@ fieldState(spec, read, readDrawn, idle: boolean): FieldState        // every fie
 
 **Behaviour:** `FADE_STEP.idle = (_, f) => f.sigmaAvailable ? null : 'needs float data · nothing fades yet'`. An enabled idle step's row summary appends ` · ${note}`, and its open fields are disabled with the note under them, the same look as the Sigmas slider's `disabledNote`. The registry row says when its step is idle; no container branches on kind. D7 adds the luminance step's `idle`. Why: the fade reads the drawn level's pooled σ, and without it `accumulate.wgsl` skips the fade, so a live slider did nothing and said nothing (ui-ux.md: a dead control says why). `drawnStep` keeps its one job (noise softening draws as fixed without σ).
 
-- [ ] Test `every field of an idle step is disabled` (fieldState with idle true → 'disabled' for a field with and without showWhen); the existing cases pass with idle false.
-- [ ] **📸** at 1728 and 400, previews-only (no level source) with Fade on and open; then with floats: the note is gone.
-- [ ] Commit.
+- [x] Test `every field of an idle step is disabled` (fieldState with idle true → 'disabled' for a field with and without showWhen); the existing cases pass with idle false.
+- [x] **📸** at 1728 and 400, previews-only (no level source) with Fade on and open; then with floats: the note is gone.
+- [x] Commit.
 
 ### Task D3: Ground preparation — step types into `recipe/steps/`, display uniforms into `utils/display/`
 
@@ -1028,9 +1028,9 @@ Two commits, one per move.
 
 **Result:** `recipe/` holds `Recipe`, `Step`, `StepKind`, `ColourMode`, `FilterNormalise` and `steps/` (6 entries). `utils/recipe/` keeps the recipe format (8 entries); `utils/display/` holds what turns a recipe into GPU uniforms (3 entries; D4, D6 and D8 add to it). Tests stay in `tests/recipe/` (`tests/` is at its cap).
 
-- [ ] Grep afterwards: no import of `@types/recipe/(Background|Normalise|Fade|Stretch|Colour|Combine|Display)Step` and none of `utils/recipe/(mosaicDisplay|measuredRange|recipe.constants)`.
-- [ ] No new test (moves); suite, typecheck and build green.
-- [ ] Commit (×2).
+- [x] Grep afterwards: no import of `@types/recipe/(Background|Normalise|Fade|Stretch|Colour|Combine|Display)Step` and none of `utils/recipe/(mosaicDisplay|measuredRange|recipe.constants)`.
+- [x] No new test (moves); suite, typecheck and build green.
+- [x] Commit (×2).
 
 ### Task D4: Hue groups — one stretch per group, drawn in group passes
 
@@ -1067,17 +1067,17 @@ packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay      //
 - **Frame:** clear the pair; for each group with draws, a render pass that clears the group target and draws that group's sources, then a composite pass that loads the pair; then resolve. A group with no draws is skipped.
 - **`mosaicDisplay`:** `layerGroups(layerColours(…), mix)` → `groupWeights = balanceWeights(groups.colours)`; each layer's `group = groupOf[filter]`. Per-group gains stay `perFilter.gain` on each member.
 
-- [ ] Test `layerGroups groups equal colours in mix order`: NASA Carina's fixed colours over F062…F213 (7 filters) → 3 groups, `groupOf` F062 = F087 = 0, F106 = F129 = 1, F158 = F184 = F213 = 2; spread over 5 filters → 5 groups. Property: every mixed filter is in exactly one group.
-- [ ] Update the `balanceWeights` tests to arrays; same assertions (three primaries unchanged, five spread colours sum per component to 1, blue + red leaves G at 0 with no NaN).
-- [ ] Test `mosaicDisplay weights groups, not filters`: Carina → `groupWeights` `[[0,0,1],[0,1,0],[1,0,0]]`; spread over 3 filters → the weights the per-filter rule gave.
-- [ ] Test `every drawn source lands in its layer's group pass` (planDraws: 2 cells × 3 filters in 2 groups → passes of sizes 4 and 2, ids unchanged).
-- [ ] Test `packDisplay lays the 48 B layer record and a weight-only group record`: `stretchSigma`/`fadeSigma` at record floats 8–9; group k's weight at floats `k·64 … k·64+2`.
-- [ ] GPU check `groups` (`tools/gpuCheck/page/groupsCheck.ts`), reading back the composite target. Two filters in one group, sky 0, spread 1, asinh, black 0, white 1, softness 0.1, add, W `[1,1,1]`:
+- [x] Test `layerGroups groups equal colours in mix order`: NASA Carina's fixed colours over F062…F213 (7 filters) → 3 groups, `groupOf` F062 = F087 = 0, F106 = F129 = 1, F158 = F184 = F213 = 2; spread over 5 filters → 5 groups. Property: every mixed filter is in exactly one group.
+- [x] Update the `balanceWeights` tests to arrays; same assertions (three primaries unchanged, five spread colours sum per component to 1, blue + red leaves G at 0 with no NaN).
+- [x] Test `mosaicDisplay weights groups, not filters`: Carina → `groupWeights` `[[0,0,1],[0,1,0],[1,0,0]]`; spread over 3 filters → the weights the per-filter rule gave.
+- [x] Test `every drawn source lands in its layer's group pass` (planDraws: 2 cells × 3 filters in 2 groups → passes of sizes 4 and 2, ids unchanged).
+- [x] Test `packDisplay lays the 48 B layer record and a weight-only group record`: `stretchSigma`/`fadeSigma` at record floats 8–9; group k's weight at floats `k·64 … k·64+2`.
+- [x] GPU check `groups` (`tools/gpuCheck/page/groupsCheck.ts`), reading back the composite target. Two filters in one group, sky 0, spread 1, asinh, black 0, white 1, softness 0.1, add, W `[1,1,1]`:
   - Values 0.2 and 0.6 → rgb `asinh(4)/asinh(10)` = 0.69865, not the mean of the two stretches (0.65630), ± 1e-3.
   - Where the 0.2 member is NaN → `asinh(6)/asinh(10)` = 0.83109.
   - `npm run gpu-check -- --url …` → all checks PASS.
-- [ ] **📸 Capture** (NGC 2862, floats ready). Spread hues, then Fixed hues with combine switched to add through the store, each before (D3 HEAD) and after; pixel diff ≤ 1/255 everywhere. MAST-like before/after: log the share of pixels that moved (expected only where a member clips). NASA Carina over Carina's 7 filters with combine add, before/after at 1:1 (the reds stretch as one). Rerun `seam-check` (three modes, 56/56 each) and log the frame GPU time at 4K with 7 groups in the ledger.
-- [ ] Commit.
+- [x] **📸 Capture** (NGC 2862, floats ready). Spread hues, then Fixed hues with combine switched to add through the store, each before (D3 HEAD) and after; pixel diff ≤ 1/255 everywhere. MAST-like before/after: log the share of pixels that moved (expected only where a member clips). NASA Carina over Carina's 7 filters with combine add, before/after at 1:1 (the reds stretch as one). Rerun `seam-check` (three modes, 56/56 each) and log the frame GPU time at 4K with 7 groups in the ledger.
+- [x] Commit.
 
 ### Task D5: Screen combine
 
@@ -1087,9 +1087,9 @@ packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay      //
 
 **Contract:** `type CombineStep = { kind: 'combine'; mode: 'lupton' | 'add' | 'screen' }`. Composite, screen: rgb `−log(1 − min(W · stretch(N, soft), SCREEN_MAX))`, alpha `mean(W)`. Resolve, screen: `c = 1 − exp(−rgb / a)`. The colormap rule becomes "colormap needs add" (rejects lupton and screen; message unchanged: "Colour map needs Combine set to Add").
 
-- [ ] Test `screen parses` and `colormap with screen is rejected on the colour step`.
-- [ ] GPU check `screen` (in `groupsCheck.ts`; resolve into an rgba32float target, gain 1, opacity 1). Two groups of one filter each, W `[0.5,0.5,0.5]` each, linear 0→1, values 0.6 and 0.4 → linear `1 − 0.7·0.8` = 0.44, sRGB 0.6944 ± 1e-3. With the 0.4 member NaN: `1 − exp(−(−ln 0.7)/0.5)` = 0.51, sRGB 0.7419 ± 1e-3 (coverage renormalised).
-- [ ] Commit.
+- [x] Test `screen parses` and `colormap with screen is rejected on the colour step`.
+- [x] GPU check `screen` (in `groupsCheck.ts`; resolve into an rgba32float target, gain 1, opacity 1). Two groups of one filter each, W `[0.5,0.5,0.5]` each, linear 0→1, values 0.6 and 0.4 → linear `1 − 0.7·0.8` = 0.44, sRGB 0.6944 ± 1e-3. With the 0.4 member NaN: `1 − exp(−(−ln 0.7)/0.5)` = 0.51, sRGB 0.7419 ± 1e-3 (coverage renormalised).
+- [x] Commit.
 
 ### Task D6: Neutral sky on the normalise step — reverted
 
@@ -1119,15 +1119,15 @@ Fields: `filter` (choice, options = the ids of `IMAGING_FILTERS`), `amount` (0�
 - **Resolve, after the combine:** `l = load(lum)`. When `amount > 0` and `l.g > 0`: `Y_L = stretch(l.r/l.g, l.b/l.g)`; `Y = dot(c, LUMA)`; `Yt = mix(Y, Y_L, amount)`; `c = Y > LUMA_MIN ? c · Yt / Y : vec3(Yt)`. Colour coverage `a = 0` stays transparent. Display row: `lumAmount @48` (64 B).
 - **Panel:** the chart's legend shows the luminance filter as "Luminance", with a white swatch and no colour choices (`AreaPanelContainer` passes the step's filter to `layerColours`).
 
-- [ ] Test `the luminance filter takes no hue`: spread over F062, F146, F213 with luminance F146 → F062 blue, F213 red (the two-filter spread), F146 absent; under `fixed` naming F146, F146 is still absent.
-- [ ] Test `the luminance layer gets its own group; amount 0 when its filter is not mixed` (mosaicDisplay).
-- [ ] Test `luminance sources land in the luminance pass` (planDraws), `packDisplay writes lumAmount at byte 48`, and `luminance with a colour map is rejected`.
-- [ ] GPU check `luminance` (in `groupsCheck.ts`). One colour group of W `[1,1,1]` at N 0.25 (linear 0→1) plus a luminance layer at N 0.5:
+- [x] Test `the luminance filter takes no hue`: spread over F062, F146, F213 with luminance F146 → F062 blue, F213 red (the two-filter spread), F146 absent; under `fixed` naming F146, F146 is still absent.
+- [x] Test `the luminance layer gets its own group; amount 0 when its filter is not mixed` (mosaicDisplay).
+- [x] Test `luminance sources land in the luminance pass` (planDraws), `packDisplay writes lumAmount at byte 48`, and `luminance with a colour map is rejected`.
+- [x] GPU check `luminance` (in `groupsCheck.ts`). One colour group of W `[1,1,1]` at N 0.25 (linear 0→1) plus a luminance layer at N 0.5:
   - amount 1 → grey 0.5 linear, sRGB 0.7354 ± 1e-3.
   - amount 0.5 → 0.375, sRGB 0.6461.
   - A luminance texel with no data → the colour alone (0.25 → sRGB 0.5371).
-- [ ] **📸 Capture.** Fornax A: program 1060 around NGC 1316 (RA 50.674°, Dec −37.208°), a 4×4 block, mix F062, F158, F213 and F146; NASA's Fornax map (F062 blue, F158 green, F213 red), Screen, low 5, set through the store (its preset lands in D10). Luminance off and on at 1728, plus 1:1 crops of the galaxy's outskirts: with luminance on, faint structure keeps its colour with less chroma noise.
-- [ ] Commit.
+- [x] **📸 Capture.** Fornax A: program 1060 around NGC 1316 (RA 50.674°, Dec −37.208°), a 4×4 block, mix F062, F158, F213 and F146; NASA's Fornax map (F062 blue, F158 green, F213 red), Screen, low 5, set through the store (its preset lands in D10). Luminance off and on at 1728, plus 1:1 crops of the galaxy's outskirts: with luminance on, faint structure keeps its colour with less chroma noise.
+- [x] Commit.
 
 ### Task D7b: Pooled stats exact at the sky
 
@@ -1141,11 +1141,11 @@ Fields: `filter` (choice, options = the ids of `IMAGING_FILTERS`), `amount` (0�
 
 The manifest version bumps to 3, so `levelStore` rebuilds every cached coadd on its next request (chunks rebuild with it); pooling (`mergeHistograms`) is unchanged.
 
-- [ ] **Measurement, logged in the report and the ledger** (a scratchpad script over cached level-2 chunks): for NGC 2862 (program 1020, the seam-check block) and Abell 3128 (1061, D6's block), per filter: exact pooled p5 and p50, the histogram's p5 and p50 at 1024 bins and at the chosen bins, the pooled level-2 σ, and the errors in σ. The chosen bins pass: every |error| ≤ 0.1σ. Also the manifest size before and after.
-- [ ] Test `percentiles of a narrow sky land within a tenth of its σ` (histogram.test): 200 000 seeded Gaussian values, mean 0.1, σ 0.002 (a level-2 extragalactic sky) → `histogramPercentile(levelHistogram(…), 5 | 50)` within 0.0002 of the sorted sample's. Fails at 1024 bins.
-- [ ] Test `a version-2 manifest on disk counts as absent and rebuilds` (replaces the v1 case).
-- [ ] gpu-check and seam-check (cold rebuild) pass; seam numbers in the ledger.
-- [ ] Commit.
+- [x] **Measurement, logged in the report and the ledger** (a scratchpad script over cached level-2 chunks): for NGC 2862 (program 1020, the seam-check block) and Abell 3128 (1061, D6's block), per filter: exact pooled p5 and p50, the histogram's p5 and p50 at 1024 bins and at the chosen bins, the pooled level-2 σ, and the errors in σ. The chosen bins pass: every |error| ≤ 0.1σ. Also the manifest size before and after.
+- [x] Test `percentiles of a narrow sky land within a tenth of its σ` (histogram.test): 200 000 seeded Gaussian values, mean 0.1, σ 0.002 (a level-2 extragalactic sky) → `histogramPercentile(levelHistogram(…), 5 | 50)` within 0.0002 of the sorted sample's. Fails at 1024 bins.
+- [x] Test `a version-2 manifest on disk counts as absent and rebuilds` (replaces the v1 case).
+- [x] gpu-check and seam-check (cold rebuild) pass; seam numbers in the ledger.
+- [x] Commit.
 
 ### Task D7c: Neutral sky re-lands on exact stats
 
@@ -1159,10 +1159,10 @@ Runs only after D7b. Restore D6 with `git revert 482c765` (it re-applies f73f1a1
 
 Contract and the hand test as D6's (the reverted commit). Files: those of f73f1a1 plus `packages/explorer/tests/recipe/measuredRanges.test.ts`.
 
-- [ ] **📸 Re-run D6's evaluation** at the same Abell 3128 block, mix and recipe (D6's report, `task-D6-report.md`): `skyFrom` low vs neutral next to NASA's crop; per-channel sky medians (8-bit) and sky OKLab hue/chroma. Pass: neutral's three medians within 2/255 of each other (D6 measured 18/19/20 with exact percentiles).
-- [ ] If it fails: do not commit the revert-of-revert; log the numbers and the ruling in the ledger, and D10 keeps `low`.
-- [ ] Rerun `seam-check` with neutral on (162/162).
-- [ ] Commit.
+- [x] **📸 Re-run D6's evaluation** at the same Abell 3128 block, mix and recipe (D6's report, `task-D6-report.md`): `skyFrom` low vs neutral next to NASA's crop; per-channel sky medians (8-bit) and sky OKLab hue/chroma. Pass: neutral's three medians within 2/255 of each other (D6 measured 18/19/20 with exact percentiles).
+- [x] If it fails: do not commit the revert-of-revert; log the numbers and the ruling in the ledger, and D10 keeps `low`.
+- [x] Rerun `seam-check` with neutral on (162/162).
+- [x] Commit.
 
 ### Task D8: Tone and saturation in OKLab
 
@@ -1194,15 +1194,15 @@ Registry orders: tone 8, saturation 9. Fields: tone `contrast` (Contrast, 0.5–
 
 Display row: `curveY vec4f @64`, `curveM vec4f @80`, `curveY4 @96`, `curveM4 @100`, `contrast @104`, `saturation @108`, `vibrance @112` (128 B). `parseRecipe`: a `curve` field must be `CURVE_KNOTS` numbers, each 0–1 and non-decreasing, else the issue "Tone: Curve points must rise from left to right, each from 0 to 1".
 
-- [ ] Test `identity knots give unit tangents` and `tangents keep any rising curve monotone` (property, random non-decreasing knots): every tangent ≥ 0; each segment with secant d > 0 has `(m_k/d)² + (m_{k+1}/d)² ≤ 9`; a flat segment has zero tangents at both ends.
-- [ ] Test `a falling curve is rejected on the tone step` and `a curve of four points is rejected`.
-- [ ] Test `tone and saturation are identity without their steps` (mosaicDisplay) and `packDisplay writes the curve at bytes 64 and 80, contrast at 104`.
-- [ ] GPU check `finish` (`page/finishCheck.ts`, resolve into rgba32float):
+- [x] Test `identity knots give unit tangents` and `tangents keep any rising curve monotone` (property, random non-decreasing knots): every tangent ≥ 0; each segment with secant d > 0 has `(m_k/d)² + (m_{k+1}/d)² ≤ 9`; a flat segment has zero tangents at both ends.
+- [x] Test `a falling curve is rejected on the tone step` and `a curve of four points is rejected`.
+- [x] Test `tone and saturation are identity without their steps` (mosaicDisplay) and `packDisplay writes the curve at bytes 64 and 80, contrast at 104`.
+- [x] GPU check `finish` (`page/finishCheck.ts`, resolve into rgba32float):
   - (1) **Identity.** Every Phase D step absent: six colours (including over-range and one-channel ones) equal the Phase C resolve within 1e-3, where the Phase C value is `clamp` + sRGB of the composite (Review focus 12).
   - (2) **Saturation 0.** Linear (0.5, 0.2, 0.1), OKLab L 0.6433 → grey L³ ≈ 0.2663 linear, ± 2e-3.
   - (3) **Curve.** Knots `[0, .35, .6, .8, 1]` on grey 0.125 (L 0.5) → 0.216 linear (L 0.6).
   - (4) **Contrast 2** on grey 0.015625 (L 0.25) → 0.001953 linear.
-- [ ] Commit.
+- [x] Commit.
 
 ### Task D9: The press steps in the editor
 
@@ -1219,9 +1219,9 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 - **Its target.** The visible handle is ≥ 24 px. "Reset step" restores the identity.
 - **The Luminance row** shows a native `<select>` of filters and an Amount slider; when its filter is not mixed, the summary says so (D7).
 
-- [ ] No unit test (layout; the rules live in `parseRecipe` and `monotoneTangents`).
-- [ ] **📸 Capture** at 1728 and 400, NASA Carina recipe (store) with floats ready: Steps open with Tone open with the curve bent, Luminance open (Fornax A recipe, and with F146 unmixed), Saturation open. Then keyboard only: Tab to a curve handle, arrow it, and check that the image changes with no request.
-- [ ] Commit.
+- [x] No unit test (layout; the rules live in `parseRecipe` and `monotoneTangents`).
+- [x] **📸 Capture** at 1728 and 400, NASA Carina recipe (store) with floats ready: Steps open with Tone open with the curve bent, Luminance open (Fornax A recipe, and with F146 unmixed), Saturation open. Then keyboard only: Tab to a curve handle, arrow it, and check that the image changes with no request.
+- [x] Commit.
 
 ### Task D10: NASA's Roman colour maps as presets, side by side with NASA
 
@@ -1240,13 +1240,13 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 
 `PRESET_RECIPES` order: spread-hues, fixed-hues, the four NASA presets in table order, mast-like. Every preset keeps the `low` sky: D10 measured neutral drawing Abell 3128 green and Fornax A cyan under noise softening, and the phase review then removed neutral sky.
 
-- [ ] The existing `every preset parses` test covers the files; add no preset-value test.
-- [ ] **📸 Capture** (headless GPU Chromium, scratchpad script; every pick through the UI or the store, all of each preset's filters mixed, opacity 1, 1728 × 1000):
+- [x] The existing `every preset parses` test covers the files; add no preset-value test.
+- [x] **📸 Capture** (headless GPU Chromium, scratchpad script; every pick through the UI or the store, all of each preset's filters mixed, opacity 1, 1728 × 1000):
   - **(a) Carina.** A 4×4 block in program 1059 (inside RA 158.5–160.6°, Dec −59.3…−57.8°; log its centre). NASA's STScI 25 % JPEG (0.44″/px) does not register onto our block (look round 1), so compare tone and colour on a cavity-rim crop at the same scale: our render next to `S/look1/nasa-carina-region.jpg`, plus two 1:1 crop pairs (nebulosity, star field).
   - **(b) Abell 3128 and Fornax A** (programs 1061, 1060) next to NASA's JPEGs (`S/look1/nasa-abell-crop.jpg`; Fornax A from `science.nasa.gov` as in look round 1). Galactic Centre (1054) beside NASA's asset image if a quick download finds it.
   - **(c) Tune.** (As briefed; D7c had landed, and D10 kept `low`, see above.) Without neutral sky, Abell 3128's sky reads slightly cool at `low` (24/27/30 at D6's view; NASA 16/11/19): close it with the group gains, not a new step. Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
   - **(d) Seams.** Rerun `seam-check` (three modes); its `carina` field (the fix wave made it part of the default run) covers the tuned preset. Numbers go in the ledger.
-- [ ] Commit.
+- [x] Commit.
 
 ### Task D11a: Ground preparation — `MixLayer` into shared, one list of `current`'s writers, `sameValue`
 
@@ -1273,9 +1273,9 @@ sameValue(a: unknown, b: unknown): boolean   // stepsEqual's body, untyped: deep
 
 **Behaviour:** the file is named for what it holds, the recipe slice's writer lists, not for one saga as `store-layout.md`'s example names such files: three sagas read it (persistence, followDisplay, and the mosaic from D11b), and like a saga-named file it keeps the slice's import of `recipe.constants.ts` free of a cycle. `libraryLoaded` is in the list because it changes `current`; the debounce writing a loaded `current` back stores the same recipe. `selectIsModified` compares `name` and `steps` through `sameValue`, as before.
 
-- [ ] Grep afterwards: no `@types/color/MixLayer`, no `stepsEqual`, and no recipe action listed by hand in `recipePersistenceSaga.ts` or `DISPLAY_WRITERS`.
-- [ ] No new test (moves); the suite, typecheck and build are green.
-- [ ] Commit (×3).
+- [x] Grep afterwards: no `@types/color/MixLayer`, no `stepsEqual`, and no recipe action listed by hand in `recipePersistenceSaga.ts` or `DISPLAY_WRITERS`.
+- [x] No new test (moves); the suite, typecheck and build are green.
+- [x] Commit (×3).
 
 ### Task D11b: The recipe owns the mix
 
@@ -1342,20 +1342,20 @@ COLOUR_MODES: { hues: ColourStep; colormap: ColourStep }            // COLOUR_ST
   Owner ruling (reverses the all-eight call): Spread hues and MAST-like carry `mix: null`, the area's default three (`defaultMix` stays). Fixed hues keeps its eight coloured entries (implementer's call: its colours have no other home).
 - **`seamPage`** sets the field's mix from the preset's own: `mixChanged(selectMix(state).filter((l) => filters.includes(l.filter)))`, so NASA Carina keeps its colours and NGC 2862 under Spread hues keeps F106, F129, F158.
 
-- [ ] `parseRecipe` tests:
+- [x] `parseRecipe` tests:
   - `a version 1 fixed recipe becomes a mix of its colours and its luminance filter`: a v1 file with `fixed` `{ F062: [0,0,1], F158: [1,0,0] }` and a luminance step on F146 → `version` 2, `mix` equal to `[{ filter: 'F062', color: [0,0,1] }, { filter: 'F146' }, { filter: 'F158', color: [1,0,0] }]`, colour step `{ kind: 'colour', mode: 'hues' }`.
   - `a version 1 spread or colour-map recipe leaves the mix to the area`: both → `mix` null; the colormap step keeps its `map`.
   - `a mix entry naming no imaging filter, repeating one, or with a colour outside 0–1 is an issue`: each of the three files → exactly one issue, `step: null`.
   - `the mix comes out in filter order`: `[F213, F062]` → `[F062, F213]`.
   - `every preset parses` also asserts `out.mix` equals the file's `mix`.
   - The unknown-version case moves to version 3; the luminance message case takes the new text.
-- [ ] `recipeSlice` test `a band pick marks the recipe modified; Auto back to the source's state does not`: from the initial state, `mixChanged(mixAfterPick(mix, 'F158', [1, 0, 0]))` → `selectIsModified` true; then `mixChanged(mixAfterPick(that, 'F158', 'auto'))` → false. The color slice's `the mix on a new recipe` test is deleted.
-- [ ] `sameValue` test `a key holding undefined counts as absent`: `{ filter: 'F158', color: undefined }` equals `{ filter: 'F158' }`; `{ filter: 'F158', color: [1, 0, 0] }` does not.
-- [ ] `mosaicSaga` test `choosing a recipe with other filters re-plans the mosaic`: cells holding every filter under Spread hues, then `recipeChosen('nasa-galactic-centre')` → a new `setScene` whose layers carry exactly F062, F106, F158, F184, F213.
-- [ ] `layerColours` tests move from `fixed` to `hues` with entry colours (an entry's colour wins; an uncoloured entry takes the spread hue; colormap is white); `bakeColours.test.ts` is deleted.
-- [ ] Grep afterwards: no `store/color`, `ColorState`, `bakeColours`, `FilterColours`, `'filterColours'`, `mode: 'spread'` or `mode: 'fixed'` (recipe sense) left in `packages/` or `tools/`.
-- [ ] seam-check: both fields green, numbers as before (the mix each field draws is unchanged).
-- [ ] Commit.
+- [x] `recipeSlice` test `a band pick marks the recipe modified; Auto back to the source's state does not`: from the initial state, `mixChanged(mixAfterPick(mix, 'F158', [1, 0, 0]))` → `selectIsModified` true; then `mixChanged(mixAfterPick(that, 'F158', 'auto'))` → false. The color slice's `the mix on a new recipe` test is deleted.
+- [x] `sameValue` test `a key holding undefined counts as absent`: `{ filter: 'F158', color: undefined }` equals `{ filter: 'F158' }`; `{ filter: 'F158', color: [1, 0, 0] }` does not.
+- [x] `mosaicSaga` test `choosing a recipe with other filters re-plans the mosaic`: cells holding every filter under Spread hues, then `recipeChosen('nasa-galactic-centre')` → a new `setScene` whose layers carry exactly F062, F106, F158, F184, F213.
+- [x] `layerColours` tests move from `fixed` to `hues` with entry colours (an entry's colour wins; an uncoloured entry takes the spread hue; colormap is white); `bakeColours.test.ts` is deleted.
+- [x] Grep afterwards: no `store/color`, `ColorState`, `bakeColours`, `FilterColours`, `'filterColours'`, `mode: 'spread'` or `mode: 'fixed'` (recipe sense) left in `packages/` or `tools/`.
+- [x] seam-check: both fields green, numbers as before (the mix each field draws is unchanged).
+- [x] Commit.
 
 ### Task D11c: A band that takes no hue says why — the colour map joins luminance
 
@@ -1377,8 +1377,8 @@ FILTER_COLOUR_MAP_NOTE = 'A colour map colours by brightness';   // beside FILTE
 
 **Behaviour:** `FilterChart` gives each band `noHue`: the luminance note for the luminance filter, else the map note under a colour map, else null. The menu disables the six hues with the note under `aria-describedby`, as the luminance rule did; Auto, now live on the luminance band too, changes nothing there (the filter is already on, uncoloured). Why: under a colour map a hue pick marked the recipe modified and changed nothing (ui-ux.md: a dead control says why).
 
-- [ ] No new test (props plumbing; the disabled rule is one comparison). D11d's 📸 shows the menu under MAST-like.
-- [ ] Commit.
+- [x] No new test (props plumbing; the disabled rule is one comparison). D11d's 📸 shows the menu under MAST-like.
+- [x] Commit.
 
 ### Task D11d: From a cold start, each NASA preset sets its mix
 
@@ -1397,14 +1397,14 @@ Headless Chromium with the GPU flags (Metal; log the WebGL/WebGPU adapter, never
 | NASA Abell 3128 | 1061 | 2×2 `054m53x61–62y61–62` | D6's view |
 | NASA Fornax A | 1060 | 4×4 x62–65 y59–62 (D7's block) | fov 0.5 |
 
-- [ ] **📸** one shot per preset. Check each:
+- [x] **📸** one shot per preset. Check each:
   - the chart's lit bands are exactly the preset's mix within the area, in the map's colours (Carina: seven bands, two blue, two green, three red; Galactic Centre: five; Abell 3128 and Fornax A: their colours plus F146 marked as luminance);
   - the recipe row shows the preset, not modified;
   - the sky reads as D10's (8-bit medians within ~5 levels of Carina 118/99/114, Galactic Centre 143/70/19, Abell 16/9/17, Fornax 15/12/13).
-- [ ] **📸** MAST-like at the Carina block with a band menu open: hues disabled, the map note shown.
-- [ ] Behaviour checks, no shot: a band pick shows Modified, and Auto back clears it; a reload keeps the picked mix; Save as, then another recipe, then the saved one brings its mix back; choosing NASA Carina on the Fornax A block lights F062 blue and F158, F213 red (the intersection).
-- [ ] Ledger: shot paths, adapter, the sky numbers, the Spread hues preview count and time.
-- [ ] No commit: nothing in the repo changes.
+- [x] **📸** MAST-like at the Carina block with a band menu open: hues disabled, the map note shown.
+- [x] Behaviour checks, no shot: a band pick shows Modified, and Auto back clears it; a reload keeps the picked mix; Save as, then another recipe, then the saved one brings its mix back; choosing NASA Carina on the Fornax A block lights F062 blue and F158, F213 red (the intersection).
+- [x] Ledger: shot paths, adapter, the sky numbers, the Spread hues preview count and time.
+- [x] No commit: nothing in the repo changes.
 
 ### File map additions
 
@@ -1498,8 +1498,8 @@ Spec: "Phase E: local contrast, balance, editor rules". Phase E runs after D11 (
 
 **Reverted after E2 stopped:** the `sky` median fed only the deleted sky grid, so `robustSky` went back to `robustSigma`, σ only, and `SkyEstimate` went.
 
-- [ ] Test `the sky is the median of the clipped window`: seeded Gaussian, mean 0.1, σ 0.002, plus 5 % outliers at +1 → sky within 0.0002 of 0.1. Existing σ cases keep their numbers.
-- [ ] No manifest change (σ grid unchanged); commit.
+- [x] Test `the sky is the median of the clipped window`: seeded Gaussian, mean 0.1, σ 0.002, plus 5 % outliers at +1 → sky within 0.0002 of 0.1. Existing σ cases keep their numbers.
+- [x] No manifest change (σ grid unchanged); commit.
 
 ### Task E0b: gpu-check pages split by pipeline stage
 
@@ -1507,7 +1507,7 @@ Spec: "Phase E: local contrast, balance, editor rules". Phase E runs after D11 (
 
 **Files:** `tools/gpuCheck/page/{nanBilinearCheck,noiseCheck,projectionCheck}.ts` + `projectionProbe.wgsl` → `page/checks/accumulate/`; `tools/gpuCheck/page/{resolveCheck,groupsCheck,groupsCheck.constants,finishCheck,finishCheck.constants}.ts` → `page/checks/frame/`; `tools/gpuCheck/gpuCheck.ts` and `page/harness/*` (repoint).
 
-- [ ] No new test (a move); gpu-check 38/38 PASS; commit.
+- [x] No new test (a move); gpu-check 38/38 PASS; commit.
 
 ### Task E0c: The resolve ends at a display target; an output pass finishes
 
@@ -1526,9 +1526,9 @@ encodeFullscreen(encoder: GPUCommandEncoder, passes: FullscreenPass[]): void   /
 
 **Behaviour:** `resolve.wgsl` keeps the combine, luminance and gain and writes `vec4f(c * gain, 1)` where coverage > 0, else 0. `output.wgsl` loads `display`: alpha 0 → transparent; else `srgbEncode(finish(c))`, premultiplied by opacity. `frameLoop` and gpu-check both call `encodeFrame` then `encodeFullscreen`, so the check proves the app's pass order.
 
-- [ ] No new unit test (a pass split); every existing GPU check passes unchanged at its tolerance.
-- [ ] **📸** NGC 2862 (Spread hues) and Carina (NASA Carina), 1728 × 1000, at the task's base commit and after. Pixel diff ≤ 1/255 everywhere; log the max diff and the 4K frame GPU time (7 groups) in the ledger.
-- [ ] seam-check 324/324; commit.
+- [x] No new unit test (a pass split); every existing GPU check passes unchanged at its tolerance.
+- [x] **📸** NGC 2862 (Spread hues) and Carina (NASA Carina), 1728 × 1000, at the task's base commit and after. Pixel diff ≤ 1/255 everywhere; log the max diff and the 4K frame GPU time (7 groups) in the ledger.
+- [x] seam-check 324/324; commit.
 
 ### Task E0d: The per-pixel math becomes WGSL functions with two callers
 
@@ -1547,7 +1547,7 @@ fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f     
 
 **Behaviour:** the fragment entry points become texture loads, calls to these functions and the writes. The math does not change. The functions take values, not textures, so E3's anchor pass calls them on uniform inputs. `shaders/` stays at 10 entries (E1 and E3 bring it to 12).
 
-- [ ] No new test (a refactor); gpu-check 38/38 at unchanged tolerances; commit.
+- [x] No new test (a refactor); gpu-check 38/38 at unchanged tolerances; commit.
 
 ### Task E0e: `utils/recipe/` and `@types/recipe/` split by concern
 
@@ -1561,7 +1561,7 @@ fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f     
 
 Result: `utils/recipe/` 8 entries, `@types/recipe/` 6.
 
-- [ ] Grep: no import of a moved path's old location. No new test; commit.
+- [x] Grep: no import of a moved path's old location. No new test; commit.
 
 ### Task E0f: One background record per coadd
 
@@ -1571,7 +1571,7 @@ Result: `utils/recipe/` 8 entries, `@types/recipe/` 6.
 
 **Contract:** `type CoaddBackground = { offset: number; surface: number }`; `MosaicDisplay.offsets` → `backgrounds: Record<string, CoaddBackground>` (surface 0 everywhere until E2). `mosaicDisplay`'s `offsets` argument and `MosaicState.offsets` keep their names: they are the solved offsets, one measured fact.
 
-- [ ] Existing offset assertions move to `backgrounds[name].offset`; no new test. Commit.
+- [x] Existing offset assertions move to `backgrounds[name].offset`; no new test. Commit.
 
 **Reverted after E2 stopped:** the `surface` index was never non-zero, so `MosaicDisplay.backgrounds` went back to `offsets: Record<string, number>` and `CoaddBackground` went.
 
@@ -1614,15 +1614,15 @@ MosaicOverlay.uploadLevel(chunk: F16Chunk): void        // r16float, writeTextur
 - `levelSource.chunk` hands the fetched (browser-decompressed) bytes to `decodeF16Chunk`. `textures.put` takes the texture format and bytes per texel as arguments, with no branch inside: `uploadLevel` passes r16float and `bits`, `uploadPreview` r32float as now. The bind group layout (`unfilterable-float`, `textureLoad`) does not change.
 - The build computes the histogram and σ grids from the f32 pyramid, as now; f16 exists only on disk and on the wire.
 
-- [ ] Test `an f16 chunk keeps NaN, +Inf and −Inf; a finite value above 65504 reads +Inf`: a chunk holding NaN, ±Inf, 65504, 65505, 1e6, −1e6 and 0.1 → decoded bits read NaN, +Inf, −Inf, 65504, +Inf, +Inf, −Inf and f16(0.1).
-- [ ] Test `f16 error at the sky stays under 0.05σ on a real chunk`: the fixture (Abell 3128 F213, level 5, the measured worst case), its sky = the median of its finite pixels, over every pixel within 3σ of the sky, |f16(v) − v| < 0.05 × the filter's pooled level-0 σ and < 0.25 × the chunk's own level σ.
-- [ ] Test `a chunk and the edges file are served as stored, gzip-encoded, never zipped twice` (levelsPlugin): each response carries `Content-Encoding: gzip`, its body equals the stored file byte for byte, and gunzipped it decodes to the chunk or the edges.
-- [ ] Test `a version-3 manifest counts as absent; the rebuild leaves no v3 file` (levelStore over a temp dir holding a v3 coadd).
-- [ ] Test `a chunk body decodes to its bits without a copy` (levelSource with a fake fetch returning `RXH1` bytes).
-- [ ] GPU check `nan-bilinear-f16`: the existing NaN-bilinear case on an r16float texture uploaded through `createTextures` from u16 bits: the NaN tap is skipped and a +Inf tap draws the stretch's white.
-- [ ] **Server-gated:** one cold rebuild of every cached coadd at 3 concurrent builds. Log the duration, the cache size before and after (expect ~38 → ~8 GB), and peak RSS per build; write the bound into the spec's Risks. If RSS grows with the count of builds done, find the retained buffer and fix it here.
-- [ ] **Server-gated:** gpu-check all PASS; seam-check 324/324.
-- [ ] Commit (×2).
+- [x] Test `an f16 chunk keeps NaN, +Inf and −Inf; a finite value above 65504 reads +Inf`: a chunk holding NaN, ±Inf, 65504, 65505, 1e6, −1e6 and 0.1 → decoded bits read NaN, +Inf, −Inf, 65504, +Inf, +Inf, −Inf and f16(0.1).
+- [x] Test `f16 error at the sky stays under 0.05σ on a real chunk`: the fixture (Abell 3128 F213, level 5, the measured worst case), its sky = the median of its finite pixels, over every pixel within 3σ of the sky, |f16(v) − v| < 0.05 × the filter's pooled level-0 σ and < 0.25 × the chunk's own level σ.
+- [x] Test `a chunk and the edges file are served as stored, gzip-encoded, never zipped twice` (levelsPlugin): each response carries `Content-Encoding: gzip`, its body equals the stored file byte for byte, and gunzipped it decodes to the chunk or the edges.
+- [x] Test `a version-3 manifest counts as absent; the rebuild leaves no v3 file` (levelStore over a temp dir holding a v3 coadd).
+- [x] Test `a chunk body decodes to its bits without a copy` (levelSource with a fake fetch returning `RXH1` bytes).
+- [x] GPU check `nan-bilinear-f16`: the existing NaN-bilinear case on an r16float texture uploaded through `createTextures` from u16 bits: the NaN tap is skipped and a +Inf tap draws the stretch's white.
+- [x] **Server-gated:** one cold rebuild of every cached coadd at 3 concurrent builds. Log the duration, the cache size before and after (expect ~38 → ~8 GB), and peak RSS per build; write the bound into the spec's Risks. If RSS grows with the count of builds done, find the retained buffer and fix it here.
+- [x] **Server-gated:** gpu-check all PASS; seam-check 324/324.
+- [x] Commit (×2).
 
 ### Task E1: Local contrast on the composited screen image
 
@@ -1644,22 +1644,22 @@ Summary: `` `${radius}″ · compress ${compress} · detail ${detail}` ``. Regis
 - The frame loop draws the base view only when the display's contrast is not identity: `frameViews` = [view] or [view, base]. The base view packs its own view row; the contrast row comes from the main view's `contrastFrame`.
 - `streamLevelsSaga` wants `wantedChunks` over both views, the saga reading `selectLocalContrast` and waking on `CURRENT_WRITERS`, so a radius change re-wants and a stretch edit still fetches nothing.
 
-- [ ] Test `contrastFrame maps a screen pixel to the base pixel of the same sky point` (three views: zoomed out, 0.3°, 0.02°; the screen centre and a corner, ± 0.01 base px). Also `the base pixel is never finer than two screen pixels` and `the pad is three σ on every side`.
-- [ ] Test `localContrast parses; an old recipe parses unchanged; orders are 9–12` (E3 adds balance at 8).
-- [ ] Test `a contrast edit re-wants nothing; a radius change re-wants the base view` (streamLevelsSaga with fakes).
-- [ ] Test `packDisplay writes contrast at 120–128` and `packContrast lays the uv map at 0 and 8 and sigmaPx at 16`.
-- [ ] GPU check `contrast` (synthetic display texture, base built by the app's passes):
+- [x] Test `contrastFrame maps a screen pixel to the base pixel of the same sky point` (three views: zoomed out, 0.3°, 0.02°; the screen centre and a corner, ± 0.01 base px). Also `the base pixel is never finer than two screen pixels` and `the pad is three σ on every side`.
+- [x] Test `localContrast parses; an old recipe parses unchanged; orders are 9–12` (E3 adds balance at 8).
+- [x] Test `a contrast edit re-wants nothing; a radius change re-wants the base view` (streamLevelsSaga with fakes).
+- [x] Test `packDisplay writes contrast at 120–128` and `packContrast lays the uv map at 0 and 8 and sigmaPx at 16`.
+- [x] GPU check `contrast` (synthetic display texture, base built by the app's passes):
   - (1) step absent → output = E0c output ± 1e-3;
   - (2) a flat field Y 0.5 with compress 0.5, knee 0.25 → every pixel, the outermost row included, equals the hand value ± 1e-3 (no edge effect);
   - (3) a vertical luma edge 0.05 | 0.8 → the base across it follows Φ(x/σ) in log2 within 2e-2;
   - (4) a coverage hole in a flat field → its rim equals the far field ± 1e-3.
-- [ ] **📸 side by side with NASA** (headless GPU Chromium, NASA presets through the store with `localContrast` set by hand, 1728 × 1000, D10's views and NASA references):
+- [x] **📸 side by side with NASA** (headless GPU Chromium, NASA presets through the store with `localContrast` set by hand, 1728 × 1000, D10's views and NASA references):
   - Fornax A 4×4 off/on, next to NASA's Fornax JPEG: the rings and inner dust show. Log Lp50/Lp99/Lp99.9 against NASA's.
   - Carina D10 block off/on next to `look1/nasa-carina-region.jpg`, plus a 1:1 dust-edge crop.
   - A bright-star crop at 1:1: no dark ring.
   - A 100 px pan pair: overlap diff p95 ≤ 2/255.
-- [ ] seam-check: existing modes plus `contrast` (NGC 2862 and Carina fields with radius 20, compress 0.5, detail 1.2) → all lines ≤ 1σ; log the worst line. If the visit-change line fails at detail 1.2, log it and keep presets at detail ≤ 1.1 (spec Risk).
-- [ ] Commit.
+- [x] seam-check: existing modes plus `contrast` (NGC 2862 and Carina fields with radius 20, compress 0.5, detail 1.2) → all lines ≤ 1σ; log the worst line. If the visit-change line fails at detail 1.2, log it and keep presets at detail ≤ 1.1 (spec Risk).
+- [x] Commit.
 
 ### Task E2: Sky surfaces from the manifest grid — stopped (owner ruling 4)
 
@@ -1686,16 +1686,16 @@ anchorLayers(layers: LayerParams[], stats: Record<FilterId, Histogram>, normalis
 - The 2×1 anchor target is always bound; with balance off `balanceOn` 0 leaves it unread, so there is one shader path.
 - `RECIPE_RULES` gains the row "Balance needs Colour set to Filter hues" (balance with a colour map), so `parseRecipe` rejects it and the editor disables the Balance checkbox under a colour map, with no new code in either.
 
-- [ ] Test `anchors read measured ranges and ignore overrides and gains` (anchorLayers: a filter with `perFilter.gain` 1.3 and a sky override → its anchor uses the pooled low/high/p50).
-- [ ] Test `balance parses; with colormap it is rejected` (via `parseRecipe`) and `enableConflict blocks balance under a colour map` (in `choiceConflicts.test.ts`).
-- [ ] Test `packDisplay writes balanceOn at 116 and one 32 B anchor record per layer`.
-- [ ] GPU check `balance` (in `balanceCheck.ts`). Three one-filter groups, synthetic values, noise softening on with different σ per filter (D10's tint case):
+- [x] Test `anchors read measured ranges and ignore overrides and gains` (anchorLayers: a filter with `perFilter.gain` 1.3 and a sky override → its anchor uses the pooled low/high/p50).
+- [x] Test `balance parses; with colormap it is rejected` (via `parseRecipe`) and `enableConflict blocks balance under a colour map` (in `choiceConflicts.test.ts`).
+- [x] Test `packDisplay writes balanceOn at 116 and one 32 B anchor record per layer`.
+- [x] GPU check `balance` (in `balanceCheck.ts`). Three one-filter groups, synthetic values, noise softening on with different σ per filter (D10's tint case):
   - (1) A pixel at every filter's p50 reads neutral grey, |r − g|, |g − b| ≤ 1e-3, at the anchor's luma ± 1e-3.
   - (2) A pixel at every filter's high percentile reads neutral.
   - (3) Blue + red only: green stays identity (no lift, no NaN).
   - (4) Step absent = E1 output ± 1e-3.
-- [ ] **📸 side by side with NASA:** Abell 3128 and Fornax A (D10 views, their NASA presets), balance off/on, next to NASA's JPEGs. Log sky 8-bit medians and sky OKLab C/h each way. Also Spread hues at Abell and at Carina with balance on, so the nebula field shows what neutralising a nebula's median does: the input to the owner's ruling 2 decision. Plus a zoom into the sky, balance off and on, so the sky noise's texture is seen (the below-sky cast, spec Risks). Plus the editor at 1728 with Colour set to Colour map: the Balance checkbox disabled with its note.
-- [ ] seam-check existing modes + `balance` → all ≤ 1σ; commit.
+- [x] **📸 side by side with NASA:** Abell 3128 and Fornax A (D10 views, their NASA presets), balance off/on, next to NASA's JPEGs. Log sky 8-bit medians and sky OKLab C/h each way. Also Spread hues at Abell and at Carina with balance on, so the nebula field shows what neutralising a nebula's median does: the input to the owner's ruling 2 decision. Plus a zoom into the sky, balance off and on, so the sky noise's texture is seen (the below-sky cast, spec Risks). Plus the editor at 1728 with Colour set to Colour map: the Balance checkbox disabled with its note.
+- [x] seam-check existing modes + `balance` → all ≤ 1σ; commit.
 
 ### Task E4: The editor reads the cross-step rules
 
@@ -1712,16 +1712,16 @@ Load `create-component` and `ui-ux.md` first. Runs after E0e and before E3.
 - An optional step whose enabling would add one shows its checkbox disabled with the note.
 - No branch on kind. `StepEditor` and `StepFields` call the pure utils (`enableConflict`, `choiceConflicts`, `blockedNotes`) and pass `enableNote` and `blocked` down to `StepRow` and `StepField`; `fieldState` and `StepEditorContainer` are untouched, and `blocked` is its own prop, not a `FieldState` member (accepted at E4 review).
 
-- [ ] Test `recipeConflicts finds each rule` (two cases + a clean recipe → []).
-- [ ] Test `choiceConflicts blocks only the values that add an issue` (combine under colormap → screen and lupton blocked, add free; already-conflicting recipe → no new blocks reported for the existing issue).
-- [ ] Test `enableConflict blocks luminance under a colour map` (in `choiceConflicts.test.ts`).
-- [ ] Test `parseRecipe keeps its rule messages` (existing cases pass unchanged).
-- [ ] **📸** at 1728 and 400: Colour set to Colour map with Combine open (Screen and Lupton disabled, note shown); the Luminance checkbox disabled with its note (E3 shows Balance's). Keyboard: the disabled options are skipped.
-- [ ] Commit.
+- [x] Test `recipeConflicts finds each rule` (two cases + a clean recipe → []).
+- [x] Test `choiceConflicts blocks only the values that add an issue` (combine under colormap → screen and lupton blocked, add free; already-conflicting recipe → no new blocks reported for the existing issue).
+- [x] Test `enableConflict blocks luminance under a colour map` (in `choiceConflicts.test.ts`).
+- [x] Test `parseRecipe keeps its rule messages` (existing cases pass unchanged).
+- [x] **📸** at 1728 and 400: Colour set to Colour map with Combine open (Screen and Lupton disabled, note shown); the Luminance checkbox disabled with its note (E3 shows Balance's). Keyboard: the disabled options are skipped.
+- [x] Commit.
 
 ### Task E5: NASA presets tuned with the Phase E steps, side by side with NASA
 
-**Status: part 1 landed (b5d3668, 0dbb695): the knee-independent retunes (GC, Abell, Fornax; Carina not retuned) and the fallback check; numbers in the spec's Presets. Part 2 (local contrast for Carina and Fornax, a Carina brightness round, same-footprint crops for GC, Fornax and Abell) waits for the owner's knee ruling.**
+**Status: complete (parts 1–4, b5d3668 … c21c49b; numbers in the spec's Phase E presets). The owner signed off Carina round 3 and Fornax A's local contrast by eye (2026-12-13).**
 
 **Model:** sonnet · **Gates:** standard four + gpu-check + seam-check (existing fields, tuned presets) · **📸** side by side with NASA's images: the parity check
 
@@ -1736,17 +1736,17 @@ D10's method, views, references and metrics (ledger "D10 tuning"), every pick th
 
 Spread hues and Fixed hues keep balance off (owner ruling 2).
 
-- [ ] **📸** Log each round's change, reason and metrics (sky RGB, blk%, sat%, Lp50/99/99.9, bg OKLab C/h) against NASA's numbers; write the final numbers into the JSON.
-- [ ] seam-check on both fields with the tuned presets → all ≤ 1σ, worst lines logged.
-- [ ] Commit.
+- [x] **📸** Log each round's change, reason and metrics (sky RGB, blk%, sat%, Lp50/99/99.9, bg OKLab C/h) against NASA's numbers; write the final numbers into the JSON.
+- [x] seam-check on both fields with the tuned presets → all ≤ 1σ, worst lines logged.
+- [x] Commit.
 
 ### Task E6: Close-out
 
 **Model:** sonnet (the scoped Phase E review: opus) · **Gates:** all six
 
-- [ ] `comment-audit` and `deletion-audit` over E0a–E5; `entanglement-radar` over the diff.
-- [ ] ADR 0002 (recipe-as-data) dated note: neighbourhood steps run on the composited screen image from a padded base view; balance anchors run through the pixel path. ADR 0001 (overlay) dated note: the display target and output pass; chunks as r16float from manifest v4.
-- [ ] Spec "Phase E" brought to the landed values (the f16 gate's σ, the RSS bound, the tuned presets); `/feature-done`.
+- [x] `comment-audit` and `deletion-audit` over E0a–E5; `entanglement-radar` over the diff.
+- [x] ADR 0002 (recipe-as-data) dated note: neighbourhood steps run on the composited screen image from a padded base view; balance anchors run through the pixel path. ADR 0001 (overlay) dated note: the display target and output pass; chunks as r16float from manifest v4.
+- [x] Spec "Phase E" brought to the landed values (the f16 gate's σ, the RSS bound, the tuned presets); `/feature-done`.
 
 ### File map additions
 
@@ -1774,14 +1774,14 @@ packages/explorer/src/components/recipe/StepFields/ (StepEditor's field list) ·
 - `recipeConflicts`, `choiceConflicts`, `enableConflict`, `RECIPE_RULES`.
 - GPU checks `nan-bilinear-f16`, `contrast`, `balance`; seam-check modes `contrast`, `balance`.
 - The four NASA presets retuned.
-- **Blocks `/feature-done`:** local contrast's knee default (`0.25`) moves 0.6 % of pixels by more than 2/255 against 78 % at 0.05, so a ticked step shows nothing. The owner's knee ruling lands a default that visibly acts, or the step leaves the registry until it does.
+- **Local contrast's knee is set per preset** (owner ruling, 2026-12-13): Carina 0.16 and Fornax A 0.07, tuned against NASA. The generic presets keep the default 0.25, which barely acts (0.6 % of pixels move by more than 2/255).
 
 **Observable behaviours:**
 - **The levels cache shrinks after the v4 rebuild:** measured 3.1× per coadd folder (v4 ~40 MB against v3 ~124 MB; 96 v4 folders hold 3.8 GB), not the fivefold first expected; the 143 leftover v3 folders (16.5 GiB) were deleted on 2026-12-13. A warm reload shows the same image as before it (seam-check 536/536).
 - A chunk response carries `Content-Encoding: gzip` and the browser reads it with no JS decode.
 - Fornax A with its preset shows rings and inner dust next to NASA's image.
 - Carina's dust edges are crisper at 1:1 with no dark ring around a bright star.
-- **Local contrast looks the same panned:** a 100 px pan leaves the overlap within 2/255.
+- **Local contrast looks the same panned:** a 100 px pan leaves the overlap at p99.9 within 2/255, max 4/255 (owner-accepted, 2026-12-13).
 - **Local contrast scales with zoom:** a zoom from fov 0.3° to 0.05° keeps its scale, the effect growing in screen pixels with the sky; zoomed out below 2 screen px it fades away.
 - **Balance gives Abell 3128 and Fornax A a neutral sky:** under noise softening, with the preset gains still showing.
 - The editor disables Screen and Lupton under a colour map, and the Luminance and Balance checkboxes, each with its reason.
@@ -1789,6 +1789,8 @@ packages/explorer/src/components/recipe/StepFields/ (StepEditor's field list) ·
 - A Phase D recipe loads and looks the same.
 
 **Deferred (do not chase):** the previews-only bluer Carina sky (no stats in the public build; needs production delivery or per-filter preview softness); σ-guided denoise; star reduction; core fill; chroma-noise filtering; a star mask for local contrast; multi-scale detail gains; splits of `utils/color` and the capped test folders (nothing in E lands there); balance in Spread hues and Fixed hues (owner ruling 2, decided from E3's shots).
+- The collapsed stretch summary does not say that softening is idle in previews-only. It needs the draw facts the row notes read (E5b review M5).
+- A filter turned back on dips for one frame sample, because its GPU textures were dropped while it was off. Keeping an area's textures would fix it (E5c).
 
 ## File map
 

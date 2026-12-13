@@ -5,7 +5,7 @@
 - **Decision-makers:** project owner, controller
 - **Supersedes:** —
 - **Superseded by:** —
-- **Related:** [float-tiles plan](../superpowers/plans/2026-12-12-float-tiles.md), [float-tiles design](../superpowers/specs/2026-12-12-float-tiles-design.md) (row 6, "The recipe"), [ADR 0001](0001-webgpu-overlay-above-aladin.md)
+- **Related:** [float-tiles plan](../superpowers/plans/completed/2026-12-12-float-tiles.md), [float-tiles design](../superpowers/specs/completed/2026-12-12-float-tiles-design.md) (row 6, "The recipe"), [ADR 0001](0001-webgpu-overlay-above-aladin.md)
 
 ## Context
 
