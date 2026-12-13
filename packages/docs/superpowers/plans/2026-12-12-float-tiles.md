@@ -1186,7 +1186,7 @@ Registry orders: tone 8, saturation 9. Fields: tone `contrast` (Contrast, 0.5–
 4. Curve: Hermite on segment `floor(L·4)` with the knots and tangents. `(a, b) *= L′/L` when L > 0.
 5. Saturation: `C′ = C · saturation · (1 + vibrance · (1 − min(C/CHROMA_MAX, 1)))`.
 6. Back to linear sRGB; gamut: negatives → 0, `÷ max` when it exceeds 1.
-7. Display gain, clamp, sRGB, opacity.
+7. Clamp, sRGB, opacity. (Ruling, D8 review: display gain multiplies the linear colour before step 1, not here — after the clip a gain < 1 cannot recover clipped cores, and "absent = Phase C" fails at gain ≠ 1.)
 
 Display row: `curveY vec4f @64`, `curveM vec4f @80`, `curveY4 @96`, `curveM4 @100`, `contrast @104`, `saturation @108`, `vibrance @112` (128 B). `parseRecipe`: a `curve` field must be `CURVE_KNOTS` numbers, each 0–1 and non-decreasing, else the issue "Tone: Curve points must rise from left to right, each from 0 to 1".
 
