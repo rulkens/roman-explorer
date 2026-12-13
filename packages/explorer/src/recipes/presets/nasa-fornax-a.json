@@ -44,7 +44,7 @@
             "white": 20,
             "softness": 0.1,
             "soften": "noise",
-            "noiseSigmas": 40
+            "noiseSigmas": 15
         },
         {
             "kind": "colour",
@@ -60,9 +60,12 @@
             "amount": 1
         },
         {
+            "kind": "balance"
+        },
+        {
             "kind": "tone",
             "contrast": 1,
-            "curve": [0, 0.13, 0.37, 0.64, 0.88]
+            "curve": [0, 0.16, 0.42, 0.7, 0.9]
         },
         {
             "kind": "display",

@@ -34,7 +34,7 @@
             "high": 99.5,
             "perFilter": {
                 "F062": {
-                    "gain": 1.2
+                    "gain": 1.35
                 },
                 "F106": {
                     "gain": 0.85
@@ -70,6 +70,9 @@
             "amount": 1
         },
         {
+            "kind": "balance"
+        },
+        {
             "kind": "tone",
             "contrast": 1,
             "curve": [0, 0.18, 0.45, 0.74, 1]
@@ -81,7 +84,7 @@
         },
         {
             "kind": "display",
-            "gain": 1,
+            "gain": 1.15,
             "opacity": 1
         }
     ]
