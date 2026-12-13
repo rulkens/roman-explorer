@@ -1,5 +1,5 @@
 import type { ColourMode } from '@roman-explorer/shared/@types/recipe/ColourMode';
-import type { ColourStep } from '@roman-explorer/shared/@types/recipe/ColourStep';
+import type { ColourStep } from '@roman-explorer/shared/@types/recipe/steps/ColourStep';
 import type { StepDef } from '../../@types/recipe/StepDef';
 
 /** Each mode's step with its own fields at their defaults: a mode switch and the parser start from it. */

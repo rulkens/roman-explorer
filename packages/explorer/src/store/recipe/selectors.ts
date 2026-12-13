@@ -1,4 +1,4 @@
-import type { ColourStep } from '@roman-explorer/shared/@types/recipe/ColourStep';
+import type { ColourStep } from '@roman-explorer/shared/@types/recipe/steps/ColourStep';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { RecipeState } from '../../@types/store/RecipeState';
 import type { RootState } from '../../@types/store/RootState';

@@ -3,7 +3,7 @@ import {
     HISTOGRAM_ASINH_MAX,
     SOURCE_PX,
 } from '@roman-explorer/data/utils/levels/levels.constants';
-import type { StretchStep } from '@roman-explorer/shared/@types/recipe/StretchStep';
+import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { OverlayScene } from '../../@types/overlay/OverlayScene';
 

@@ -1,5 +1,5 @@
-import type { CombineStep } from '@roman-explorer/shared/@types/recipe/CombineStep';
-import type { StretchStep } from '@roman-explorer/shared/@types/recipe/StretchStep';
+import type { CombineStep } from '@roman-explorer/shared/@types/recipe/steps/CombineStep';
+import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
 import type { LayerParams } from '../overlay/LayerParams';
 
 /**

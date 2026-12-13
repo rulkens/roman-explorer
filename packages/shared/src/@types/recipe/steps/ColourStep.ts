@@ -1,3 +1,3 @@
-import type { ColourMode } from './ColourMode';
+import type { ColourMode } from '../ColourMode';
 
 export type ColourStep = { kind: 'colour' } & ColourMode;

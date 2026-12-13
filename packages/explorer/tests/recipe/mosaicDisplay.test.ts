@@ -1,6 +1,6 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
-import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/NormaliseStep';
+import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/steps/NormaliseStep';
 import { describe, expect, it } from 'vitest';
 import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 import { mosaicDisplay } from '../../src/utils/recipe/mosaicDisplay';
