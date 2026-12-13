@@ -1777,7 +1777,7 @@ packages/explorer/src/components/recipe/StepFields/ (StepEditor's field list) ·
 - **Blocks `/feature-done`:** local contrast's knee default (`0.25`) moves 0.6 % of pixels by more than 2/255 against 78 % at 0.05, so a ticked step shows nothing. The owner's knee ruling lands a default that visibly acts, or the step leaves the registry until it does.
 
 **Observable behaviours:**
-- **The levels cache shrinks about fivefold after the v4 rebuild** (~38 → ~8 GB), and a warm reload shows the same image as before it (seam-check 324/324).
+- **The levels cache shrinks after the v4 rebuild:** measured 3.1× per coadd folder (v4 ~40 MB against v3 ~124 MB; 96 v4 folders hold 3.8 GB), not the fivefold first expected; the 143 leftover v3 folders (16.5 GiB) were deleted on 2026-12-13. A warm reload shows the same image as before it (seam-check 536/536).
 - A chunk response carries `Content-Encoding: gzip` and the browser reads it with no JS decode.
 - Fornax A with its preset shows rings and inner dust next to NASA's image.
 - Carina's dust edges are crisper at 1:1 with no dark ring around a bright star.
