@@ -1,7 +1,7 @@
 import type { GpuContext } from '../../../@types/overlay/GpuContext';
 import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
 import type { OverlayView } from '../../../@types/overlay/OverlayView';
-import type { DrawSource } from '../@types/DrawSource';
+import type { DrawPlan } from '../@types/DrawPlan';
 import type { OverlayState } from '../@types/OverlayState';
 import {
     COMPOSITE_TARGET,
@@ -27,7 +27,8 @@ import type { createTextures } from './textures';
  * A requestAnimationFrame loop that reads `host.readView()` and redraws only when the view moved or `state.dirty`.
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
  * and never lags it (ADR 0001). Returns `stop`. A frame clears the composite pair, then per colour group with draws
- * sums its sources into the group target and composites that into the pair; the resolve draws the pair.
+ * sums its sources into the group target and composites that into the pair, sums the luminance filter's sources into
+ * the luminance target (cleared even when it has none), and the resolve draws the pair and that target.
  */
 export function startFrameLoop(
     { device, context, format, canvas }: GpuContext,
@@ -69,14 +70,15 @@ export function startFrameLoop(
         canvas.style.width = `${size[0]}px`;
         canvas.style.height = `${size[1]}px`;
         targets.forEach((texture) => texture.destroy());
-        targets = [GROUP_TARGET, COMPOSITE_TARGET, SOFTNESS_TARGET].map(({ format }) =>
-            device.createTexture({
-                size: [width, height],
-                format,
-                usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-            }),
+        targets = [GROUP_TARGET, COMPOSITE_TARGET, SOFTNESS_TARGET, GROUP_TARGET].map(
+            ({ format }) =>
+                device.createTexture({
+                    size: [width, height],
+                    format,
+                    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+                }),
         );
-        const [members, sums, softnesses] = targets;
+        const [members, sums, softnesses, luminance] = targets;
         compositeGroup = device.createBindGroup({
             layout: composite.getBindGroupLayout(0),
             entries: [
@@ -90,6 +92,7 @@ export function startFrameLoop(
                 { binding: 0, resource: { buffer: displayBuffer } },
                 { binding: 1, resource: sums.createView() },
                 { binding: 2, resource: softnesses.createView() },
+                { binding: 3, resource: luminance.createView() },
             ],
         });
     }
@@ -114,10 +117,11 @@ export function startFrameLoop(
         const m = viewBasis(view.centre, view.rotationDeg);
         device.queue.writeBuffer(viewBuffer, 0, packView(m, view));
         const { display } = state;
-        const groups: DrawSource[][] = display
-            ? planDraws(state.scene, view, display.layers, textures.has).groups
-            : [];
-        const sources = groups.flat();
+        const { groups, luminance: lit }: DrawPlan = display
+            ? planDraws(state.scene, view, display.layers, textures.has)
+            : { groups: [], luminance: [] };
+        // Records in pass order: every group's draws, then the luminance draws.
+        const sources = [...groups.flat(), ...lit];
         const gpuMeshes = sources.map((source) => meshes.of(source));
         if (display) {
             const packed = packDisplay(
@@ -138,7 +142,7 @@ export function startFrameLoop(
             if (packed.groups.length) device.queue.writeBuffer(groupBuffer, 0, packed.groups);
         }
 
-        const [members, sums, softnesses] = targets;
+        const [members, sums, softnesses, luminance] = targets;
         const encoder = device.createCommandEncoder();
         // With nothing drawn every summed alpha stays 0, and the resolve writes transparent there.
         encoder
@@ -152,15 +156,15 @@ export function startFrameLoop(
             entries: [{ binding: 0, resource: { buffer: groupBuffer, size: GROUP_RECORD_BYTES } }],
         });
         let k = 0;
-        groups.forEach((group, g) => {
-            if (!group.length) return;
-            const sum = encoder.beginRenderPass({ colorAttachments: [attach(members, 'clear')] });
+        /** Sums the next `count` sources (records in plan order) into `target`, cleared first. */
+        const sumInto = (target: GPUTexture, count: number) => {
+            const sum = encoder.beginRenderPass({ colorAttachments: [attach(target, 'clear')] });
             sum.setPipeline(accumulate);
             sum.setBindGroup(0, frameGroup);
-            for (const source of group) {
+            for (const end = k + count; k < end; k++) {
                 const mesh = gpuMeshes[k];
-                sum.setBindGroup(1, textures.bindGroup(source.id, drawLayout, layerBuffer), [
-                    k++ * RECORD_STRIDE_BYTES,
+                sum.setBindGroup(1, textures.bindGroup(sources[k].id, drawLayout, layerBuffer), [
+                    k * RECORD_STRIDE_BYTES,
                 ]);
                 sum.setVertexBuffer(0, mesh.offsets);
                 sum.setVertexBuffer(1, mesh.uv);
@@ -168,6 +172,10 @@ export function startFrameLoop(
                 sum.drawIndexed(mesh.indexCount);
             }
             sum.end();
+        };
+        groups.forEach((group, g) => {
+            if (!group.length) return;
+            sumInto(members, group.length);
             const mix = encoder.beginRenderPass({
                 colorAttachments: [sums, softnesses].map((t) => attach(t, 'load')),
             });
@@ -177,6 +185,7 @@ export function startFrameLoop(
             mix.draw(FULLSCREEN_VERTICES);
             mix.end();
         });
+        sumInto(luminance, lit.length);
         const out = encoder.beginRenderPass({
             colorAttachments: [attach(context.getCurrentTexture(), 'clear')],
         });

@@ -8,6 +8,7 @@ import { COLOUR_STEP } from './steps/colourStep.constants';
 import { COMBINE_STEP } from './steps/combineStep.constants';
 import { DISPLAY_STEP } from './steps/displayStep.constants';
 import { FADE_STEP } from './steps/fadeStep.constants';
+import { LUMINANCE_STEP } from './steps/luminanceStep.constants';
 import { NORMALISE_STEP } from './steps/normaliseStep.constants';
 import { STRETCH_STEP } from './steps/stretchStep.constants';
 
@@ -18,6 +19,7 @@ export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     stretch: STRETCH_STEP,
     colour: COLOUR_STEP,
     combine: COMBINE_STEP,
+    luminance: LUMINANCE_STEP,
     display: DISPLAY_STEP,
 };
 

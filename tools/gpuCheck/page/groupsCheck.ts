@@ -2,7 +2,7 @@
  * Runs in the page (imported through Vite by gpuCheck.ts): filters drawn by the real accumulate shader into the group
  * target and composited by the real composite shader. A group stretches the mean of its members with data, so a
  * missing member never darkens it; screen sums −ln(1 − W·s) over groups and the real resolve takes 1 − exp(−Σ / a),
- * so a missing group never darkens the rest.
+ * so a missing group never darkens the rest. Luminance: a layer summed into its own target sets the resolved luma.
  */
 import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';
 import { resolvePipeline } from '../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
@@ -17,6 +17,8 @@ import {
     GROUPS_CASES,
     GROUPS_DISPLAY,
     HALF_FLOAT_TOLERANCE,
+    LUMINANCE_CASES,
+    LUMINANCE_DISPLAY,
     NOISE_DRAW,
     READBACK_ROW_BYTES,
     SCREEN_CASES,
@@ -32,8 +34,12 @@ const member = (display: MosaicDisplay, value: number, k: number) => ({
     draw: { ...NOISE_DRAW, filter: display.layers[k].filter },
 });
 
-/** The real resolve over `pair` into an rgba32float target; its rgb at CHECK_TEXEL. */
-async function resolvePair(device: GPUDevice, shown: MosaicDisplay, pair: GPUTexture[]) {
+/** The real resolve over the pair and luminance target into an rgba32float target; its rgb at CHECK_TEXEL. */
+async function resolvePair(
+    device: GPUDevice,
+    shown: MosaicDisplay,
+    { pair, luminance }: CompositeTexel,
+) {
     const pipeline = resolvePipeline(device, 'rgba32float');
     const target = device.createTexture({
         size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
@@ -57,6 +63,7 @@ async function resolvePair(device: GPUDevice, shown: MosaicDisplay, pair: GPUTex
                 },
                 { binding: 1, resource: pair[0].createView() },
                 { binding: 2, resource: pair[1].createView() },
+                { binding: 3, resource: luminance.createView() },
             ],
         }),
     );
@@ -69,7 +76,8 @@ async function resolvePair(device: GPUDevice, shown: MosaicDisplay, pair: GPUTex
     return Array.from(rows.subarray(at, at + 3));
 }
 
-/** Groups: composite rgb, alpha mean(W) = 1, softness 0.1 · mean(W). Screen: resolved sRGB. All against hand values. */
+/** Groups: composite rgb, alpha mean(W) = 1, softness 0.1 · mean(W). Screen, luminance: resolved sRGB. All against
+ * hand values. */
 export async function groupsCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
@@ -81,12 +89,29 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
     const screened: number[][] = [];
     for (const { values } of SCREEN_CASES) {
         const groups = values.map((v, k) => [member(SCREEN_DISPLAY, v, k)]);
-        const { pair } = await groupOnce(device, SCREEN_DISPLAY, groups);
-        screened.push(await resolvePair(device, SCREEN_DISPLAY, pair));
+        screened.push(
+            await resolvePair(
+                device,
+                SCREEN_DISPLAY,
+                await groupOnce(device, SCREEN_DISPLAY, groups),
+            ),
+        );
+    }
+    const lit: number[][] = [];
+    for (const { values, amount } of LUMINANCE_CASES) {
+        const shown = { ...LUMINANCE_DISPLAY, luminance: amount };
+        const [colour, luminance] = values.map((v, k) => member(shown, v, k));
+        lit.push(
+            await resolvePair(
+                device,
+                shown,
+                await groupOnce(device, shown, [[colour]], [luminance]),
+            ),
+        );
     }
     const error = await device.popErrorScope();
     if (error)
-        return [...GROUPS_CASES, ...SCREEN_CASES].map(({ name }) => ({
+        return [...GROUPS_CASES, ...SCREEN_CASES, ...LUMINANCE_CASES].map(({ name }) => ({
             name,
             pass: false,
             detail: error.message,
@@ -111,6 +136,11 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
             name,
             pass: off(screened[k], expected) <= HALF_FLOAT_TOLERANCE,
             detail: `resolved sRGB (${screened[k].join(', ')}), expected ${expected} ±${HALF_FLOAT_TOLERANCE}`,
+        })),
+        ...LUMINANCE_CASES.map(({ name, expected }, k) => ({
+            name,
+            pass: off(lit[k], expected) <= HALF_FLOAT_TOLERANCE,
+            detail: `resolved sRGB (${lit[k].join(', ')}), expected ${expected} ±${HALF_FLOAT_TOLERANCE}`,
         })),
     ];
 }

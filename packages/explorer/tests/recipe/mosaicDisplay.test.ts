@@ -1,4 +1,5 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/steps/NormaliseStep';
 import { describe, expect, it } from 'vitest';
@@ -90,5 +91,37 @@ describe('mosaicDisplay', () => {
         const spread = mosaicDisplay(spreadHues, three, {}, {}, {});
         expect(spread.groupWeights).toEqual(primaries);
         expect(spread.layers.map((l) => l.group)).toEqual([0, 1, 2]);
+    });
+
+    it('the luminance layer gets its own group; amount 0 when its filter is not mixed', () => {
+        const luminance = { kind: 'luminance' as const, filter: 'F146', amount: 0.6 };
+        const fixed = {
+            ...spreadHues,
+            steps: [
+                ...spreadHues.steps.map((s) =>
+                    s.kind === 'colour'
+                        ? {
+                              kind: 'colour' as const,
+                              mode: 'fixed' as const,
+                              colours: { F062: [0, 0, 1] as Vec3, F213: [1, 0, 0] as Vec3 },
+                          }
+                        : s,
+                ),
+                luminance,
+            ],
+        };
+        const mix = ['F062', 'F146', 'F213'].map((filter) => ({ filter }));
+        const shown = mosaicDisplay(fixed, mix, {}, {}, {});
+        expect(shown.layers.map((l) => [l.filter, l.group])).toEqual([
+            ['F062', 0],
+            ['F146', 'luminance'],
+            ['F213', 1],
+        ]);
+        expect(shown.groupWeights).toHaveLength(2);
+        expect(shown.luminance).toBe(0.6);
+
+        const unmixed = mosaicDisplay(fixed, [mix[0], mix[2]], {}, {}, {});
+        expect(unmixed.luminance).toBe(0);
+        expect(mosaicDisplay(spreadHues, mix, {}, {}, {}).luminance).toBe(0);
     });
 });

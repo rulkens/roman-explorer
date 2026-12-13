@@ -3,6 +3,7 @@ import {
     HISTOGRAM_ASINH_MAX,
     SOURCE_PX,
 } from '@roman-explorer/data/utils/levels/levels.constants';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { OverlayScene } from '../../@types/overlay/OverlayScene';
@@ -44,6 +45,10 @@ export const COMBINE_CODES: Record<MosaicDisplay['combine'], number> = {
 };
 /** Screen's cap on W · s before −ln(1 − x): 1 would be +Infinity, which the half-float pair cannot sum. */
 export const SCREEN_MAX = 0.999;
+/** Rec. 709 luma of display-referred linear rgb: the luminance step sets it and keeps the chromaticity. */
+export const LUMA: Vec3 = [0.2126, 0.7152, 0.0722];
+/** Below this luma a pixel has no chromaticity to keep, so the luminance step draws it grey. */
+export const LUMA_MIN = 1e-5;
 export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'none', number> = {
     none: 0,
     afmhot: 1,
@@ -52,7 +57,7 @@ export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'no
 
 /** Uniform sizes in bytes (overlayShaders.constants). A draw's record sits at the dynamic-offset alignment WebGPU guarantees. */
 export const VIEW_BYTES = 64;
-export const DISPLAY_BYTES = 48;
+export const DISPLAY_BYTES = 64;
 export const LAYER_RECORD_BYTES = 48;
 export const GROUP_RECORD_BYTES = 16;
 export const RECORD_STRIDE_BYTES = 256;
@@ -65,7 +70,8 @@ const SUMMED: GPUBlendState = {
     color: { srcFactor: 'one', dstFactor: 'one' },
     alpha: { srcFactor: 'one', dstFactor: 'one' },
 };
-/** Accumulate's target, one colour group at a time: r Σn, g Σ1 over members with a finite sample, b Σsoftness. */
+/** Accumulate's target, one colour group at a time, then the luminance filter into a second one: r Σn, g Σ1 over
+ * members with a finite sample, b Σsoftness. */
 export const GROUP_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
 /** The composite's pair, summed over groups: rgb the weighted stretched values and alpha the weight, so the resolve
  * can divide by the weight; r16float Σ softness · mean(weight), which the resolve divides by alpha. */

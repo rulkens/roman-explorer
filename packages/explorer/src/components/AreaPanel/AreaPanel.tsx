@@ -36,6 +36,8 @@ export type AreaPanelProps = {
     readonly mix: MixLayer[];
     /** Each mixed filter's colour under the recipe; a filter it leaves out draws nothing. */
     readonly colours: Record<FilterId, Vec3>;
+    /** The mixed filter the luminance step names (no colour of its own), else null. */
+    readonly luminance: FilterId | null;
     readonly mosaic: MosaicState;
     /** The recipe row and exposure controls; WebGPU's absence replaces them with a notice. */
     readonly recipeControls: ReactNode;
@@ -56,6 +58,7 @@ function AreaPanel({
     exposure,
     mix,
     colours,
+    luminance,
     mosaic,
     recipeControls,
     steps,
@@ -101,6 +104,7 @@ function AreaPanel({
                                     filter,
                                     color,
                                 }))}
+                                luminance={luminance}
                             />
                         )}
                         <p className={styles.meta}>

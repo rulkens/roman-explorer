@@ -20,7 +20,8 @@ import { hydrateSaga } from './recipePersistenceSaga/hydrateSaga';
 import { rememberSaga } from './recipePersistenceSaga/rememberSaga';
 import { restoreSaga } from './recipePersistenceSaga/restoreSaga';
 import { saveSaga } from './recipePersistenceSaga/saveSaga';
-import { selectCurrentRecipe, selectSaved } from './selectors';
+import { selectCurrentRecipe } from './selectors/selectCurrentRecipe';
+import { selectSaved } from './selectors/selectSaved';
 
 /**
  * Recipes live in localStorage and, in dev, as files on the server. The library loads before

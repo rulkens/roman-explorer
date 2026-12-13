@@ -31,12 +31,14 @@ function halfToFloat(bits: number): number {
 /**
  * Runs in the page, as the frame loop draws a frame: each of `groups` (its members) summed into the real group target
  * by the accumulate shader, then composited by the real composite shader (group k's record at k · 256 B) into the
- * pair, cleared once. Returns the pair at CHECK_TEXEL, and the pair itself for a resolve.
+ * pair, cleared once; then `luminance` summed into a luminance target (cleared when empty). Returns the pair at
+ * CHECK_TEXEL, and the pair and luminance target for a resolve.
  */
 export async function groupOnce(
     device: GPUDevice,
     shown: MosaicDisplay,
     groups: AccumulateMember[][],
+    luminance: AccumulateMember[] = [],
 ): Promise<CompositeTexel> {
     const sized = (format: GPUTextureFormat, usage: number) =>
         device.createTexture({
@@ -92,9 +94,17 @@ export async function groupOnce(
         device.queue.submit([encoder.finish()]);
     });
 
+    const lit = sized(GROUP_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
+    accumulateOnce(device, accumulate, { display: shown, members: luminance }, lit);
+
     const [tx, ty] = CHECK_TEXEL;
     const [sums, softnesses] = await Promise.all(pair.map((t) => readTexture(device, t)));
     const halves = new Uint16Array(sums, ty * READBACK_ROW_BYTES + tx * 8, 4);
     const softness = new Uint16Array(softnesses, ty * READBACK_ROW_BYTES + tx * 2, 1)[0];
-    return { rgba: Array.from(halves, halfToFloat), softness: halfToFloat(softness), pair };
+    return {
+        rgba: Array.from(halves, halfToFloat),
+        softness: halfToFloat(softness),
+        pair,
+        luminance: lit,
+    };
 }

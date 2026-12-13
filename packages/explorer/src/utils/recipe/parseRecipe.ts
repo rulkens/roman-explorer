@@ -86,6 +86,13 @@ export function parseRecipe(json: unknown): Recipe | RecipeIssue[] {
             message: 'Colour map needs Combine set to Add',
         });
     }
+    // A map has no chromaticity for a luminance layer to keep.
+    if (colour?.kind === 'colour' && colour.mode === 'colormap' && found.has('luminance')) {
+        issues.push({
+            step: indexOf.get('luminance') ?? null,
+            message: 'Luminance needs Colour set to Spread or Fixed',
+        });
+    }
     if (issues.length) return issues;
 
     const steps = STEP_KINDS.flatMap((kind) => {

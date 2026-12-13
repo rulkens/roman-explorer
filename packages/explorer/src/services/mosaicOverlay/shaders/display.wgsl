@@ -12,6 +12,7 @@ struct Display {
     noiseSigmas: f32,
     fade: u32,
     fadeK: f32,
+    lumAmount: f32,
 };
 
 const CURVE_LINEAR = 1u;

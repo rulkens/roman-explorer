@@ -3,6 +3,7 @@ import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/Mo
 import type { OverlayView } from '../../packages/explorer/src/@types/overlay/OverlayView';
 import type { OverlayDraw } from '../../packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw';
 import type { GroupsCase } from './@types/GroupsCase';
+import type { LuminanceCase } from './@types/LuminanceCase';
 import type { ResolveCase } from './@types/ResolveCase';
 
 export const USAGE =
@@ -68,6 +69,7 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     fade: null,
     gain: 1,
     opacity: 1,
+    luminance: 0,
 };
 
 /** noiseCheck: a level-1 chunk draw (gutter 1, so a 2x2 texture of equal values samples that value). Each case pools
@@ -128,6 +130,23 @@ export const SCREEN_DISPLAY: MosaicDisplay = {
 export const SCREEN_CASES: GroupsCase[] = [
     { name: 'screen-two-groups', values: [0.6, 0.4], expected: 0.6944 },
     { name: 'screen-missing-group', values: [0.6, NaN], expected: 0.7419 },
+];
+
+/** groupsCheck, luminance: one colour group of W 1 at n 0.25 plus a luminance layer, linear 0 -> 1, add, resolved into
+ * rgba32float. Amount 1 sets the luma to 0.5 (sRGB 0.7354), amount 0.5 to 0.375 (0.6461); a luminance texel with no
+ * data leaves the colour alone, 0.25 (0.5371). */
+export const LUMINANCE_DISPLAY: MosaicDisplay = {
+    ...CHECK_DISPLAY,
+    layers: [
+        { ...CHECK_DISPLAY.layers[0], filter: 'F062' },
+        { ...CHECK_DISPLAY.layers[0], filter: 'F146', group: 'luminance' },
+    ],
+    combine: 'add',
+};
+export const LUMINANCE_CASES: LuminanceCase[] = [
+    { name: 'luminance-amount-1', values: [0.25, 0.5], amount: 1, expected: 0.7354 },
+    { name: 'luminance-amount-half', values: [0.25, 0.5], amount: 0.5, expected: 0.6461 },
+    { name: 'luminance-no-data', values: [0.25, NaN], amount: 1, expected: 0.5371 },
 ];
 
 /** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by

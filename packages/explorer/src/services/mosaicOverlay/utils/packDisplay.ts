@@ -38,6 +38,7 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     row[9] = noiseSigmas;
     words[10] = display.fade === null ? 0 : 1;
     row[11] = display.fade ?? 0;
+    row[12] = display.luminance;
 
     const layers = new Float32Array(draws.length * RECORD_STRIDE_FLOATS);
     draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky, level }, k) => {

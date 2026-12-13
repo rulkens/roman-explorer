@@ -4,7 +4,7 @@ import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { stepPatched } from '../../store/recipe/actions';
 import { selectSigmaAvailable } from '../../store/mosaic/selectors';
-import { selectCurrentRecipe } from '../../store/recipe/selectors';
+import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
 import ExposureControls from '../AreaPanel/ExposureControls/ExposureControls';
 
 function ExposureControlsContainer(): ReactNode {

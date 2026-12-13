@@ -1,6 +1,7 @@
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { MixLayer } from '../../@types/color/MixLayer';
 import { layerColours } from '../color/layerColours';
+import { luminanceFilter } from './luminanceFilter';
 import { stepOf } from './stepOf';
 
 /**
@@ -12,7 +13,7 @@ export function bakeColours(recipe: Recipe, mix: MixLayer[]): Recipe {
     const colour = stepOf(recipe, 'colour');
     if (colour.mode === 'colormap' || !mix.some((layer) => layer.color)) return recipe;
     const kept = colour.mode === 'fixed' ? colour.colours : {};
-    const colours = { ...kept, ...layerColours(colour, mix) };
+    const colours = { ...kept, ...layerColours(colour, mix, luminanceFilter(recipe)) };
     return {
         ...recipe,
         steps: recipe.steps.map((step) =>

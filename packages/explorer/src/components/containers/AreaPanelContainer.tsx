@@ -18,7 +18,8 @@ import RecipeRowContainer from './RecipeRowContainer';
 import StepEditorContainer from './StepEditorContainer';
 import { selectMix } from '../../store/color/selectors';
 import { selectMosaic } from '../../store/mosaic/selectors';
-import { selectColourStep } from '../../store/recipe/selectors';
+import { selectColourStep } from '../../store/recipe/selectors/selectColourStep';
+import { selectLuminanceFilter } from '../../store/recipe/selectors/selectLuminanceFilter';
 import { selectCurrentSelection } from '../../store/selection/selectors';
 import { selectAreaStatus, selectGeneration } from '../../store/skycells/selectors';
 
@@ -29,6 +30,7 @@ function AreaPanelContainer(): ReactNode {
     const tooWide = areaStatus === 'tooWide';
     const mix = useAppSelector(selectMix);
     const colourStep = useAppSelector(selectColourStep);
+    const luminance = useAppSelector(selectLuminanceFilter);
     const mosaic = useAppSelector(selectMosaic);
     const cache = useSkycellCache();
     // The cache is one mutable object: the generation it was read at is what tells memo to redo.
@@ -44,7 +46,11 @@ function AreaPanelContainer(): ReactNode {
         () => (hasColour ? mixFor(coverage, mix) : []),
         [hasColour, coverage, mix],
     );
-    const colours = useMemo(() => layerColours(colourStep, shown), [colourStep, shown]);
+    const colours = useMemo(
+        () => layerColours(colourStep, shown, luminance),
+        [colourStep, shown, luminance],
+    );
+    const shownLuminance = shown.some((l) => l.filter === luminance) ? luminance : null;
     if (selection.kind === 'none') return null;
 
     return (
@@ -56,6 +62,7 @@ function AreaPanelContainer(): ReactNode {
             exposure={formatExposure(typicalExposure(skycells))}
             mix={shown}
             colours={colours}
+            luminance={shownLuminance}
             mosaic={mosaic}
             recipeControls={
                 <>

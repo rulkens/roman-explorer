@@ -46,6 +46,8 @@ export async function resolveOnce(
         b: 0,
         a: 0,
     });
+    // No luminance sample (g 0): the resolve keeps the colour.
+    const lum = clearedTexel(encoder, device, 'rgba16float', { r: 0, g: 0, b: 0, a: 0 });
     const target = device.createTexture({
         size: [1, 1],
         format: 'rgba8unorm',
@@ -61,6 +63,7 @@ export async function resolveOnce(
             },
             { binding: 1, resource: sums.createView() },
             { binding: 2, resource: soft.createView() },
+            { binding: 3, resource: lum.createView() },
         ],
     });
     const readback = device.createBuffer({

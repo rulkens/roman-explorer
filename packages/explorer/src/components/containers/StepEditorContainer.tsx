@@ -12,9 +12,10 @@ import { selectMix } from '../../store/color/selectors';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectMosaic, selectSigmaAvailable } from '../../store/mosaic/selectors';
 import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
-import { selectCurrentRecipe } from '../../store/recipe/selectors';
+import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
 import { layerColours } from '../../utils/color/layerColours';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
+import { luminanceFilter } from '../../utils/recipe/luminanceFilter';
 import { stepIdles } from '../../utils/recipe/stepIdles';
 import { measuredRange } from '../../utils/display/measuredRange';
 import { stepOf } from '../../utils/recipe/stepOf';
@@ -70,7 +71,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
         // A patch merges, so the old mode's fields would linger: start the step afresh.
         // Fixed starts from the spread hues, the colours on screen unless a map was.
         const mode = value as ColourMode['mode'];
-        const colours = layerColours(COLOUR_MODES.spread, mix);
+        const colours = layerColours(COLOUR_MODES.spread, mix, luminanceFilter(recipe));
         const patch = mode === 'fixed' ? { ...COLOUR_MODES.fixed, colours } : COLOUR_MODES[mode];
         dispatch(stepReset('colour'));
         dispatch(stepPatched({ kind: 'colour', patch }));

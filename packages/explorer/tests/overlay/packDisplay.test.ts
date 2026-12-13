@@ -44,12 +44,13 @@ const display: MosaicDisplay = {
     fade: null,
     gain: 1.5,
     opacity: 0.75,
+    luminance: 0,
 };
 const f32 = (values: number[]) => values.map(Math.fround);
 
 // Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, tileOffset 3, sky 4,
 // spread 5, filterGain 6, preview 7, stretchSigma 8, fadeSigma 9. Group: weight 0-2. Display: three u32 words,
-// then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11.
+// then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11, lumAmount 12.
 describe('packDisplay', () => {
     it('lays the 48 B layer record and a weight-only group record, each at a 256-byte stride', () => {
         const { layers, groups } = packDisplay(display, [
@@ -81,7 +82,7 @@ describe('packDisplay', () => {
         expect(Array.from(groups.subarray(64, 67))).toEqual([0, 0, 1]);
     });
 
-    it('writes the 48-byte display row and the pooled σ over the spread at layer bytes 32 and 36', () => {
+    it('writes the display row and the pooled σ over the spread at layer bytes 32 and 36', () => {
         const noisy: MosaicDisplay = {
             ...display,
             stretch: { ...display.stretch, soften: 'noise', noiseSigmas: 2.5 },
@@ -106,7 +107,6 @@ describe('packDisplay', () => {
             },
         ]);
         const words = new Uint32Array(row.buffer);
-        expect(row.byteLength).toBe(48);
         expect(Array.from(words.subarray(0, 3))).toEqual([2, 1, 2]);
         expect(Array.from(row.subarray(3, 8))).toEqual(f32([0.1, 0.9, 0.05, 1.5, 0.75]));
         expect([words[8], row[9], words[10], row[11]]).toEqual([1, 2.5, 1, 2]);
@@ -116,6 +116,12 @@ describe('packDisplay', () => {
 
         const plain = new Uint32Array(packDisplay(display, []).display.buffer);
         expect([plain[8], plain[10], plain[11]]).toEqual([0, 0, 0]);
+    });
+
+    it('packDisplay writes lumAmount at byte 48', () => {
+        const row = packDisplay({ ...display, luminance: 0.6 }, []).display;
+        expect(row.byteLength).toBe(64);
+        expect(row[12]).toBe(Math.fround(0.6));
     });
 
     it('keeps a zero spread, a zero filter gain and black == white from dividing by zero', () => {

@@ -10,12 +10,14 @@ import { layerGroups } from './layerGroups';
 import { measuredRange } from './measuredRange';
 import { UNMEASURED_SKY, UNMEASURED_SPREAD } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
+import { luminanceFilter } from '../recipe/luminanceFilter';
 import { stepOf } from '../recipe/stepOf';
 
 /**
  * The one row the overlay draws from: the recipe's steps over the area's effective `mix`, with each
  * filter's sky and spread from its pooled percentiles unless the recipe overrides them, and its pooled σ. Weights
  * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
+ * The luminance step's filter is a layer of its own even where `fixed` does not name it; its amount is 0 unmixed.
  */
 export function mosaicDisplay(
     recipe: Recipe,
@@ -28,7 +30,9 @@ export function mosaicDisplay(
     const colour = stepOf(recipe, 'colour');
     const { kind: _kind, ...stretch } = stepOf(recipe, 'stretch');
     const { gain, opacity } = stepOf(recipe, 'display');
-    const groups = layerGroups(layerColours(colour, mix), mix);
+    const luminance = luminanceFilter(recipe);
+    const groups = layerGroups(layerColours(colour, mix, luminance), mix, luminance);
+    const mixed = mix.some((l) => l.filter === luminance);
 
     const layers = mix.flatMap(({ filter }): LayerParams[] => {
         const group = groups.groupOf[filter];
@@ -59,5 +63,6 @@ export function mosaicDisplay(
         fade: recipe.steps.find((step) => step.kind === 'fade')?.k ?? null,
         gain,
         opacity,
+        luminance: mixed ? stepOf(recipe, 'luminance').amount : 0,
     };
 }

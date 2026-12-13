@@ -11,7 +11,7 @@ import {
     stepReset,
 } from '../../src/store/recipe/actions';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
-import { selectIsModified } from '../../src/store/recipe/selectors';
+import { selectIsModified } from '../../src/store/recipe/selectors/selectIsModified';
 
 const { reducer } = recipeSlice;
 const kinds = (state: ReturnType<typeof reducer>) => state.current.steps.map((s) => s.kind);

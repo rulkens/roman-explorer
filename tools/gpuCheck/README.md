@@ -28,6 +28,9 @@ from the app's own modules. The page is retina (dpr 2), so projection errors are
 | `groups-missing-member` | the same with the 0.2 member NaN | rgb asinh(6) / asinh(10) = 0.83109: a missing member never darkens its group (1e-3) |
 | `screen-two-groups` | two groups of one filter each, W 0.5 grey, linear 0 to 1, values 0.6 and 0.4, combine screen, composited then resolved into rgba32float | sRGB of 1 − 0.7 · 0.8 = 0.44: 0.6944 (1e-3) |
 | `screen-missing-group` | the same with the 0.4 member NaN | sRGB of 1 − exp(−(−ln 0.7) / 0.5) = 0.51: 0.7419, coverage renormalised (1e-3) |
+| `luminance-amount-1` | one colour group of W 1 at n 0.25 plus a luminance layer at n 0.5, linear 0 to 1, add, luminance amount 1: the luminance draw summed into its own target, then resolved into rgba32float | the luma set to 0.5, chromaticity kept: sRGB 0.7354 (1e-3) |
+| `luminance-amount-half` | the same at amount 0.5 | luma mix(0.25, 0.5, 0.5) = 0.375: sRGB 0.6461 (1e-3) |
+| `luminance-no-data` | the same at amount 1 with the luminance member NaN | the colour alone, 0.25: sRGB 0.5371 (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

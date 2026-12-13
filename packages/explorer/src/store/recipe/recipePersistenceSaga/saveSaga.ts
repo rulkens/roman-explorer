@@ -3,7 +3,8 @@ import { put, select } from 'redux-saga/effects';
 import { bakeColours } from '../../../utils/recipe/bakeColours';
 import { currentMixSaga } from '../../mosaic/mosaicSaga/currentMixSaga';
 import { recipeSaved, recipeSavedAs, recipeStored } from '../actions';
-import { selectCurrentRecipe, selectSaved } from '../selectors';
+import { selectCurrentRecipe } from '../selectors/selectCurrentRecipe';
+import { selectSaved } from '../selectors/selectSaved';
 import { writeToDiskSaga } from './writeToDiskSaga';
 
 /**

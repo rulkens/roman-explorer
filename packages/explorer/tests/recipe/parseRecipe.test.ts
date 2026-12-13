@@ -73,6 +73,19 @@ describe('parseRecipe', () => {
         expect(out).toEqual([{ step: 0, message: 'Colour map needs Combine set to Add' }]);
     });
 
+    it('luminance with a colour map is rejected', () => {
+        const out = parseRecipe(
+            file([
+                { kind: 'colour', mode: 'colormap', map: 'grey' },
+                { kind: 'combine', mode: 'add' },
+                { kind: 'luminance', filter: 'F146', amount: 1 },
+            ]),
+        );
+        expect(out).toEqual([
+            { step: 2, message: 'Luminance needs Colour set to Spread or Fixed' },
+        ]);
+    });
+
     it('a missing param takes its registry default', () => {
         const out = parseRecipe(file([{ kind: 'stretch', curve: 'log' }])) as Recipe;
         expect(out.steps.find((s) => s.kind === 'stretch')).toEqual({

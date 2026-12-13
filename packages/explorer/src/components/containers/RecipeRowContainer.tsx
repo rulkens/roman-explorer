@@ -10,7 +10,8 @@ import {
     recipeSavedAs,
 } from '../../store/recipe/actions';
 import { PRESETS } from '../../store/recipe/recipe.constants';
-import { selectIsModified, selectRecipeState } from '../../store/recipe/selectors';
+import { selectIsModified } from '../../store/recipe/selectors/selectIsModified';
+import { selectRecipeState } from '../../store/recipe/selectors/selectRecipeState';
 import RecipeRow from '../AreaPanel/RecipeRow/RecipeRow';
 
 function RecipeRowContainer(): ReactNode {
