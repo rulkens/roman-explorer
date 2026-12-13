@@ -103,6 +103,8 @@ describe('parseRecipe', () => {
     it('white reaches far past the high percentile, but not without bound', () => {
         const wide = parseRecipe(file([{ kind: 'stretch', white: 20 }])) as Recipe;
         expect(wide.steps.find((s) => s.kind === 'stretch')).toMatchObject({ white: 20 });
+        const low = parseRecipe(file([{ kind: 'stretch', white: 0.05 }])) as Recipe;
+        expect(low.steps.find((s) => s.kind === 'stretch')).toMatchObject({ white: 0.05 });
         expect(parseRecipe(file([{ kind: 'stretch', white: 150 }]))).toEqual([
             { step: 0, message: expect.stringMatching(/Stretch.*White/) },
         ]);

@@ -39,7 +39,7 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
             type: 'number',
             key: 'white',
             label: 'White',
-            min: 0.1,
+            min: 0.01,
             max: 100,
             step: 0.01,
             scale: 'log',
