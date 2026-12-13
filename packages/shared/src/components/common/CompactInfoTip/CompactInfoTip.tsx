@@ -44,15 +44,13 @@ function CompactInfoTip({
     const hide = (): void => {
         if (tipRef.current?.matches(':popover-open')) tipRef.current.hidePopover();
     };
-    // A tap sets pointer and focus together and would leave the tip up: touch never shows it.
+    // Touch shows the tip through focus (a tap focuses the control), so it stays up until the
+    // next tap elsewhere blurs it; a touch pointerenter would show it on non-focusable children too.
     const onPointerEnter = (e: PointerEvent): void => {
         if (e.pointerType !== 'touch') show();
     };
     const onPointerLeave = (e: PointerEvent): void => {
         if (!e.currentTarget.matches(':focus-within')) hide();
-    };
-    const onFocus = (e: FocusEvent): void => {
-        if (e.target.matches(':focus-visible')) show();
     };
     const onBlur = (e: FocusEvent): void => {
         if (!e.currentTarget.matches(':hover')) hide();
@@ -67,7 +65,7 @@ function CompactInfoTip({
             style={{ '--tip-anchor': anchorName } as CSSProperties}
             onPointerEnter={onPointerEnter}
             onPointerLeave={onPointerLeave}
-            onFocus={onFocus}
+            onFocus={show}
             onBlur={onBlur}
             onKeyDown={onKeyDown}
         >
