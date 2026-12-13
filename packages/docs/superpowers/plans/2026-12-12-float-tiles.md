@@ -1515,18 +1515,18 @@ Spec: "Phase E: local contrast, balance, editor rules". Phase E runs after D11 (
 
 **review: yes** · **Model:** opus · **Gates:** standard four + gpu-check + seam-check · **📸** regression diff (not vs NASA)
 
-**Files:** `packages/explorer/src/services/mosaicOverlay/shaders/{resolve.wgsl,output.wgsl (create),overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/gpu/{encodeFrame,frameLoop,pipelines}.ts`, `packages/explorer/src/services/mosaicOverlay/gpu/encodeOutput.ts` (create), `packages/explorer/src/services/mosaicOverlay/@types/{FramePasses,SizedTargets}.ts`, `packages/explorer/src/services/mosaicOverlay/@types/OutputPasses.ts` (create), `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`DISPLAY_TARGET`), `tools/gpuCheck/page/harness/*` (resolve helpers read the output pass), `tools/gpuCheck/page/checks/frame/*`.
+**Files:** `packages/explorer/src/services/mosaicOverlay/shaders/{resolve.wgsl,output.wgsl (create),overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/gpu/{encodeFrame,frameLoop,pipelines}.ts`, `packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen.ts` (create, as `encodeOutput`), `packages/explorer/src/services/mosaicOverlay/@types/{FramePasses,SizedTargets,FullscreenPass}.ts`, `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`DISPLAY_TARGET`), `tools/gpuCheck/page/harness/*` (resolve helpers read the output pass), `tools/gpuCheck/page/checks/frame/*`.
 
 **Contract:**
 
 ```ts
 type FramePasses = { …as today, minus `output`; display: GPUTexture };      // rgba16float: display-linear rgb (combine → luminance → gain), alpha coverage 0/1
 encodeFrame(device, encoder, frame: FramePasses): void                       // unchanged sequence, ends with the resolve into `display`
-type OutputPasses = { output: GPURenderPipeline; group: GPUBindGroup; target: GPUTexture };
-encodeOutput(encoder: GPUCommandEncoder, out: OutputPasses): void           // finish (tone, saturation), sRGB, opacity → target
+type FullscreenPass = { pipeline: GPURenderPipeline; group: GPUBindGroup; target: GPUTexture };
+encodeFullscreen(encoder: GPUCommandEncoder, passes: FullscreenPass[]): void   // each pass in order, cleared target; the blur passes, then finish (tone, saturation), sRGB, opacity → target
 ```
 
-**Behaviour:** `resolve.wgsl` keeps the combine, luminance and gain and writes `vec4f(c * gain, 1)` where coverage > 0, else 0. `output.wgsl` loads `display`: alpha 0 → transparent; else `srgbEncode(finish(c))`, premultiplied by opacity. `frameLoop` and gpu-check both call `encodeFrame` then `encodeOutput`, so the check proves the app's pass order.
+**Behaviour:** `resolve.wgsl` keeps the combine, luminance and gain and writes `vec4f(c * gain, 1)` where coverage > 0, else 0. `output.wgsl` loads `display`: alpha 0 → transparent; else `srgbEncode(finish(c))`, premultiplied by opacity. `frameLoop` and gpu-check both call `encodeFrame` then `encodeFullscreen`, so the check proves the app's pass order.
 
 - [ ] No new unit test (a pass split); every existing GPU check passes unchanged at its tolerance.
 - [ ] **📸** NGC 2862 (Spread hues) and Carina (NASA Carina), 1728 × 1000, at the task's base commit and after. Pixel diff ≤ 1/255 everywhere; log the max diff and the 4K frame GPU time (7 groups) in the ledger.
@@ -1630,7 +1630,7 @@ MosaicOverlay.uploadLevel(chunk: F16Chunk): void        // r16float, writeTextur
 
 **review: yes** · **Model:** opus · **Gates:** standard four + gpu-check + seam-check (+ `contrast` mode) · **📸** side by side with NASA's images (Fornax A rings, Carina dust edges)
 
-**Files:** `packages/shared/src/@types/recipe/steps/LocalContrastStep.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/localContrastStep.constants.ts` (create), `packages/explorer/src/recipes/steps/{toneStep,saturationStep,displayStep}.constants.ts` (orders 10–12), `packages/explorer/src/recipes/recipes.constants.ts`, `packages/explorer/src/@types/overlay/ContrastFrame.ts` (create), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/utils/display/{contrastFrame (create),mosaicDisplay}.ts`, `packages/explorer/src/utils/display/display.constants.ts` (`CONTRAST_TAPS = 4`, `CONTRAST_MIN_PX = 2`, `CONTRAST_PAD_SIGMAS = 3`, `CONTRAST_FLOOR`), `packages/explorer/src/services/mosaicOverlay/shaders/{contrast.wgsl (create: luma + blur),output.wgsl,pixel.wgsl,overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/gpu/{frameLoop,pipelines,encodeOutput}.ts`, `packages/explorer/src/services/mosaicOverlay/@types/OutputPasses.ts`, `packages/explorer/src/services/mosaicOverlay/utils/{packDisplay,packContrast (create)}.ts`, `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`DISPLAY_BYTES = 144`, `CONTRAST_BYTES = 32`), `packages/explorer/src/store/mosaic/mosaicSaga/streamLevelsSaga.ts` (wants the base view's chunks), `packages/explorer/src/store/mosaic/mosaicSaga/utils/levelWants.ts`; tests: `packages/explorer/tests/display/{contrastFrame (create),mosaicDisplay}.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/sagas/streamLevelsSaga.test.ts`, `packages/explorer/tests/recipe/parseRecipe.test.ts`, `tools/gpuCheck/page/checks/frame/{contrastCheck,contrastCheck.constants}.ts` (create), `tools/seamCheck/seamCheck.constants.ts` (a `contrast` mode).
+**Files:** `packages/shared/src/@types/recipe/steps/LocalContrastStep.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/localContrastStep.constants.ts` (create), `packages/explorer/src/recipes/steps/{toneStep,saturationStep,displayStep}.constants.ts` (orders 10–12), `packages/explorer/src/recipes/recipes.constants.ts`, `packages/explorer/src/@types/overlay/ContrastFrame.ts` (create), `packages/explorer/src/@types/mosaic/MosaicDisplay.ts`, `packages/explorer/src/utils/display/{contrastFrame (create),mosaicDisplay}.ts`, `packages/explorer/src/utils/display/display.constants.ts` (`LOCAL_CONTRAST_TAPS = 4`, `LOCAL_CONTRAST_MIN_PX = 2`, `LOCAL_CONTRAST_PAD_SIGMAS = 3`, `LOCAL_CONTRAST_FLOOR`), `packages/explorer/src/services/mosaicOverlay/shaders/{contrast.wgsl (create: luma + blur),output.wgsl,pixel.wgsl,overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/gpu/{frameLoop,pipelines,encodeFullscreen}.ts`, `packages/explorer/src/services/mosaicOverlay/utils/{packDisplay,packContrast (create)}.ts`, `packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants.ts` (`DISPLAY_BYTES = 144`, `LOCAL_CONTRAST_BYTES = 32`), `packages/explorer/src/store/mosaic/mosaicSaga/streamLevelsSaga.ts` (wants the base view's chunks), `packages/explorer/src/store/mosaic/mosaicSaga/utils/levelWants.ts`; tests: `packages/explorer/tests/display/{contrastFrame (create),mosaicDisplay}.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/sagas/streamLevelsSaga.test.ts`, `packages/explorer/tests/recipe/parseRecipe.test.ts`, `tools/gpuCheck/page/checks/frame/{contrastCheck,contrastCheck.constants}.ts` (create), `tools/seamCheck/seamCheck.constants.ts` (a `contrast` mode).
 
 **Contract:** `LocalContrastStep`, `ContrastFrame` and `contrastFrame(view, radiusArcsec)` as the spec's Contracts; `packContrast(frame: ContrastFrame): Float32Array` (the 32 B contrast row: `uvScale` vec2f @0, `uvOffset` vec2f @8, `sigmaPx` @16). The frame loop packs `contrastFrame(view, contrast.radius)` every frame, step on or off: with the step absent the output pass's identity values ignore the row, so there is no null case. Display row: `contrastCompress` @120, `contrastKnee` @124, `contrastDetail` @128 (144 B; E3 fills @116). Fields:
 - `radius`: Radius, 2–120 arcsec, log, step 0.5, unit "″".
@@ -1642,9 +1642,9 @@ Summary: `` `${radius}″ · compress ${compress} · detail ${detail}` ``. Regis
 
 **Behaviour:**
 - Y = Rec.709 luma of the display-linear colour; ℓ = log2(max(Y, CONTRAST_FLOOR)). The base b is the coverage-weighted Gaussian of ℓ (Σw·ℓ / Σw, w = coverage) with σ = `radius` arcsec. b′ = b > log2(knee) ? log2(knee) + (1 − compress)·(b − log2(knee)) : b; ℓ′ = b′ + detail·(ℓ − b); the colour scales by 2^(ℓ′ − ℓ).
-- The base view: pixel = max(σ / CONTRAST_TAPS, CONTRAST_MIN_PX × the screen pixel) arcsec; padded by CONTRAST_PAD_SIGMAS σ per side; same centre and rotation, fov scaled by the padded width. A screen pixel maps to base UV by `uvScale`, `uvOffset`. Below 2 screen px of σ the effect fades toward identity (owner ruling 5).
+- The base view: pixel = max(σ / LOCAL_CONTRAST_TAPS, LOCAL_CONTRAST_MIN_PX × the screen pixel) arcsec; padded by LOCAL_CONTRAST_PAD_SIGMAS σ per side; same centre and rotation, fov scaled by the padded width. A screen pixel maps to base UV by `uvScale`, `uvOffset`. Below 2 screen px of σ the effect fades toward identity (owner ruling 5).
 - The frame loop draws the base view only when the display's contrast is not identity: `frameViews` = [view] or [view, base]. The base view packs its own view row; the contrast row comes from the main view's `contrastFrame`.
-- `streamLevelsSaga` wants `wantedChunks` over both views, its signature gaining the step's radius, so a radius change re-wants and a stretch edit still fetches nothing.
+- `streamLevelsSaga` wants `wantedChunks` over both views, the saga reading `selectLocalContrast` and waking on `CURRENT_WRITERS`, so a radius change re-wants and a stretch edit still fetches nothing.
 
 - [ ] Test `contrastFrame maps a screen pixel to the base pixel of the same sky point` (three views: zoomed out, 0.3°, 0.02°; the screen centre and a corner, ± 0.01 base px). Also `the base pixel is never finer than two screen pixels` and `the pad is three σ on every side`.
 - [ ] Test `localContrast parses; an old recipe parses unchanged; orders are 9–12` (E3 adds balance at 8).
@@ -1673,12 +1673,12 @@ What landed: 14859f0 deleted `LevelManifest.sky`, `SkyGrid`, `skyGrid`, `SKY_NOD
 
 **review: yes** · **Model:** opus · **Gates:** standard four + gpu-check + seam-check (+ `balance` mode) · **📸** side by side with NASA's images (Abell 3128, Fornax A skies)
 
-**Files:** `packages/shared/src/@types/recipe/steps/BalanceStep.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/balanceStep.constants.ts` (create, order 8, `idle` without measured stats), `packages/explorer/src/recipes/recipes.constants.ts`, `packages/explorer/src/@types/mosaic/{AnchorLayer (create),MosaicDisplay}.ts`, `packages/explorer/src/utils/display/{anchorLayers (create),mosaicDisplay}.ts`, `packages/explorer/src/utils/display/display.constants.ts` (`BALANCE_MIN_SPAN = 1e-4`), `packages/explorer/src/recipes/recipeRules.constants.ts` (the balance row in `RECIPE_RULES`), `packages/explorer/src/services/mosaicOverlay/shaders/{anchor.wgsl (create),resolve.wgsl,pixel.wgsl,overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/gpu/{encodeFrame,frameLoop,pipelines}.ts`, `packages/explorer/src/services/mosaicOverlay/@types/FramePasses.ts` (anchor pipeline, buffer, target), `packages/explorer/src/services/mosaicOverlay/utils/packDisplay.ts` (`balanceOn` @116, the anchor buffer); tests: `packages/explorer/tests/display/{anchorLayers (create),mosaicDisplay}.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/recipe/parseRecipe.test.ts`, `tools/gpuCheck/page/checks/frame/balanceCheck.ts` (create), `tools/seamCheck/seamCheck.constants.ts` (`balance` mode).
+**Files:** `packages/shared/src/@types/recipe/steps/BalanceStep.ts` (create), `packages/shared/src/@types/recipe/Step.ts`, `packages/explorer/src/recipes/steps/balanceStep.constants.ts` (create, order 8, `idle` without measured stats), `packages/explorer/src/recipes/recipes.constants.ts`, `packages/explorer/src/@types/mosaic/{AnchorLayer (create),MosaicDisplay}.ts`, `packages/explorer/src/utils/display/{anchorLayers (create),mosaicDisplay}.ts`, `packages/explorer/src/utils/display/display.constants.ts` (`BALANCE_MIN_SPAN = 1e-4`), `packages/explorer/src/recipes/recipeRules.constants.ts` (the balance row in `RECIPE_RULES`), `packages/explorer/src/services/mosaicOverlay/shaders/{anchor.wgsl (create),resolve.wgsl,pixel.wgsl,overlayShaders.constants.ts}`, `packages/explorer/src/services/mosaicOverlay/gpu/{encodeFrame,frameLoop,pipelines}.ts`, `packages/explorer/src/services/mosaicOverlay/@types/FramePasses.ts` (`anchor: FullscreenPass | null`; the buffer and target live in `gpu/createAnchorPass.ts`), `packages/explorer/src/services/mosaicOverlay/utils/packDisplay.ts` (`balanceOn` @116, the anchor buffer); tests: `packages/explorer/tests/display/{anchorLayers (create),mosaicDisplay}.test.ts`, `packages/explorer/tests/overlay/packDisplay.test.ts`, `packages/explorer/tests/recipe/parseRecipe.test.ts`, `tools/gpuCheck/page/checks/frame/balanceCheck.ts` (create), `tools/seamCheck/seamCheck.constants.ts` (`balance` mode).
 
 **Contract:** `BalanceStep`, `AnchorLayer` and `MosaicDisplay.balance` as the spec's Contracts.
 
 ```ts
-anchorLayers(layers: LayerParams[], stats: Record<FilterId, Histogram>, normalise: NormaliseStep): AnchorLayer[]   // measured ranges (measuredRanges), pooled p50; overrides and gains left out (owner ruling 1)
+anchorLayers(layers: LayerParams[], stats: Record<FilterId, Histogram>, normalise: Pick<NormaliseStep, 'low' | 'high'>): AnchorLayer[] | null   // null until `mixMeasured`; measured ranges (measuredRanges), pooled p50; overrides and gains left out (owner ruling 1)
 ```
 
 **Behaviour:**
@@ -1760,12 +1760,11 @@ packages/explorer/src/recipes/steps/{localContrast,balance}Step.constants.ts · 
 packages/explorer/src/@types/{mosaic/AnchorLayer,overlay/ContrastFrame,recipe/RecipeRule}.ts · @types/recipe/editor/ (moved)
 packages/explorer/src/utils/display/{contrastFrame,anchorLayers}.ts
 packages/explorer/src/utils/recipe/recipeConflicts.ts · utils/recipe/editor/{choiceConflicts,enableConflict, + moved editor helpers}.ts
-packages/explorer/src/services/mosaicOverlay/shaders/{output,pixel,contrast,anchor}.wgsl (display.wgsl folded into pixel.wgsl) · gpu/encodeOutput.ts · @types/OutputPasses.ts · utils/packContrast.ts
+packages/explorer/src/services/mosaicOverlay/shaders/{output,pixel,contrast,anchor}.wgsl (display.wgsl folded into pixel.wgsl) · gpu/encodeFullscreen.ts · @types/FullscreenPass.ts · utils/packContrast.ts
 tools/gpuCheck/page/checks/{accumulate,frame}/ (moved) + {contrastCheck,contrastCheck.constants,balanceCheck}.ts
 packages/explorer/src/utils/display/mixMeasured.ts · utils/recipe/needsHues.ts · utils/recipe/editor/{addedIssue,blockedNotes,stepIdles}.ts · @types/mosaic/DrawFacts.ts
-packages/explorer/src/services/mosaicOverlay/gpu/{createAnchorPass,encodeOutput}.ts · shaders/anchor.wgsl · utils/viewAnchor.ts · store/mosaic/mosaicSaga/utils/wantedFrameChunks.ts · store/recipe/selectors/selectContrast.ts
+packages/explorer/src/services/mosaicOverlay/gpu/{createAnchorPass,encodeFullscreen}.ts · shaders/anchor.wgsl · store/mosaic/mosaicSaga/utils/wantedFrameChunks.ts · store/recipe/selectors/selectLocalContrast.ts
 packages/explorer/src/components/recipe/StepFields/ (StepEditor's field list) · StepDef.help (a static row note; E1's fade line)
-packages/data/src/utils/codec/allocChunk.ts (the chunk header write; was writeChunkHeader)
 ```
 
 ### Definition of Done additions
@@ -1777,6 +1776,7 @@ packages/data/src/utils/codec/allocChunk.ts (the chunk header write; was writeCh
 - `recipeConflicts`, `choiceConflicts`, `enableConflict`, `RECIPE_RULES`.
 - GPU checks `nan-bilinear-f16`, `contrast`, `balance`; seam-check modes `contrast`, `balance`.
 - The four NASA presets retuned.
+- **Blocks `/feature-done`:** local contrast's knee default (`0.25`) moves 0.6 % of pixels by more than 2/255 against 78 % at 0.05, so a ticked step shows nothing. The owner's knee ruling lands a default that visibly acts, or the step leaves the registry until it does.
 
 **Observable behaviours:**
 - **The levels cache shrinks about fivefold after the v4 rebuild** (~38 → ~8 GB), and a warm reload shows the same image as before it (seam-check 324/324).

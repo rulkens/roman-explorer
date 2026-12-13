@@ -620,7 +620,7 @@ At 12 after Phase E: `shared/@types/recipe/steps`, `explorer/src/recipes/steps`,
 
 **Greenfield cross-check** (a fresh agent, data requirements only) agreed on every point but one. It derived balance anchors on the CPU and mapped sky → black 0. Kept instead: anchors computed on the GPU through the pixel path, and sky → neutral at its own luma. Sky → 0 would fight `normalise.low`, which already sets the sky's level (look round 1). CPU anchors would need a CPU twin of `stretch()`, composite and resolve: a mirror that drifts, and a CPU path for a pixel operation.
 
-**Adjacent findings** (backlog, not Phase E): `parseRecipe` writes registry defaults into the stored recipe, so a later default change does not reach saved recipes; `DrawFacts.sigmaAvailable` now means "this filter's float data is measured" for two readers (fade, balance), and `measured` would read truer.
+**Adjacent findings** (backlog, not Phase E): `parseRecipe` writes registry defaults into the stored recipe, so a later default change does not reach saved recipes; `DrawFacts.sigmaAvailable` now means "this filter's float data is measured" for one reader (fade; balance reads `mixMeasured`), and `measured` would read truer.
 
 ### Order and spaces
 
@@ -641,7 +641,7 @@ Registry orders renumber (balance 8, localContrast 9, tone 10, saturation 11, di
 ### The frame
 
 After prep E0c and E0d:
-1. **Anchor pass** (2×1, only with `balance`): the pooled anchor values run through the shared WGSL functions, giving the sky and white anchors' display-linear colour.
+1. **Anchor pass** (2×1, only with `balance`; once per view, so twice with local contrast): the pooled anchor values run through the shared WGSL functions, giving the sky and white anchors' display-linear colour.
 2. **Main view**: accumulate and composite per group, then luminance, as in Phase D. The resolve does combine → luminance → balance → gain and writes display-linear colour into the `display` target (rgba16float, alpha = coverage 0/1).
 3. **Base view** (only with `localContrast`): the same pass sequence for the padded, coarser base view into its own `display` target, then a luma pass (coverage-weighted log2 luma) and a separable Gaussian.
 4. **Output pass**: local contrast (reads the main `display` texel and the blurred base, sampled bilinearly), then finish (tone, saturation), sRGB, opacity → the canvas.
@@ -651,7 +651,7 @@ After prep E0c and E0d:
 ### Local contrast
 
 Base/detail in log luma:
-- Y is the Rec.709 luma of the display-linear colour; ℓ = log2(max(Y, CONTRAST_FLOOR)).
+- Y is the Rec.709 luma of the display-linear colour; ℓ = log2(max(Y, LOCAL_CONTRAST_FLOOR)).
 - The base b is the coverage-weighted Gaussian of ℓ with σ = `radius` arcsec (normalised convolution Σw·ℓ / Σw, w = coverage), so footprint edges and unloaded neighbours fade out instead of pulling in black.
 - Above the knee the base is compressed: b′ = b > log2(knee) ? log2(knee) + (1 − compress)·(b − log2(knee)) : b. Below the knee the sky is untouched, so sky steps stay as they are.
 - ℓ′ = b′ + detail·(ℓ − b); the colour scales by 2^(ℓ′ − ℓ), keeping chromaticity (as luminance and Lupton do).
@@ -659,8 +659,8 @@ Base/detail in log luma:
 - A blur of log luma keeps stars from darkening their surroundings: a 2″ star in a 20″ base moves b by about 1 % of its log excess. *Controller's call:* no star mask in Phase E; E1's 📸 checks a bright star for dark rings first.
 
 **The base view** (`contrastFrame(view, radius)`, pure, shared by the overlay and the streaming saga):
-- Its pixel is max(σ / CONTRAST_TAPS, CONTRAST_MIN_PX × the screen pixel) arcsec, with CONTRAST_TAPS = 4 and CONTRAST_MIN_PX = 2. The base never costs more than a quarter of the screen's pixels.
-- It extends past the viewport by CONTRAST_PAD_SIGMAS = 3 σ on every side, so edge pixels see real sky, not a clamp.
+- Its pixel is max(σ / LOCAL_CONTRAST_TAPS, LOCAL_CONTRAST_MIN_PX × the screen pixel) arcsec, with LOCAL_CONTRAST_TAPS = 4 and LOCAL_CONTRAST_MIN_PX = 2. The base never costs more than a quarter of the screen's pixels.
+- It extends past the viewport by LOCAL_CONTRAST_PAD_SIGMAS = 3 σ on every side, so edge pixels see real sky, not a clamp.
 - Same centre and rotation; fov scaled by the padded width. The AIT plane scales linearly with fov, so a screen pixel maps to base UV by one scale and offset (`uvScale`, `uvOffset`).
 - `planDraws` and `targetLevel` pick its levels from its own pixel size, so the base reads coarse, mean-built levels. Those are stable across the main view's level swaps.
 - At deep zoom a 20″ base reads level 4–5 chunks (one per coadd) of every cell within 3σ. `streamLevelsSaga` wants them through `wantedChunks(scene, base view)`.
@@ -697,7 +697,7 @@ Two-point, per channel, param-free.
 - The resolve then maps per channel, s and w being the anchors' colours: c′ = Y(s) + (c − s) · (Y(w) − Y(s)) / (w − s). The sky lands on neutral grey at its own luma, the white on neutral at its own.
 - A channel with |w − s| < BALANCE_MIN_SPAN has no signal to balance (green in a blue + red mix) and stays identity.
 - The anchor target (2×1, rgba16float like the composite pair) is always bound; with the step absent `balanceOn` 0 leaves it unread, so the resolve has one shader path.
-- Absent step → identity. **Balance waits until every mixed filter is measured** (`mixMeasured`): an unmeasured filter's group would be missing from the anchors, so they would tint every other group while stats arrive. Until then its row says "waiting for every filter's float data" (`StepDef.idle`, reading `DrawFacts.mixMeasured`, the same check the draw makes), as the public build never has them.
+- Absent step → identity. **Balance waits until every mixed filter is measured** (`mixMeasured`): an unmeasured filter's group would be missing from the anchors, so they would tint every other group while stats arrive. Until then its row says "needs every filter's float data" (`StepDef.idle`, reading `DrawFacts.mixMeasured`, the same check the draw makes), as the public build never has them.
 - Balance needs a hue mode: with `colormap` there is no colour to balance (a `recipeConflicts` rule).
 
 ### recipeConflicts
@@ -718,9 +718,9 @@ The editor reads the rules:
 type LocalContrastStep = { kind: 'localContrast'; radius: number; compress: number; knee: number; detail: number };   // radius: σ arcsec 2–120 log; compress 0–1; knee display luma 0.01–1 log; detail 0–3
 type BalanceStep = { kind: 'balance' };
 type F16Chunk = { key: ChunkKey; width: number; height: number; gutter: number; bits: Uint16Array };   // f16 bit patterns; NaN = no data, +Inf = saturated
-type AnchorLayer = { filter: FilterId; group: number | 'luminance'; sky: number; low: number; high: number; sigma: number };   // MJy/sr, measured (no overrides); sigma the pooled level-0 σ, NaN = none (packDisplay puts it over the spread)
+type AnchorLayer = { group: number | 'luminance'; p50: number; low: number; spread: number; sigma: number };   // MJy/sr, measured (no overrides); p50 the pooled median, low and spread the layer's range; sigma the pooled level-0 σ, NaN = none (packDisplay puts it over the spread)
 type MosaicDisplay = { …;
-  contrast: Omit<LocalContrastStep, 'kind'>;                                // identity (compress 0, detail 1) when absent
+  localContrast: Omit<LocalContrastStep, 'kind'>;                                // identity (compress 0, detail 1) when absent
   balance: AnchorLayer[] | null };                                          // null = identity
 type ContrastFrame = { view: OverlayView; uvScale: Vec2; uvOffset: Vec2; sigmaPx: number };   // sigmaPx: σ in base-view pixels
 encodeF16Chunk(chunk: GutteredImage): Uint8Array                            // RXH1; no gzip (the store gzips)
