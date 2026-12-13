@@ -757,6 +757,12 @@ The view row is unchanged: each view (main, base) packs its own. Absent steps wr
 - Carina: not retuned; against NASA on the same footprint it is far dimmer (Lp50 0.532 vs 0.725), a brightness round is next.
 - σ-less fallback (previews only): every preset at or under 0.07 % saturated, no single-channel blowout.
 
+**E5 part 2 landed (knee-independent), against NASA crops registered to the same footprint** (sky 8-bit medians; Lp50 = median OKLab lightness). Presets only; local contrast and the knee stay open.
+- Fornax A: tone curve [0.2, 0.46, 0.68, 0.8, 0.86], contrast 1.3: 116/111/112, Lp50 0.547, Lp99 0.825 (NASA 115/120/126, 0.570, 0.804). Stopped short of NASA's lifted grey floor: a higher pedestal flattens the halo into a milky veil.
+- Carina: a tone step [0.12, 0.42, 0.7, 0.88, 1] and saturation 0.5 / vibrance 0: 170/161/170, Lp50 0.725, C 0.022 / 345° (NASA 165/161/171, 0.722, 0.022 / 352°).
+- Galactic Centre: tone top capped, curve [0, 0.32, 0.6, 0.74, 0.76], saturation 1.2, F062/F106/F158 gains 0.55: 156/66/32, saturated 0.36 % (was 3.81 %; NASA 0.27 %), C 0.112 / 31°. The cap flattens star cores (Lp99 0.753 vs NASA 0.842), the price of the saturation.
+- σ-less fallback: at or under 0.09 % saturated, no single-channel blowout.
+
 ### Pooling per area
 
 **Decided (owner ruling, 2026-12-13): stretch pooling is per area.** `mosaic.stats` and `sigmas` pool the streamed coadds of the selected skycells alone, whichever filters the mix draws now (`measureBatchSaga`, re-pooled when a manifest arrives or the area changes), so the same area under the same recipe looks the same whatever was selected before, and balance's anchors are the area's own (Phase E review I2). Why, measured in E5 (Galactic Centre, NASA preset, same view, fresh browser each): alone, sky 151/76/18, C 0.102/45°, 2.5 % saturated; after visiting Carina first, 229/135/0, C 0.160/59°, 8.7 % saturated (F062 p84 0.61 → 1.67, F184 p50 12.5 → 4.7 MJy/sr). The alone value equals D11d's, so pooling does not explain the D10 → D11d drift (143/70/19 → 151/76/18, likely the v4 histograms).
