@@ -1,7 +1,7 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { ColourStep } from '@roman-explorer/shared/@types/recipe/steps/ColourStep';
 import { describe, expect, it } from 'vitest';
-import type { MixLayer } from '../../src/@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import { layerColours } from '../../src/utils/color/layerColours';
 
 const FILTERS = ['F062', 'F087', 'F106', 'F129', 'F158', 'F184', 'F213', 'F146'];

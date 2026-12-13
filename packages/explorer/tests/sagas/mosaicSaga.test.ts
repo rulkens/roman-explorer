@@ -2,7 +2,7 @@ import type { Action } from '@reduxjs/toolkit';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
-import type { MixLayer } from '../../src/@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';

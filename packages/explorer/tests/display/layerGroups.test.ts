@@ -1,6 +1,6 @@
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import { describe, expect, it } from 'vitest';
-import type { MixLayer } from '../../src/@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import nasaCarina from '../../src/recipes/presets/nasa-carina.json';
 import { layerColours } from '../../src/utils/color/layerColours';
 import { layerGroups } from '../../src/utils/display/layerGroups';

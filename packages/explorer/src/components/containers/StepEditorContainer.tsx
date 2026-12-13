@@ -5,7 +5,7 @@ import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { ColourMode } from '@roman-explorer/shared/@types/recipe/ColourMode';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
 import { mixChanged } from '../../store/color/actions';
 import { selectMix } from '../../store/color/selectors';

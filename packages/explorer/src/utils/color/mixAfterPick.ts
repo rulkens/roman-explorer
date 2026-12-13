@@ -1,4 +1,4 @@
-import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import type { MixPick } from '../../@types/color/MixPick';
 
 /** The mix after one pick, kept in wavelength (id) order. */

@@ -1,7 +1,7 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
-import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { balanceWeights } from '../color/balanceWeights';

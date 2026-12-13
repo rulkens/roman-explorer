@@ -1,5 +1,5 @@
 import type { FilterColor } from '../../@types/color/FilterColor';
-import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import { chromaticColors } from './chromaticColors';
 
 /** Auto hues spread over every layer, picked ones included, so a pick never re-hues the others. */

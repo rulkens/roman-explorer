@@ -1,5 +1,5 @@
 import { select } from 'redux-saga/effects';
-import type { MixLayer } from '../../../@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import { mixFor } from '../../../utils/color/mixFor';
 import { coverageByFilter } from '../../../utils/selection/coverageByFilter';
 import { selectMix } from '../../color/selectors';

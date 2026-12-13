@@ -1,5 +1,5 @@
 import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
-import type { MixLayer } from '../../@types/color/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import { layerColours } from '../color/layerColours';
 import { luminanceFilter } from './luminanceFilter';
 import { stepOf } from './stepOf';
