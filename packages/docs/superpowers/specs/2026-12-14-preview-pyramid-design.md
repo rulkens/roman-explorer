@@ -22,6 +22,8 @@ Our own pyramid already holds the right data at every scale; only the small leve
 - **owner:** the first regions are the fields NASA used for the 2026-12-07 press images.
 - **owner:** histograms are slimmed for the smaller levels.
 - **owner (direction, size open):** the edges file can be smaller, perhaps one per level.
+- **owner:** for now a curated region gets only the preview levels (L3–L5, about 3.5 GB for the press fields). Full resolution keeps building on demand in the dev server.
+- **settled by the project:** one coadd fills each skycell × filter pair, chosen by the rule the full-resolution path already uses: the longest exposure, ties broken by higher program, then higher fileSetName (`packages/data/src/utils/skycells/groupSkycells.ts`). Previews then match what full resolution draws. Example: a busy LMC F146 pair has 988 visits of 60–240 s, and the rule picks a 240 s one. Stacking stays out of scope.
 
 ## Measurements
 
@@ -91,18 +93,12 @@ The press report counts seven released images. The seventh field has not been id
 
 ## Open questions (owner)
 
-1. **What a curated region gets.**
-   - **L3–L5 only:** about 3.5 GB; full resolution still builds on demand in the dev server.
-   - **The full pyramid:** about 210 GB; the region opens instantly at every zoom without the dev server.
-2. **Which visit fills a pair.** Each LMC pair has about 80 visits.
-   - **Options:** deepest exposure, latest, or a weighted stack.
-   - **Note:** a stack is a new processing step, not a pick.
-3. **The seventh press field.**
-4. **Outside the curated regions.** Above 16 skycells, show MAST previews, the coverage outline only, or nothing?
-5. **Where previews are served from.** A static bucket or CDN, in the same layout as `.data-cache/levels`, or something else? This also decides whether grill Q6 is reopened.
+1. **The seventh press field.**
+2. **Outside the curated regions.** Above 16 skycells, show MAST previews, the coverage outline only, or nothing?
+3. **Where previews are served from.** A static bucket or CDN, in the same layout as `.data-cache/levels`, or something else? This also decides whether grill Q6 is reopened.
    - **Q6 history:** Q6 chose 8-bit tiles with the stretch baked in.
    - **Since then:** the float-tiles work has shipped f16 levels with the stretch on the GPU.
-6. **How a region is defined in the list.** A centre plus radius, a polygon, or explicit skycell names? And who builds it: an npm script in `packages/data`?
+4. **How a region is defined in the list.** A centre plus radius, a polygon, or explicit skycell names? And who builds it: an npm script in `packages/data`?
 
 ## Non-goals
 
