@@ -14,6 +14,7 @@ import { processingRecipeSlice } from './processingRecipe/processingRecipeSlice'
 import { skySlice } from './sky/skySlice';
 import { layersSlice } from './layers/layersSlice';
 import { debugSlice } from './debug/debugSlice';
+import { buildsSlice } from './builds/buildsSlice';
 
 /** The skycells fetched so far: outside the store, read by sagas through the saga context, by containers through useSkycellCache and selectAreaSkycells. */
 export const skycellCache = createSkycellCache();
@@ -38,6 +39,7 @@ export const store = configureStore({
         processingRecipe: processingRecipeSlice.reducer,
         layers: layersSlice.reducer,
         debug: debugSlice.reducer,
+        builds: buildsSlice.reducer,
     },
     // Edges carry a Float32Array for measureSaga; no reducer stores it, so serializability does not matter.
     middleware: (getDefault) =>

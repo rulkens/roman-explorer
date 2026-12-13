@@ -38,7 +38,7 @@ packages/explorer/src/
   components/processingRecipe/StepEditor/StepEditor.tsx                    (modify)
   components/containers/StepEditorContainer.tsx                            (modify)
   components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts              (modify: Drawing)
-  @types/levels/{BuildProgressSource,PrepStageProgress}.ts                 (new)
+  @types/levels/build/{BuildProgressSource,PrepStageProgress}.ts           (new)
   @types/store/{BuildsState,SagaContext,RootState}.ts                      (new / modify)
   services/buildProgressSource/{buildProgressSource.ts,buildProgressSource.constants.ts} (new)
   services/levelSource/levelSource.ts                                      (modify)
@@ -46,7 +46,8 @@ packages/explorer/src/
   store/builds/followBuildsSaga.ts                                         (new)
   store/mosaic/mosaicSaga/showPlanSaga.ts                                  (modify)
   store/store.ts                                                           (modify)
-  utils/levels/{stageFraction,prepStages,prepTipText,planCoadds}.ts        (new)
+  utils/levels/{stageFraction,prepStages,prepTipText}.ts                   (new)
+  utils/mosaic/planCoadds.ts                                               (new)
 ```
 
 ---
@@ -195,7 +196,7 @@ One `EventSource` per `subscribe`; `whenSettled` resolves from the latest subscr
 
 ### Task 9: `builds` slice and the stage sums · review: yes
 
-**Files:** `packages/explorer/src/@types/store/BuildsState.ts`, `@types/levels/PrepStageProgress.ts`, `store/builds/{buildsSlice,actions,selectors}.ts`, `utils/levels/{stageFraction,prepStages,planCoadds}.ts` (create); `@types/store/RootState.ts`, `store/store.ts` (modify); tests `packages/explorer/tests/levels/{stageFraction,prepStages,planCoadds}.test.ts` (create)
+**Files:** `packages/explorer/src/@types/store/BuildsState.ts`, `@types/levels/build/PrepStageProgress.ts`, `store/builds/{buildsSlice,actions,selectors,builds.constants}.ts`, `utils/levels/{stageFraction,prepStages}.ts`, `utils/mosaic/planCoadds.ts` (create); `store/store.ts` (modify; `RootState` is inferred from it); tests `packages/explorer/tests/levels/build/{stageFraction,prepStages}.test.ts`, `tests/mosaic/planCoadds.test.ts` (create); `tests/levels/levelSource.test.ts` moves to `tests/services/` (folder-size limit)
 
 **Contract:**
 ```ts
@@ -213,12 +214,12 @@ export const selectPrepStages: (state: RootState) => PrepStageProgress[] | null;
 
 **Rules:** `stageFraction` = 1 when `phase === 'done'` or the build's `stage` comes after this one in `BUILD_STAGES`; `read / total` when running this stage and it is `source` (0 when `total` is 0); else 0 (failed at this stage → 0). `fraction` = mean of `stageFraction` over builds. `coaddsPast` = builds with fraction 1 for the stage. `read`/`total` = sums over builds (Source tooltip). `status`: any build failed with `stage` = this → `failed`; else `fraction === 1` → `done`; else any build running this stage → `running`; else `pending`. `reason`: the first failed build's reason at this stage.
 
-- [ ] Test `stageFraction is 1 past a stage, a byte fraction in source, 0 before` (hand cases incl. `total` 0).
-- [ ] Test `prepStages averages over coadds and marks a stage done only at 1` (one done + one at 50 % source → source 0.75, verify 0.5).
-- [ ] Test `prepStages marks a stage failed and carries the reason`.
-- [ ] Test `prepStages is null for no coadds`.
-- [ ] Test `planCoadds dedupes a coadd two tiles share`.
-- [ ] Commit.
+- [x] Test `stageFraction is 1 past a stage, a byte fraction in source, 0 before` (hand cases incl. `total` 0).
+- [x] Test `prepStages averages over coadds and marks a stage done only at 1` (one done + one at 50 % source → source 0.75, verify 0.5).
+- [x] Test `prepStages marks a stage failed and carries the reason`.
+- [x] Test `prepStages is null for no coadds`.
+- [x] Test `planCoadds dedupes a coadd two tiles share`.
+- [x] Commit.
 
 ### Task 10: `followBuildsSaga`, forked per scene · review: yes
 
@@ -259,7 +260,7 @@ export type ProgressRingProps = {
 
 ### Task 13: Rings in the Prepare rows; footer copy
 
-**Files:** `packages/explorer/src/utils/levels/prepTipText.ts` (create), `packages/explorer/tests/levels/prepTipText.test.ts` (create), `components/processingRecipe/StepEditor/StepEditor.tsx` (modify), `components/containers/StepEditorContainer.tsx` (modify), `components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts` (modify)
+**Files:** `packages/explorer/src/utils/levels/prepTipText.ts` (create), `packages/explorer/tests/levels/build/prepTipText.test.ts` (create), `components/processingRecipe/StepEditor/StepEditor.tsx` (modify), `components/containers/StepEditorContainer.tsx` (modify), `components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts` (modify)
 
 **Contract:** `prepTipText(p: PrepStageProgress): string`; StepEditor prop `prepStages: PrepStageProgress[] | null` (container: `useAppSelector(selectPrepStages)`); each prep row gets `lead={<CompactInfoTip label={text}><ProgressRing … label={text} /></CompactInfoTip>}` when non-null, nothing otherwise.
 
