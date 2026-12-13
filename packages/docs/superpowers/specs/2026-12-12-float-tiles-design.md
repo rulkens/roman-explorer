@@ -390,7 +390,7 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 - `poolSigma` and `sigmaMedians` by hand; the reducer pools a coadd's σ once.
 - `packDisplay` offsets and the σ floats over the spread.
 - GPU check `noise`: fade and noise softness against hand values, each reading σ from its own level; the resolve's Lupton reads the softness target and applies black first (`lupton-softness`, `lupton-black`).
-- seam-check in fixed, noise and fade (k 2) modes, each boundary in four stretches.
+- seam-check in fixed, noise and fade (k 2) modes over two fields: NGC 2862 under Spread hues and Carina under NASA Carina, each boundary in four stretches. In each stretch, a ramp across the line is fitted out first (one slope for both sides, an intercept per side, over sigma-clipped row means 6 px deep). The step between the intercepts must be ≤ 1σ, where σ is the rms of the clipped pixels. A gradient in the sky (a nebula crossing the line) passes, and a seam fails (*coordinator ruling*, Phase D fix wave: the check must not pass or fail on scene structure).
 
 **Risks.**
 - **A visible jump at each level swap.** A finer level's σ is larger than its coarser neighbour's (binning averages noise down), so the drawn level's softness rises when a finer level replaces a coarser one; measured 1.2–1.7 per step. The stretch therefore reads the filter's pooled level-0 σ, while the fade keeps the drawn level's, since that is the S/N test on the value drawn.
@@ -465,6 +465,7 @@ Absent steps write identity values (amount 0, identity knots, contrast 1, satura
 - **What a global curve cannot do.** Look round 1's largest remaining gap is local contrast (Fornax A's rings, Carina's dust edges), and NGC 2862's diagonal colour patches are sky steps inside the F062/F213 coadds. Both are Phase E.
 - **Retouching parity is out of reach** (bloom, ghosts, the worm).
 - **Known gap: previews draw NASA Carina's sky bluer than floats** (8-bit 108/92/139 against 118/99/114; NASA 112/100/116). One fixed `softness` cannot match per-filter noise knees, and the public build is previews-only, so visitors see the bluer sky. Phase E, beside the Galactic Centre chroma gap.
+- **The background offset leaves ~0.7σ at a change of visit at coarse levels** (NGC 2862 x58y39|x58y40, 0.85σ worst with the ramp fit). It is within the 1σ limit, but it is the line closest to failing.
 - **Known: five near-black pixels flip hue** in Carina under Spread hues (half-float precision in the group target). Noted, no change.
 
 **Phase E candidates** (neighbourhood and data-side ops, not now):

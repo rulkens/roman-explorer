@@ -1246,7 +1246,7 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
   - **(a) Carina.** A 4×4 block in program 1059 (inside RA 158.5–160.6°, Dec −59.3…−57.8°; log its centre). NASA's STScI 25 % JPEG (0.44″/px) does not register onto our block (look round 1), so compare tone and colour on a cavity-rim crop at the same scale: our render next to `S/look1/nasa-carina-region.jpg`, plus two 1:1 crop pairs (nebulosity, star field).
   - **(b) Abell 3128 and Fornax A** (programs 1061, 1060) next to NASA's JPEGs (`S/look1/nasa-abell-crop.jpg`; Fornax A from `science.nasa.gov` as in look round 1). Galactic Centre (1054) beside NASA's asset image if a quick download finds it.
   - **(c) Tune.** (As briefed; D7c had landed, and D10 kept `low`, see above.) Without neutral sky, Abell 3128's sky reads slightly cool at `low` (24/27/30 at D6's view; NASA 16/11/19): close it with the group gains, not a new step. Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
-  - **(d) Seams.** Rerun `seam-check` (three modes) on the Carina block with the tuned preset, numbers in the ledger.
+  - **(d) Seams.** Rerun `seam-check` (three modes); its `carina` field (the fix wave made it part of the default run) covers the tuned preset. Numbers go in the ledger.
 - [ ] Commit.
 
 ### Task D11: Picking a NASA preset sets the mix (owner's answer pending — do not start)
@@ -1281,7 +1281,8 @@ tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
 
 **Observable behaviours:**
 - Spread hues and Fixed hues look as before (D4 diff ≤ 1/255).
-- **NASA Carina over all seven filters reads as the press image's tone and colour:** Screen-blended hues, NASA's warm cast from the group gains, no seam across cells (seam-check logged).
+- **NASA Carina over all seven filters reads as the press image's tone and colour:** Screen-blended hues, NASA's warm cast from the group gains, and no seam across cells (seam-check's `carina` field, green in every mode).
+- **seam-check fits out the sky's gradient before it measures a step** (fix wave, *coordinator ruling*), over the fields NGC 2862 and Carina: 324/324 at 1σ, with every line reported and no line explained away.
 - **The new steps answer within a frame with no request:** switching combine to Screen, toggling luminance, tone or saturation, dragging a curve handle.
 - Fornax A with F146 mixed: luminance on vs off visibly changes faint-structure noise; with F146 not mixed the row says so and the image is unchanged.
 - Fade without float data says why it does nothing.
