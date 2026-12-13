@@ -9,6 +9,7 @@ import { afterEach, expect, test } from 'vitest';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { levelsPlugin } from '../../src/devServer/levels/levelsPlugin';
 import { decodeChunk } from '../../src/utils/levels/decodeChunk';
+import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
 
@@ -125,7 +126,11 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     const manifest = await fetch(`${origin}${base}/manifest.json`);
     expect(manifest.status).toBe(500);
     expect(await manifest.text()).toMatch(/json/i);
-    // The manifest exists but no chunk does, so the read fails with an fs error naming its path.
+    // A current manifest but no chunk, so the read fails with an fs error naming its path.
+    writeFileSync(
+        join(root, coadd.fileSetName, 'manifest.json'),
+        JSON.stringify(LEVEL_BUILD_FIELDS),
+    );
     const chunk = await fetch(`${origin}${base}/0/0_0`);
     expect(chunk.status).toBe(500);
     const reason = await chunk.text();

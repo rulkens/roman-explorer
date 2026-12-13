@@ -1,4 +1,5 @@
 import type { EdgeSide } from '../../@types/levels/EdgeSide';
+import type { LevelManifest } from '../../@types/levels/LevelManifest';
 
 export const SOURCE_PX = 5000;
 export const CROP_PX = 100;
@@ -7,6 +8,22 @@ export const LEVEL_COUNT = 6;
 export const CHUNK_PX = 600;
 export const GUTTER_PX = 1;
 export const EDGE_BIN = 8;
+/**
+ * What every manifest is built with: the builder stamps these fields and the store treats a
+ * cached manifest that differs in any of them as absent, so changing a constant rebuilds.
+ */
+export const LEVEL_BUILD_FIELDS: Pick<
+    LevelManifest,
+    'format' | 'version' | 'corePx' | 'chunkPx' | 'gutterPx' | 'levels' | 'edgeBin'
+> = {
+    format: 'rx-levels',
+    version: 1,
+    corePx: CORE_PX,
+    chunkPx: CHUNK_PX,
+    gutterPx: GUTTER_PX,
+    levels: LEVEL_COUNT,
+    edgeBin: EDGE_BIN,
+};
 /** A neighbour's border covers this much of our core edge, so the strips span twice the crop. */
 export const OVERLAP_PX = 2 * CROP_PX;
 /** Level whose pixels feed the histogram. */
