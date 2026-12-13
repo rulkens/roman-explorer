@@ -81,9 +81,8 @@ function FilterBand({
                         aria-haspopup="listbox"
                         aria-label={[
                             label,
-                            luminance
-                                ? FILTER_COLOUR_LUMINANCE_NOTE
-                                : pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF),
+                            pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF),
+                            ...(luminance ? [FILTER_COLOUR_LUMINANCE_NOTE] : []),
                         ].join(', ')}
                     />
                     <FilterColourMenu
