@@ -19,7 +19,8 @@ describe('moveCurveKnot', () => {
     });
 
     it('stays ordered beside a neighbour finer than the decimals', () => {
-        const out = moveCurveKnot([0, 0.25, 0.5004, 0.75, 1], 1, 0.5004);
-        expect(out[1]).toBeLessThanOrEqual(out[2]);
+        // Rounding to 3 decimals lifts 0.4996 to 0.5 and drops 0.5004 to 0.5: each crosses its neighbour unclamped.
+        expect(moveCurveKnot([0, 0.25, 0.4996, 0.75, 1], 1, 0.4996)[1]).toBe(0.4996);
+        expect(moveCurveKnot([0, 0.5004, 0.6, 0.75, 1], 2, 0.5001)[2]).toBe(0.5004);
     });
 });

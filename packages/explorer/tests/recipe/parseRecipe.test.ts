@@ -17,9 +17,8 @@ describe('parseRecipe', () => {
         for (const preset of PRESET_RECIPES) {
             const out = parseRecipe(preset);
             expect(Array.isArray(out)).toBe(false);
-            // Every step the file lists survives, in order, and none is filled in from defaults.
-            const listed = (preset as { steps: { kind: string }[] }).steps.map((s) => s.kind);
-            expect((out as Recipe).steps.map((s) => s.kind)).toEqual(listed);
+            // Every step survives as the file wrote it: nothing filled in from a registry default.
+            expect((out as Recipe).steps).toEqual((preset as Recipe).steps);
         }
     });
 
