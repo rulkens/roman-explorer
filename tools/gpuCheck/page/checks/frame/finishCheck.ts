@@ -2,7 +2,7 @@
  * Runs in the page (imported through Vite by gpuCheck.ts): the real resolve and output pass over a composite texel a
  * clear writes, so the colour reaches the finishing steps (tone and saturation in OKLab) as given, through the
  * half-float display target, read back from rgba32float.
- * Absent steps must give back the resolve without finishing steps; saturation 0, vibrance, the curve and contrast 2
+ * Absent steps must give back the output with no finishing step; saturation 0, vibrance, the curve and contrast 2
  * land on hand values.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
@@ -25,9 +25,7 @@ export async function finishCheck(): Promise<GpuCheckResult[]> {
         display,
     } of FINISH_CASES) {
         const texel = { summed: { r, g, b, a: 1 }, softness: 0, display };
-        const rows = new Float32Array(
-            await resolveTexel(device, pipelines, texel, CHECK_OUTPUT_FORMAT),
-        );
+        const rows = new Float32Array(await resolveTexel(device, pipelines, texel));
         ran.push(Array.from(rows.subarray(at, at + 3)));
     }
     const error = await device.popErrorScope();
@@ -37,7 +35,9 @@ export async function finishCheck(): Promise<GpuCheckResult[]> {
         return {
             name,
             pass: worst <= FINISH_TOLERANCE,
-            detail: `resolved sRGB (${ran[k].map((c) => c.toFixed(5)).join(', ')}), expected (${expected.join(', ')}) ±${FINISH_TOLERANCE}`,
+            detail:
+                `resolved sRGB (${ran[k].map((c) => c.toFixed(5)).join(', ')}), expected (${expected.join(', ')})` +
+                ` ±${FINISH_TOLERANCE}`,
         };
     });
 }

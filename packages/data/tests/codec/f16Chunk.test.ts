@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
 import { encodeF16Chunk } from '../../src/utils/codec/encodeF16Chunk';
+import { robustSigma } from '../../src/utils/noise/robustSigma';
 
 const valuesOf = (bits: Uint16Array) => new Float16Array(bits.buffer, bits.byteOffset, bits.length);
 
@@ -31,18 +32,18 @@ test('decodeF16Chunk throws on RXL1 bytes', () => {
 
 /**
  * Abell 3128 F213 level 5 (`r01061_p_v01001001003001_054m53x61y63_f213`, 152 × 152 with its gutter), copied
- * from the v3 cache: the measured worst case, a bright sky (1.09 MJy/sr) under a low σ. Both σ are the v3
- * manifests' (spec, Manifest v4): F213's level-0 cells pooled over program 1061's five coadds, and the median of
- * this coadd's level-5 cells.
+ * from the v3 cache: the measured worst case, a bright sky (1.09 MJy/sr) under a low σ. The level-0 σ is the v3
+ * manifests' (spec, Manifest v4): F213's cells pooled over program 1061's five coadds. The level-5 σ is robustSigma of
+ * the chunk itself.
  */
 const POOLED_LEVEL0_SIGMA = 0.014;
-const LEVEL5_SIGMA = 0.0027;
 
 test('f16 error at the sky stays under 0.05σ on a real chunk', () => {
     const fixture = readFileSync(
         new URL('../fixtures/levels/abell3128-f213-L5.rxl1', import.meta.url),
     );
     const chunk = decodeF32Chunk(new Uint8Array(fixture).buffer);
+    const LEVEL5_SIGMA = robustSigma(chunk.data, 1000)!;
     const decoded = valuesOf(decodeF16Chunk(encodeF16Chunk(chunk).buffer as ArrayBuffer).bits);
     const finite = chunk.data.filter(Number.isFinite).sort();
     const sky = (finite[(finite.length >> 1) - 1] + finite[finite.length >> 1]) / 2;

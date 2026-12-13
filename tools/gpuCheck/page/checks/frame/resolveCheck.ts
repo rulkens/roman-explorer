@@ -19,7 +19,7 @@ export async function resolveCheck(): Promise<GpuCheckResult[]> {
     const pipelines = checkPipelines(device, CHECK_BYTES_FORMAT);
     const ran: number[][] = [];
     for (const check of RESOLVE_CASES) {
-        const bytes = await resolveTexel(device, pipelines, check, CHECK_BYTES_FORMAT);
+        const bytes = await resolveTexel(device, pipelines, check);
         ran.push(Array.from(new Uint8Array(bytes, 0, 4)));
     }
     const error = await device.popErrorScope();

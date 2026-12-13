@@ -3,8 +3,8 @@ import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/
 import type { OverlayView } from '../../../../../packages/explorer/src/@types/overlay/OverlayView';
 import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 
-/** contrastCheck: a 64 × 32 screen of about 1″ pixels, so σ 9″ makes the base pixel σ / 4 = 2.25″ (above two screen
- * pixels) and σ four base pixels; the pad, 3σ = 27″, is 12 base pixels. */
+/** contrastCheck: a 64 × 32 screen of about 1″ pixels, so σ 9″ makes the base pixel σ / 4 = 2.25″ (above two
+ * screen pixels) and σ four base pixels; the pad, 3σ = 27″, is 12 base pixels. */
 export const CONTRAST_VIEW: OverlayView = {
     centre: [0, 0],
     fovDeg: 64 / 3600,

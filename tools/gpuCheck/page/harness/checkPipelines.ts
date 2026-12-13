@@ -15,6 +15,7 @@ export function checkPipelines(device: GPUDevice, format: GPUTextureFormat): Che
         accumulate: accumulatePipeline(device, GROUP_TARGET),
         composite: compositePipeline(device),
         resolve: resolvePipeline(device),
+        format,
         output: outputPipeline(device, format),
         blurs: blurPipelines(device),
         anchor: anchorPipeline(device),

@@ -1,8 +1,8 @@
 import type { GutteredImage } from '../../@types/levels/GutteredImage';
 import { CHUNK_HEADER_BYTES } from './codec.constants';
 
-/** A chunk's bytes, header filled in and the body zeroed, `valueBytes` per value. */
-export function writeChunkHeader(
+/** Allocates a whole chunk: header filled in and the body zeroed, `valueBytes` per value. */
+export function allocChunk(
     { width, height, gutter }: GutteredImage,
     magic: string,
     valueBytes: number,

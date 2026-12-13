@@ -36,7 +36,7 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `luminance-amount-1` | one colour group of W 1 at n 0.25 plus a luminance layer at n 0.5, linear 0 to 1, add, luminance amount 1: the luminance draw summed into its own target, then the resolve and output pass into rgba32float | the luma set to 0.5, chromaticity kept: sRGB 0.7354 (1e-3) |
 | `luminance-amount-half` | the same at amount 0.5 | luma mix(0.25, 0.5, 0.5) = 0.375: sRGB 0.6461 (1e-3) |
 | `luminance-no-data` | the same at amount 1 with the luminance member NaN | the colour alone, 0.25: sRGB 0.5371 (1e-3) |
-| `finish-identity-<rgb>` | the resolve and output pass over a cleared composite texel of seven colours (in range, grey, over range, one channel over, one alone, a negative channel, black), add, every finishing step absent, into rgba32float | the resolve without them: the colour over max(1, peak), clamped, sRGB (1e-3) |
+| `finish-identity-<rgb>` | the resolve and output pass over a cleared composite texel of seven colours (in range, grey, over range, one channel over, one alone, a negative channel, black), add, every finishing step absent, into rgba32float | the output with no finishing step: the colour over max(1, peak), clamped, sRGB (1e-3) |
 | `finish-identity-gain-0.5` | (2, 1, 0.5) at display gain 0.5 | gain runs before the clip: sRGB of (1, 0.5, 0.25) (1e-3) |
 | `finish-saturation-0` | the same over linear (0.5, 0.2, 0.1) at saturation 0 | grey at its OKLab L 0.6433: 0.6433³ = 0.2662, sRGB 0.5528 (1e-3) |
 | `finish-vibrance-half` | linear (0.5, 0.25, 0.125) (OKLab C 0.081) at vibrance 0.5 | chroma × 1 + 0.5 · (1 − C / 0.33) = 1.377: sRGB (0.78636, 0.51344, 0.29730) (1e-3) |

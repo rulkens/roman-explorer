@@ -37,5 +37,6 @@ export const LOCAL_CONTRAST_STEP: StepDef<'localContrast'> = {
             scale: 'linear',
         },
     ],
+    help: 'Fades out when the radius is under 2 screen px, which is wide zoom.',
     summary: (s) => `${s.radius}″ · compress ${s.compress} · detail ${s.detail}`,
 };

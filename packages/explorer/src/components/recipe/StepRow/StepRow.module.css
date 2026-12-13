@@ -88,11 +88,14 @@
     }
 }
 
+/* Sits under its own row with a gap before the next, so it reads as that row's. */
 .note {
     grid-column: 2 / -1;
-    margin: 0;
+    margin: 0 0 var(--space-5);
+    padding-inline-start: var(--space-4);
+    border-inline-start: 2px solid var(--color-fg-ghost);
     font-size: var(--font-size-sm);
-    color: var(--color-fg-dim);
+    color: var(--color-fg-muted);
 }
 
 .check:disabled {

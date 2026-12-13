@@ -18,13 +18,12 @@ import { readTexture } from './readTexture';
 
 /**
  * Runs in the page: the real resolve over a composite pair a clear writes (every texel `summed` and `softness`, no
- * luminance sample), then the output pass onto a `format` target (`pipelines.output`'s); its bytes from readTexture.
+ * luminance sample), then the output pass onto a `pipelines.format` target; its bytes from readTexture.
  */
 export async function resolveTexel(
     device: GPUDevice,
-    { resolve, output }: CheckPipelines,
+    { resolve, output, format }: CheckPipelines,
     { summed, softness, display: shown }: Pick<ResolveCase, 'summed' | 'softness' | 'display'>,
-    format: GPUTextureFormat,
 ): Promise<ArrayBuffer> {
     const encoder = device.createCommandEncoder();
     const sums = clearedTexture(encoder, device, COMPOSITE_TARGET.format, summed);

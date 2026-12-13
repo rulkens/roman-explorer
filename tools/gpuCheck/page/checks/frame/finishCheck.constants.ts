@@ -6,8 +6,8 @@ import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 
 /** finishCheck: the resolve and output pass over a cleared composite texel (add, linear, gain 1, opacity 1,
  * luminance 0) into rgba32float, so the comparison is in resolved sRGB. With every finishing step absent it must equal
- * the resolve without them: the colour scaled by 1 / max(1, peak), clamped, sRGB-encoded. Grey cases: OKLab L of linear grey g is
- * g^(1/3). */
+ * the output with no finishing step: the colour scaled by 1 / max(1, peak), clamped, sRGB-encoded. Grey cases: OKLab
+ * L of linear grey g is g^(1/3). */
 const FINISH_DISPLAY: MosaicDisplay = { ...CHECK_DISPLAY, combine: 'add' };
 const FINISH_CURVE = [0, 0.35, 0.6, 0.8, 1];
 /** In range, grey, over range ((2, 1, 0.5) -> (1, 0.5, 0.25)), one channel over and one alone, a negative channel,
@@ -74,7 +74,8 @@ export const FINISH_CASES: FinishCase[] = [
         expected: [0.5021, 0.5021, 0.5021],
     },
     // Grey 0.244140625 is L 0.625, t ½ in segment 2 (tangents 0.9, 0.8; a segment is ¼ wide): L′ = ½ · 0.6 +
-    // ⅛ · ¼ · 0.9 + ½ · 0.8 − ⅛ · ¼ · 0.8 = 0.703125, 0.347614 linear, sRGB 0.62427 (0.63561 without the ¼).
+    // ⅛ · ¼ · 0.9 + ½ · 0.8 − ⅛ · ¼ · 0.8 = 0.703125, 0.347614 linear,
+    // sRGB 0.62427 (0.63561 without the ¼).
     {
         name: 'finish-curve-between-knots',
         rgb: [0.244140625, 0.244140625, 0.244140625],

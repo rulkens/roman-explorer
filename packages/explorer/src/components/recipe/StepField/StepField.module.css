@@ -29,7 +29,7 @@
     margin: 0;
     padding-inline: var(--space-3);
     font-size: var(--font-size-sm);
-    color: var(--color-fg-dim);
+    color: var(--color-fg-muted);
 }
 
 .blockedNotes {

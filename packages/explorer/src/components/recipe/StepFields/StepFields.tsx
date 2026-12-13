@@ -10,6 +10,7 @@ import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/Filte
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
+import type { StepDef } from '../../../@types/recipe/editor/StepDef';
 import type { FieldSpec } from '../../../@types/recipe/editor/FieldSpec';
 import type { MeasuredRange } from '../../../@types/recipe/editor/MeasuredRange';
 import { STEP_REGISTRY } from '../../../recipes/recipes.constants';
@@ -59,15 +60,15 @@ function StepFields({
             (key) => drawn[key],
             idle,
         );
-    const carried = STEP_REGISTRY[step.kind].fields.filter(
-        (spec) => spec.key in values && stateOf(spec) !== 'hidden',
-    );
+    const { fields, help } = STEP_REGISTRY[step.kind] as StepDef<StepKind>;
+    const carried = fields.filter((spec) => spec.key in values && stateOf(spec) !== 'hidden');
     const perFilter = carried.filter(
         (spec): spec is Extract<FieldSpec, { type: 'filterNumbers' }> =>
             spec.type === 'filterNumbers',
     );
     return (
         <div className={styles.root}>
+            {help && <p className={styles.help}>{help}</p>}
             {carried.map((spec) =>
                 spec.type === 'filterNumbers' ? null : (
                     <StepField
