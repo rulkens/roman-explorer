@@ -1,7 +1,7 @@
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { ByteRange } from '../../@types/devServer/ByteRange';
 import { splitByteRange } from '../../utils/http/splitByteRange';
-import { createPartLimiter } from './createPartLimiter';
+import { createLimiter } from './createLimiter';
 import {
     MAX_CONCURRENT_PARTS,
     RANGE_PART_MIN_BYTES,
@@ -73,7 +73,7 @@ async function readPart(
  * `retryDelayMs` exists so tests need no real waiting.
  */
 export function createHttpRangeReader(retryDelayMs = RANGE_RETRY_DELAY_MS): RangeReader {
-    const limited = createPartLimiter(MAX_CONCURRENT_PARTS);
+    const limited = createLimiter(MAX_CONCURRENT_PARTS);
     return {
         async size(url) {
             const response = await fetchRange(url, 0, 0);

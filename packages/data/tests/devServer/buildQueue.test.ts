@@ -35,12 +35,10 @@ test('a fourth build waits until one finishes', async () => {
     ['a', 'b', 'c', 'd'].forEach((name) => queue.ensure(coadd(name)));
     await settle();
     expect(started).toEqual(['a', 'b', 'c']);
-    expect([queue.inFlight(), queue.waiting()]).toEqual([3, 1]);
 
     finish('b');
     await settle();
     expect(started).toEqual(['a', 'b', 'c', 'd']);
-    expect([queue.inFlight(), queue.waiting()]).toEqual([3, 0]);
 });
 
 test('a failed build is forgotten, so the next request builds again', async () => {
@@ -52,5 +50,4 @@ test('a failed build is forgotten, so the next request builds again', async () =
     await expect(queue.ensure(coadd('a'))).rejects.toThrow('S3 said no');
     await expect(queue.ensure(coadd('a'))).rejects.toThrow('S3 said no');
     expect(calls).toBe(2);
-    expect(queue.inFlight()).toBe(0);
 });

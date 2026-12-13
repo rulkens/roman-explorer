@@ -1,5 +1,5 @@
 /** Runs at most `limit` tasks at once, first come first served; a failing task frees its slot. */
-export function createPartLimiter(limit: number): <T>(task: () => Promise<T>) => Promise<T> {
+export function createLimiter(limit: number): <T>(task: () => Promise<T>) => Promise<T> {
     const queued: (() => void)[] = [];
     let running = 0;
     return async function limited(task) {
