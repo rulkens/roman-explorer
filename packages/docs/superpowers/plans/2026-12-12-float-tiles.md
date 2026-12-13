@@ -509,16 +509,16 @@ ACCUMULATE_WGSL = [projection, sampling, accumulate].join('\n');  RESOLVE_WGSL =
 type GpuStatus = 'pending' | 'ready' | 'unsupported' | 'lost';
 type MosaicState = MosaicProgress & {
   status: 'idle' | 'capped' | 'previewsOnly' | 'loading' | 'ready'; gpu: GpuStatus;
-  stats: Record<FilterId, Histogram>; pooled: string[];      // fileSetNames merged this session; grows only
+  stats: Record<FilterId, Histogram>; sigmas: Record<FilterId, number[][]>;   // E5b: the plan's coadds pooled
   offsets: Record<string, number>;
 };
-statsMeasured(payload: { fileSetName: string; filter: FilterId; histogram: Histogram })   // merges; no-op when fileSetName ∈ pooled
+statsMeasured(payload: MeasuredPools)   // E5b: replaces the pools; poolStatsSaga re-pools the plan's manifests
 offsetsMeasured(payload: Record<string, number>)                                          // replaces
 gpuStatusChanged(payload: GpuStatus)
 mosaicPreviewsOnly()                                                                      // status 'previewsOnly'
 ```
 
-`mosaicCleared`, `mosaicCapped`, `mosaicPreviewsOnly` reset progress, status and offsets but keep `stats`, `pooled`, `gpu`.
+`mosaicCleared`, `mosaicCapped`, `mosaicPreviewsOnly` reset progress, status and offsets but keep `stats`, `sigmas` (poolStatsSaga, their one writer, empties them) and `gpu`.
 
 - [x] Test `a re-seen coadd is not merged twice` (two `statsMeasured` with the same fileSetName → counts once).
 - [x] Test `a smaller selection keeps the stats` (`statsMeasured`, then `mosaicCleared` and `mosaicCapped` → `stats`, `pooled`, `gpu` unchanged; Review focus 2).

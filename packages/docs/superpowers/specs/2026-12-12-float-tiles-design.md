@@ -28,7 +28,7 @@ Calls the owner did not make are marked *controller's call* with a one-line reas
 | 2 | Who draws | **WebGPU overlay above Aladin**, transparent premultiplied, overlay-only | Aladin FITS HiPS (no N-filter mix, no recipe); keeping the Aladin PNG path as fallback (two renderers) |
 | 3 | Colour model | **N layers of {coadd, colour}, from the chart's mix slice** | R/G/B triple (caps NASA's 7-filter mixes at 3) |
 | 4 | Default colour | **A: spread hues over the mix (`chromaticColors`)**, overridable per filter from the chart's dropdown | B fixed hues and C groups ship as presets |
-| 5 | Normalisation | **Auto per filter from stats pooled over every coadd seen this session, then one shared stretch, gain on top**; pooled from level 2 (1200 px) | Per-tile percentiles (seams); pooling over the current plan only (a skycell recolours when the box grows); one black point for all filters (colour casts) |
+| 5 | Normalisation | **Auto per filter from stats pooled over the current plan's coadds, then one shared stretch, gain on top**; pooled from level 2 (1200 px). Pooling per area is an owner ruling (2026-12-13, Phase E "Pooling per area") | Per-tile percentiles (seams); pooling over every coadd seen this session (a look depends on the visit order, measured in E5); one black point for all filters (colour casts) |
 | 6 | Pipeline shape | **Recipe = typed steps in a fixed order, toggled and tuned; presets = named recipes** | Hard-coded pipeline with a settings object; reorderable steps (needs a shader generator) |
 | 7 | Float sampling | **r32float + explicit `unfilterable-float` layout + `textureLoad` + NaN-skipping manual bilinear** (Phase E: chunks upload as r16float from manifest v4; the layout and the manual bilinear stay) | `float32-filterable` (≈ 59 % on Safari; still bleeds NaN) |
 | 8 | Seams | **Fixed crop to the 4800-px core + match neighbours**: per-tile offset from median(A−B) over the overlap strip, as a uniform (spike: offsets are measured, not zero) | Feathering overlaps (needs the weight block); per-tile sky subtraction (removes real diffuse light) |
@@ -218,7 +218,7 @@ type RecipeState = { current: Recipe; saved: Record<string, Recipe>; disk: DiskS
 type DiskStatus = 'unknown' | 'saving' | 'saved' | 'unreachable' | 'failed';
 type MosaicState = MosaicProgress & {
   status: 'idle' | 'capped' | 'previewsOnly' | 'loading' | 'ready'; gpu: GpuStatus;
-  stats: Record<FilterId, Histogram>; pooled: string[];     // fileSetNames merged this session; grows only
+  stats: Record<FilterId, Histogram>; sigmas: Record<FilterId, number[][]>;   // the plan's coadds pooled (MeasuredPools)
   offsets: Record<string, number>;                          // solved over the plan's edges
 };
 ```
@@ -240,7 +240,7 @@ type MosaicState = MosaicProgress & {
 - **`mosaicSaga`** (store/mosaic): writers = selection, cache merges, and the recipe's `MIX_WRITERS` (since D11). Signature = cells + mixed filters, so a render edit or colour pick never restarts it. On change: `setScene`, previews for every cell × mixed filter, then `streamLevelsSaga` when the plan has at most 16 cells (`previewsOnly` above that, `capped` above 64).
 - **Previews:** `previewCache` fetches each `_preview.png`; `previewValue` inverts afmhot and `noDataMask` marks white joined to the edge as NaN; `uploadPreview`. A preview draws in its cell × filter until that filter's float level is drawable there, stretched like the floats. Its values are its own coadd's 2–98 % stretch, so once that coadd's manifest (and so its level-2 histogram) is known, its sky and spread are re-expressed per cell in preview units, tile offset included, and it lands on the shared float normalisation with no seam and no jump when the floats replace it. Before the manifest arrives, and in previews-only mode (17–64 cells), constants measured from NGC 2862 F158 stand in, and MAST's per-file seams can show. It covers the full 5000 px, so it is cropped to the core like the floats (UV inset 100/5000).
 - **`streamLevelsSaga`**: on scene or view events, `wantedChunks(scene, view)` (pure: cells in view, the coarsest level whose pixels are at least as fine as the screen's, coarse before fine, centre outwards) → fetch through `levelSource` → `uploadLevel`; LRU eviction by a chunk count. One prioritised queue: manifests and edges at most 2 in flight (polling 202s with backoff), chunks at most 4, a coadd's chunks only after its manifest; unwanted in-flight requests aborted (*controller's call*: 2 + 4 stays within the browser's 6 connections per origin, leaving none starved). Explicit run state object, as `MosaicRun` is today.
-- **`measureSaga`**: on each manifest whose coadd is not in `pooled`, merge its histogram into its filter's → `statsMeasured` (stats never shrink on a selection change); on each edges file, re-solve the plan's offsets → `offsetsMeasured` (both throttled). Floats for a filter draw once its stats exist; until then its preview stands in.
+- **`measureSaga`**: keeps the plan's manifests by fileSetName and re-pools them into each filter's histogram and σ pool → `statsMeasured` on each manifest and each plan change (a coadd the plan drops leaves the pools; see "Pooling per area"); on each edges file, re-solve the plan's offsets → `offsetsMeasured` (both throttled). Floats for a filter draw once its stats exist; until then its preview stands in.
 - **`followDisplaySaga`** (prep 3, grown): on `DISPLAY_WRITERS`, `selectMosaicDisplay` → `overlay.setDisplay`. The only path from a render edit to the GPU.
 - **`recipePersistenceSaga`** (store/recipe): hydrate on start from localStorage and `GET /recipes`, newest `updatedAt` wins per id (*controller's call*: disk and browser both stay usable alone); write `current` to localStorage on change (debounced); save and delete go to both, then `diskStatusChanged`.
 - **Projection** (port of the spike's `overlay.wgsl`): each chunk or preview is a small vertex grid whose unit vectors are computed on the CPU in f64 (TAN pixel → sky; preview: the index corners) and stored as f32 offsets from the cell's anchor. Per frame the CPU builds, in f64, the rotation taking the view centre to +x with Aladin's roll applied to the sphere (a 2D screen rotation is 15 px off at fov 60°) and each anchor's view vector; the vertex shader adds the offset and projects with the algebraic AIT (Metal's f32 `atan2`/`asin` drifted 0.87 px at fov 0.25°). AIT only: the app's projection is fixed (`SKY_PROJECTION`).
@@ -329,7 +329,7 @@ Built per the v0 table: plan under `plan-style.md`, `entanglement-radar` over th
 - **Cold cost.** Block 0 is ≈ 100 MB compressed (measured 2026-12-12: lz4 barely compresses the floats, `usedSize` 100 378 640 of `dataSize` 100 000 000; the spike's fetch took 4.7 s, ~99 % of build time). A 16-cell × 3-filter selection is ≈ 5 GB, about 6 minutes at ~14 MB/s, on a cold cache. Mitigations: visible-first priority, 3 builds at a time, previews stand in.
 - **Disk.** ≈ 125 MB per coadd across all levels, unbounded; a full 16 × 3 selection is ≈ 6 GB. If it bites: cache levels 1–5 and rebuild level-0 chunks from a stored lz4 chunk index (chunks decode independently).
 - **Aladin internals.** Placement and sizing read private `aladin.view` fields (`catalogCanvas`, `width`, `height`); an Aladin upgrade can move them. The GPU check above catches a projection drift.
-- **Stats settle while loading:** pooled stats change as manifests arrive (never on a selection shrink). If it looks bad, freeze the stats once the visible cells are in.
+- **Stats settle while loading:** pooled stats change as manifests arrive, and when the box grows. If it looks bad, freeze the stats once the visible cells are in.
 - **Seams across visits or regions:** the spike measured same-visit neighbours only (offsets 0–0.03 MJy/sr, constant per pair). Pairs from different visits may need more than one constant; tiles in different projection regions don't align and are not matched.
 - **Saturated cores** may be NaN in L3 (undocumented). They would draw as holes and can't be told from no data without the weight block.
 - **Lupton under N layers** may look flatter than NASA's hand-layered images (research). The `add` mode and presets let us compare.
@@ -396,7 +396,7 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 - **A visible jump at each level swap.** A finer level's σ is larger than its coarser neighbour's (binning averages noise down), so the drawn level's softness rises when a finer level replaces a coarser one; measured 1.2–1.7 per step. The stretch therefore reads the filter's pooled level-0 σ, while the fade keeps the drawn level's, since that is the S/N test on the value drawn.
 - **Very crowded cells.** In crowded fields, clipping leaves a σ biased high; the median over every pooled cell keeps a few such cells from moving the filter's σ, and a null cell simply adds nothing.
 - **One σ hides depth changes.** A pooled σ softens a deep cell and a shallow one alike, so a shallow cell's noise shows a little more. The alternative, a σ per cell, drew a visible step wherever two cells of unequal depth met.
-- **The pooled σ drifts with the session.** Like the histograms, it pools every coadd seen so far, so panning to new coadds of a filter can nudge its σ and the softness with it.
+- **The pooled σ moves with the box.** Like the histograms, it pools the plan's coadds, so growing the box to new coadds of a filter can nudge its σ and the softness with it.
 
 **Deferred:** err, weight and context arrays; a depth view; a σ from the err array if the data-estimated σ proves too coarse.
 
@@ -404,7 +404,7 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 
 **Owner goals (2026-12-12):** seamless mosaics, and parity with NASA's press images ([research report](../../research/reports/Press%20image%20parity%20for%20Roman%20mosaics.md)). Phase C's fix wave already re-anchored the stretch (normalise low p5, white 20 on a 0.01–100 log range, softness 0.15, noiseSigmas 20) and fixed Lupton's black, which closed most of look round 1's gap. Phase D adds the report's remaining cheap, per-pixel steps: hue groups stretched as one, a Screen combine, an optional luminance layer, NASA's published Roman colour maps as presets with per-group gains, and finishing (contrast, a curve, saturation and vibrance in OKLab). All are render steps: uniforms only, nothing fetched, in the fixed order.
 
-**Seamlessness invariant.** Nothing is computed per tile or per viewport. The only per-tile number stays the measured background offset; every other parameter is a global uniform from the recipe and the session-pooled `MosaicState.stats`/`sigmas`. No framebuffer reduction, no per-cell anchor, no auto-levels from what is on screen.
+**Seamlessness invariant.** Nothing is computed per tile or per viewport. The only per-tile number stays the measured background offset; every other parameter is a global uniform from the recipe and the plan-pooled `MosaicState.stats`/`sigmas`. No framebuffer reduction, no per-cell anchor, no auto-levels from what is on screen.
 
 **Ground preparation** (`refactor-ground`; prep commits first):
 1. `packages/shared/src/@types/recipe/` is at its 12-entry cap. The seven step types move to `recipe/steps/` (6 entries above, 10 in `steps/` after Phase D).
@@ -574,16 +574,17 @@ A file stays as it was until its next Save writes version 2; a persisted `curren
 
 **Owner rulings (2026-12-13):**
 1. **Balance anchors leave out per-group gains and overrides**, so NASA's casts survive: balance neutralises the data, and a person's gains and overrides stay visible on top.
-2. **Balance stays off in Spread hues and Fixed hues for now.** The owner decides from E3's screenshots.
+2. **Balance stays off in Spread hues and Fixed hues.** Decided 2026-12-13 from E3's screenshots: the below-sky cast (Abell's dark sky turns teal) and Carina's star-field sky turning red-brown.
 3. **Manifest v4 and its one cold rebuild are accepted.**
 4. **The sky surface is guarded:** it is off in the nebula presets. E2 stops if its measurement cannot tell the sky steps from galaxy light. **E2 stopped under it** ("Sky surface: stopped").
 5. **Local contrast fades out below 2 screen px when zoomed out.** Accepted.
 6. **Manifest v4 stores the chunks as pre-gzipped f16**, on the same cold rebuild (see "Manifest v4"). Gate: at the sky the f16 quantisation error stays under 0.05σ, checked by one test over a real fixture chunk, and seam-check stays 324/324.
+7. **Stretch pooling is per area** (2026-12-13): an area with a recipe looks the same whatever was visited before ("Pooling per area").
 
 **Seamlessness invariant, extended to neighbourhood steps.** Nothing is computed per tile or per viewport, as in Phase D. The one exception is local contrast, which works in screen space by design: it is the one per-view operation, and seam-check's `contrast` mode covers it. Three rules carry it to neighbourhood steps:
 1. **A neighbourhood step runs on the composited screen image, never per tile.** No tile or cell edge exists in its input, so it cannot draw one.
 2. **Its scale is in arcseconds and its data comes from a padded base view.** The step's input beyond the viewport is rendered, never clamped, so no screen edge enters it either.
-3. **Its parameters come from the recipe and the session-pooled stats only.** No frame statistic, histogram or readback.
+3. **Its parameters come from the recipe and the plan-pooled stats only.** No frame statistic, histogram or readback.
 
 A neighbourhood step can still *amplify* a step already in its input (a detail gain above 1 raises the 0.85σ visit-change line at NGC 2862), so seam-check runs with every Phase E step on.
 
@@ -691,7 +692,7 @@ E2 measured the node rejection first and stopped: under |node − pooled p50| / 
 ### Balance
 
 Two-point, per channel, param-free.
-- Anchors, per mixed filter, from the session-pooled stats only: sky = the pooled p50; white = the pooled `normalise.high` percentile (n = 1 by definition). Measured ranges, gain 1, tile offset 0, no fade.
+- Anchors, per mixed filter, from the plan-pooled stats only: sky = the pooled p50; white = the pooled `normalise.high` percentile (n = 1 by definition). Measured ranges, gain 1, tile offset 0, no fade.
 - **Owner ruling 1:** per-group gains and overrides stay out of the anchors, so balance neutralises the data while a person's gains and overrides (NASA's warmth is a chosen gain, look round 1) stay visible on top. The tile offset and the level-dependent fade stay out because anchors must be the same for every tile and level, which any seam-safe implementation requires.
 - **The anchor pass** evaluates both anchors through the shared WGSL functions: normalise, group mean, composite per combine mode, resolve, luminance. One implementation, no CPU twin to drift. (This replaces Phase D's "through the CPU stretch twin".)
 - The resolve then maps per channel, s and w being the anchors' colours: c′ = Y(s) + (c − s) · (Y(w) − Y(s)) / (w − s). The sky lands on neutral grey at its own luma, the white on neutral at its own.
@@ -745,16 +746,22 @@ The view row is unchanged: each view (main, base) packs its own. Absent steps wr
 
 ### Presets
 
-- Spread hues, Fixed hues and MAST-like are unchanged. **Owner ruling 2:** balance stays off in Spread hues and Fixed hues; E3's screenshots of Spread hues with balance on are the input to the owner's later decision.
+- Spread hues, Fixed hues and MAST-like are unchanged. **Owner ruling 2, decided (2026-12-13):** balance stays off in Spread hues and Fixed hues, from E3's screenshots (the below-sky cast; Carina's star-field sky turns red-brown).
 - The four NASA presets gain `localContrast` where the side-by-side shows it closes the gap (Carina, Fornax A first), `balance` where it does (Abell 3128, Fornax A), and tone/saturation retuned for Galactic Centre's chroma.
 - Numbers are tuned in E5 (📸, side by side with NASA) and logged in the ledger.
 
 **E5 part 1 landed (knee-independent).** Local contrast is not in any preset yet: it waits for the owner's knee ruling (the default knee 0.25 changes 0.6 % of pixels by more than 2/255; 0.05 changes 78 %). Tuned, sky 8-bit medians against NASA:
 - Galactic Centre: 157/65/27, C 0.114 / 32° (NASA 152/66/29, 0.121 / 38°); saturation 1.3, vibrance 0, gains F062/F106/F158 0.6, F184/F213 2.6.
 - Abell 3128: 16/11/20 with balance on (NASA 16/11/19); display gain 1.15, F062 gain 1.35.
-- Fornax A: noise knee 15σ, a lifted tone curve for the halo, balance on; sky 42/40/40 in the 2×2 core (the footprint is halo, so NASA's 17/14/14 is not comparable).
+- Fornax A: noise knee 15σ, a lifted tone curve for the halo, balance on; sky 42/40/40 in the 2×2 core (the footprint is halo, so NASA's 17/14/14 is not comparable). The owner signed off the balance look by eye (2026-12-13).
 - Carina: not retuned; against NASA on the same footprint it is far dimmer (Lp50 0.532 vs 0.725), a brightness round is next.
 - σ-less fallback (previews only): every preset at or under 0.07 % saturated, no single-channel blowout.
+
+### Pooling per area
+
+**Decided (owner ruling, 2026-12-13): stretch pooling is per area.** `mosaic.stats` and `sigmas` pool the current plan's coadds alone (`poolStatsSaga`, re-pooled on every manifest and every plan change), so the same area under the same recipe looks the same whatever was selected before, and balance's anchors are the area's own (Phase E review I2). Why, measured in E5 (Galactic Centre, NASA preset, same view, fresh browser each): alone, sky 151/76/18, C 0.102/45°, 2.5 % saturated; after visiting Carina first, 229/135/0, C 0.160/59°, 8.7 % saturated (F062 p84 0.61 → 1.67, F184 p50 12.5 → 4.7 MJy/sr). The alone value equals D11d's, so pooling does not explain the D10 → D11d drift (143/70/19 → 151/76/18, likely the v4 histograms).
+- **Costs, accepted:** a new area is unmeasured until its manifests arrive (previews on the NGC 2862 constants, no softening σ, no balance), and growing the box recolours the cells already shown as the new coadds pool in. A coadd the plan keeps (a filter added, the box grown) stays pooled while the new run fetches its manifest again.
+- **A previews-only plan (17–64 cells) pools nothing:** it streams no manifests, and keeping an earlier box's coadds would make its previews depend on the visit order again.
 
 ### Testing
 
@@ -780,7 +787,6 @@ Only what can break:
   - Carina: the dust turns olive and brown as the nebula's median is neutralised.
   - These are the input to owner ruling 2. The 📸 also zooms into the sky, balance off and on, so the noise texture is seen too.
 
-- **Session-pooled stats make a look depend on the visit order.** `mosaic.stats` and `sigmas` survive a new selection, so a field seen after another is anchored on both. Measured in E5 (Galactic Centre, NASA preset, same view, fresh browser each): alone, sky 151/76/18, C 0.102/45°, 2.5 % saturated; after visiting Carina first, 229/135/0, C 0.160/59°, 8.7 % saturated (F062 p84 0.61 → 1.67, F184 p50 12.5 → 4.7 MJy/sr). The alone value equals D11d's, so pooling does not explain the D10 → D11d drift (143/70/19 → 151/76/18, likely the v4 histograms). Pooling is unchanged; presets are tuned per field in a fresh session.
 **Not addressed, with the reason.**
 - **The previews-only build's bluer Carina sky.** The public build has no manifests, so no pooled stats, σ or anchors; a preview has one fixed softness for every filter's knee. The fix is production tile delivery (grill Q6) or per-filter preview softness constants, a separate decision.
 - **Galactic Centre chroma** is a preset retune in E5 (saturation, gains, balance off), not a new step.
