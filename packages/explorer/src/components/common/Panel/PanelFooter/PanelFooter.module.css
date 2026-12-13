@@ -1,0 +1,8 @@
+.root {
+    padding-inline: var(--panel-inset);
+}
+
+/* Nothing to say (the mosaic idle): the footer, and the panel gap above it, go. */
+.root:empty {
+    display: none;
+}

@@ -1,110 +1,27 @@
-/* The header stays put; only the body scrolls, so the count and Close stay on screen. */
+/* Capped in height: the content scrolls while the count, Close and the build status stay on screen.
+   The steps run full width; everything else sits in a PanelSection. */
 .root {
-    composes: panel from '../shared/floating.module.css';
-    top: var(--corner-offset);
-    right: var(--corner-offset);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    width: min(var(--panel-width), calc(100vw - 2 * var(--corner-offset)));
-    max-height: calc(100vh - 2 * var(--corner-offset));
+    composes: root from '../common/Panel/Panel.module.css';
+    composes: floating from '../shared/floating.module.css';
+    --panel-gap: var(--space-5);
+    --panel-content-gap: var(--space-5);
+    inset-block-start: var(--corner-offset);
+    inset-inline-end: var(--corner-offset);
+    inline-size: min(var(--panel-width), calc(100vw - 2 * var(--corner-offset)));
+    max-block-size: calc(100vh - 2 * var(--corner-offset));
 }
 
 /* Narrow screens: the panel spans the width below the search box and keeps the lower sky clear. */
-@media (max-width: 640px) {
+@media (width <= 640px) {
     .root {
-        top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
-        left: var(--corner-offset);
-        width: auto;
-        max-height: 40vh;
+        inset-block-start: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
+        inset-inline-start: var(--corner-offset);
+        inline-size: auto;
+        max-block-size: 40vh;
     }
-}
-
-/* Its own inline padding keeps the controls' focus rings inside the scroll box's clip. */
-.body {
-    --fade-length: var(--space-12);
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-    min-height: 0;
-    overflow-y: auto;
-    padding: 0 var(--space-8) var(--space-6);
-    scroll-padding-block: var(--fade-length);
-}
-
-/* An edge with more content past it fades, so a row cut there reads as "scroll on", not as broken. */
-@supports (animation-timeline: scroll()) {
-    .body {
-        mask-image: linear-gradient(
-            to bottom,
-            transparent,
-            black var(--fade-top),
-            black calc(100% - var(--fade-bottom)),
-            transparent
-        );
-        animation:
-            fadeTop linear both,
-            fadeBottom linear both;
-        animation-timeline: scroll(self), scroll(self);
-        animation-range:
-            0 var(--fade-length),
-            calc(100% - var(--fade-length)) 100%;
-    }
-}
-
-@property --fade-top {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0;
-}
-
-@property --fade-bottom {
-    syntax: '<length>';
-    inherits: false;
-    initial-value: 0;
-}
-
-@keyframes fadeTop {
-    from {
-        --fade-top: 0;
-    }
-    to {
-        --fade-top: var(--fade-length);
-    }
-}
-
-@keyframes fadeBottom {
-    from {
-        --fade-bottom: var(--fade-length);
-    }
-    to {
-        --fade-bottom: 0;
-    }
-}
-
-.header {
-    padding: var(--space-6) var(--space-8) 0;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-}
-
-.heading {
-    composes: heading from '../shared/floating.module.css';
 }
 
 .message {
     margin: 0;
-    color: var(--color-fg-dim);
-}
-
-.fineOnly {
-    composes: fineOnly from '../shared/floating.module.css';
-}
-
-.hint,
-.meta {
-    margin: 0;
-    font-size: var(--font-size-md);
     color: var(--color-fg-dim);
 }

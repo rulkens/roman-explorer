@@ -1,6 +1,7 @@
 .root {
-    composes: panel padded passive bottomCenter from '../shared/floating.module.css';
-    max-width: min(480px, calc(100vw - 2 * var(--corner-offset)));
+    composes: panel floating padded passive bottomCenter from '../shared/floating.module.css';
+    --notice-measure: 480px; /* geometry: the notice's line length */
+    max-inline-size: min(var(--notice-measure), calc(100vw - 2 * var(--corner-offset)));
     margin: 0;
     text-align: center;
     --panel-fg: var(--color-fg-dim);

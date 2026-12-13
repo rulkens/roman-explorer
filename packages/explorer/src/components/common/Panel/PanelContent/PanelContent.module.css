@@ -1,0 +1,80 @@
+/* Full width, no padding: children inset themselves (PanelSection, step rows), and that inset sits
+   inside the scroll box, so their focus rings stay inside its clip. */
+.root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-content-gap, 0);
+}
+
+/* Hairlines at the scroll box's edges: the header and footer stay put while the content scrolls between. */
+.frame {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 0;
+    border-block: 1px solid var(--border-divider);
+}
+
+/* No footer below, or an empty one: the panel's own edge closes it. */
+.frame:last-child,
+.frame:has(+ :empty) {
+    border-block-end-style: none;
+}
+
+/* Opt-in: a scroll box and its mask clip whatever paints past the box, focus rings included. */
+.scrollable {
+    --fade-length: var(--space-12);
+    min-block-size: 0;
+    overflow-y: auto;
+    scroll-padding-block: var(--fade-length);
+    padding-block: var(--panel-content-gap, 0);
+}
+
+/* An edge with more content past it fades, so a row cut there reads as "scroll on", not as broken. */
+@supports (animation-timeline: scroll()) {
+    .scrollable {
+        mask-image: linear-gradient(
+            to bottom,
+            transparent,
+            black var(--fade-top),
+            black calc(100% - var(--fade-bottom)),
+            transparent
+        );
+        animation:
+            fadeTop linear both,
+            fadeBottom linear both;
+        animation-timeline: scroll(self), scroll(self);
+        animation-range:
+            0 var(--fade-length),
+            calc(100% - var(--fade-length)) 100%;
+    }
+}
+
+@property --fade-top {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@property --fade-bottom {
+    syntax: '<length>';
+    inherits: false;
+    initial-value: 0;
+}
+
+@keyframes fadeTop {
+    from {
+        --fade-top: 0;
+    }
+    to {
+        --fade-top: var(--fade-length);
+    }
+}
+
+@keyframes fadeBottom {
+    from {
+        --fade-bottom: var(--fade-length);
+    }
+    to {
+        --fade-bottom: 0;
+    }
+}

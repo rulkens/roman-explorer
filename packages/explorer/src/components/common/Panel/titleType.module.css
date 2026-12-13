@@ -1,0 +1,8 @@
+/* The panel title's type, shared by labels that should read at its rank (step names); colour stays with each
+   user, and one may set `--title-weight` instead of redeclaring the weight it composes. */
+.titleType {
+    font-size: var(--font-size-sm);
+    font-weight: var(--title-weight, 600);
+    letter-spacing: var(--letter-spacing-widest);
+    text-transform: uppercase;
+}

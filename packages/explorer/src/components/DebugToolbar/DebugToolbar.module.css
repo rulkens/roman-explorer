@@ -1,20 +1,5 @@
-/* Bottom right, lifted clear of Aladin's CDS logo (90x53 + its 2px inset, 32px on narrow
-   screens), which is attribution and must stay visible. */
 .root {
-    composes: panel padded from '../shared/floating.module.css';
-    right: var(--corner-offset);
-    bottom: 72px;
-    min-width: 220px;
-    --heading-gap: var(--space-4);
-}
-
-/* Narrow screens: the panel stacks above the filter legend (73px tall) instead of beside it. */
-@media (max-width: 640px) {
-    .root {
-        bottom: 104px;
-    }
-}
-
-.heading {
-    composes: heading from '../shared/floating.module.css';
+    composes: root from '../common/Panel/Panel.module.css';
+    /* Its column passes pointer events through to the sky; the toolbar takes them back. */
+    pointer-events: auto;
 }

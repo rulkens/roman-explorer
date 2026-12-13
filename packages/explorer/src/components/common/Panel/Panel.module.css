@@ -1,0 +1,11 @@
+/* Composed by each caller's root, which adds the placement; see PanelProps. The content runs
+   full width (step rows draw edge-to-edge hairlines); header, footer and PanelSection inset
+   themselves by --panel-inset, which step rows read too. */
+.root {
+    composes: panel from '../../shared/floating.module.css';
+    --panel-inset: var(--space-8);
+    display: flex;
+    flex-direction: column;
+    gap: var(--panel-gap, var(--space-4));
+    padding-block: var(--space-6);
+}

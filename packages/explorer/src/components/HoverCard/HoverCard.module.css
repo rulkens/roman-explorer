@@ -1,24 +1,21 @@
 .root {
-    composes: panel padded passive from '../shared/floating.module.css';
+    composes: root from '../common/Panel/Panel.module.css';
+    composes: floating passive from '../shared/floating.module.css';
     /* Sits under the search box, which occupies the same corner. */
-    left: var(--corner-offset);
-    top: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
-    width: var(--panel-width-narrow);
-    max-width: calc(100vw - 2 * var(--corner-offset));
+    inset-inline-start: var(--corner-offset);
+    inset-block-start: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
+    inline-size: var(--panel-width-narrow);
+    max-inline-size: calc(100vw - 2 * var(--corner-offset));
     /* The filter chart draws at 226/268 scale here; 11 px keeps its labels above 8.5 px. */
     --filter-chart-font-size: var(--font-size-md);
 }
 
-/* Hovering is a pointer idea, and the card would crowd the stacked controls and the sheet. */
-@media (max-width: 640px) {
+/* Hovering is a pointer idea, and the card would crowd the stacked controls and the sheet.
+   Hidden, not display: none, which would race the panel's own display; it is passive anyway. */
+@media (width <= 640px) {
     .root {
-        display: none;
+        visibility: hidden;
     }
-}
-
-.heading {
-    composes: heading from '../shared/floating.module.css';
-    --heading-gap: var(--space-4);
 }
 
 .name {
@@ -36,7 +33,7 @@
 
 /* Program titles can be long; the hints are fixed copy and must read in full. */
 .program {
-    margin-top: var(--space-2);
+    margin-block-start: var(--space-2);
     overflow: hidden;
     display: -webkit-box;
     -webkit-line-clamp: 2;
@@ -45,5 +42,5 @@
 
 .selectHint {
     composes: fineOnly from '../shared/floating.module.css';
-    margin-top: var(--space-2);
+    margin-block-start: var(--space-2);
 }
