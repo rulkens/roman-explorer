@@ -1,11 +1,11 @@
 import { memo, useMemo } from 'react';
 import type { ReactNode } from 'react';
-import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { stepPatched } from '../../store/recipe/actions';
+import { stepPatched } from '../../store/processingRecipe/actions';
 import { selectSigmas } from '../../store/mosaic/selectors';
-import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
+import { selectCurrentProcessingRecipe } from '../../store/processingRecipe/selectors/selectCurrentProcessingRecipe';
 import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import ExposureControls from '../AreaPanel/ExposureControls/ExposureControls';
 
@@ -19,7 +19,7 @@ export type ExposureControlsContainerProps = {
 
 function ExposureControlsContainer({ mix }: ExposureControlsContainerProps): ReactNode {
     const dispatch = useAppDispatch();
-    const { steps } = useAppSelector(selectCurrentRecipe);
+    const { steps } = useAppSelector(selectCurrentProcessingRecipe);
     const sigmas = useAppSelector(selectSigmas);
     const sigmaAvailable = useMemo(
         () =>

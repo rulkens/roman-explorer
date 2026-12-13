@@ -1,4 +1,4 @@
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { describe, expect, it } from 'vitest';
 import type { FilterCoverage } from '../../src/@types/selection/FilterCoverage';
 import { mixAfterPick } from '../../src/utils/color/mixAfterPick';

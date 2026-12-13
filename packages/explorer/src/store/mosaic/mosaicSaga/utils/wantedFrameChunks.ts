@@ -1,5 +1,5 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/recipe/steps/LocalContrastStep';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
 import type { OverlayScene } from '../../../../@types/overlay/OverlayScene';
 import type { OverlayView } from '../../../../@types/overlay/OverlayView';
 import { frameViews } from '../../../../utils/display/frameViews';

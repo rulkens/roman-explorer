@@ -1,24 +1,24 @@
 import { memo, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { ColourMode } from '@roman-explorer/shared/@types/recipe/ColourMode';
-import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
-import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
-import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
+import type { ColourMode } from '@roman-explorer/shared/@types/processingRecipe/ColourMode';
+import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
+import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
+import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectMosaic } from '../../store/mosaic/selectors';
-import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
-import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
+import { stepEnabled, stepPatched, stepReset } from '../../store/processingRecipe/actions';
+import { selectCurrentProcessingRecipe } from '../../store/processingRecipe/selectors/selectCurrentProcessingRecipe';
 import { measuredRanges } from '../../utils/display/measuredRanges';
 import { drawnStep } from '../../utils/fields/drawnStep';
 import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
 import { mixMeasured } from '../../utils/display/mixMeasured';
-import { stepIdles } from '../../utils/recipe/editor/stepIdles';
-import { stepOf } from '../../utils/recipe/stepOf';
-import { stepSummaries } from '../../utils/recipe/editor/stepSummaries';
-import { withFilterOverride } from '../../utils/recipe/editor/withFilterOverride';
-import StepEditor from '../recipe/StepEditor/StepEditor';
+import { stepIdles } from '../../utils/processingRecipe/editor/stepIdles';
+import { stepOf } from '../../utils/processingRecipe/stepOf';
+import { stepSummaries } from '../../utils/processingRecipe/editor/stepSummaries';
+import { withFilterOverride } from '../../utils/processingRecipe/editor/withFilterOverride';
+import StepEditor from '../processingRecipe/StepEditor/StepEditor';
 
 /**
  * Props of the container that wires the step editor to the current recipe.
@@ -31,7 +31,7 @@ export type StepEditorContainerProps = {
 
 function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const dispatch = useAppDispatch();
-    const recipe = useAppSelector(selectCurrentRecipe);
+    const recipe = useAppSelector(selectCurrentProcessingRecipe);
     const { stats, offsets, sigmas } = useAppSelector(selectMosaic);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
     const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);

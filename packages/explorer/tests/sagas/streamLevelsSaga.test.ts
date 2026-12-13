@@ -6,11 +6,11 @@ import { expect, test, vi } from 'vitest';
 import type { ResidentChunks } from '../../src/@types/levels/ResidentChunks';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
-import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
+import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import { mosaicProgress } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
-import { stepPatched } from '../../src/store/recipe/actions';
-import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
+import { stepPatched } from '../../src/store/processingRecipe/actions';
+import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { streamLevelsSaga } from '../../src/store/mosaic/mosaicSaga/streamLevelsSaga';
 import { viewSettled } from '../../src/store/sky/actions';
 
@@ -72,11 +72,11 @@ function start(
         initialView = centred,
         mosaic = MOSAIC_INITIAL_STATE,
         resident = { ids: [] } as ResidentChunks,
-        recipe = RECIPE_INITIAL_STATE.current,
+        recipe = PROCESSING_RECIPE_INITIAL_STATE.current,
     } = {},
 ) {
     // The store the saga selects from; a test swaps `recipe.current` before it puts a recipe action.
-    const state = { mosaic, recipe: { current: recipe } };
+    const state = { mosaic, processingRecipe: { current: recipe } };
     const dispatched: unknown[] = [];
     const calls: Call[] = [];
     const record =
@@ -301,10 +301,10 @@ test('a chunk from the previous run is neither refetched nor left uncounted', as
 
 test('a contrast edit re-wants nothing; a radius change re-wants the base view', async () => {
     // 0.45° north of the coadd at fov 0.05°: off screen, and 3σ of a 20″ radius does not reach it; 3σ of 120″ does.
-    const withContrast = (radius: number, compress: number): Recipe => ({
-        ...RECIPE_INITIAL_STATE.current,
+    const withContrast = (radius: number, compress: number): ProcessingRecipe => ({
+        ...PROCESSING_RECIPE_INITIAL_STATE.current,
         steps: [
-            ...RECIPE_INITIAL_STATE.current.steps,
+            ...PROCESSING_RECIPE_INITIAL_STATE.current.steps,
             { kind: 'localContrast', radius, compress, knee: 0.25, detail: 1 },
         ],
     });
@@ -318,12 +318,12 @@ test('a contrast edit re-wants nothing; a radius change re-wants the base view',
     await tick();
     expect(chunkCalls()).toEqual([]);
 
-    state.recipe.current = withContrast(20, 0.8);
+    state.processingRecipe.current = withContrast(20, 0.8);
     channel.put(stepPatched({ kind: 'localContrast', patch: { compress: 0.8 } }));
     await tick();
     expect(chunkCalls()).toEqual([]);
 
-    state.recipe.current = withContrast(120, 0.8);
+    state.processingRecipe.current = withContrast(120, 0.8);
     channel.put(stepPatched({ kind: 'localContrast', patch: { radius: 120 } }));
     await tick();
     expect(chunkCalls().map((c) => c.key)).toEqual([
@@ -333,10 +333,10 @@ test('a contrast edit re-wants nothing; a radius change re-wants the base view',
 });
 
 test('a chunk both views want is asked for once', async () => {
-    const recipe: Recipe = {
-        ...RECIPE_INITIAL_STATE.current,
+    const recipe: ProcessingRecipe = {
+        ...PROCESSING_RECIPE_INITIAL_STATE.current,
         steps: [
-            ...RECIPE_INITIAL_STATE.current.steps,
+            ...PROCESSING_RECIPE_INITIAL_STATE.current.steps,
             { kind: 'localContrast', radius: 20, compress: 0.5, knee: 0.25, detail: 1 },
         ],
     };

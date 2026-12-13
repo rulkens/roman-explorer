@@ -1,13 +1,13 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { balanceWeights } from '../color/balanceWeights';
 import { anchorLayers } from './anchorLayers';
 import { layerColours } from '../color/layerColours';
-import { CURVE_KNOTS } from '../../recipes/steps/toneStep.constants';
+import { CURVE_KNOTS } from '../../processingRecipes/steps/toneStep.constants';
 import { layerGroups } from './layerGroups';
 import { localContrastOf } from './localContrastOf';
 import { measuredRanges } from './measuredRanges';
@@ -19,9 +19,9 @@ import {
     UNMEASURED_SPREAD,
 } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
-import { luminanceFilter } from '../recipe/luminanceFilter';
-import { mixedLuminance } from '../recipe/mixedLuminance';
-import { stepOf } from '../recipe/stepOf';
+import { luminanceFilter } from '../processingRecipe/luminanceFilter';
+import { mixedLuminance } from '../processingRecipe/mixedLuminance';
+import { stepOf } from '../processingRecipe/stepOf';
 
 /**
  * The one row the overlay draws from: the recipe's steps over the area's effective `mix`, with each
@@ -32,7 +32,7 @@ import { stepOf } from '../recipe/stepOf';
  * every mixed filter is measured (`anchorLayers`).
  */
 export function mosaicDisplay(
-    recipe: Recipe,
+    recipe: ProcessingRecipe,
     mix: MixLayer[],
     stats: Record<FilterId, Histogram>,
     offsets: Record<string, number>,

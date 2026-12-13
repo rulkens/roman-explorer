@@ -1,5 +1,0 @@
-/**
- * One reason a recipe file cannot be used, in the reader's words: names the step and the fix.
- * `step` is the index in the file's steps list, null for the file as a whole.
- */
-export type RecipeIssue = { step: number | null; message: string };

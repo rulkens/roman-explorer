@@ -11,11 +11,11 @@ import { drawableLevel } from '../../../packages/explorer/src/services/mosaicOve
 import { viewBasis } from '../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import {
     mixChanged,
-    recipeChosen,
+    processingRecipeChosen,
     stepEnabled,
     stepPatched,
-} from '../../../packages/explorer/src/store/recipe/actions';
-import { selectMix } from '../../../packages/explorer/src/store/recipe/selectors/selectMix';
+} from '../../../packages/explorer/src/store/processingRecipe/actions';
+import { selectMix } from '../../../packages/explorer/src/store/processingRecipe/selectors/selectMix';
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { skycellCache, store } from '../../../packages/explorer/src/store/store';
 import { devicePx } from '../../../packages/explorer/src/utils/display/devicePx';
@@ -77,7 +77,7 @@ export async function seamSetup({ cells, filters, preset }: SeamField): Promise<
             return { program: entry.program, fileSetName: entry.fileSetName };
         });
     });
-    store.dispatch(recipeChosen(preset));
+    store.dispatch(processingRecipeChosen(preset));
     store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } }));
     // The field's filters, coloured as the preset's own mix colours them (a null mix colours none).
     const mix = selectMix(store.getState()) ?? filters.map((filter) => ({ filter }));

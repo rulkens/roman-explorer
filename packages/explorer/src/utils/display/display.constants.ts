@@ -1,7 +1,7 @@
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/recipe/steps/LocalContrastStep';
-import type { SaturationStep } from '@roman-explorer/shared/@types/recipe/steps/SaturationStep';
-import type { ToneStep } from '@roman-explorer/shared/@types/recipe/steps/ToneStep';
-import { IDENTITY_CURVE } from '../../recipes/steps/toneStep.constants';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
+import type { SaturationStep } from '@roman-explorer/shared/@types/processingRecipe/steps/SaturationStep';
+import type { ToneStep } from '@roman-explorer/shared/@types/processingRecipe/steps/ToneStep';
+import { IDENTITY_CURVE } from '../../processingRecipes/steps/toneStep.constants';
 
 /**
  * Placeholders for a filter with no pooled stats yet. Its layer is not `measured`, so its floats wait and its

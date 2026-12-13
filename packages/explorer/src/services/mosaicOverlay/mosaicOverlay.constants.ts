@@ -5,7 +5,7 @@ import {
 } from '@roman-explorer/data/utils/levels/levels.constants';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
+import type { StretchStep } from '@roman-explorer/shared/@types/processingRecipe/steps/StretchStep';
 import type { MosaicDisplay } from '../../@types/mosaic/MosaicDisplay';
 import type { OverlayScene } from '../../@types/overlay/OverlayScene';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';

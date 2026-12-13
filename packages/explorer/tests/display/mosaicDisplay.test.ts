@@ -1,21 +1,24 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
-import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/steps/NormaliseStep';
+import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
+import type { NormaliseStep } from '@roman-explorer/shared/@types/processingRecipe/steps/NormaliseStep';
 import { describe, expect, it } from 'vitest';
-import nasaCarina from '../../src/recipes/presets/nasa-carina.json';
-import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
-import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
+import nasaCarina from '../../src/processingRecipes/presets/nasa-carina.json';
+import { STEP_REGISTRY } from '../../src/processingRecipes/processingRecipes.constants';
+import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
 
-const spreadHues = RECIPE_INITIAL_STATE.current;
+const spreadHues = PROCESSING_RECIPE_INITIAL_STATE.current;
 // Two equal bins over asinh(v) in [0, 2]: p50 = sinh(1), p99.5 = sinh(1.99).
 const histogram: Histogram = { min: 0, max: 2, counts: [1, 1] };
 const SINH_1 = 1.1752012;
 const SINH_1_99 = 3.5894192;
 
 /** Normalise at p50 → p99.5, whatever the preset holds, with these overrides. */
-function withNormalise(recipe: Recipe, perFilter: NormaliseStep['perFilter']): Recipe {
+function withNormalise(
+    recipe: ProcessingRecipe,
+    perFilter: NormaliseStep['perFilter'],
+): ProcessingRecipe {
     const steps = recipe.steps.map((s) =>
         s.kind === 'normalise' ? { ...s, low: 50, high: 99.5, perFilter } : s,
     );
@@ -78,8 +81,8 @@ describe('mosaicDisplay', () => {
             [1, 0, 0],
         ];
         const grouped = mosaicDisplay(
-            nasaCarina as Recipe,
-            (nasaCarina as Recipe).mix ?? [],
+            nasaCarina as ProcessingRecipe,
+            (nasaCarina as ProcessingRecipe).mix ?? [],
             {},
             {},
             {},

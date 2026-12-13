@@ -1,4 +1,7 @@
-import { CURRENT_WRITERS, MIX_WRITERS } from '../recipe/recipeWriters.constants';
+import {
+    CURRENT_WRITERS,
+    MIX_WRITERS,
+} from '../processingRecipe/processingRecipeWriters.constants';
 import { selectionChanged, selectionCleared } from '../selection/actions';
 import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
 import { mosaicRetried, offsetsMeasured, statsMeasured } from './actions';

@@ -1,8 +1,8 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { CombineStep } from '@roman-explorer/shared/@types/recipe/steps/CombineStep';
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/recipe/steps/LocalContrastStep';
-import type { SaturationStep } from '@roman-explorer/shared/@types/recipe/steps/SaturationStep';
-import type { StretchStep } from '@roman-explorer/shared/@types/recipe/steps/StretchStep';
+import type { CombineStep } from '@roman-explorer/shared/@types/processingRecipe/steps/CombineStep';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
+import type { SaturationStep } from '@roman-explorer/shared/@types/processingRecipe/steps/SaturationStep';
+import type { StretchStep } from '@roman-explorer/shared/@types/processingRecipe/steps/StretchStep';
 import type { LayerParams } from '../overlay/LayerParams';
 import type { AnchorLayer } from './AnchorLayer';
 import type { ToneParams } from './ToneParams';

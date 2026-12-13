@@ -1,11 +1,11 @@
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { runSaga, stdChannel } from 'redux-saga';
 import type { Action } from '@reduxjs/toolkit';
 import { expect, test, vi } from 'vitest';
-import type { RecipeState } from '../../src/@types/store/RecipeState';
+import type { ProcessingRecipeState } from '../../src/@types/store/ProcessingRecipeState';
 import type { MosaicState } from '../../src/@types/store/MosaicState';
 import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
@@ -16,9 +16,9 @@ import { createSkycellCache } from '../../src/services/skycellCache/skycellCache
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
-import { mixChanged } from '../../src/store/recipe/actions';
-import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
-import { recipeSlice } from '../../src/store/recipe/recipeSlice';
+import { mixChanged } from '../../src/store/processingRecipe/actions';
+import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
+import { processingRecipeSlice } from '../../src/store/processingRecipe/processingRecipeSlice';
 import { selectionChanged } from '../../src/store/selection/actions';
 
 const selected = vi.hoisted(() => ({ cells: [] as unknown[] }));
@@ -61,10 +61,17 @@ function start() {
         clear: vi.fn(),
     };
     const mix: MixLayer[] = [{ filter: 'F129' }, { filter: 'F158' }];
-    const state: { recipe: RecipeState; mosaic: MosaicState; [key: string]: unknown } = {
+    const state: {
+        processingRecipe: ProcessingRecipeState;
+        mosaic: MosaicState;
+        [key: string]: unknown;
+    } = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
-        recipe: { ...RECIPE_INITIAL_STATE, current: { ...RECIPE_INITIAL_STATE.current, mix } },
+        processingRecipe: {
+            ...PROCESSING_RECIPE_INITIAL_STATE,
+            current: { ...PROCESSING_RECIPE_INITIAL_STATE.current, mix },
+        },
         mosaic: MOSAIC_INITIAL_STATE,
     };
     // The real stream: a manifest arrives for every coadd asked, its chunks and edges fail.
@@ -106,7 +113,7 @@ function start() {
     const toggle = async (filters: string[]) => {
         mark();
         const action = mixChanged(filters.map((filter) => ({ filter })));
-        state.recipe = recipeSlice.reducer(state.recipe, action);
+        state.processingRecipe = processingRecipeSlice.reducer(state.processingRecipe, action);
         channel.put(action);
         await tick();
     };

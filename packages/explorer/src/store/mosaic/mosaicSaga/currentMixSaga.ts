@@ -1,8 +1,8 @@
 import { select } from 'redux-saga/effects';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { mixFor } from '../../../utils/color/mixFor';
 import { coverageByFilter } from '../../../utils/selection/coverageByFilter';
-import { selectMix } from '../../recipe/selectors/selectMix';
+import { selectMix } from '../../processingRecipe/selectors/selectMix';
 import { currentSkycellsSaga } from './currentSkycellsSaga';
 
 /** The mix the selected area shows: the recipe's less the filters the area lacks, or the area's default. */

@@ -1,4 +1,4 @@
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/recipe/steps/LocalContrastStep';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
 import type { OverlayView } from '../../@types/overlay/OverlayView';
 import { contrastFrame } from './contrastFrame';
 

@@ -1,0 +1,120 @@
+/**
+ * StepField — one editable field of a recipe step, drawn from its FieldSpec. The exposure
+ * controls and the step editor share it, so a field looks and behaves the same in both.
+ * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
+ * A disabled number field says why under its slider (`disabledNote`); a choice option that would
+ * break a cross-step rule is disabled and named under the select (`blocked`).
+ */
+
+import { useId } from 'react';
+import type { ReactNode } from 'react';
+import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
+import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpec';
+import CurveField from '../CurveField/CurveField';
+import { blockedNotes } from '../../../utils/processingRecipe/editor/blockedNotes';
+import { toThreeSignificant } from '../../../utils/processingRecipe/editor/toThreeSignificant';
+import { LOG_DISPLAYED, LOG_SLIDER_STEPS } from './StepField.constants';
+import styles from './StepField.module.css';
+
+/**
+ * Props of one step field, drawn by its FieldSpec's type.
+ * `value` is the step's current param; a number spec given a non-number draws nothing.
+ * A log-scale number reaches `onChange` rounded to three significant figures.
+ */
+export type StepFieldProps = {
+    readonly spec: FieldSpec;
+    readonly value: unknown;
+    readonly onChange: (value: unknown) => void;
+    readonly disabled?: boolean;
+    /** Choice options whose pick would add an issue, each with the note naming it. */
+    readonly blocked?: Record<string, string>;
+};
+
+function StepField({
+    spec,
+    value,
+    onChange,
+    disabled = false,
+    blocked = {},
+}: StepFieldProps): ReactNode {
+    const selectId = useId();
+    const notesId = useId();
+    if (spec.type === 'choice') {
+        const notes = blockedNotes(spec, blocked);
+        return (
+            <div className={styles.root}>
+                <label className={styles.label} htmlFor={selectId}>
+                    {spec.label}
+                </label>
+                <select
+                    id={selectId}
+                    aria-describedby={notes.length > 0 ? notesId : undefined}
+                    className={styles.select}
+                    value={String(value)}
+                    onChange={(e) => onChange(e.target.value)}
+                >
+                    {spec.options.map(({ value: option, label }) => (
+                        <option
+                            key={option}
+                            value={option}
+                            disabled={Object.hasOwn(blocked, option)}
+                        >
+                            {label}
+                        </option>
+                    ))}
+                </select>
+                {notes.length > 0 && (
+                    <div id={notesId} className={styles.blockedNotes}>
+                        {notes.map((note) => (
+                            <p key={note} className={styles.note}>
+                                {note}
+                            </p>
+                        ))}
+                    </div>
+                )}
+            </div>
+        );
+    }
+    if (spec.type === 'curve') {
+        return Array.isArray(value) ? (
+            <CurveField label={spec.label} curve={value} onChange={onChange} />
+        ) : null;
+    }
+    if (spec.type !== 'number' || typeof value !== 'number') return null;
+    const min = Math.log10(spec.min);
+    const max = Math.log10(spec.max);
+    const slider =
+        spec.scale === 'linear' ? (
+            <Slider
+                label={spec.label}
+                value={value}
+                min={spec.min}
+                max={spec.max}
+                step={spec.step}
+                format={spec.unit ? (v) => `${v}${spec.unit}` : undefined}
+                onChange={onChange}
+                disabled={disabled}
+            />
+        ) : (
+            <Slider
+                label={spec.label}
+                value={Math.log10(value)}
+                min={min}
+                max={max}
+                step={(max - min) / LOG_SLIDER_STEPS}
+                format={(position) => `${toThreeSignificant(10 ** position)}${spec.unit ?? ''}`}
+                displayed={LOG_DISPLAYED}
+                onChange={(position) => onChange(toThreeSignificant(10 ** position))}
+                disabled={disabled}
+            />
+        );
+    if (!disabled || !spec.disabledNote) return slider;
+    return (
+        <div className={styles.noted}>
+            {slider}
+            <p className={styles.note}>{spec.disabledNote}</p>
+        </div>
+    );
+}
+
+export default StepField;

@@ -1,4 +1,4 @@
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { defaultMix } from './defaultMix';
 

@@ -3,7 +3,7 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import CollapsibleSection from '@roman-explorer/shared/components/common/CollapsibleSection/CollapsibleSection';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import type { MixPick } from '../../@types/color/MixPick';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
@@ -47,7 +47,7 @@ export type AreaPanelProps = {
     readonly colormap?: boolean;
     readonly mosaic: MosaicState;
     /** The recipe row and exposure controls; WebGPU's absence replaces them with a notice. */
-    readonly recipeControls: ReactNode;
+    readonly processingRecipeControls: ReactNode;
     /** The step editor, folded under the status line; it goes with the controls when WebGPU is missing. */
     readonly steps: ReactNode;
     readonly devServer: boolean;
@@ -68,7 +68,7 @@ function AreaPanel({
     luminance,
     colormap,
     mosaic,
-    recipeControls,
+    processingRecipeControls,
     steps,
     devServer,
     onPick,
@@ -127,7 +127,7 @@ function AreaPanel({
                                 {NO_WEBGPU_TEXT}
                             </p>
                         ) : (
-                            recipeControls
+                            processingRecipeControls
                         )}
                         <MosaicStatus
                             mosaic={mosaic}

@@ -4,15 +4,15 @@ import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { followDisplaySaga } from '../../src/store/mosaic/mosaicSaga/followDisplaySaga';
-import { stepPatched } from '../../src/store/recipe/actions';
-import { recipeSlice } from '../../src/store/recipe/recipeSlice';
+import { stepPatched } from '../../src/store/processingRecipe/actions';
+import { processingRecipeSlice } from '../../src/store/processingRecipe/processingRecipeSlice';
 
 const action = stepPatched({ kind: 'display', patch: { opacity: 0.3 } });
 // The reducer has already run when the saga sees the action, so the state holds the new value.
 const state = {
     selection: { current: { kind: 'none' } },
     skycells: { area: { status: 'ready' } },
-    recipe: recipeSlice.reducer(undefined, action),
+    processingRecipe: processingRecipeSlice.reducer(undefined, action),
     mosaic: MOSAIC_INITIAL_STATE,
 };
 

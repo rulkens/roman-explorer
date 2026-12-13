@@ -2,7 +2,7 @@ import type { LevelImage } from '@roman-explorer/data/@types/levels/LevelImage';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { Action } from '@reduxjs/toolkit';
-import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { runSaga, stdChannel } from 'redux-saga';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { MosaicState } from '../../src/@types/store/MosaicState';
@@ -16,7 +16,7 @@ import {
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { measureSaga } from '../../src/store/mosaic/measureSaga';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
-import { mixChanged } from '../../src/store/recipe/actions';
+import { mixChanged } from '../../src/store/processingRecipe/actions';
 import { selectionChanged } from '../../src/store/selection/actions';
 import { manifestAt } from '../levels/seams.helpers';
 
@@ -56,7 +56,7 @@ function start(planned: string[], cached: string[] = planned) {
         mosaic,
         selection: { current: { kind: 'skycells', names } },
         skycells: { area: { status: 'ready' } },
-        recipe: { current: { mix: layers } },
+        processingRecipe: { current: { mix: layers } },
     });
     const channel = stdChannel();
     const dispatched: Action[] = [];
