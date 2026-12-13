@@ -3,11 +3,11 @@ import type { TanWcs } from './TanWcs';
 import type { CoaddRef } from './CoaddRef';
 import type { Histogram } from './Histogram';
 import type { SigmaGrid } from './SigmaGrid';
-import type { SkyGrid } from './SkyGrid';
 
 /**
  * What a client needs before asking for chunks; `histogram` is of `HISTOGRAM_LEVEL`, `edgeBin` the edges file's
- * binning, `sigma` each level's sky noise, `sky` the sky level's shape on `HISTOGRAM_LEVEL`.
+ * binning, `sigma` each level's sky noise. Early v4 manifests also carry a `sky` grid, unread (the sky surface
+ * was dropped: its node rejection could not tell sky steps from galaxy light), so it took no version bump.
  */
 export type LevelManifest = {
     format: 'rx-levels';
@@ -22,5 +22,4 @@ export type LevelManifest = {
     histogram: Histogram;
     edgeBin: number;
     sigma: SigmaGrid;
-    sky: SkyGrid;
 };

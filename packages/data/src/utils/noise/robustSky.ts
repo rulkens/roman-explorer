@@ -42,7 +42,7 @@ function mad(sorted: Float32Array, lo: number, hi: number, m: number): number {
 
 /**
  * Sky level and σ of `values` under sources: σ = MAD_TO_SIGMA · MAD, `sky` the median of the last
- * window (the sky grid needs both from one clip), clipping |v − median| > SIGMA_CLIP · σ
+ * window, clipping |v − median| > SIGMA_CLIP · σ
  * until nothing more drops or SIGMA_CLIP_ITERATIONS pass. Sorting once makes each clip a
  * narrower window. Non-finite values are ignored; null when fewer than `minCount` remain or σ is 0.
  */

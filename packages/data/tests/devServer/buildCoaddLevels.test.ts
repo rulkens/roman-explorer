@@ -59,9 +59,6 @@ test('a build writes every chunk, the edges and the manifest', async () => {
 
     expect(manifest.levels).toBe(6);
     expect(manifest.sigma.levels.map((grid) => grid.length)).toEqual([36, 36, 36, 36, 36, 36]);
-    expect([manifest.sky.nodes, manifest.sky.level, manifest.sky.values.length]).toEqual([
-        7, 2, 49,
-    ]);
     expect(manifest.chunkPx).toBe(600);
     expect(manifest.filter).toBe('F158');
     expect(manifest.wcs.crpix).toEqual([-40800.5, 50399.5]);
