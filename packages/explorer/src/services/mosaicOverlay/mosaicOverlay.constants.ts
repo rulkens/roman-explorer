@@ -70,9 +70,10 @@ const SUMMED: GPUBlendState = {
     color: { srcFactor: 'one', dstFactor: 'one' },
     alpha: { srcFactor: 'one', dstFactor: 'one' },
 };
-/** Accumulate's target, one colour group at a time, then the luminance filter into a second one: r Σn, g Σ1 over
- * members with a finite sample, b Σsoftness. */
+/** Accumulate's target, one colour group at a time: r Σn, g Σ1 over members with a finite sample, b Σsoftness. */
 export const GROUP_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
+/** The luminance filter sums as a colour group does, into its own texture; the resolve reads it, no composite. */
+export const LUMINANCE_TARGET = GROUP_TARGET;
 /** The composite's pair, summed over groups: rgb the weighted stretched values and alpha the weight, so the resolve
  * can divide by the weight; r16float Σ softness · mean(weight), which the resolve divides by alpha. */
 export const COMPOSITE_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };

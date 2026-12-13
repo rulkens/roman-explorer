@@ -16,6 +16,7 @@ import { FILTER_CHART_GEOMETRY } from '../FilterChart.constants';
 import FilterColourMenu from '../FilterColourMenu/FilterColourMenu';
 import {
     FILTER_COLOUR_AUTO,
+    FILTER_COLOUR_LUMINANCE_NOTE,
     FILTER_COLOUR_OFF,
 } from '../FilterColourMenu/FilterColourMenu.constants';
 import { pickName } from '../../../utils/color/pickName';
@@ -28,10 +29,20 @@ export type FilterBandProps = {
     /** 'off' when the filter has no layer in the mix. */
     readonly pick: MixPick;
     readonly autoColour?: Vec3;
+    /** The luminance step's filter, mixed: its colour menu offers Off only. */
+    readonly luminance: boolean;
     readonly onPick?: (pick: MixPick) => void;
 };
 
-function FilterBand({ layout, label, lit, pick, autoColour, onPick }: FilterBandProps): ReactNode {
+function FilterBand({
+    layout,
+    label,
+    lit,
+    pick,
+    autoColour,
+    luminance,
+    onPick,
+}: FilterBandProps): ReactNode {
     const { hit } = layout;
     const menuId = useId();
     return (
@@ -68,13 +79,19 @@ function FilterBand({ layout, label, lit, pick, autoColour, onPick }: FilterBand
                         className={styles.hit}
                         popoverTarget={menuId}
                         aria-haspopup="listbox"
-                        aria-label={`${label}, ${pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF)}`}
+                        aria-label={[
+                            label,
+                            luminance
+                                ? FILTER_COLOUR_LUMINANCE_NOTE
+                                : pickName(pick, FILTER_COLOUR_AUTO, FILTER_COLOUR_OFF),
+                        ].join(', ')}
                     />
                     <FilterColourMenu
                         id={menuId}
                         filter={layout.filter}
                         pick={pick}
                         autoColour={autoColour}
+                        luminance={luminance}
                         onPick={onPick}
                     />
                 </foreignObject>

@@ -4,7 +4,8 @@ import type { FieldState } from '../../@types/recipe/FieldState';
 /**
  * A number field's `showWhen` tested on the drawn steps (`readDrawn`) and on the recipe (`read`): shown where it
  * draws, disabled where only the recipe asks for it, hidden otherwise. The two differ only where data is missing
- * (drawnStep), so with σ this is the plain showWhen rule. Every field of an idle step is disabled: it draws nothing.
+ * (drawnStep), so with σ this is the plain showWhen rule. An idle step's number fields are disabled (it draws nothing);
+ * its choices stay live, since a choice (Luminance's filter) can be what makes it draw again.
  */
 export function fieldState(
     spec: FieldSpec,
@@ -12,7 +13,7 @@ export function fieldState(
     readDrawn: (key: string) => unknown,
     idle: boolean,
 ): FieldState {
-    if (idle) return 'disabled';
+    if (idle && spec.type === 'number') return 'disabled';
     if (spec.type !== 'number' || !spec.showWhen) return 'shown';
     const { key, equals } = spec.showWhen;
     if (readDrawn(key) === equals) return 'shown';

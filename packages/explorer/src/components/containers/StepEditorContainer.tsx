@@ -37,6 +37,8 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const sigmaAvailable = useAppSelector(selectSigmaAvailable);
 
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
+    const luminance = luminanceFilter(recipe);
+    const hued = useMemo(() => filters.filter((f) => f !== luminance), [filters, luminance]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
     const { low, high } = stepOf(recipe, 'normalise');
     const measured = useMemo(
@@ -71,7 +73,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
         // A patch merges, so the old mode's fields would linger: start the step afresh.
         // Fixed starts from the spread hues, the colours on screen unless a map was.
         const mode = value as ColourMode['mode'];
-        const colours = layerColours(COLOUR_MODES.spread, mix, luminanceFilter(recipe));
+        const colours = layerColours(COLOUR_MODES.spread, mix, luminance);
         const patch = mode === 'fixed' ? { ...COLOUR_MODES.fixed, colours } : COLOUR_MODES[mode];
         dispatch(stepReset('colour'));
         dispatch(stepPatched({ kind: 'colour', patch }));
@@ -102,6 +104,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
             steps={recipe.steps}
             summaries={summaries}
             filters={filters}
+            hued={hued}
             measured={measured}
             sigmaAvailable={sigmaAvailable}
             idles={idles}

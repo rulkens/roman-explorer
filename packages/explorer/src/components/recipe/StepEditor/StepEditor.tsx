@@ -22,6 +22,8 @@ export type StepEditorProps = {
     /** Per step in the recipe; a step it lacks is switched off. */
     readonly summaries: Partial<Record<StepKind, string>>;
     readonly filters: FilterId[];
+    /** The filters that take a colour: `filters` less the luminance step's. */
+    readonly hued: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
     /** Why an enabled step draws nothing now, per kind; a kind it lacks draws. */
@@ -41,6 +43,7 @@ function StepEditor({
     steps,
     summaries,
     filters,
+    hued,
     measured,
     sigmaAvailable,
     idles,
@@ -82,6 +85,7 @@ function StepEditor({
                             <StepFields
                                 step={step}
                                 filters={filters}
+                                hued={hued}
                                 measured={measured}
                                 sigmaAvailable={sigmaAvailable}
                                 idle={idles[kind] ?? null}

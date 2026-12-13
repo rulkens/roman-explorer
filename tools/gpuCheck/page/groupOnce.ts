@@ -3,6 +3,7 @@ import {
     FULLSCREEN_VERTICES,
     GROUP_RECORD_BYTES,
     GROUP_TARGET,
+    LUMINANCE_TARGET,
     RECORD_STRIDE_BYTES,
     SOFTNESS_TARGET,
 } from '../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
@@ -94,7 +95,7 @@ export async function groupOnce(
         device.queue.submit([encoder.finish()]);
     });
 
-    const lit = sized(GROUP_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
+    const lit = sized(LUMINANCE_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
     accumulateOnce(device, accumulate, { display: shown, members: luminance }, lit);
 
     const [tx, ty] = CHECK_TEXEL;

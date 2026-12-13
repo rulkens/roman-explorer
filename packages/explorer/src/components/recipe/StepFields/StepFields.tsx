@@ -25,9 +25,11 @@ import styles from './StepFields.module.css';
 export type StepFieldsProps = {
     readonly step: Step;
     readonly filters: FilterId[];
+    /** The filters that take a colour: `filters` less the luminance step's. */
+    readonly hued: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
-    /** Why the step draws nothing now: its fields are disabled and this is said under them. */
+    /** Why the step draws nothing now: its number fields are disabled and this is said under them. */
     readonly idle: string | null;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
@@ -42,6 +44,7 @@ export type StepFieldsProps = {
 function StepFields({
     step,
     filters,
+    hued,
     measured,
     sigmaAvailable,
     idle,
@@ -73,7 +76,7 @@ function StepFields({
                     <FilterColours
                         key={spec.key}
                         label={spec.label}
-                        filters={filters}
+                        filters={hued}
                         colours={values[spec.key] as Record<FilterId, Vec3>}
                         onChange={onFilterColour}
                     />

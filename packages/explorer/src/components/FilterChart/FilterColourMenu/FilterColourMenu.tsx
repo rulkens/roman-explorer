@@ -4,8 +4,9 @@
  * dismissal, and focus back on the band whenever it closes from inside; this file adds the listbox keys.
  */
 
+import cx from 'classnames';
 import type { CSSProperties, KeyboardEvent, ReactNode, ToggleEvent } from 'react';
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { MixPick } from '../../../@types/color/MixPick';
 import { cssRgb } from '../../../utils/color/css/cssRgb';
@@ -13,6 +14,7 @@ import { pickName } from '../../../utils/color/pickName';
 import { samePick } from '../../../utils/color/samePick';
 import {
     FILTER_COLOUR_AUTO,
+    FILTER_COLOUR_LUMINANCE_NOTE,
     FILTER_COLOUR_OFF,
     FILTER_COLOUR_PICKS,
     FILTER_COLOUR_SELECTED_MARK,
@@ -28,6 +30,8 @@ export type FilterColourMenuProps = {
     readonly pick: MixPick;
     /** What Auto draws under the recipe (a preset may fix it), shown as Auto's swatch. */
     readonly autoColour?: Vec3;
+    /** The luminance step's filter: it takes no hue, so every option but Off is disabled, and the menu says why. */
+    readonly luminance?: boolean;
     readonly onPick: (pick: MixPick) => void;
 };
 
@@ -36,13 +40,17 @@ function FilterColourMenu({
     filter,
     pick,
     autoColour,
+    luminance = false,
     onPick,
 }: FilterColourMenuProps): ReactNode {
     const root = useRef<HTMLDivElement>(null);
+    const noteId = useId();
     const items = useRef<HTMLLIElement[]>([]);
     const selected = FILTER_COLOUR_PICKS.findIndex((option) => samePick(option, pick));
     const close = () => root.current?.matches(':popover-open') && root.current.hidePopover();
+    const dead = (option: MixPick) => luminance && option !== 'off';
     const choose = (option: MixPick) => {
+        if (dead(option)) return;
         onPick(option);
         close();
     };
@@ -82,7 +90,17 @@ function FilterColourMenu({
             // Tab leaves the menu for the next band; the menu goes with it.
             onBlur={(event) => !root.current?.contains(event.relatedTarget) && close()}
         >
-            <ul className={styles.list} role="listbox" aria-label={filterColourMenuLabel(filter)}>
+            {luminance && (
+                <p id={noteId} className={styles.note}>
+                    {FILTER_COLOUR_LUMINANCE_NOTE}
+                </p>
+            )}
+            <ul
+                className={styles.list}
+                role="listbox"
+                aria-label={filterColourMenuLabel(filter)}
+                aria-describedby={luminance ? noteId : undefined}
+            >
                 {FILTER_COLOUR_PICKS.map((option, i) => {
                     const swatch =
                         option === 'auto' ? autoColour : option === 'off' ? undefined : option;
@@ -92,9 +110,10 @@ function FilterColourMenu({
                             ref={(item) => {
                                 if (item) items.current[i] = item;
                             }}
-                            className={styles.option}
+                            className={cx(styles.option, dead(option) && styles.disabled)}
                             role="option"
                             aria-selected={i === selected}
+                            aria-disabled={dead(option) || undefined}
                             tabIndex={-1}
                             onClick={() => choose(option)}
                         >

@@ -35,6 +35,8 @@ export type FilterChartProps = {
     readonly mix: MixLayer[];
     /** What each mixed filter draws as; the colour menu shows it beside Auto while Auto is the pick. */
     readonly colours?: Record<FilterId, Vec3>;
+    /** The mixed filter the luminance step takes (no colour of its own), else null. */
+    readonly luminance?: FilterId | null;
     /** Absent: display only. */
     readonly onPick?: (filter: string, pick: MixPick) => void;
 };
@@ -44,6 +46,7 @@ function FilterChart({
     skycellCount,
     mix,
     colours,
+    luminance = null,
     onPick,
 }: FilterChartProps): ReactNode {
     const geometry = FILTER_CHART_GEOMETRY;
@@ -76,6 +79,7 @@ function FilterChart({
                         lit={covered !== undefined}
                         pick={layer ? (layer.color ?? 'auto') : 'off'}
                         autoColour={layer && !layer.color ? colours?.[layer.filter] : undefined}
+                        luminance={layout.filter === luminance}
                         onPick={onPick && ((pick) => onPick(layout.filter, pick))}
                     />
                 );

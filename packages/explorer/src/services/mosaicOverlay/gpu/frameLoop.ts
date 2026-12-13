@@ -10,6 +10,7 @@ import {
     GROUP_RECORD_BYTES,
     GROUP_TARGET,
     INITIAL_DRAW_CAPACITY,
+    LUMINANCE_TARGET,
     RECORD_STRIDE_BYTES,
     SOFTNESS_TARGET,
     VIEW_BYTES,
@@ -70,7 +71,7 @@ export function startFrameLoop(
         canvas.style.width = `${size[0]}px`;
         canvas.style.height = `${size[1]}px`;
         targets.forEach((texture) => texture.destroy());
-        targets = [GROUP_TARGET, COMPOSITE_TARGET, SOFTNESS_TARGET, GROUP_TARGET].map(
+        targets = [GROUP_TARGET, COMPOSITE_TARGET, SOFTNESS_TARGET, LUMINANCE_TARGET].map(
             ({ format }) =>
                 device.createTexture({
                     size: [width, height],

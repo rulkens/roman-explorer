@@ -11,6 +11,7 @@ import { measuredRange } from './measuredRange';
 import { UNMEASURED_SKY, UNMEASURED_SPREAD } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
 import { luminanceFilter } from '../recipe/luminanceFilter';
+import { mixedLuminance } from '../recipe/mixedLuminance';
 import { stepOf } from '../recipe/stepOf';
 
 /**
@@ -30,9 +31,8 @@ export function mosaicDisplay(
     const colour = stepOf(recipe, 'colour');
     const { kind: _kind, ...stretch } = stepOf(recipe, 'stretch');
     const { gain, opacity } = stepOf(recipe, 'display');
-    const luminance = luminanceFilter(recipe);
+    const luminance = mixedLuminance(luminanceFilter(recipe), mix);
     const groups = layerGroups(layerColours(colour, mix, luminance), mix, luminance);
-    const mixed = mix.some((l) => l.filter === luminance);
 
     const layers = mix.flatMap(({ filter }): LayerParams[] => {
         const group = groups.groupOf[filter];
@@ -63,6 +63,6 @@ export function mosaicDisplay(
         fade: recipe.steps.find((step) => step.kind === 'fade')?.k ?? null,
         gain,
         opacity,
-        luminance: mixed ? stepOf(recipe, 'luminance').amount : 0,
+        luminance: luminance ? stepOf(recipe, 'luminance').amount : 0,
     };
 }

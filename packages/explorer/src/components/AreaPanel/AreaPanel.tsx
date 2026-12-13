@@ -92,6 +92,7 @@ function AreaPanel({
                             skycellCount={skycellCount}
                             mix={mix}
                             colours={colours}
+                            luminance={luminance}
                             onPick={onPick}
                         />
                         {mix.length === 0 ? (

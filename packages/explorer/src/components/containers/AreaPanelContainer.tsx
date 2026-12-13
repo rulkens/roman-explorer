@@ -7,6 +7,7 @@ import { useAppDispatch, useAppSelector, useSkycellCache } from '../../store/hoo
 import { layerColours } from '../../utils/color/layerColours';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
 import { mixFor } from '../../utils/color/mixFor';
+import { mixedLuminance } from '../../utils/recipe/mixedLuminance';
 import { coverageByFilter } from '../../utils/selection/coverageByFilter';
 import { formatExposure } from '../../utils/selection/formatExposure';
 import { programIds } from '../../utils/selection/programIds';
@@ -50,7 +51,7 @@ function AreaPanelContainer(): ReactNode {
         () => layerColours(colourStep, shown, luminance),
         [colourStep, shown, luminance],
     );
-    const shownLuminance = shown.some((l) => l.filter === luminance) ? luminance : null;
+    const shownLuminance = mixedLuminance(luminance, shown);
     if (selection.kind === 'none') return null;
 
     return (

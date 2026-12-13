@@ -62,8 +62,21 @@
     grid-column: 3;
 }
 
+/* A dead option keeps its place and focus (the keys still walk it) but reads as off and takes no pick. */
+.disabled {
+    cursor: default;
+    opacity: 0.5;
+}
+
+.note {
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--color-fg-dim);
+}
+
 @media (hover: hover) {
-    .option:hover {
+    .option:not(.disabled):hover {
         background: var(--surface-control-hover);
     }
 }
