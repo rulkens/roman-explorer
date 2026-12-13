@@ -20,10 +20,11 @@ fn balanceColour(c: vec3f, s: vec3f, w: vec3f) -> vec3f {
 @fragment fn fs_resolve(@builtin(position) pos: vec4f) -> @location(0) vec4f {
     let at = vec2i(pos.xy);
     let s = textureLoad(summed, at, 0);
-    if (s.a <= 0.0) {
+    let l = textureLoad(luminance, at, 0);
+    if (s.a <= 0.0 && !lumLanded(l, display)) {
         return vec4f(0.0); // no data: the output pass leaves Aladin showing through
     }
-    var c = resolveColour(s, textureLoad(softnesses, at, 0).r, textureLoad(luminance, at, 0), display);
+    var c = resolveColour(s, textureLoad(softnesses, at, 0).r, l, display);
     // Balance off: the anchor texels are whatever a past frame left, so they are not read into the colour.
     let sky = textureLoad(anchors, vec2i(0, 0), 0).rgb;
     let white = textureLoad(anchors, vec2i(1, 0), 0).rgb;

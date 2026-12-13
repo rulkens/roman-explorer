@@ -112,31 +112,42 @@ fn groupContribution(members: vec3f, weight: vec3f, d: Display) -> GroupSum {
     return GroupSum(vec4f(rgb, w), soft * w);
 }
 
-// A covered texel's display-linear colour (sum.a > 0): weighted mean, Screen, Lupton or colormap, then luminance.
-// `softSum` and `lum` are the softness and luminance targets' texels. No gain, no balance: the caller applies them.
+// Whether a luminance sample landed on the texel (g 0 is none); amount 0 (step absent) is the identity.
+fn lumLanded(lum: vec4f, d: Display) -> bool {
+    return d.lumAmount > 0.0 && lum.g > 0.0;
+}
+
+// A texel's display-linear colour where colour (sum.a > 0) or luminance (lumLanded) landed: weighted mean, Screen,
+// Lupton or colormap, then luminance. `softSum` and `lum` are the softness and luminance targets' texels. No gain, no
+// balance: the caller applies them.
 fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f {
-    var c = sum.rgb / sum.a;
-    if (d.combine == COMBINE_SCREEN) {
-        c = 1.0 - exp(-c);
-    }
-    let mean = (c.r + c.g + c.b) / 3.0;
-    if (d.combine == COMBINE_LUPTON) {
-        // Lupton: stretch the shared intensity and scale every channel by the same factor, keeping hue. The
-        // softness is the groups' weight-mean (d.softness everywhere in fixed mode). The channels scale from
-        // black, not 0, so a black below the sky lifts a pixel whose mean is negative.
-        let soft = softSum / sum.a;
-        let above = mean - d.black;
-        c = select(vec3f(0.0), (c - d.black) * stretch(mean, d, soft) / above, above > 0.0);
-    } else if (d.colormap == COLORMAP_AFMHOT) {
-        c = clamp(vec3f(2.0 * mean, 2.0 * mean - 0.5, 2.0 * mean - 1.0), vec3f(0.0), vec3f(1.0));
-    } else if (d.colormap == COLORMAP_GREY) {
-        c = vec3f(mean);
+    var c = vec3f(0.0);
+    if (sum.a > 0.0) {
+        c = sum.rgb / sum.a;
+        if (d.combine == COMBINE_SCREEN) {
+            c = 1.0 - exp(-c);
+        }
+        let mean = (c.r + c.g + c.b) / 3.0;
+        if (d.combine == COMBINE_LUPTON) {
+            // Lupton: stretch the shared intensity and scale every channel by the same factor. The channels scale
+            // from black, not 0 (Lupton 2004 subtracts the sky), so the hue kept is that of the colour above black:
+            // a black off 0 shifts the raw channel ratios, and a black below the sky lifts a pixel whose mean is
+            // negative. The softness is the groups' weight-mean (d.softness everywhere in fixed mode).
+            let soft = softSum / sum.a;
+            let above = mean - d.black;
+            c = select(vec3f(0.0), (c - d.black) * stretch(mean, d, soft) / above, above > 0.0);
+        } else if (d.colormap == COLORMAP_AFMHOT) {
+            c = clamp(vec3f(2.0 * mean, 2.0 * mean - 0.5, 2.0 * mean - 1.0), vec3f(0.0), vec3f(1.0));
+        } else if (d.colormap == COLORMAP_GREY) {
+            c = vec3f(mean);
+        }
     }
     // LRGB: the luminance filter's stretched mean sets the pixel's luma, its chromaticity kept (as Lupton keeps hue).
-    // Where no luminance sample landed (g 0) the colour stands alone; amount 0 (step absent) is the identity.
-    if (d.lumAmount > 0.0 && lum.g > 0.0) {
+    // Where only one of the two landed it stands alone: colour as it is, luminance as grey.
+    if (lumLanded(lum, d)) {
         let y = dot(c, LUMA);
-        let yt = mix(y, stretch(lum.r / lum.g, d, lum.b / lum.g), d.lumAmount);
+        let l = stretch(lum.r / lum.g, d, lum.b / lum.g);
+        let yt = select(l, mix(y, l, d.lumAmount), sum.a > 0.0);
         c = select(vec3f(yt), c * yt / y, y > LUMA_MIN);
     }
     return c;

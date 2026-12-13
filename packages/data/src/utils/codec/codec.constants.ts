@@ -1,5 +1,8 @@
 /** Both chunk formats: magic, then width, height, gutter as u32 LE, then width × height values LE. */
 export const CHUNK_HEADER_BYTES = 16;
+export const CHUNK_WIDTH_OFFSET = 4;
+export const CHUNK_HEIGHT_OFFSET = 8;
+export const CHUNK_GUTTER_OFFSET = 12;
 /** f32 values: the edges file. */
 export const F32_CHUNK_MAGIC = 'RXL1';
 /** f16 values: level chunks on disk and on the wire. */

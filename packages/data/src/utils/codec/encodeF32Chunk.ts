@@ -6,6 +6,8 @@ import { allocChunk } from './allocChunk';
 export function encodeF32Chunk(chunk: GutteredImage): Uint8Array {
     const bytes = allocChunk(chunk, F32_CHUNK_MAGIC, Float32Array.BYTES_PER_ELEMENT);
     const view = new DataView(bytes.buffer);
-    chunk.data.forEach((v, i) => view.setFloat32(CHUNK_HEADER_BYTES + i * 4, v, true));
+    chunk.data.forEach((v, i) =>
+        view.setFloat32(CHUNK_HEADER_BYTES + i * Float32Array.BYTES_PER_ELEMENT, v, true),
+    );
     return bytes;
 }
