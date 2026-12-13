@@ -10,6 +10,7 @@ import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRe
 import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpec';
 import type { MeasuredRange } from '../../../@types/processingRecipe/MeasuredRange';
 import { toThreeSignificant } from '../../../utils/processingRecipe/editor/toThreeSignificant';
+import FilterNumberInput from './FilterNumberInput/FilterNumberInput';
 import {
     FILTER_HEADING,
     OVERRIDE_HINT,
@@ -69,23 +70,12 @@ function FilterNumbers({
                                 </th>
                                 {specs.map(({ field, label, above = -Infinity }) => (
                                     <td key={field} className={styles.cell}>
-                                        <input
-                                            type="number"
-                                            step="any"
-                                            inputMode="decimal"
-                                            className={styles.input}
+                                        <FilterNumberInput
+                                            value={perFilter[filter]?.[field]}
+                                            above={above}
+                                            label={overrideLabel(filter, label)}
                                             disabled={disabled}
-                                            aria-label={overrideLabel(filter, label)}
-                                            value={perFilter[filter]?.[field] ?? ''}
-                                            onChange={({ target }) => {
-                                                if (target.value === '') onChange(filter, field);
-                                                // parseProcessingRecipe rejects a value at or below `above`: it never enters the processing recipe.
-                                                else if (
-                                                    Number.isFinite(target.valueAsNumber) &&
-                                                    target.valueAsNumber > above
-                                                )
-                                                    onChange(filter, field, target.valueAsNumber);
-                                            }}
+                                            onChange={(value) => onChange(filter, field, value)}
                                         />
                                         <span className={styles.measured}>
                                             {readout(range?.[field])}

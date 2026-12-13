@@ -1,0 +1,20 @@
+/* The Slider's box (11px, so iOS zooms the page when one takes focus, as it does for the
+   Slider's typed value). No spin buttons: they clash with that box, and the arrow keys
+   still step the value. */
+.root {
+    composes: box from '../../../../../../shared/src/components/common/controlChrome.module.css';
+    box-sizing: border-box;
+    inline-size: 100%;
+    appearance: textfield;
+    color: var(--color-fg);
+    font-family: inherit;
+    font-weight: inherit;
+    line-height: inherit;
+    font-variant-numeric: tabular-nums;
+}
+
+.root::-webkit-inner-spin-button,
+.root::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
