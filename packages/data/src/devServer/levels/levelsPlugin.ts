@@ -140,9 +140,12 @@ function gitCommonDir(): string {
     return execFileSync('git', GIT_COMMON_DIR_ARGS, { encoding: 'utf8' }).trim();
 }
 
-/** Dev-only `/levels` endpoints over the float pyramid cache in the main checkout's `.data-cache/levels`. */
+/**
+ * Dev-only `/levels` endpoints over the float pyramid cache in the main checkout's `.data-cache/levels`. Git is
+ * asked for that folder only when the dev server starts: `vite build` loads this plugin too, maybe without git.
+ */
 export function levelsPlugin({
-    root = levelsCacheRoot(gitCommonDir()),
+    root: given,
     reader = createHttpRangeReader(),
 }: LevelsPluginOptions = {}): Plugin {
     return {
@@ -150,6 +153,7 @@ export function levelsPlugin({
         apply: 'serve',
         configureServer(server) {
             const { logger } = server.config;
+            const root = given ?? levelsCacheRoot(gitCommonDir());
             const where = relative(process.cwd(), root);
             cacheBytes(root).then(
                 (bytes) =>
