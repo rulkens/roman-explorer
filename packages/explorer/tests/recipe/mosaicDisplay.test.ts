@@ -4,6 +4,7 @@ import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
 import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/steps/NormaliseStep';
 import { describe, expect, it } from 'vitest';
 import nasaCarina from '../../src/recipes/presets/nasa-carina.json';
+import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
 import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
 import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
 
@@ -126,11 +127,20 @@ describe('mosaicDisplay', () => {
     });
 
     it('tone and saturation are identity without their steps', () => {
-        const absent = mosaicDisplay(spreadHues, [], {}, {}, {});
-        expect(absent.tone.contrast).toBe(1);
-        expect(absent.tone.curve).toEqual([0, 0.25, 0.5, 0.75, 1]);
-        absent.tone.tangents.forEach((m) => expect(m).toBeCloseTo(1, 12));
-        expect(absent.saturation).toEqual({ saturation: 1, vibrance: 0 });
+        // Registry defaults off the identity: an absent step must still draw the identity.
+        const { tone, saturation } = STEP_REGISTRY;
+        const defaults = [tone.defaults, saturation.defaults] as const;
+        tone.defaults = { kind: 'tone', contrast: 1.5, curve: [0.1, 0.3, 0.5, 0.7, 0.9] };
+        saturation.defaults = { kind: 'saturation', saturation: 1.5, vibrance: 0.5 };
+        try {
+            const absent = mosaicDisplay(spreadHues, [], {}, {}, {});
+            expect(absent.tone.contrast).toBe(1);
+            expect(absent.tone.curve).toEqual([0, 0.25, 0.5, 0.75, 1]);
+            absent.tone.tangents.forEach((m) => expect(m).toBeCloseTo(1, 12));
+            expect(absent.saturation).toEqual({ saturation: 1, vibrance: 0 });
+        } finally {
+            [tone.defaults, saturation.defaults] = defaults;
+        }
 
         const steps = [
             ...spreadHues.steps,

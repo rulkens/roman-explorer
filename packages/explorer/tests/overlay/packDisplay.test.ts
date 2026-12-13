@@ -52,7 +52,8 @@ const f32 = (values: number[]) => values.map(Math.fround);
 
 // Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, tileOffset 3, sky 4,
 // spread 5, filterGain 6, preview 7, stretchSigma 8, fadeSigma 9. Group: weight 0-2. Display: three u32 words,
-// then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11, lumAmount 12.
+// then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11, lumAmount 12, curveY 16-19,
+// curveM 20-23, curveY4 24, curveM4 25, contrast 26, saturation 27, vibrance 28.
 describe('packDisplay', () => {
     it('lays the 48 B layer record and a weight-only group record, each at a 256-byte stride', () => {
         const { layers, groups } = packDisplay(display, [

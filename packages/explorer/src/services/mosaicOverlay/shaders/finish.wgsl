@@ -24,7 +24,8 @@ const M1_INV = mat3x3f(
     vec3f(-0.0041960863, -0.7034186147, 1.7076147010),
 );
 
-// Scales c back as a whole so its largest channel is at most 1, keeping hue.
+// Scales c back as a whole so its largest channel is at most 1, keeping hue: clamping each channel turns a bright
+// star's colour into fringes of white and primaries.
 fn fitUnit(c: vec3f) -> vec3f {
     return c / max(1.0, max(c.r, max(c.g, c.b)));
 }

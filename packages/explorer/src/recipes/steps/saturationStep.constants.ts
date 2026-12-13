@@ -1,6 +1,5 @@
 import type { StepDef } from '../../@types/recipe/StepDef';
 
-/** Its defaults are the identity, which is what an absent saturation step draws (mosaicDisplay). */
 export const SATURATION_STEP: StepDef<'saturation'> = {
     kind: 'saturation',
     order: 9,
