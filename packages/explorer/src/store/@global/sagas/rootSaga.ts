@@ -4,6 +4,7 @@ import { coverageOpacitySaga } from '../../skycells/coverageOpacitySaga';
 import { drawOutlinesSaga } from './drawOutlinesSaga';
 import { guardedSaga } from './guardedSaga';
 import { layersSaga } from '../../layers/layersSaga';
+import { measureSaga } from '../../mosaic/measureSaga';
 import { mosaicSaga } from '../../mosaic/mosaicSaga';
 import { searchSaga } from '../../search/searchSaga';
 import { debugHashSaga } from '../../debug/debugHashSaga';
@@ -20,6 +21,7 @@ export function* rootSaga() {
     yield fork(guardedSaga, drawOutlinesSaga);
     yield fork(guardedSaga, coverageOpacitySaga);
     yield fork(guardedSaga, mosaicSaga);
+    yield fork(guardedSaga, measureSaga);
     yield fork(guardedSaga, searchSaga);
     yield fork(guardedSaga, layersSaga);
     yield fork(guardedSaga, debugHashSaga);

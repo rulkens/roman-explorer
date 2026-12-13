@@ -18,13 +18,13 @@ const cell: Skycell = {
     filters: ['F106', 'F129', 'F158', 'F213'].map(entry),
 };
 
-test("the person's mix reaches the plan's layers, restricted to the area, with picked and auto colours", async () => {
+test("the person's mix reaches the plan's layers, restricted to the area, colour left to the display", async () => {
     const skycellCache = createSkycellCache();
     mergeSkycells(skycellCache, [cell], []);
     const state = {
         selection: { current: { kind: 'skycells', names: ['c1'] } },
         skycells: { area: { status: 'ready' } },
-        color: { mix: [{ filter: 'F106', color: [1, 0, 1] }, { filter: 'F213' }], opacity: 1 },
+        color: { mix: [{ filter: 'F106', color: [1, 0, 1] }, { filter: 'F213' }] },
     };
     const plan: MosaicPlan = await runSaga(
         { getState: () => state, context: { skycellCache } },
@@ -32,12 +32,8 @@ test("the person's mix reaches the plan's layers, restricted to the area, with p
     ).toPromise();
 
     if (plan.status !== 'ok') throw new Error('expected ok');
-    expect(plan.tiles[0].layers.map((layer) => layer.coadd.fileSetName)).toEqual([
-        'set_f106',
-        'set_f213',
-    ]);
-    expect(plan.tiles[0].layers.map((layer) => layer.color)).toEqual([
-        [1, 0, 1],
-        [1, 0, 0],
+    expect(plan.tiles[0].layers).toEqual([
+        { filter: 'F106', coadd: { program: 1, fileSetName: 'set_f106' } },
+        { filter: 'F213', coadd: { program: 1, fileSetName: 'set_f213' } },
     ]);
 });

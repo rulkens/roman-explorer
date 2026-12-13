@@ -1,5 +1,11 @@
 {
     "extends": "../tsconfig.base.json",
     "compilerOptions": { "types": ["node", "vite/client"] },
-    "include": ["shot", "gpuCheck", "../packages/explorer/src/vite-env.d.ts"]
+    "include": [
+        "shot",
+        "gpuCheck",
+        "seamCheck",
+        "../packages/explorer/src/vite-env.d.ts",
+        "../packages/explorer/src/@types/sky/aladin-lite.d.ts"
+    ]
 }

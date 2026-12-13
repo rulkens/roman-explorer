@@ -57,7 +57,7 @@
     background: var(--swatch);
 }
 
-/* Auto and Off have no swatch; their names still line up with the hues'. */
+/* Off has no swatch, nor Auto unless it is the pick; their names still line up with the hues'. */
 .name {
     grid-column: 3;
 }

@@ -41,7 +41,7 @@ test('merged percentiles equal one histogram over both sets', () => {
         expect(histogramPercentile(merged, q)).toBe(histogramPercentile(joint, q));
 });
 
-test('levelHistogram ignores NaN', () => {
+test('levelHistogram ignores no data (NaN) and saturation (+Infinity)', () => {
     const h = levelHistogram(image([1, NaN, 2, Infinity, 3, NaN]));
     expect(h.counts.reduce((s, c) => s + c, 0)).toBe(3);
 });

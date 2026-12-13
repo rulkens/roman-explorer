@@ -1,0 +1,51 @@
+import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
+import type { Recipe } from '@roman-explorer/shared/@types/recipe/Recipe';
+import type { NormaliseStep } from '@roman-explorer/shared/@types/recipe/NormaliseStep';
+import { describe, expect, it } from 'vitest';
+import { RECIPE_INITIAL_STATE } from '../../src/store/recipe/recipe.constants';
+import { mosaicDisplay } from '../../src/utils/recipe/mosaicDisplay';
+
+const spreadHues = RECIPE_INITIAL_STATE.current;
+// Two equal bins over asinh(v) in [0, 2]: p50 = sinh(1), p99.5 = sinh(1.99).
+const histogram: Histogram = { min: 0, max: 2, counts: [1, 1] };
+const SINH_1 = 1.1752012;
+const SINH_1_99 = 3.5894192;
+
+function withNormalise(recipe: Recipe, perFilter: NormaliseStep['perFilter']): Recipe {
+    const steps = recipe.steps.map((s) => (s.kind === 'normalise' ? { ...s, perFilter } : s));
+    return { ...recipe, steps };
+}
+
+describe('mosaicDisplay', () => {
+    it('takes sky and spread from the pooled percentiles and perFilter overrides win', () => {
+        const mix = [{ filter: 'F158' }];
+        const [layer] = mosaicDisplay(spreadHues, mix, { F158: histogram }, {}).layers;
+        expect(layer.sky).toBeCloseTo(SINH_1, 5);
+        expect(layer.spread).toBeCloseTo(SINH_1_99 - SINH_1, 5);
+        expect(layer.gain).toBe(1);
+
+        const overridden = withNormalise(spreadHues, { F158: { sky: 1.2 } });
+        const [over] = mosaicDisplay(overridden, mix, { F158: histogram }, {}).layers;
+        expect(over.sky).toBe(1.2);
+        expect(over.spread).toBeCloseTo(SINH_1_99 - SINH_1, 5);
+    });
+
+    it('background off empties offsets', () => {
+        const offsets = { r1_f158: 0.5 };
+        const off = {
+            ...spreadHues,
+            steps: spreadHues.steps.filter((s) => s.kind !== 'background'),
+        };
+        expect(mosaicDisplay(spreadHues, [], {}, offsets).offsets).toEqual(offsets);
+        expect(mosaicDisplay(off, [], {}, offsets).offsets).toEqual({});
+    });
+
+    it('a filter without stats is not measured', () => {
+        const mix = [{ filter: 'F106' }, { filter: 'F158' }];
+        const { layers } = mosaicDisplay(spreadHues, mix, { F158: histogram }, {});
+        expect(layers.map((l) => [l.filter, l.measured])).toEqual([
+            ['F106', false],
+            ['F158', true],
+        ]);
+    });
+});

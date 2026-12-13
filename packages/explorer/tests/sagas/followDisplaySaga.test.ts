@@ -1,22 +1,43 @@
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
-import type { SkyAdapter } from '../../src/@types/sky/SkyAdapter';
-import { opacityChanged } from '../../src/store/color/actions';
+import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
+import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
+import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { followDisplaySaga } from '../../src/store/mosaic/mosaicSaga/followDisplaySaga';
+import { stepPatched } from '../../src/store/recipe/actions';
+import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 
-test("a display action pushes the store's display settings to the sky", () => {
-    const setMosaicOpacity = vi.fn();
-    const skyAdapter = { setMosaicOpacity } as unknown as SkyAdapter;
-    // The reducer has already run when the saga sees the action, so the state holds the new value.
-    const state = { color: { mix: null, opacity: 0.3 } };
+const action = stepPatched({ kind: 'display', patch: { opacity: 0.3 } });
+// The reducer has already run when the saga sees the action, so the state holds the new value.
+const state = {
+    selection: { current: { kind: 'none' } },
+    skycells: { area: { status: 'ready' } },
+    color: { mix: null },
+    recipe: recipeSlice.reducer(undefined, action),
+    mosaic: MOSAIC_INITIAL_STATE,
+};
+
+function run(mosaicOverlay: MosaicOverlay | null) {
     const channel = stdChannel();
     const task = runSaga(
-        { channel, getState: () => state, context: { skyAdapter } },
+        {
+            channel,
+            getState: () => state,
+            context: { mosaicOverlay, skycellCache: createSkycellCache() },
+        },
         followDisplaySaga,
     );
-
-    channel.put(opacityChanged(0.3));
-
-    expect(setMosaicOpacity).toHaveBeenCalledWith(0.3);
+    channel.put(action);
     task.cancel();
+    return task;
+}
+
+test("a display action pushes the store's display row to the overlay", () => {
+    const setDisplay = vi.fn();
+    run({ setDisplay } as unknown as MosaicOverlay);
+    expect(setDisplay).toHaveBeenCalledWith(expect.objectContaining({ opacity: 0.3 }));
+});
+
+test('without an overlay a display action does nothing', () => {
+    expect(run(null).error()).toBeUndefined();
 });

@@ -1,18 +1,20 @@
 import type { Action } from '@reduxjs/toolkit';
 import type { Task } from 'redux-saga';
-import { call, cancel, fork, take } from 'redux-saga/effects';
+import { call, cancel, fork, select, take } from 'redux-saga/effects';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
+import type { MosaicState } from '../../@types/store/MosaicState';
 import { mosaicSignature } from '../../utils/mosaic/mosaicSignature';
 import { currentPlanSaga } from './mosaicSaga/currentPlanSaga';
-import { failedTiles } from './mosaicSaga/failedTiles';
 import { followDisplaySaga } from './mosaicSaga/followDisplaySaga';
 import { showPlanSaga } from './mosaicSaga/showPlanSaga';
 import { MOSAIC_WRITERS, RETRY_WRITERS } from './mosaicSaga.constants';
+import { selectMosaic } from './selectors';
 
 /**
- * The mosaic follows the selection and the colour mix. Like `takeLatest`, but a writer that
- * leaves the plan unchanged (the cache merges on every pan) does not restart it, unless a person's
- * own pick asks again after tiles failed.
+ * The mosaic follows the selection and the mix's filters. Like `takeLatest`, but a writer that
+ * leaves the plan unchanged (a cache merge on every pan, a colour pick) does not restart it, unless
+ * a retry writer comes after previews or levels failed (the stream never finishes, so the count is
+ * read from the store, not from the run).
  */
 export function* mosaicSaga() {
     yield fork(followDisplaySaga);
@@ -21,7 +23,8 @@ export function* mosaicSaga() {
     while (true) {
         const action: Action = yield take(MOSAIC_WRITERS);
         const plan: MosaicPlan = yield call(currentPlanSaga);
-        const retry = RETRY_WRITERS.includes(action.type) && failedTiles(run) > 0;
+        const { failed }: MosaicState = yield select(selectMosaic);
+        const retry = RETRY_WRITERS.includes(action.type) && failed > 0;
         const signature = mosaicSignature(plan);
         if (signature === shown && !retry) continue;
         shown = signature;

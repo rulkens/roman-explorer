@@ -5,6 +5,7 @@
     "scripts": {
         "dev": "vite --configLoader runner",
         "build": "tsc -p . && vite build --configLoader runner",
+        "test": "vitest run --configLoader runner",
         "typecheck": "tsc -p ."
     },
     "dependencies": {

@@ -1,0 +1,56 @@
+import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
+import type { OverlayDraw } from '../@types/OverlayDraw';
+import type { PackedDisplay } from '../@types/PackedDisplay';
+import {
+    COLORMAP_CODES,
+    COMBINE_CODES,
+    CURVE_CODES,
+    DISPLAY_BYTES,
+    LAYER_STRIDE_FLOATS,
+    MIN_SPREAD,
+    MIN_STRETCH_SPAN,
+} from '../mosaicOverlay.constants';
+import { previewLevels } from './previewLevels';
+
+/**
+ * The display row both passes bind, and one Layer record per draw at the dynamic-offset stride (layouts:
+ * overlayShaders.constants). A preview carries its sky, spread and tile offset in preview units (`previewLevels`),
+ * from its coadd's histogram once the layer is measured. A draw whose filter has no layer stays zero (weight 0: it adds nothing).
+ */
+export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
+    const { curve, black, white, softness } = display.stretch;
+    const row = new Float32Array(DISPLAY_BYTES / 4);
+    new Uint32Array(row.buffer, 0, 3).set([
+        CURVE_CODES[curve],
+        COMBINE_CODES[display.combine],
+        COLORMAP_CODES[display.colormap ?? 'none'],
+    ]);
+    row.set(
+        [black, Math.max(white, black + MIN_STRETCH_SPAN), softness, display.gain, display.opacity],
+        3,
+    );
+
+    const layers = new Float32Array(draws.length * LAYER_STRIDE_FLOATS);
+    draws.forEach(({ anchor, filter, fileSetName, histogram, preview }, k) => {
+        const layer = display.layers.find((l) => l.filter === filter);
+        if (!layer) return;
+        const offset = display.offsets[fileSetName] ?? 0;
+        const spread = Math.max(layer.spread, MIN_SPREAD);
+        const [sky, scale] = preview
+            ? previewLevels(layer.sky + offset, spread, layer.measured ? histogram : null)
+            : [layer.sky, spread];
+        layers.set(
+            [
+                ...anchor,
+                preview ? 0 : offset,
+                ...layer.weight,
+                sky,
+                scale,
+                layer.gain,
+                preview ? 1 : 0,
+            ],
+            k * LAYER_STRIDE_FLOATS,
+        );
+    });
+    return { display: row, layers };
+}

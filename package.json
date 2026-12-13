@@ -20,7 +20,8 @@
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "shot": "tsx tools/shot/shot.ts",
-        "gpu-check": "tsx tools/gpuCheck/gpuCheck.ts"
+        "gpu-check": "tsx tools/gpuCheck/gpuCheck.ts",
+        "seam-check": "tsx tools/seamCheck/seamCheck.ts"
     },
     "devDependencies": {
         "@types/node": "25.6.0",

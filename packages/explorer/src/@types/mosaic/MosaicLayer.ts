@@ -1,8 +1,8 @@
-import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { CoaddRef } from './CoaddRef';
+import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
+import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 
 /**
- * One filter's coadd in a planned tile, and the colour it adds to the image.
- * `color` is RGB weights, 0–1 per channel.
+ * One mixed filter's coadd in a planned tile: the file the tile draws for that filter.
+ * Its colour is a display uniform, not part of the layer, so a colour pick never changes the plan.
  */
-export type MosaicLayer = { readonly coadd: CoaddRef; readonly color: Vec3 };
+export type MosaicLayer = { readonly filter: FilterId; readonly coadd: CoaddRef };

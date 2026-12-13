@@ -1,5 +1,4 @@
-import type { ChunkKey } from '../../@types/levels/ChunkKey';
-import type { LevelChunk } from '../../@types/levels/LevelChunk';
+import type { GutteredImage } from '../../@types/levels/GutteredImage';
 import {
     CHUNK_GUTTER_OFFSET,
     CHUNK_HEADER_BYTES,
@@ -8,8 +7,12 @@ import {
     CHUNK_WIDTH_OFFSET,
 } from './levels.constants';
 
-/** Reads RXL1 bytes; throws on a wrong magic or a body that is not exactly width × height floats. */
-export function decodeChunk(bytes: ArrayBuffer, key: ChunkKey): LevelChunk {
+/**
+ * Reads RXL1 bytes (a chunk or the edges file); throws on a wrong magic or a body that is not exactly
+ * width × height floats. `data` views `bytes` without a copy: the 16-byte header keeps it 4-byte
+ * aligned, and the view reads host order, little-endian on every browser and Node host we run.
+ */
+export function decodeChunk(bytes: ArrayBuffer): GutteredImage {
     if (bytes.byteLength < CHUNK_HEADER_BYTES)
         throw new Error(`chunk too short: ${bytes.byteLength} bytes`);
     const view = new DataView(bytes);
@@ -25,8 +28,6 @@ export function decodeChunk(bytes: ArrayBuffer, key: ChunkKey): LevelChunk {
             `chunk is ${bytes.byteLength} bytes, ${width}x${height} floats need ${expected}`,
         );
     }
-    const data = new Float32Array(width * height);
-    for (let i = 0; i < data.length; i++)
-        data[i] = view.getFloat32(CHUNK_HEADER_BYTES + i * Float32Array.BYTES_PER_ELEMENT, true);
-    return { key, width, height, gutter, data };
+    const data = new Float32Array(bytes, CHUNK_HEADER_BYTES, width * height);
+    return { width, height, gutter, data };
 }

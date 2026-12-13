@@ -1,4 +1,7 @@
-/** Mean of the finite values in the `size`×`size` block at (`row0`,`col0`); NaN when none are. */
+/**
+ * Mean of the finite values in the `size`×`size` block at (`row0`,`col0`); NaN when none are, +Infinity
+ * when any value is +Infinity (saturated, see `saturatedPixels`): a saturated core stays saturated at every level.
+ */
 export function finiteBlockMean(
     data: Float32Array,
     stride: number,
@@ -12,7 +15,8 @@ export function finiteBlockMean(
         const base = r * stride;
         for (let c = col0; c < col0 + size; c++) {
             const v = data[base + c];
-            // NaN and ±Infinity both give NaN here: the shader and pairOffset read either as no data.
+            if (v === Infinity) return Infinity;
+            // NaN and -Infinity give NaN here: no data.
             if (v - v === 0) {
                 sum += v;
                 count++;

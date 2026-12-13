@@ -1,0 +1,204 @@
+/**
+ * Runs in the app page, imported through Vite by seamCheck.ts, so it shares the running app's store and saga
+ * context: it selects the block, says when a view is fully drawn, and measures the overlay's drawn frame along
+ * the block's lines. Module state carries the block between the launcher's calls.
+ */
+import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import { drawableLevel } from '../../../packages/explorer/src/services/mosaicOverlay/utils/drawableLevel';
+import { viewBasis } from '../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
+import { mixChanged } from '../../../packages/explorer/src/store/color/actions';
+import { stepEnabled, stepPatched } from '../../../packages/explorer/src/store/recipe/actions';
+import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
+import { skycellCache, store } from '../../../packages/explorer/src/store/store';
+import { chunkId } from '../../../packages/explorer/src/utils/levels/chunkId';
+import { targetLevel } from '../../../packages/explorer/src/utils/levels/targetLevel';
+import { visibleChunks } from '../../../packages/explorer/src/utils/levels/visibleChunks';
+import type { GpuCheckResult } from '../../gpuCheck/@types/GpuCheckResult';
+import type { DrawnState } from '../@types/DrawnState';
+import type { SeamGeometry } from '../@types/SeamGeometry';
+import type { SeamLine } from '../@types/SeamLine';
+import {
+    CACHE_POLL_MS,
+    CACHE_TIMEOUT_MS,
+    CHUNK_URL,
+    GEOMETRY_FILTER,
+    GEOMETRY_MIN_SHARE,
+    MIN_LINE_PX,
+    REGION_RADIUS_DEG,
+    SEAM_CELLS,
+    SEAM_FILTERS,
+    SEAM_OPACITY,
+    SEAM_SKY_PERCENT,
+    SEAM_STEP_MAX_SIGMA,
+} from '../seamCheck.constants';
+import { appContext } from './appContext';
+import { cellName } from './geometry/cellName';
+import { channelSteps } from './stats/channelSteps';
+import { channelValues } from './stats/channelValues';
+import { chunkBorders } from './geometry/chunkBorders';
+import { describeSteps } from './stats/describeSteps';
+import { discPixels } from './stats/discPixels';
+import { linePixels } from './geometry/linePixels';
+import { readOverlay } from './readOverlay';
+import { screenOf } from './geometry/screenOf';
+import { seamGeometry } from './geometry/seamGeometry';
+
+let manifests: LevelManifest[] = [];
+let geometry: SeamGeometry;
+/** Per zoom, per region, per channel: the region's drawn values, for the level-switch comparison. */
+const regionValues: Record<string, number[][][]> = {};
+
+const readView = () => appContext('skyAdapter').overlayHost.readView();
+const drawnLevel = (view = readView()) => Math.min(...manifests.map((m) => targetLevel(m, view)));
+
+export async function seamSetup(): Promise<string> {
+    // The view's skycells reach the cache after the app settles; the selection resolves against it.
+    for (let waited = 0; waited < CACHE_TIMEOUT_MS; waited += CACHE_POLL_MS) {
+        if (SEAM_CELLS.every((name) => skycellCache.byName.get(name))) break;
+        await new Promise((resolve) => setTimeout(resolve, CACHE_POLL_MS));
+    }
+    const coadds = SEAM_CELLS.flatMap((name) => {
+        const cell = skycellCache.byName.get(name);
+        if (!cell)
+            throw new Error(`${name} is not in the skycell cache: is the view on the block?`);
+        return SEAM_FILTERS.map((filter) => {
+            const entry = cell.filters.find((f) => f.filter === filter);
+            if (!entry) throw new Error(`${name} lacks ${filter}: the block must be fully covered`);
+            return { program: entry.program, fileSetName: entry.fileSetName };
+        });
+    });
+    store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } }));
+    store.dispatch(stepPatched({ kind: 'normalise', patch: { low: SEAM_SKY_PERCENT } }));
+    store.dispatch(mixChanged(SEAM_FILTERS.map((filter) => ({ filter }))));
+    store.dispatch(selectionChanged({ kind: 'skycells', names: SEAM_CELLS }));
+    const source = appContext('levelSource');
+    if (!source) throw new Error('no level source: the check needs the dev server');
+    const signal = new AbortController().signal;
+    manifests = await Promise.all(coadds.map((coadd) => source.manifest(coadd, signal)));
+    geometry = seamGeometry(manifests.filter((m) => m.filter === GEOMETRY_FILTER));
+    return `${manifests.length} coadds (${SEAM_CELLS.join(', ')} x ${SEAM_FILTERS.join(', ')}), ${geometry.boundaries.length} shared boundaries`;
+}
+
+export function seamGoto(fovDeg: number): void {
+    appContext('skyAdapter').setView({ center: geometry.corner, fovDeg, rotationDeg: 0 });
+}
+
+export function seamBackground(on: boolean): void {
+    store.dispatch(stepEnabled({ kind: 'background', on }));
+}
+
+/** Drawn: the stream is ready, every coadd is measured and draws the view's one target level, all its visible
+ * chunks fetched (resource timing; the overlay has no residency API, and wanted chunks are never evicted). */
+export function seamDrawn(): DrawnState {
+    const { mosaic } = store.getState();
+    const view = readView();
+    const fetched = new Set(
+        performance.getEntriesByType('resource').flatMap((e) => e.name.match(CHUNK_URL)?.[1] ?? []),
+    );
+    const target = drawnLevel(view);
+    const levels = Object.fromEntries(
+        manifests.map((m) => {
+            const visible = Array.from({ length: m.levels }, (_, l) => visibleChunks(m, view, l));
+            const level = drawableLevel(visible, (key) => fetched.has(chunkId(key)));
+            return [m.coadd.fileSetName, level ?? -1];
+        }),
+    );
+    const names = manifests.map((m) => m.coadd.fileSetName);
+    const pooled = names.filter((n) => mosaic.pooled.includes(n)).length;
+    const offsets = names.filter((n) => n in mosaic.offsets).length;
+    const atTarget = Object.values(levels).filter((l) => l === target).length;
+    const drawn =
+        mosaic.status === 'ready' &&
+        atTarget === names.length &&
+        pooled === names.length &&
+        offsets === names.length;
+    const detail = `status ${mosaic.status}, target L${target}, ${atTarget}/${names.length} drawn there, pooled ${pooled}, offsets ${offsets}`;
+    return { drawn, detail, levels };
+}
+
+export function seamOffsets(): Record<string, number> {
+    return store.getState().mosaic.offsets;
+}
+
+/** CSS px of the middle on-screen sample of each shared boundary (null off screen), for the 1:1 crops. */
+export function seamMidpoints(): (Vec2 | null)[] {
+    const view = readView();
+    const m = viewBasis(view.centre, view.rotationDeg);
+    const width = Math.round(view.size[0] * view.dpr);
+    const height = Math.round(view.size[1] * view.dpr);
+    return geometry.boundaries.map((line) => {
+        const { mid } = linePixels(line, (sky) => screenOf(m, view, sky), width, height);
+        return mid === null ? null : [(mid % width) / view.dpr, Math.floor(mid / width) / view.dpr];
+    });
+}
+
+/** Every measurement of one zoom; with the background step off only the boundary steps, reported, not required. */
+export async function seamMeasure(zoom: string, background: boolean): Promise<GpuCheckResult[]> {
+    // A display writer that changes nothing: followDisplaySaga calls setDisplay, which marks the overlay dirty.
+    const { width, height, data } = await readOverlay(() =>
+        store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } })),
+    );
+    const view = readView();
+    const m = viewBasis(view.centre, view.rotationDeg);
+    const project = (sky: Vec2) => screenOf(m, view, sky);
+    const pixelsOf = (line: SeamLine) => linePixels(line, project, width, height);
+    const level = drawnLevel(view);
+    const stepRow = (kind: string, line: SeamLine, required: boolean): GpuCheckResult => {
+        const { a, b } = pixelsOf(line);
+        const steps = channelSteps(channelValues(data, a), channelValues(data, b));
+        const pass = steps.every((s) => s.step <= SEAM_STEP_MAX_SIGMA * s.sigma);
+        return {
+            name: `${kind} ${zoom} L${level} bg-${background ? 'on' : 'off'} ${line.name}`,
+            pass: pass || !required,
+            detail: `${describeSteps(steps)}  (${a.length}|${b.length} px)${required ? '' : pass ? '  no step' : '  step shown'}`,
+        };
+    };
+    const rows = geometry.boundaries.map((line) => stepRow('seam', line, background));
+    if (!background) return rows;
+
+    const chunkLines = geometry.cells
+        .flatMap((cell) => chunkBorders(cell, level))
+        .filter((line) => pixelsOf(line).on.length >= 3 * MIN_LINE_PX);
+    for (const line of [...geometry.boundaries, ...chunkLines]) {
+        const { on } = pixelsOf(line);
+        const holes = on.filter((i) => data[4 * i + 3] === 0).length;
+        rows.push({
+            name: `crack ${zoom} L${level} ${line.name}`,
+            pass: holes === 0 && on.length > 0,
+            detail: `${holes} of ${on.length} px on the line +-1 px transparent`,
+        });
+    }
+    const outer = geometry.outer.map(pixelsOf);
+    const inside = outer.flatMap((p) => p.a);
+    const outside = outer.flatMap((p) => p.b);
+    const drawnInside = inside.filter((i) => data[4 * i + 3] > 0).length / inside.length;
+    const clearOutside = outside.filter((i) => data[4 * i + 3] === 0).length / outside.length;
+    // At the fine zoom the outer edges are off screen; the coarse zoom checks the projection.
+    if (inside.length > 0)
+        rows.push({
+            name: `geometry ${zoom} L${level} outer edges`,
+            pass: drawnInside >= GEOMETRY_MIN_SHARE && clearOutside >= GEOMETRY_MIN_SHARE,
+            detail: `inside drawn ${(100 * drawnInside).toFixed(1)}%, outside transparent ${(100 * clearOutside).toFixed(1)}% (${inside.length}|${outside.length} px)`,
+        });
+    rows.push(...chunkLines.map((line) => stepRow('chunk', line, true)));
+
+    const radius = (REGION_RADIUS_DEG * width) / view.fovDeg;
+    regionValues[zoom] = geometry.regions.map((sky) =>
+        channelValues(data, discPixels(project(sky), radius, width, height)),
+    );
+    return rows;
+}
+
+/** The fine zoom's regions against the same regions drawn one level coarser. */
+export function seamLevelSwitch(fine: string, coarser: string): GpuCheckResult[] {
+    const level = drawnLevel();
+    return regionValues[fine].map((values, i) => {
+        const steps = channelSteps(values, regionValues[coarser][i]);
+        return {
+            name: `switch ${fine}->${coarser} L${level} ${cellName(geometry.cells[i].coadd.fileSetName)}`,
+            pass: steps.every((s) => s.step <= SEAM_STEP_MAX_SIGMA * s.sigma),
+            detail: `${describeSteps(steps)}  (${values[0].length}|${regionValues[coarser][i][0].length} px)`,
+        };
+    });
+}

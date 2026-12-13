@@ -13,7 +13,6 @@ import { parseBlockHeader } from '../../utils/asdf/parseBlockHeader';
 import { parseBlockIndex } from '../../utils/asdf/parseBlockIndex';
 import { binLevel } from '../../utils/levels/binLevel';
 import { chunkLevel } from '../../utils/levels/chunkLevel';
-import { cropCore } from '../../utils/levels/cropCore';
 import { cutEdges } from '../../utils/levels/cutEdges';
 import { levelHistogram } from '../../utils/levels/levelHistogram';
 import {
@@ -28,6 +27,8 @@ import {
     SOURCE_PX,
 } from '../../utils/levels/levels.constants';
 import { parseFileSetName } from '../../utils/parseFileSetName';
+import { cropCore } from '../../utils/source/cropCore';
+import { saturatedPixels } from '../../utils/source/saturatedPixels';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { COADD_BASE_URL, SOURCE_COMPRESSION, TAIL_BYTES } from './levels.constants';
 
@@ -60,7 +61,11 @@ async function readFull(
     return decodeSource(await reader.read(url, start, end - 1), url, shape);
 }
 
-/** Core and edges of the science block; the 100 MB source dies at this return, before any level exists. */
+/**
+ * Core and edges of the science block, saturated cores +Infinity (NaN stays no data); the 100 MB source dies
+ * at this return, before any level exists. Saturation is found over the whole source, so a core the crop line
+ * cuts is still enclosed, and white on both sides of the seam.
+ */
 async function readSource(
     reader: RangeReader,
     url: string,
@@ -69,6 +74,7 @@ async function readSource(
     shape: Vec2,
 ): Promise<CoreAndEdges> {
     const full = await readFull(reader, url, start, end, shape);
+    for (const p of saturatedPixels(full)) full.data[p] = Infinity;
     return { core: cropCore(full, CROP_PX), edges: cutEdges(full, OVERLAP_PX, EDGE_BIN) };
 }
 

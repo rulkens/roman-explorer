@@ -27,6 +27,11 @@ fn srgbEncode(c: vec3f) -> vec3f {
     } else if (display.colormap == COLORMAP_GREY) {
         c = vec3f(mean);
     }
-    c = srgbEncode(clamp(c * display.gain, vec3f(0.0), vec3f(1.0)));
+    // Past white, scale the pixel back as a whole (Lupton): clamping each channel turns a bright star's colour
+    // into fringes of white and primaries.
+    c *= display.gain;
+    let peak = max(c.r, max(c.g, c.b));
+    c = select(c, c / peak, peak > 1.0);
+    c = srgbEncode(clamp(c, vec3f(0.0), vec3f(1.0)));
     return vec4f(c * display.opacity, display.opacity);
 }

@@ -1,6 +1,6 @@
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { LayerId } from '../layers/LayerId';
-import type { MosaicTile } from '../mosaic/MosaicTile';
+import type { OverlayHost } from '../overlay/OverlayHost';
 import type { SkyEvent } from './SkyEvent';
 import type { SkyView } from './SkyView';
 import type { ViewLink } from './ViewLink';
@@ -19,10 +19,6 @@ export type SkyAdapter = {
      * the layer has loaded; it then applies on arrival.
      */
     setCoverageOpacity(opacity: number): void;
-    /** Adds tiles over the sky; resolves once Aladin has loaded them. Earlier tiles stay until `clearMosaic`. */
-    showMosaic(tiles: MosaicTile[], opacity: number): Promise<void>;
-    setMosaicOpacity(opacity: number): void;
-    clearMosaic(): void;
     getView(): SkyView;
     /** Points the widget at `view`; it reports a `view` event like any move. */
     setView(view: ViewLink): void;
@@ -34,4 +30,6 @@ export type SkyAdapter = {
     /** Centres the view on a named object; rejects when Sesame cannot resolve the name. */
     gotoName(name: string): Promise<void>;
     subscribe(listener: (e: SkyEvent) => void): () => void;
+    /** Where the WebGPU mosaic sits in the view and what it reads each frame. */
+    readonly overlayHost: OverlayHost;
 };

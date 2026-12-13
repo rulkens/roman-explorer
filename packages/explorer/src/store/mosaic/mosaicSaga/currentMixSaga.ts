@@ -1,0 +1,13 @@
+import { select } from 'redux-saga/effects';
+import type { MixLayer } from '../../../@types/color/MixLayer';
+import { mixFor } from '../../../utils/color/mixFor';
+import { coverageByFilter } from '../../../utils/selection/coverageByFilter';
+import { selectMix } from '../../color/selectors';
+import { currentSkycellsSaga } from './currentSkycellsSaga';
+
+/** The mix the selected area shows: the person's, restricted to the area, or the area's default. */
+export function* currentMixSaga() {
+    const skycells = yield* currentSkycellsSaga();
+    const mix: MixLayer[] | null = yield select(selectMix);
+    return mixFor(coverageByFilter(skycells), mix);
+}

@@ -24,13 +24,15 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 
 @fragment fn fs_accumulate(in: VOut) -> @location(0) vec4f {
     let isPreview = layer.preview > 0.5;
-    let s = sampleFinite(values, in.uv, select(CHUNK_GUTTER, 0i, isPreview));
+    // A saturated pixel is the raw value whose n below is the stretch's white: drawn white, not as a hole.
+    let saturated = layer.sky + layer.tileOffset + display.white * layer.spread / layer.filterGain;
+    let s = sampleFinite(values, in.uv, select(CHUNK_GUTTER, 0i, isPreview), saturated);
     if (s.y <= 0.0) {
         discard;
     }
+    // A preview's sky and spread re-express the float normalisation on its 0-1 scale (PREVIEW_SKY), so it
+    // stretches like the floats that replace it. add stretches each layer here; lupton the summed intensity in the resolve.
     let n = (s.x - layer.tileOffset - layer.sky) / layer.spread * layer.filterGain;
-    // add stretches each layer here; lupton stretches the summed intensity in the resolve. A preview is already 0-1.
-    let stretched = select(stretch(n, display), n, isPreview);
-    let v = select(n, stretched, display.combine == COMBINE_ADD);
+    let v = select(n, stretch(n, display), display.combine == COMBINE_ADD);
     return vec4f(layer.weight * v, (layer.weight.x + layer.weight.y + layer.weight.z) / 3.0);
 }

@@ -46,7 +46,7 @@ declare module 'aladin-lite' {
     export type AladinMoc = { readonly __moc: unique symbol; opacity: number };
 
     /**
-     * An image layer: the base survey, or a PNG placed on the sky with `A.image`.
+     * An image layer: the base survey.
      * `setOpacity` takes 0–1.
      */
     export type AladinImage = { setOpacity(opacity: number): void };
@@ -68,16 +68,23 @@ declare module 'aladin-lite' {
      * Sky positions are [ra, dec] degrees; `fovDeg` is the field of view in degrees.
      */
     export type AladinInstance = {
-        /** Internal; touched only by keepPanStart. */
-        view: { pan: AladinPan | null };
+        /**
+         * Internal. `pan`: touched only by keepPanStart. `width`/`height`: the view in CSS px, floored from its
+         * div. `catalogCanvas`: the 2D canvas above the WebGL sky, below Aladin's vectors and UI.
+         */
+        view: {
+            pan: AladinPan | null;
+            readonly width: number;
+            readonly height: number;
+            readonly catalogCanvas: HTMLCanvasElement;
+        };
         addOverlay(overlay: AladinOverlay): void;
         addCatalog(catalog: AladinCatalog): void;
         getBaseImageLayer(): AladinImage;
         addMOC(moc: AladinMoc): void;
-        setOverlayImageLayer(image: AladinImage, layer: string): void;
-        /** Returns nothing, and does nothing for a layer that has not registered yet (it registers only after it has loaded). */
-        removeImageLayer(layer: string): void;
         getRaDec(): Vec2;
+        /** [width, height] of the view in degrees. */
+        getFov(): Vec2;
         gotoObject(
             name: string,
             callbacks: { success: (raDec: Vec2) => void; error: () => void },
@@ -105,6 +112,8 @@ declare module 'aladin-lite' {
         ): void;
         showReticle(show: boolean): void;
         pix2world(x: number, y: number): Vec2 | undefined;
+        /** CSS px in the view; read only by the GPU check, as the projection the overlay must match. */
+        world2pix(ra: number, dec: number): Vec2 | undefined;
     };
 
     type AladinOptions = {
@@ -130,15 +139,6 @@ declare module 'aladin-lite' {
         backgroundColor?: string;
     };
 
-    type ImageOptions = {
-        name: string;
-        imgFormat: 'png';
-        wcs: Record<string, number | string>;
-        opacity: number;
-        successCallback: () => void;
-        errorCallback: (error: unknown) => void;
-    };
-
     type ShapeOptions = { color?: string; lineWidth?: number; fillColor?: string; fill?: boolean };
 
     const A: {
@@ -149,7 +149,6 @@ declare module 'aladin-lite' {
             moc: Record<string, number[]>,
             options: { name?: string; color?: string; opacity?: number; fill?: boolean },
         ): AladinMoc;
-        image(url: string, options: ImageOptions): AladinImage;
         polyline(vertices: Vec2[], options?: ShapeOptions): AladinShape;
         catalog(options: {
             name: string;

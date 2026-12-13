@@ -1,0 +1,42 @@
+import { expect, test } from 'vitest';
+import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
+import {
+    gpuStatusChanged,
+    mosaicCapped,
+    mosaicCleared,
+    offsetsMeasured,
+    statsMeasured,
+} from '../../src/store/mosaic/actions';
+import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
+
+const { reducer } = mosaicSlice;
+const histogram: Histogram = { min: 0, max: 1, counts: [1, 2, 3] };
+const coadd = {
+    fileSetName: 'r01020_p_v04003001005001_142p27x59y40_f158',
+    filter: 'F158',
+    histogram,
+};
+
+test('a re-seen coadd is not merged twice', () => {
+    const once = reducer(undefined, statsMeasured(coadd));
+    const twice = reducer(once, statsMeasured(coadd));
+    expect(twice.stats.F158.counts).toEqual([1, 2, 3]);
+    expect(twice.pooled).toEqual([coadd.fileSetName]);
+
+    const other = { ...coadd, fileSetName: 'r01020_p_v04003001005001_142p27x60y40_f158' };
+    expect(reducer(twice, statsMeasured(other)).stats.F158.counts).toEqual([2, 4, 6]);
+});
+
+test('a smaller selection keeps the stats', () => {
+    let state = reducer(undefined, statsMeasured(coadd));
+    state = reducer(state, gpuStatusChanged('ready'));
+    state = reducer(state, offsetsMeasured({ [coadd.fileSetName]: 0.5 }));
+    const { stats, pooled, gpu } = state;
+
+    const cleared = reducer(state, mosaicCleared());
+    const capped = reducer(cleared, mosaicCapped());
+    for (const next of [cleared, capped]) {
+        expect(next).toMatchObject({ stats, pooled, gpu, offsets: {} });
+    }
+    expect(capped.status).toBe('capped');
+});
