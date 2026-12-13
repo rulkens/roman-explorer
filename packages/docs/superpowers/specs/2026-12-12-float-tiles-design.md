@@ -350,7 +350,7 @@ type SigmaGrid = { cells: number; levels: (number | null)[][] };   // levels[k]:
 | 1 | `background` | render | none |
 | 2 | `normalise` | render | none |
 | 3 | **`fade`** (new, optional) | render | `k` (σ, default 2): `n *= smoothstep(0, k, (v − tileOffset − sky) / σ)`, so pixels below kσ go to sky (normalised 0) |
-| 4 | `stretch` | render | gains `soften: 'fixed' \| 'noise'` (registry default `'fixed'`) and `noiseSigmas` (0.5–50, log, default 20). With `'noise'`, softness per pixel is `noiseSigmas · σ / spread · filterGain` (normalised units) |
+| 4 | `stretch` | render | gains `soften: 'fixed' \| 'noise'` (registry default `'fixed'`) and `noiseSigmas` (0.5–50, log, default 20). With `'noise'`, softness per pixel is `noiseSigmas · σ / spread` (normalised units): gain is an exposure on the filter, so the knee stays at the filter's own noise and gain acts as it does with fixed softness |
 | 5–7 | `colour`, `combine`, `display` | render | none |
 
 - *Controller's call:* the noise-aware stretch is a **stretch option, not a separate step**. Softness is one fact, so it gets one writer; a separate step that overrides `stretch.softness` would give it two.

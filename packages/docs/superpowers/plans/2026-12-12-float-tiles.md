@@ -896,7 +896,7 @@ sigmaTexels(grid: SigmaGrid, level: number): Float32Array          // cells×cel
 **Semantics:**
 - `σ = sampleFinite(sigmaTex, coreRect.xy + uv · coreRect.zw, 0)`; `hasσ = !preview && σ.y > 0`.
 - `n` is as today. With `fade` on and `hasσ`: `n *= smoothstep(0, fadeK, (v − tileOffset − sky) / σ.x)`.
-- `soft = soften == noise && hasσ ? noiseSigmas · σ.x / spread · filterGain : softness`.
+- `soft = soften == noise && hasσ ? noiseSigmas · σ.x / spread : softness` (gain left out since D10: it is an exposure, so the knee stays at the filter's own noise).
 - `stretch(x, d, soft)` takes the softness as an argument. Add mode stretches each layer with its own `soft`; the second target receives `soft · mean(weight)`.
 - Resolve: `soft = softTarget / a`. Lupton stretches the intensity with it. Fixed mode writes `softness` everywhere, so one path serves both.
 

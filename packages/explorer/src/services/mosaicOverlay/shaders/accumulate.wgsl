@@ -46,7 +46,8 @@ fn hasSigma(sigma: f32) -> bool {
     if (display.fade == FADE_ON && hasSigma(layer.fadeSigma)) {
         n *= smoothstep(0.0, display.fadeK, above / layer.fadeSigma);
     }
-    let noiseSoft = display.noiseSigmas * layer.stretchSigma * layer.filterGain;
+    // Gain is an exposure on the filter: the knee stays at the filter's own noise, so gain acts as with fixed softness.
+    let noiseSoft = display.noiseSigmas * layer.stretchSigma;
     let soft = select(display.softness, noiseSoft, display.soften == SOFTEN_NOISE && hasSigma(layer.stretchSigma));
     return vec4f(n, 1.0, soft, 0.0);
 }

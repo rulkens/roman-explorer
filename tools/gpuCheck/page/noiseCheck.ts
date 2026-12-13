@@ -1,7 +1,7 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): the accumulate shader's σ path on a chunk draw, through
  * the composite. The fade scales n by smoothstep(0, k, (v − sky) / σ) with the filter's pooled σ at the drawn level;
- * noise softening stretches with noiseSigmas · σ / spread · gain from its pooled level-0 σ and writes that softness
+ * noise softening stretches with noiseSigmas · σ / spread (no gain) from its pooled level-0 σ and writes that softness
  * to the r16float target the resolve reads.
  */
 import { initGpu } from '../../../packages/explorer/src/services/gpu/initGpu';

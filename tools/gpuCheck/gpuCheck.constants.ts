@@ -91,14 +91,15 @@ export const FADE_DISPLAY: MosaicDisplay = {
     fade: 2,
 };
 export const FADE_EXPECTED = 0.05;
-/** v 1.9 is n 1 above sky 0.9; softness 2 · level 0's σ 0.1 / spread 1 · gain 1 = 0.2, so asinh(1/0.2) / asinh(2/0.2). */
+/** v 1.9 is 1 above sky 0.9, n 2 at gain 2; softness 2 · level 0's σ 0.1 / spread 1 = 0.2, gain left out, so
+ * asinh(2/0.2) / asinh(4/0.2). A knee scaled by the gain (0.4) reads asinh(5) / asinh(10) instead. */
 export const SOFTEN_VALUE = 1.9;
 export const SOFTEN_DISPLAY: MosaicDisplay = {
     ...NOISE_DISPLAY,
-    layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.1, 0.4] }],
-    stretch: { curve: 'asinh', black: 0, white: 2, softness: 1, soften: 'noise', noiseSigmas: 2 },
+    layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.1, 0.4], gain: 2 }],
+    stretch: { curve: 'asinh', black: 0, white: 4, softness: 1, soften: 'noise', noiseSigmas: 2 },
 };
-export const SOFTEN_EXPECTED = Math.asinh(5) / Math.asinh(10);
+export const SOFTEN_EXPECTED = Math.asinh(10) / Math.asinh(20);
 export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
 /** The group target and the composite pair are 16-bit floats: 11 significant bits. */
 export const HALF_FLOAT_TOLERANCE = 1e-3;
@@ -183,7 +184,7 @@ export const RESOLVE_CASES: ResolveCase[] = [
         name: 'lupton-softness',
         summed: { r: 2, g: 2, b: 2, a: 2 },
         softness: 0.4,
-        display: { ...CHECK_DISPLAY, stretch: SOFTEN_DISPLAY.stretch },
+        display: { ...CHECK_DISPLAY, stretch: { ...SOFTEN_DISPLAY.stretch, white: 2 } },
         bytes: [227, 227, 227, 255],
     },
 ];
