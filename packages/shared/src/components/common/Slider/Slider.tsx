@@ -27,6 +27,10 @@ import { snapToStep } from '../../../utils/math/snapToStep';
 import { useSliderTextEdit } from './useSliderTextEdit';
 import styles from './Slider.module.css';
 
+/**
+ * Slider's props: its `label`, the stored `value` and the `[min, max]` range it moves in.
+ * `step` is the snap for drags, keys and typed values; `onChange` gets the snapped value.
+ */
 export type SliderProps = {
     readonly label: string;
     readonly value: number;

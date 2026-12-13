@@ -28,10 +28,8 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
     const changed = () => {
         state.dirty = true;
     };
-    // `destroy` also resolves device.lost (reason 'destroyed'); only a real loss is reported.
     const lost = new Promise<void>((resolve) => {
-        void device.lost.then(({ reason }) => {
-            if (reason === 'destroyed') return;
+        void device.lost.then(() => {
             stop();
             resolve();
         });
@@ -72,13 +70,6 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
             changed();
         },
         clear: () => setScene(OVERLAY_EMPTY_SCENE),
-        destroy() {
-            stop();
-            textures.clear();
-            meshes.clear();
-            device.destroy();
-            canvas.remove();
-        },
         lost,
     };
 }

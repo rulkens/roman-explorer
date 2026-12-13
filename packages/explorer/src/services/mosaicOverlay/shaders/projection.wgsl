@@ -3,13 +3,20 @@
 struct View { m: mat3x3f, p: vec4f };
 @group(0) @binding(0) var<uniform> view: View;
 
+// Keeps the divisions below finite at the poles (cphi = 0) and the antipode (ch = 0).
+const TINY = 1e-30;
+// Half-width of the culled band around the back meridian (lam = ±180°), as |n.y|: ~0.3°, ten times a mesh
+// quad (a 0.14° skycell over MESH_GRID = 8). A triangle across that seam has a vertex on each side and would
+// span the whole ellipse; being smaller than the band, all its vertices are culled, so none of it draws.
+const SEAM_BAND = 0.005;
+
 // Hammer-Aitoff (Aladin's AIT) without its sqrt(2), which cancels against the fov reference. Algebraic, no
 // atan2/asin: Metal's f32 trig (fast-math) drifts ~0.9 device px at fov 0.25 deg, growing as 1/fov.
 // cos(lam/2) by half-angle; sin(lam/2) = sin(lam) / (2 cos(lam/2)) avoids the 1 - cos(lam) cancellation.
 fn aitoff(n: vec3f) -> vec2f {
-    let cphi = length(n.xy);
-    let ch = sqrt(0.5 * (1.0 + n.x / cphi));
-    let sh = n.y / (cphi * 2.0 * ch);
+    let cphi = max(length(n.xy), TINY);
+    let ch = sqrt(max(0.0, 0.5 * (1.0 + n.x / cphi)));
+    let sh = n.y / max(cphi * 2.0 * ch, TINY);
     let d = sqrt(1.0 + cphi * ch);
     return vec2f(2.0 * cphi * sh, n.z) / d;
 }
@@ -20,8 +27,12 @@ fn aitoffRef(lam: f32) -> f32 {
 
 // Aladin scales so that longitude fov/2 on the central row lands on the canvas edge. `anchor` (= m * mesh anchor)
 // comes from the CPU in f64, so the f32 error scales with the small offset, not with the whole unit vector.
-fn skyToClip(anchor: vec3f, offset: vec3f) -> vec2f {
-    let xy = aitoff(anchor + view.m * offset) / aitoffRef(0.5 * view.p.x);
+// A vertex in the seam band gets z = 2 (past the far plane, w = 1): a triangle all of whose vertices are there
+// is clipped away, and one that only touches the band keeps its true, same-side positions.
+fn skyToClip(anchor: vec3f, offset: vec3f) -> vec4f {
+    let n = anchor + view.m * offset;
+    let xy = aitoff(n) / aitoffRef(0.5 * view.p.x);
+    let culled = n.x < 0.0 && abs(n.y) < SEAM_BAND;
     // East (+lon) to the left, north up; y rescaled from half-widths to half-heights.
-    return vec2f(-xy.x, xy.y * view.p.z / view.p.w);
+    return vec4f(-xy.x, xy.y * view.p.z / view.p.w, select(0.0, 2.0, culled), 1.0);
 }

@@ -13,6 +13,11 @@ import { toThreeSignificant } from '../../../utils/recipe/toThreeSignificant';
 import { LOG_DISPLAYED, LOG_SLIDER_STEPS } from './StepField.constants';
 import styles from './StepField.module.css';
 
+/**
+ * Props of one step field, drawn by its FieldSpec's type.
+ * `value` is the step's current param; a number spec given a non-number draws nothing.
+ * A log-scale number reaches `onChange` rounded to three significant figures.
+ */
 export type StepFieldProps = {
     readonly spec: FieldSpec;
     readonly value: unknown;

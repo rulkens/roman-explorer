@@ -4,9 +4,11 @@ import type { MosaicProgress } from '../mosaic/MosaicProgress';
 import type { GpuStatus } from '../overlay/GpuStatus';
 
 /**
- * Progress, status and `offsets` belong to the current selection; `stats` and `pooled` belong to the
- * session, so a new box keeps the colours the old one measured. `pooled` lists the fileSetNames
- * already merged into `stats` and `sigmas` and only grows; `offsets` are MJy/sr by fileSetName.
+ * The mosaic slice: how far the selection's mosaic has got, and what the session has measured.
+ * Progress, status and `offsets` belong to the current selection.
+ * `stats`, `sigmas`, `pooled` and `gpu` belong to the session, so a new box keeps them.
+ * `pooled` lists the fileSetNames already merged into `stats` and `sigmas` and only grows.
+ * `offsets` are MJy/sr by fileSetName.
  * `sigmas` holds each filter's σ pool (poolSigma): per level, the finite σ cells of every pooled coadd.
  */
 export type MosaicState = MosaicProgress & {

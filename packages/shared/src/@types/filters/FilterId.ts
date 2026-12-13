@@ -1,2 +1,5 @@
-/** A Roman imaging filter as the file set names spell it, e.g. 'F158'. */
+/**
+ * A Roman imaging filter, e.g. 'F158'.
+ * Uppercased from the file set name's lowercase suffix (`…_f158`).
+ */
 export type FilterId = string;

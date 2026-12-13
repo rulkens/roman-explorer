@@ -1,8 +1,6 @@
 import type { StepDef } from '../../@types/recipe/StepDef';
 
 export const FADE_STEP: StepDef<'fade'> = {
-    kind: 'fade',
-    order: 3,
     required: false,
     label: 'Fade',
     defaults: { kind: 'fade', k: 2 },

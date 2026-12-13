@@ -26,6 +26,11 @@ import {
 import SaveAs from './SaveAs/SaveAs';
 import styles from './RecipeRow.module.css';
 
+/**
+ * Props of the recipe row: the select's options, the current recipe's state, and its actions.
+ * `currentId` is the select's value; `modified` says the recipe differs from that source.
+ * `disk` and `diskReason` are the last save's outcome; `deleted` shows "Deleted · Undo".
+ */
 export type RecipeRowProps = {
     readonly presets: RecipeOption[];
     readonly saved: RecipeOption[];

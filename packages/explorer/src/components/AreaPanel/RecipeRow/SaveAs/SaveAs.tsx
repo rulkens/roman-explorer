@@ -11,6 +11,10 @@ import Button from '@roman-explorer/shared/components/common/Button/Button';
 import { NAME_KEYS_HINT, NAME_LABEL, NAME_PLACEHOLDER, SAVE_AS_LABEL } from './SaveAs.constants';
 import styles from './SaveAs.module.css';
 
+/**
+ * Props of the Save as… control.
+ * `onSaveAs` gets the trimmed, non-empty name; an empty name keeps the field open.
+ */
 export type SaveAsProps = {
     readonly onSaveAs: (name: string) => void;
 };

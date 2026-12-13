@@ -68,6 +68,5 @@ export function createSceneMeshes(device: GPUDevice) {
         evict: (ids: string[]) => ids.forEach(drop),
         /** Keeps only the meshes whose owner is in `owners`. */
         retain: (owners: Set<string>) => dropWhere((m) => !owners.has(m.owner)),
-        clear: () => dropWhere(() => true),
     };
 }

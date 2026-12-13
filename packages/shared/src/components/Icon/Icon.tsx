@@ -12,6 +12,9 @@
 import type { ReactNode } from 'react';
 import { ICON_STROKE_REFERENCE_PX, ICON_STROKE_UNITS } from './Icon.constants';
 
+/**
+ * Icon's props: its rendered `size` and the paths it draws, on a 24-unit grid, as children.
+ */
 export type IconProps = {
     /** Rendered width and height in CSS px. */
     readonly size: number;

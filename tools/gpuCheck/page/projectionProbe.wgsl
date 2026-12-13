@@ -8,5 +8,5 @@ struct Corner { anchor: vec3f, offset: vec3f };
     if (id.x >= arrayLength(&clip)) {
         return;
     }
-    clip[id.x] = skyToClip(corners[id.x].anchor, corners[id.x].offset);
+    clip[id.x] = skyToClip(corners[id.x].anchor, corners[id.x].offset).xy;
 }

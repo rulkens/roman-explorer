@@ -22,6 +22,10 @@ import StepField from '../StepField/StepField';
 import { RESET_STEP_LABEL } from './StepFields.constants';
 import styles from './StepFields.module.css';
 
+/**
+ * Props of an open step's body: the step itself and the edits its fields make.
+ * `filters` are the mixed filters, the rows of its per-filter fields.
+ */
 export type StepFieldsProps = {
     readonly step: Step;
     readonly filters: FilterId[];
