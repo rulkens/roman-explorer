@@ -13,7 +13,7 @@ async function request(url: string, init?: RequestInit): Promise<Response> {
     throw new Error(reason, { cause: response });
 }
 
-/** The dev server's recipe files over `/recipes`. */
+/** The dev server's recipe files over `/processing-recipes`. */
 export function createProcessingRecipeFiles(): ProcessingRecipeFiles {
     return {
         list: async () => (await request(PROCESSING_RECIPES_URL)).json(),

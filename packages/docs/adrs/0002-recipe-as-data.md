@@ -63,7 +63,7 @@ Local contrast is a neighbourhood step, so it cannot run per pixel on the layer 
 
 ## Implementation notes (non-binding)
 
-`parseProcessingRecipe`, `upgradeV1` (D11) and `sameValue` (D11a; was `stepsEqual`) are pure utils under `packages/explorer/src/utils/processingRecipe/`; turning a recipe into GPU uniforms (`mosaicDisplay`, `measuredRanges`, `layerGroups`) lives in `packages/explorer/src/utils/display/`; `processingRecipePersistenceSaga` hydrates from localStorage and `GET /recipes` with the newest `updatedAt` winning per id.
+`parseProcessingRecipe`, `upgradeV1` (D11) and `sameValue` (D11a; was `stepsEqual`) are pure utils under `packages/explorer/src/utils/processingRecipe/`; turning a recipe into GPU uniforms (`mosaicDisplay`, `measuredRanges`, `layerGroups`) lives in `packages/explorer/src/utils/display/`; `processingRecipePersistenceSaga` hydrates from localStorage and `GET /processing-recipes` with the newest `updatedAt` winning per id.
 
 ## References
 

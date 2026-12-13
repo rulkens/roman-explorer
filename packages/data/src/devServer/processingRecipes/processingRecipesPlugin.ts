@@ -33,7 +33,7 @@ function processingRecipesMiddleware(root: string, logger: Logger): Connect.Next
     async function answer(req: IncomingMessage, res: ServerResponse, pathname: string) {
         if (pathname === listPath && req.method === 'GET') {
             const recipes = await store.list((file, reason) =>
-                logger.warn(`recipes: skipped ${file}: ${reason}`),
+                logger.warn(`processing-recipes: skipped ${file}: ${reason}`),
             );
             return reply(res, 200, 'application/json', JSON.stringify(recipes));
         }
@@ -58,7 +58,7 @@ function processingRecipesMiddleware(root: string, logger: Logger): Connect.Next
         const pathname = (req.url ?? '').split('?')[0];
         if (pathname !== listPath && !pathname.startsWith(`${listPath}/`)) return next();
         answer(req, res, pathname).catch((error) => {
-            logger.error(`recipes: ${error instanceof Error ? error.message : error}`);
+            logger.error(`processing-recipes: ${error instanceof Error ? error.message : error}`);
             // No absolute path in the body; the log keeps the detail.
             if (res.headersSent) res.destroy();
             else reply(res, 500, 'text/plain', 'preset store failed');

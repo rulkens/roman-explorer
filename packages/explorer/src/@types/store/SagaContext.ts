@@ -10,7 +10,7 @@ import type { SkycellCache } from '../skycells/SkycellCache';
  * the adapter and the overlay once Aladin is up.
  * `mosaicOverlay` is null without WebGPU or after a lost device.
  * `levelSource` and `processingRecipeFiles` are null outside the dev server, which alone serves `/levels`
- * and `/recipes`.
+ * and `/processing-recipes`.
  */
 export type SagaContext = {
     skyAdapter: SkyAdapter;

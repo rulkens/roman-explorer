@@ -5,7 +5,7 @@ import {
     PROCESSING_RECIPE_TEMP_SUFFIX,
 } from './processingRecipes.constants';
 
-/** ProcessingRecipes as `<id>.json` files in `root`; callers validate `id` before it reaches a path. */
+/** Processing recipes as `<id>.json` files in `root`; callers validate `id` before it reaches a path. */
 export function createProcessingRecipeFileStore(root: string) {
     const fileOf = (id: string) => join(root, `${id}${PROCESSING_RECIPE_EXTENSION}`);
     return {
