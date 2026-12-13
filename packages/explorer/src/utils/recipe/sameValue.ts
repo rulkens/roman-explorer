@@ -1,7 +1,5 @@
-import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
-
-// Key order differs once a patch has added a field, so JSON.stringify would call equal steps different.
-function sameValue(a: unknown, b: unknown): boolean {
+/** Deep equality by value, independent of key order (a patch may add a field, so JSON.stringify would call equal values different). */
+export function sameValue(a: unknown, b: unknown): boolean {
     if (a === b) return true;
     if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
     if (Array.isArray(a) !== Array.isArray(b)) return false;
@@ -10,9 +8,4 @@ function sameValue(a: unknown, b: unknown): boolean {
     return keys.every((key) =>
         sameValue((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]),
     );
-}
-
-/** Steps compared by value, in order. */
-export function stepsEqual(a: Step[], b: Step[]): boolean {
-    return sameValue(a, b);
 }
