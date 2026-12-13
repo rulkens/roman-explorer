@@ -8,6 +8,5 @@ export const MOSAIC_INITIAL_STATE: MosaicState = {
     gpu: 'pending',
     stats: {},
     sigmas: {},
-    pooled: [],
     offsets: {},
 };

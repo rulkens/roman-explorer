@@ -1,4 +1,5 @@
 import type { LevelImage } from '@roman-explorer/data/@types/levels/LevelImage';
+import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import type { Action } from '@reduxjs/toolkit';
 import { runSaga, stdChannel } from 'redux-saga';
@@ -13,6 +14,7 @@ import {
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { measureSaga } from '../../src/store/mosaic/measureSaga';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
+import { selectionChanged } from '../../src/store/selection/actions';
 import { manifestAt } from '../levels/seams.helpers';
 
 /** One skycell per coadd name, each carrying only F158, so a mix of F158 plans exactly these coadds. */
@@ -30,13 +32,22 @@ const edgesOf = (xLow: number, xHigh: number): LevelImage => ({
     data: new Float32Array([xLow, xLow, xHigh, xHigh, NaN, NaN, NaN, NaN]),
 });
 
-function start(planned: string[]) {
+/** A coadd's manifest whose histogram and level-0 σ cell say which coadd it is. */
+const measured = (name: string, counts: number[], sigma: number): LevelManifest => ({
+    ...manifestAt(name, 0, 0),
+    histogram: { min: 0, max: 1, counts },
+    sigma: { cells: 1, levels: [[sigma]] },
+});
+
+/** Every coadd named is cached; `select` makes the named ones the plan, as a new box does. */
+function start(planned: string[], cached: string[] = planned) {
     const skycellCache = createSkycellCache();
-    mergeSkycells(skycellCache, planned.map(cellOf), []);
+    mergeSkycells(skycellCache, cached.map(cellOf), []);
     let mosaic: MosaicState = MOSAIC_INITIAL_STATE;
+    let names = planned.map((n) => `cell-${n}`);
     const state = () => ({
         mosaic,
-        selection: { current: { kind: 'skycells', names: planned.map((n) => `cell-${n}`) } },
+        selection: { current: { kind: 'skycells', names } },
         skycells: { area: { status: 'ready' } },
         recipe: { current: { mix: [{ filter: 'F158' }] } },
     });
@@ -55,7 +66,17 @@ function start(planned: string[]) {
         },
         measureSaga,
     );
-    return { put: (action: Action) => channel.put(action), dispatched, task };
+    const select = (next: string[]) => {
+        names = next.map((n) => `cell-${n}`);
+        channel.put(selectionChanged({ kind: 'skycells', names }));
+    };
+    return {
+        put: (action: Action) => channel.put(action),
+        dispatched,
+        task,
+        select,
+        mosaic: () => mosaic,
+    };
 }
 
 beforeEach(() => vi.useFakeTimers());
@@ -81,4 +102,35 @@ test('edges for a 3-tile chain dispatch the hand-solved offsets', async () => {
     expect(offsets.B).toBeCloseTo(-0.013333, 5);
     expect(offsets.C).toBeCloseTo(-0.003333, 5);
     task.cancel();
+});
+
+test('GC alone and GC after Carina pool the same stats', async () => {
+    const gc = [measured('G1', [1, 2, 3], 0.5), measured('G2', [4, 0, 1], 0.7)];
+    const carina = measured('C1', [9, 9, 9], 3);
+    const pools = ({ stats, sigmas }: MosaicState) => ({ stats, sigmas });
+
+    const alone = start(['G1', 'G2']);
+    for (const manifest of gc) alone.put(levelManifestArrived(manifest));
+    await vi.advanceTimersByTimeAsync(2000);
+    const carinaAlone = start(['C1']);
+    carinaAlone.put(levelManifestArrived(carina));
+    await vi.advanceTimersByTimeAsync(2000);
+
+    const visited = start(['C1'], ['C1', 'G1', 'G2']);
+    visited.put(levelManifestArrived(carina));
+    await vi.advanceTimersByTimeAsync(2000);
+    visited.select(['G1', 'G2']);
+    // Fetched for Carina before the box moved: no longer the plan's, so never pooled.
+    visited.put(levelManifestArrived(carina));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(pools(visited.mosaic())).toEqual({ stats: {}, sigmas: {} });
+    for (const manifest of gc) visited.put(levelManifestArrived(manifest));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(pools(visited.mosaic())).toEqual(pools(alone.mosaic()));
+
+    visited.select(['C1']);
+    visited.put(levelManifestArrived(carina));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(pools(visited.mosaic())).toEqual(pools(carinaAlone.mosaic()));
+    for (const { task } of [alone, carinaAlone, visited]) task.cancel();
 });

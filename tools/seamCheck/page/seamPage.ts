@@ -19,6 +19,7 @@ import { selectMix } from '../../../packages/explorer/src/store/recipe/selectors
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { skycellCache, store } from '../../../packages/explorer/src/store/store';
 import { chunkId } from '../../../packages/explorer/src/utils/levels/chunkId';
+import { poolStats } from '../../../packages/explorer/src/utils/levels/poolStats';
 import { targetLevel } from '../../../packages/explorer/src/utils/levels/targetLevel';
 import { visibleChunks } from '../../../packages/explorer/src/utils/levels/visibleChunks';
 import type { DrawnState } from '../@types/DrawnState';
@@ -125,15 +126,19 @@ export function seamDrawn(): DrawnState {
         }),
     );
     const names = manifests.map((m) => m.coadd.fileSetName);
-    const pooled = names.filter((n) => mosaic.pooled.includes(n)).length;
+    // The plan is exactly these coadds, so its pools are these manifests pooled, count for count.
+    const expected = Object.entries(poolStats(manifests).stats);
+    const pooled = expected.filter(([filter, { counts }]) =>
+        mosaic.stats[filter]?.counts.every((count, bin) => count === counts[bin]),
+    ).length;
     const offsets = names.filter((n) => n in mosaic.offsets).length;
     const atTarget = Object.values(levels).filter((l) => l === target).length;
     const drawn =
         mosaic.status === 'ready' &&
         atTarget === names.length &&
-        pooled === names.length &&
+        pooled === expected.length &&
         offsets === names.length;
-    const detail = `status ${mosaic.status}, target L${target}, ${atTarget}/${names.length} drawn there, pooled ${pooled}, offsets ${offsets}`;
+    const detail = `status ${mosaic.status}, target L${target}, ${atTarget}/${names.length} drawn there, pooled ${pooled}/${expected.length} filters, offsets ${offsets}`;
     return { drawn, detail, levels };
 }
 
