@@ -32,6 +32,7 @@ test('prepStages averages over coadds and marks a stage done only at 1', () => {
         coaddsTotal: 2,
         read: 150,
         total: 200,
+        sizesKnown: true,
         reason: null,
     });
     expect([verify.fraction, verify.status, verify.coaddsPast]).toEqual([0.5, 'pending', 1]);
@@ -59,6 +60,16 @@ test('prepStages marks a stage failed and carries the reason', () => {
     expect([source.status, source.reason]).toEqual(['done', null]);
     expect(verify).toMatchObject({ status: 'failed', fraction: 0.5, reason: 'MD5 differs' });
     expect([mask.status, mask.reason]).toEqual(['pending', null]);
+});
+
+test('prepStages knows the sizes only once every coadd not done has a total', () => {
+    // A cached coadd arrives done with no total, and keeps it.
+    const cached = build({ fileSetName: 'a', phase: 'done' });
+    const cold = build({ fileSetName: 'b', phase: 'running', stage: 'source' });
+    const [unknown] = prepStages([cached, cold])!;
+    const [known] = prepStages([cached, { ...cold, total: 80 }])!;
+
+    expect([unknown.sizesKnown, known.sizesKnown]).toEqual([false, true]);
 });
 
 test('prepStages is null for no coadds', () => {

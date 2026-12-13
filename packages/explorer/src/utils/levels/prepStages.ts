@@ -8,6 +8,7 @@ const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
 /** The area's progress per Prepare step, in `BUILD_STAGES` order; null for no coadds. */
 export function prepStages(builds: CoaddBuild[]): PrepStageProgress[] | null {
     if (builds.length === 0) return null;
+    const sizesKnown = builds.every((build) => build.phase === 'done' || build.total > 0);
     return BUILD_STAGES.map((stage): PrepStageProgress => {
         const fractions = builds.map((build) => stageFraction(build, stage));
         const coaddsPast = fractions.filter((fraction) => fraction === 1).length;
@@ -23,6 +24,7 @@ export function prepStages(builds: CoaddBuild[]): PrepStageProgress[] | null {
             coaddsTotal: builds.length,
             read: sum(builds.map((build) => build.read)),
             total: sum(builds.map((build) => build.total)),
+            sizesKnown,
             reason: failed?.reason ?? null,
         };
     });

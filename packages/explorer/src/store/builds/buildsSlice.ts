@@ -9,12 +9,13 @@ export const buildsSlice = createSlice({
     name: 'builds',
     initialState: BUILDS_INITIAL_STATE,
     reducers: {
-        buildsWatched(_state, { payload }: PayloadAction<string[]>) {
-            return Object.fromEntries(
-                payload.map((fileSetName) => [fileSetName, { fileSetName, ...IDLE_BUILD }]),
-            );
+        // A name still watched keeps its entry, so a restarted scene's finished rings do not blink.
+        buildsWatched(state, { payload }: PayloadAction<string[]>) {
+            const watched = new Set(payload);
+            for (const name of Object.keys(state)) if (!watched.has(name)) delete state[name];
+            for (const name of payload) state[name] ??= { fileSetName: name, ...IDLE_BUILD };
         },
-        // A late event from the scene before must not join the current one's sums.
+        // Keys are the watched set: an event for any other coadd is dropped.
         buildArrived(state, { payload }: PayloadAction<CoaddBuild>) {
             if (payload.fileSetName in state) state[payload.fileSetName] = payload;
         },

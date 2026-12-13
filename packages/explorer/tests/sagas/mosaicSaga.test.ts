@@ -77,14 +77,12 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
         },
         mosaic: MOSAIC_INITIAL_STATE,
     };
-    const dispatched: string[] = [];
     const actions: Action[] = [];
     const channel = stdChannel();
     const task = runSaga(
         {
             channel,
             dispatch: (action: Action) => {
-                dispatched.push(action.type);
                 actions.push(action);
                 state.mosaic = mosaicSlice.reducer(state.mosaic, action);
             },
@@ -113,7 +111,6 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
         overlay,
         levelSource,
         state,
-        dispatched,
         actions,
         select,
         putProcessingRecipe,
@@ -131,13 +128,13 @@ test('16 skycells stream floats after their previews; 17 give previews only; 65 
     await seventeen.select();
     expect(seventeen.overlay.uploadPreview).toHaveBeenCalledTimes(17);
     expect(seventeen.levelSource!.manifest).not.toHaveBeenCalled();
-    expect(seventeen.dispatched).toContain(mosaicReady.type);
+    expect(seventeen.actions).toContainEqual(mosaicReady());
     seventeen.task.cancel();
 
     const capped = start(cellsOf(65));
     await capped.select();
     expect(capped.overlay.clear).toHaveBeenCalled();
-    expect(capped.dispatched).toContain(mosaicCapped.type);
+    expect(capped.actions).toContainEqual(mosaicCapped());
     expect(fetchPreviewGrey).not.toHaveBeenCalled();
     capped.task.cancel();
 });

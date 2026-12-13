@@ -189,7 +189,7 @@ export type BuildProgressSource = {
     whenSettled(fileSetName: string, signal: AbortSignal): Promise<void>; // resolves on phase done | failed
 };
 ```
-One `EventSource` per `subscribe`; `whenSettled` resolves from the latest subscription's events (or at once if already settled) and rejects on abort. `SagaContext.buildProgressSource: BuildProgressSource | null`, `import.meta.env.DEV ? createBuildProgressSource() : null` beside `levelSource`.
+One `EventSource` per `subscribe`; `whenSettled` resolves on a `done`/`failed` event that arrives after the call (one seen before is stale: the caller just got a 202) and rejects on abort; a settle during a poll's fetch round trip waits for the timer. `SagaContext.buildProgressSource: BuildProgressSource | null`, `import.meta.env.DEV ? createBuildProgressSource() : null` beside `levelSource`.
 
 - [x] No unit test for the `EventSource` wrapper (no DOM env); covered by Tasks 10 and 14.
 - [x] Commit.
@@ -201,10 +201,12 @@ One `EventSource` per `subscribe`; `whenSettled` resolves from the latest subscr
 **Contract:**
 ```ts
 export type BuildsState = Record<string, CoaddBuild>; // keys: the watched coadds
-// actions: buildsWatched(fileSetNames: string[]) → one idle entry each, replacing the slice; buildArrived(CoaddBuild) → replaces one entry, ignored if not watched
+// actions: buildsWatched(fileSetNames: string[]) → keeps the entry of a name still watched, an idle entry for a new one, drops the rest; buildArrived(CoaddBuild) → replaces one entry, ignored if not watched
 export type PrepStageProgress = {
     stage: BuildStage; fraction: number; status: 'pending' | 'running' | 'done' | 'failed';
-    coaddsPast: number; coaddsTotal: number; read: number; total: number; reason: string | null;
+    coaddsPast: number; coaddsTotal: number; read: number; total: number;
+    sizesKnown: boolean; // every build done or with total > 0 (a cached coadd is done with total 0)
+    reason: string | null;
 };
 export function stageFraction(build: CoaddBuild, stage: BuildStage): number;
 export function prepStages(builds: CoaddBuild[]): PrepStageProgress[] | null; // null for []
