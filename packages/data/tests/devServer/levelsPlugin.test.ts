@@ -1,15 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer, request } from 'node:http';
-import type { IncomingHttpHeaders, Server } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { tmpdir } from 'node:os';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { request } from 'node:http';
+import type { IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import type { Connect, ViteDevServer } from 'vite';
-import { afterEach, expect, test } from 'vitest';
+import { expect, test } from 'vitest';
 import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
-import { levelsPlugin } from '../../src/devServer/levels/levelsPlugin';
 import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
 import {
@@ -17,35 +13,10 @@ import {
     LEVEL_MANIFEST_VERSION,
 } from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
-import { coadd, fakeReader, silentReport, syntheticAsdf } from './syntheticCoadd';
+import { serveLevels } from './helpers/serveLevels';
+import { coadd, fakeReader, silentReport, syntheticAsdf } from './helpers/syntheticCoadd';
 
 const base = `/levels/${coadd.program}/${coadd.fileSetName}`;
-const cleanups: (() => void)[] = [];
-afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()));
-
-/** The plugin's middleware alone on a real server at port 0, caching into a fresh temp dir. */
-async function serve(reader: RangeReader) {
-    const root = mkdtempSync(join(tmpdir(), 'rx-levels-plugin-'));
-    let middleware: Connect.NextHandleFunction | undefined;
-    const silent = { info() {}, warn() {}, error() {} };
-    const configureServer = levelsPlugin({ root, reader }).configureServer as (
-        server: ViteDevServer,
-    ) => void;
-    configureServer({
-        middlewares: { use: (fn: Connect.NextHandleFunction) => (middleware = fn) },
-        config: { logger: silent },
-    } as unknown as ViteDevServer);
-    const server: Server = createServer((req, res) =>
-        middleware!(req, res, () => res.writeHead(404).end()),
-    );
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    cleanups.push(() => {
-        server.close();
-        rmSync(root, { recursive: true, force: true });
-    });
-    const { port } = server.address() as AddressInfo;
-    return { root, port, origin: `http://127.0.0.1:${port}` };
-}
 
 /** Counts every range read so a test can tell a disk hit from a rebuild. */
 function countingReader(inner: RangeReader) {
@@ -82,7 +53,7 @@ const builtManifest = (origin: string) =>
     until(async () => (await fetch(`${origin}${base}/manifest.json`)).status === 200);
 
 test('a cold manifest answers 202, then 200 once built', async () => {
-    const { origin } = await serve(fakeReader(syntheticAsdf()));
+    const { origin } = await serveLevels(fakeReader(syntheticAsdf()));
     const cold = await fetch(`${origin}${base}/manifest.json`);
     expect(cold.status).toBe(202);
     expect(cold.headers.get('retry-after')).toBe('2');
@@ -95,7 +66,7 @@ test('a cold manifest answers 202, then 200 once built', async () => {
 
 test('a second request is served from disk with no read', async () => {
     const { reader, counter } = countingReader(fakeReader(syntheticAsdf()));
-    const { origin } = await serve(reader);
+    const { origin } = await serveLevels(reader);
     await builtManifest(origin);
     const reads = counter.calls;
 
@@ -109,7 +80,7 @@ test('a second request is served from disk with no read', async () => {
 });
 
 test('a chunk and the edges file are served as stored, gzip-encoded, never zipped twice', async () => {
-    const { root, port, origin } = await serve(fakeReader(syntheticAsdf()));
+    const { root, port, origin } = await serveLevels(fakeReader(syntheticAsdf()));
     await builtManifest(origin);
     const dir = join(root, coadd.fileSetName);
 
@@ -135,7 +106,7 @@ test('an aborted request still finishes its build', async () => {
         size: async (url) => (started(), await gate, inner.size(url)),
         read: inner.read,
     };
-    const { root, port } = await serve(gated);
+    const { root, port } = await serveLevels(gated);
 
     const client = request({ port, host: '127.0.0.1', path: `${base}/manifest.json` });
     client.on('error', () => {});
@@ -149,12 +120,12 @@ test('an aborted request still finishes its build', async () => {
 });
 
 test('a path outside the patterns answers 400', async () => {
-    const { origin } = await serve(fakeReader(syntheticAsdf()));
+    const { origin } = await serveLevels(fakeReader(syntheticAsdf()));
     expect((await fetch(`${origin}/levels/1020/..%2F..%2Fetc/manifest.json`)).status).toBe(400);
 });
 
 test('a corrupt cache answers 500 with a reason that names no cache path', async () => {
-    const { root, origin } = await serve(fakeReader(syntheticAsdf()));
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
     mkdirSync(join(root, coadd.fileSetName));
     writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), '{ not json');
 
@@ -174,7 +145,7 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
 });
 
 test('a version-2 manifest on disk counts as absent and rebuilds', async () => {
-    const { root, origin } = await serve(fakeReader(syntheticAsdf()));
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
     mkdirSync(join(root, coadd.fileSetName));
     writeFileSync(join(root, coadd.fileSetName, 'manifest.json'), JSON.stringify({ version: 2 }));
 
@@ -192,7 +163,7 @@ test('a failure is not reported once the coadd has been built since', async () =
         size: async () => (failed(), Promise.reject(new Error('S3 is down'))),
         read: async () => new Uint8Array(),
     };
-    const { root, origin } = await serve(broken);
+    const { root, origin } = await serveLevels(broken);
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
     await failing;
     const quiet = { info() {}, warn() {} };
@@ -215,7 +186,7 @@ test('a failed build answers 500 once, then the next request builds again', asyn
             failures-- > 0 ? Promise.reject(new Error('S3 is down')) : inner.size(url),
         read: inner.read,
     };
-    const { origin } = await serve(flaky);
+    const { origin } = await serveLevels(flaky);
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
     let failed: Response | undefined;
     await until(

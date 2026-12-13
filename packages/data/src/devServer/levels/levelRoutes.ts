@@ -10,6 +10,7 @@ import {
     LEVELS_ROUTE_PREFIX,
     MANIFEST_SEGMENT,
     PROGRAM_PATTERN,
+    PROGRESS_SEGMENT,
 } from './levels.constants';
 
 /** A `<level>/<cx>_<cy>` pair inside that level's chunk grid, else null. */
@@ -34,6 +35,7 @@ function chunkRoute(
 export function parseLevelRoute(pathname: string): LevelRoute | null {
     const [empty, prefix, program, fileSetName, ...rest] = pathname.split('/');
     if (empty !== '' || prefix !== LEVELS_ROUTE_PREFIX) return null;
+    if (program === PROGRESS_SEGMENT && fileSetName === undefined) return { kind: 'progress' };
     const named = FILE_SET_PATTERN.exec(fileSetName ?? '');
     if (!PROGRAM_PATTERN.test(program ?? '') || !named || Number(named[1]) !== Number(program))
         return null;

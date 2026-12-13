@@ -9,7 +9,7 @@ import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
 import type { BuildReporter } from '../../src/@types/devServer/BuildReporter';
 import type { BuildStage } from '../../src/@types/levels/build/BuildStage';
-import { coadd, fakeReader, silentReport, syntheticAsdf } from './syntheticCoadd';
+import { coadd, fakeReader, silentReport, syntheticAsdf } from './helpers/syntheticCoadd';
 
 const gunzipped = (bytes: Uint8Array) => new Uint8Array(gunzipSync(bytes)).buffer;
 

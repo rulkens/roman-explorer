@@ -27,6 +27,21 @@ export const PROGRAM_PATTERN = /^\d{1,6}$/;
  */
 export const FILE_SET_PATTERN = /^r(\d{5})_[a-z]_v\d+_\w+_f\d{3}$/;
 export const LEVEL_PATTERN = /^\d$/;
+
+/**
+ * `GET /levels/progress?coadds=<fileSetName>,…` streams server-sent `build` events, each one
+ * coadd's whole `CoaddBuild` as JSON: a snapshot per coadd on connect, then every change.
+ */
+export const PROGRESS_SEGMENT = 'progress';
+export const PROGRESS_QUERY = 'coadds';
+export const PROGRESS_SEPARATOR = ',';
+export const PROGRESS_EVENT = 'build';
+/** A guard on the query, not the client's cap. */
+export const MAX_PROGRESS_COADDS = 128;
+/** Byte counts change per network chunk; a stage or phase change goes out at once. */
+export const PROGRESS_THROTTLE_MS = 250;
+/** A comment line now and then keeps proxies and the browser from dropping an idle stream. */
+export const PROGRESS_KEEPALIVE_MS = 15_000;
 export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
 
 /** A build's stages in run order; the explorer shows one Prepare row per stage, in this order. */

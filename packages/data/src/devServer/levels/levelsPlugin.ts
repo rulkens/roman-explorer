@@ -15,6 +15,7 @@ import { levelsCacheRoot } from './levelsCacheRoot';
 import { createBuildQueue } from './buildQueue';
 import { createHttpRangeReader } from './httpRangeReader';
 import { parseLevelRoute } from './levelRoutes';
+import { progressRoute } from './progressRoute';
 import {
     BUILD_LIMIT,
     BYTES_PER_GB,
@@ -123,6 +124,7 @@ function levelsMiddleware(
     const queue = createBuildQueue(build, BUILD_LIMIT);
 
     async function answer(route: LevelRoute, req: IncomingMessage, res: ServerResponse) {
+        if (route.kind === 'progress') return progressRoute(req, res, board, store);
         const { fileSetName } = route.coadd;
         if (route.kind === 'manifest') {
             // A build that landed since the failure wins: the reason is stale.

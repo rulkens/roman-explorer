@@ -171,11 +171,11 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 `LevelRoute` gains `{ kind: 'progress' }`.
 
-- [ ] Test `parseLevelRoute reads /levels/progress`.
-- [ ] Test `progress snapshot says done for a cached coadd and idle for an unknown one` (harness with temp cache).
-- [ ] Test `progress streams a cold build's stages in order and its reads up to the total` (fake S3; collect events until `done`).
-- [ ] Test `progress answers 400 for a bad name`.
-- [ ] Commit.
+- [x] Test `parseLevelRoute reads /levels/progress`.
+- [x] Test `progress snapshot says done for a cached coadd and idle for an unknown one` (harness with temp cache).
+- [x] Test `progress streams a cold build's stages in order and its reads up to the total` (fake S3; collect events until `done`).
+- [x] Test `progress answers 400 for a bad name`.
+- [x] Commit.
 
 ### Task 8: Client progress source
 

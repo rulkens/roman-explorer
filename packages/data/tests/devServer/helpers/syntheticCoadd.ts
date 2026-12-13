@@ -1,9 +1,9 @@
 /** Test-only: the NGC 2862 F158 coadd as a synthetic ASDF, served by a fake S3 range reader. */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import type { BuildReporter } from '../../src/@types/devServer/BuildReporter';
-import type { RangeReader } from '../../src/@types/devServer/RangeReader';
-import type { CoaddRef } from '../../src/@types/levels/CoaddRef';
+import type { BuildReporter } from '../../../src/@types/devServer/BuildReporter';
+import type { RangeReader } from '../../../src/@types/devServer/RangeReader';
+import type { CoaddRef } from '../../../src/@types/levels/CoaddRef';
 
 export const coadd: CoaddRef = {
     program: 1020,
@@ -38,7 +38,7 @@ function lz4Chunk(): Uint8Array {
  */
 export function syntheticAsdf(): Uint8Array {
     const head = readFileSync(
-        new URL('../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
+        new URL('../../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
     );
     const used = lz4Chunk();
     const header = new Uint8Array(54);
