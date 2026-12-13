@@ -19,12 +19,16 @@ import { buildsSlice } from './builds/buildsSlice';
 /** The skycells fetched so far: outside the store, read by sagas through the saga context, by containers through useSkycellCache and selectAreaSkycells. */
 export const skycellCache = createSkycellCache();
 
+const buildProgressSource = import.meta.env.DEV ? createBuildProgressSource() : null;
+
 // The adapter and the overlay join the context later: SkyViewContainer sets them before it dispatches skyReady.
 export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
     context: {
         skycellCache,
-        levelSource: import.meta.env.DEV ? createLevelSource() : null,
-        buildProgressSource: import.meta.env.DEV ? createBuildProgressSource() : null,
+        levelSource: import.meta.env.DEV
+            ? createLevelSource(fetch, buildProgressSource?.whenSettled)
+            : null,
+        buildProgressSource,
         processingRecipeFiles: import.meta.env.DEV ? createProcessingRecipeFiles() : null,
     },
 });

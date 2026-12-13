@@ -32,6 +32,28 @@ test('a 202 is polled with Retry-After, doubling, then resolves', async () => {
     expect(fetcher.mock.calls[0][0]).toBe(`/levels/1020/${coadd.fileSetName}/manifest.json`);
 });
 
+test('manifest polls again as soon as settled resolves', async () => {
+    const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(building())
+        .mockResolvedValueOnce(Response.json({ format: 'rx-levels' }));
+    const build = { settle: () => {} };
+    const settled = vi.fn(() => new Promise<void>((resolve) => (build.settle = resolve)));
+    const manifest = createLevelSource(fetcher, settled).manifest(
+        coadd,
+        new AbortController().signal,
+    );
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toHaveBeenCalledWith(coadd.fileSetName, expect.any(AbortSignal));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    // Well inside the 2 s backoff.
+    build.settle();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    await expect(manifest).resolves.toEqual({ format: 'rx-levels' });
+});
+
 test('an abort stops the polling', async () => {
     const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => building());
     const abort = new AbortController();

@@ -238,8 +238,8 @@ export const selectPrepStages: (state: RootState) => PrepStageProgress[] | null;
 
 **Contract:** `createLevelSource(fetcher = fetch, settled?: (fileSetName: string, signal: AbortSignal) => Promise<void>)`; between 202 polls the wait is `race(timer(backoff), settled(fileSetName))`, the timer unchanged as the fallback.
 
-- [ ] Test `manifest polls again as soon as settled resolves` (fake fetcher 202 then 200; `settled` resolves before the backoff → the second fetch happens before the timer).
-- [ ] Commit.
+- [x] Test `manifest polls again as soon as settled resolves` (fake fetcher 202 then 200; `settled` resolves before the backoff → the second fetch happens before the timer).
+- [x] Commit.
 
 ### Task 12: `ProgressRing` (shared)
 

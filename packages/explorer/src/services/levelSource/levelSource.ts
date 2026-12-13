@@ -8,6 +8,7 @@ import {
 } from '@roman-explorer/data/devServer/levels.constants';
 import { decodeF16Chunk } from '@roman-explorer/data/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '@roman-explorer/data/utils/codec/decodeF32Chunk';
+import type { BuildProgressSource } from '../../@types/levels/build/BuildProgressSource';
 import type { LevelSource } from '../../@types/levels/LevelSource';
 import {
     BUILDING_STATUS,
@@ -31,13 +32,36 @@ function waitFor(ms: number, signal: AbortSignal): Promise<void> {
     });
 }
 
+/** The backoff, cut short once the build settles; the loser is aborted, so no timer or waiter lingers. */
+async function pause(
+    ms: number,
+    fileSetName: string,
+    signal: AbortSignal,
+    settled?: BuildProgressSource['whenSettled'],
+): Promise<void> {
+    if (!settled) return waitFor(ms, signal);
+    const finished = new AbortController();
+    const either = AbortSignal.any([signal, finished.signal]);
+    try {
+        await Promise.race([waitFor(ms, either), settled(fileSetName, either)]);
+    } finally {
+        finished.abort();
+    }
+}
+
 async function ok(response: Response, path: string): Promise<Response> {
     if (response.ok) return response;
     throw new Error(`${path}: ${response.status} ${await response.text()}`);
 }
 
-/** The dev server's `/levels` routes (`levelRoutes` in packages/data parses these paths). */
-export function createLevelSource(fetcher: typeof fetch = fetch): LevelSource {
+/**
+ * The dev server's `/levels` routes (`levelRoutes` in packages/data parses these paths).
+ * `settled` ends a 202 wait early; the timer stays as the fallback when the progress stream is down.
+ */
+export function createLevelSource(
+    fetcher: typeof fetch = fetch,
+    settled?: BuildProgressSource['whenSettled'],
+): LevelSource {
     const base = ({ program, fileSetName }: CoaddRef) =>
         `/${LEVELS_ROUTE_PREFIX}/${program}/${fileSetName}`;
     const bytes = async (path: string, signal: AbortSignal) =>
@@ -51,7 +75,7 @@ export function createLevelSource(fetcher: typeof fetch = fetch): LevelSource {
             if (response.status !== BUILDING_STATUS) return (await ok(response, path)).json();
             const retryAfter = Number(response.headers.get('Retry-After')) || DEFAULT_RETRY_AFTER_S;
             waitS = Math.min(MAX_POLL_S, Math.max(retryAfter, waitS * 2));
-            await waitFor(waitS * MS_PER_S, signal);
+            await pause(waitS * MS_PER_S, coadd.fileSetName, signal, settled);
         }
     }
 
