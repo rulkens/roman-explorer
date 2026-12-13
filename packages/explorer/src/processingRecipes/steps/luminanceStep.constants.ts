@@ -11,6 +11,7 @@ export const LUMINANCE_STEP: StepDef<'luminance'> = {
             key: 'filter',
             label: 'Filter',
             mixedOnly: true,
+            unlistedNote: (filter) => `${filter} isn't in this area's mix, so luminance is off`,
             options: IMAGING_FILTERS.map(({ id }) => ({ value: id, label: id })),
         },
         {

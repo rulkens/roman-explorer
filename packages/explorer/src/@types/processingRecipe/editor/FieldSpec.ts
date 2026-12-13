@@ -30,6 +30,8 @@ export type FieldSpec =
           options: { value: string; label: string; hint?: string }[];
           /** The editor offers only the filters in the area's mix. */
           mixedOnly?: boolean;
+          /** A tip on the closed control while its value is not among those offered: why it draws nothing. */
+          unlistedNote?: (value: string) => string;
       }
     | {
           type: 'filterNumbers';

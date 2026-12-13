@@ -2,7 +2,8 @@
  * StepField — one editable field of a processing recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
  * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
- * A disabled number field says why in a tip on its slider (`disabledNote`).
+ * A disabled number field says why in a tip on its slider (`disabledNote`); a choice whose value is not
+ * among the options offered, in a tip on its closed control (`unlistedNote`).
  */
 
 import { useId } from 'react';
@@ -36,19 +37,31 @@ function StepField({
 }: StepFieldProps): ReactNode {
     const selectId = useId();
     if (spec.type === 'choice') {
+        const chosen = String(value);
+        const listed = spec.options.some((option) => option.value === chosen);
+        const note = listed ? undefined : spec.unlistedNote?.(chosen);
+        const select = (
+            <Select
+                id={selectId}
+                value={chosen}
+                options={spec.options.map((option) => option.value)}
+                labels={Object.fromEntries(spec.options.map((o) => [o.value, o.label]))}
+                hints={Object.fromEntries(spec.options.map((o) => [o.value, o.hint]))}
+                onChange={onChange}
+            />
+        );
         return (
             <div className={styles.root}>
                 <label className={styles.label} htmlFor={selectId}>
                     {spec.label}
                 </label>
-                <Select
-                    id={selectId}
-                    value={String(value)}
-                    options={spec.options.map((option) => option.value)}
-                    labels={Object.fromEntries(spec.options.map((o) => [o.value, o.label]))}
-                    hints={Object.fromEntries(spec.options.map((o) => [o.value, o.hint]))}
-                    onChange={onChange}
-                />
+                {note ? (
+                    <CompactInfoTip label={note} align="end">
+                        {select}
+                    </CompactInfoTip>
+                ) : (
+                    select
+                )}
             </div>
         );
     }

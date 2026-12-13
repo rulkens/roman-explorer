@@ -113,14 +113,19 @@
         block-size var(--duration-base) var(--ease-standard),
         padding-block var(--duration-base) var(--ease-standard),
         visibility var(--duration-base),
+        overflow 0s,
         var(--transition-fade);
+    transition-behavior: allow-discrete;
 }
 
+/* Unclipped once grown, so a field's tip can reach past the body; clipped again at once on close. */
 .bodyOpen {
     block-size: auto;
     padding-block: var(--space-3) var(--space-5);
+    overflow: visible;
     opacity: 1;
     visibility: visible;
+    transition-delay: 0s, 0s, 0s, var(--duration-base), 0s;
 }
 
 @media (prefers-reduced-motion: reduce) {
