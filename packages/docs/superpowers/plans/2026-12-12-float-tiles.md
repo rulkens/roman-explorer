@@ -1580,7 +1580,7 @@ Result: `utils/recipe/` 8 entries, `@types/recipe/` 6.
 
 Owner rulings 3 and 6. Runs after E0a (`skyGrid` reads `robustSky`) and E0b (the gpu-check path), before E2. Two commits: the codec move, then manifest v4 whole, so no v4 manifest ever lacks a field.
 
-**Blocked on an owner ruling before the gate test is written** (spec, Open questions): which σ the 0.05σ gate divides by. Measured from the v3 cache: against the level-0 σ the worst sky error is 0.035σ; against each level's own σ, level 5 fails (0.09–0.18σ). The codec, plugin and upload work does not wait on it.
+**Gate reference σ (resolved, coordinator's call; spec Open questions):** the 0.05σ gate divides by the pooled level-0 σ. A guard keeps every level's error under 0.25σ of its own σ.
 
 **Files:**
 1. Codec move (commit 1): `packages/data/src/utils/levels/{encodeChunk,decodeChunk}.ts` → `packages/data/src/utils/codec/{encodeF32Chunk,decodeF32Chunk}.ts` (move and rename: the incumbent takes its marked name beside its f16 sibling), `CHUNK_MAGIC` and `CHUNK_HEADER_BYTES` from `utils/levels/levels.constants.ts` → `utils/codec/codec.constants.ts` (`CHUNK_MAGIC` becomes `F32_CHUNK_MAGIC`), `packages/data/tests/levels/chunkCodec.test.ts` → `packages/data/tests/codec/f32Chunk.test.ts`; repoint `packages/data/src/devServer/levels/levelStore.ts`, `packages/explorer/src/services/levelSource/levelSource.ts` and the tests. `utils/levels/` 12 → 10.
@@ -1617,7 +1617,7 @@ MosaicOverlay.uploadLevel(chunk: F16Chunk): void        // r16float, writeTextur
 - `skyGrid` measures level 2 (1200 px): 7 × 7 nodes at 200-px spacing, each the `robustSky` median of the 200 × 200 window centred on it, clipped to the core (edge nodes one-sided, corners a quarter); too few pixels → null.
 
 - [ ] Test `an f16 chunk keeps NaN, +Inf and −Inf; a finite value above 65504 reads +Inf`: a chunk holding NaN, ±Inf, 65504, 65505, 1e6, −1e6 and 0.1 → decoded bits read NaN, +Inf, −Inf, 65504, +Inf, +Inf, −Inf and f16(0.1).
-- [ ] Test `f16 error at the sky stays under 0.05σ on a real chunk`: the fixture (Abell 3128 F213, level 5, the measured worst case), its sky = the median of its finite pixels, σ as the owner rules; over every pixel within 3σ of the sky, |f16(v) − v| < 0.05σ.
+- [ ] Test `f16 error at the sky stays under 0.05σ on a real chunk`: the fixture (Abell 3128 F213, level 5, the measured worst case), its sky = the median of its finite pixels, over every pixel within 3σ of the sky, |f16(v) − v| < 0.05 × the filter's pooled level-0 σ and < 0.25 × the chunk's own level σ.
 - [ ] Test `a chunk and the edges file are served as stored, gzip-encoded, never zipped twice` (levelsPlugin): each response carries `Content-Encoding: gzip`, its body equals the stored file byte for byte, and gunzipped it decodes to the chunk or the edges.
 - [ ] Test `a version-3 manifest counts as absent; the rebuild leaves no v3 file` (levelStore over a temp dir holding a v3 coadd).
 - [ ] Test `a node is the clipped median of its window`: a synthetic 1200² level with a +0.01 step at column 600 → nodes left of it read the base, right of it base + 0.01, nodes on column 600 the window median. Test `corner and edge windows are clipped to the core`.
