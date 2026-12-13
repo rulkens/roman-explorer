@@ -11,10 +11,8 @@ import type { LevelSource } from '../../../@types/levels/LevelSource';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
-import type { OverlayView } from '../../../@types/overlay/OverlayView';
 import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
 import type { MosaicState } from '../../../@types/store/MosaicState';
-import { frameViews } from '../../../utils/display/frameViews';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { contextSaga } from '../../@global/sagas/contextSaga';
@@ -29,7 +27,7 @@ import { nextRequests } from './utils/nextRequests';
 import { progressOf } from './utils/progressOf';
 import { requestId } from './utils/requestId';
 import { touchResident } from './utils/touchResident';
-import { wantedChunks } from './utils/wantedChunks';
+import { wantedFrameChunks } from './utils/wantedFrameChunks';
 import { withManifests } from './utils/withManifests';
 
 async function fetchLevel(
@@ -149,15 +147,13 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
     let scene = initial;
     let view = overlayHost.readView();
     let contrast: LocalContrastStep = yield select(selectContrast);
-    const wantedOver = (v: OverlayView) =>
-        frameViews(v, contrast).flatMap((drawn) => wantedChunks(scene, drawn));
     let complete = false;
     // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
     // Fine chunks are not, as the spec's throttle asks; a cold build would otherwise show the previews' full bar.
     let report = true;
     try {
         while (true) {
-            const chunks = wantedOver(view);
+            const chunks = wantedFrameChunks(scene, view, contrast);
             const wants = levelWants(scene, view, chunks, run, resident.ids);
             abortUnwanted(run, wants);
             run.total = run.done + wants.length;
@@ -196,7 +192,7 @@ export function* streamLevelsSaga(initial: OverlayScene, resident: ResidentChunk
                     run,
                     resident,
                     result.chunk,
-                    wantedOver(overlayHost.readView()),
+                    wantedFrameChunks(scene, overlayHost.readView(), contrast),
                     overlay,
                 );
             else if (result.kind === 'edges')

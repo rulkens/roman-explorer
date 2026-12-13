@@ -37,6 +37,9 @@ export const CONTRAST_MIN_PX = 2;
 /** The base view extends this many σ past every screen edge, and the blur reaches as far: an edge pixel's base is
  * real sky, never a clamp. */
 export const CONTRAST_PAD_SIGMAS = 3;
+/** The base view's size rounds up to a multiple of this many base pixels, so its targets are rebuilt once every few
+ * dozen zoom frames rather than on each one; the pad grows by at most half of it per side. */
+export const CONTRAST_SIZE_STEP = 64;
 /** Display luma floor before log2: below 8-bit sRGB's first step (3e-4 linear), so every shown level keeps its log. */
 export const CONTRAST_FLOOR = 1e-4;
 export const ARCSEC_PER_DEG = 3600;

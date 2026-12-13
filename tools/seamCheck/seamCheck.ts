@@ -57,8 +57,8 @@ function inPage<T>(page: Page, name: string, ...args: unknown[]): Promise<T> {
     );
 }
 
-async function showZoom(page: Page, zoom: SeamZoom): Promise<SeamRow> {
-    await inPage(page, 'seamGoto', zoom.fovDeg);
+/** Polls until every coadd is drawn at the target level and the stream is ready, or the timeout. */
+async function waitDrawn(page: Page): Promise<DrawnState> {
     const started = Date.now();
     let state: DrawnState = { drawn: false, detail: 'not polled', levels: {} };
     while (Date.now() - started < DRAWN_TIMEOUT_MS) {
@@ -66,6 +66,13 @@ async function showZoom(page: Page, zoom: SeamZoom): Promise<SeamRow> {
         state = await inPage<DrawnState>(page, 'seamDrawn');
         if (state.drawn) break;
     }
+    return state;
+}
+
+async function showZoom(page: Page, zoom: SeamZoom): Promise<SeamRow> {
+    await inPage(page, 'seamGoto', zoom.fovDeg);
+    const started = Date.now();
+    const state = await waitDrawn(page);
     const levels = [...new Set(Object.values(state.levels))];
     const inRange = levels.length === 1 && levels[0] >= zoom.minLevel && levels[0] <= zoom.maxLevel;
     console.log(
@@ -109,6 +116,17 @@ async function runField(
             for (const mode of SEAM_MODES) {
                 const label = `${mode.name}:${zoom.name}`;
                 await inPage(page, 'seamMode', mode);
+                // A mode can want more chunks (contrast's base view): measure only once the stream is ready again.
+                const settled = await waitDrawn(page);
+                if (!settled.drawn)
+                    report([
+                        {
+                            name: `drawn ${label}`,
+                            pass: false,
+                            detail: settled.detail,
+                            ratio: null,
+                        },
+                    ]);
                 // The switch zoom's own lines are not rows: it is measured for the level-switch regions only.
                 const rows = await inPage<SeamRow[]>(page, 'seamMeasure', label, true);
                 if (zoom === SWITCH_ZOOM) continue;

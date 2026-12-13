@@ -6,6 +6,7 @@ import {
     ARCSEC_PER_DEG,
     CONTRAST_MIN_PX,
     CONTRAST_PAD_SIGMAS,
+    CONTRAST_SIZE_STEP,
     CONTRAST_TAPS,
 } from './display.constants';
 
@@ -25,10 +26,9 @@ export function contrastFrame(view: OverlayView, radiusArcsec: number): Contrast
     const sigma = (radiusArcsec / ARCSEC_PER_DEG) * DEG * Math.SQRT1_2;
     const pixel = Math.max(sigma / CONTRAST_TAPS, (CONTRAST_MIN_PX * 2 * halfWidth) / width);
     const pad = CONTRAST_PAD_SIGMAS * sigma;
-    const baseSize: Vec2 = [
-        Math.ceil((2 * (halfWidth + pad)) / pixel),
-        Math.ceil((2 * (halfHeight + pad)) / pixel),
-    ];
+    const baseSize = [halfWidth, halfHeight].map(
+        (half) => Math.ceil((2 * (half + pad)) / pixel / CONTRAST_SIZE_STEP) * CONTRAST_SIZE_STEP,
+    ) as Vec2;
     // How much of the base's half extent the screen's covers.
     const kx = halfWidth / ((baseSize[0] * pixel) / 2);
     const ky = halfHeight / ((baseSize[1] * pixel) / 2);
