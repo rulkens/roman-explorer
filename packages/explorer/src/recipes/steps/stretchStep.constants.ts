@@ -34,14 +34,15 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
             step: 0.01,
             scale: 'linear',
         },
+        // Normalised units, 1 = the high percentile. Galaxy cores sit far above it: white near p99.99 is ~20.
         {
             type: 'number',
             key: 'white',
             label: 'White',
-            min: 0,
-            max: 1,
+            min: 0.1,
+            max: 100,
             step: 0.01,
-            scale: 'linear',
+            scale: 'log',
         },
         {
             type: 'choice',

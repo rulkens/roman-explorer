@@ -108,6 +108,14 @@ describe('parseRecipe', () => {
         ]);
     });
 
+    it('white reaches far past the high percentile, but not without bound', () => {
+        const wide = parseRecipe(file([{ kind: 'stretch', white: 20 }])) as Recipe;
+        expect(wide.steps.find((s) => s.kind === 'stretch')).toMatchObject({ white: 20 });
+        expect(parseRecipe(file([{ kind: 'stretch', white: 150 }]))).toEqual([
+            { step: 0, message: expect.stringMatching(/Stretch.*White/) },
+        ]);
+    });
+
     it('a name inherited from Object.prototype is an unknown step kind', () => {
         const out = parseRecipe(file([{ kind: 'constructor' }]));
         expect(out).toEqual([{ step: 0, message: expect.stringContaining('constructor') }]);
