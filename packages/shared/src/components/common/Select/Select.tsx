@@ -132,6 +132,13 @@ function Select<T extends string>({
                         </optgroup>
                     ),
                 )}
+                {/* A value the list lacks stays chosen, unlisted, so picking any listed option is a
+                    change; last, so the slots' option order still matches `flat`. */}
+                {!flat.includes(value) && (
+                    <option value={value} hidden>
+                        {labels?.[value] ?? value}
+                    </option>
+                )}
             </select>
             {button &&
                 createPortal(
