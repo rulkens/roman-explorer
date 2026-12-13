@@ -20,13 +20,15 @@
     border-block-end-style: none;
 }
 
-/* Opt-in: a scroll box and its mask clip whatever paints past the box, focus rings included. */
+/* Opt-in: a scroll box and its mask clip whatever paints past the box, focus rings included.
+   Padded at the top only: the last child ends on the footer's hairline or the panel's own padding,
+   so ruled rows close the content with no empty band under them. */
 .scrollable {
     --fade-length: var(--space-12);
     min-block-size: 0;
     overflow-y: auto;
     scroll-padding-block: var(--fade-length);
-    padding-block: var(--panel-content-gap, 0);
+    padding-block: var(--panel-content-gap, 0) 0;
 }
 
 /* An edge with more content past it fades, so a row cut there reads as "scroll on", not as broken. */

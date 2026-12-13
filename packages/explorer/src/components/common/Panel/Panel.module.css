@@ -9,3 +9,8 @@
     gap: var(--panel-gap, var(--space-4));
     padding-block: var(--space-6);
 }
+
+/* A PanelFooter carries the bottom padding, so an empty one (hidden) lets the content run to the edge. */
+.root:has(> footer) {
+    padding-block-end: 0;
+}
