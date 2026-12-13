@@ -1,7 +1,7 @@
 import type { DiskStatus } from '../../../@types/processingRecipe/DiskStatus';
 
-export const PROCESSING_RECIPE_LABEL = 'Recipe';
-export const PRESETS_GROUP = 'Presets';
+export const PROCESSING_RECIPE_LABEL = 'Preset';
+export const PRESETS_GROUP = 'Built-in';
 export const SAVED_GROUP = 'Saved';
 export const MODIFIED_TEXT = 'Modified';
 export const RESET_LABEL = 'Reset';

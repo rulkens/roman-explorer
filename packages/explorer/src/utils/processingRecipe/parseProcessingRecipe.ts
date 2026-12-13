@@ -119,26 +119,26 @@ function mixIssues(mix: unknown[]): ProcessingRecipeIssue[] {
 
 /** Parses a persisted recipe; anything it cannot honour comes back as issues and the file is left untouched. */
 export function parseProcessingRecipe(input: unknown): ProcessingRecipe | ProcessingRecipeIssue[] {
-    if (!isRecord(input)) return [{ step: null, message: 'The recipe file is not a JSON object' }];
+    if (!isRecord(input)) return [{ step: null, message: 'The preset file is not a JSON object' }];
     const json = input.version === 1 ? upgradeV1(input) : input;
     if (json.version !== 2) {
         return [
             {
                 step: null,
-                message: `Recipe version ${String(json.version)} is not supported; this app reads versions 1 and 2`,
+                message: `Preset version ${String(json.version)} is not supported; this app reads versions 1 and 2`,
             },
         ];
     }
     if (!Array.isArray(json.steps))
-        return [{ step: null, message: 'The recipe has no steps list' }];
+        return [{ step: null, message: 'The preset has no steps list' }];
     // No mix key reads as null, the area's default filters.
     const listed = json.mix ?? null;
     if (listed !== null && !Array.isArray(listed))
-        return [{ step: null, message: "The recipe's mix is neither a list nor null" }];
+        return [{ step: null, message: "The preset's mix is neither a list nor null" }];
 
     for (const key of ['id', 'name'] as const) {
         if (typeof json[key] !== 'string' || json[key] === '')
-            return [{ step: null, message: `The recipe has no ${key}; add a text "${key}"` }];
+            return [{ step: null, message: `The preset has no ${key}; add a text "${key}"` }];
     }
 
     const issues: ProcessingRecipeIssue[] = listed ? mixIssues(listed) : [];

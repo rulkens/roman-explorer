@@ -41,7 +41,7 @@ function processingRecipesMiddleware(root: string, logger: Logger): Connect.Next
         const id = pathname.slice(listPath.length + 1);
         if (req.method !== 'PUT' && req.method !== 'DELETE') return reply(res, 405);
         if (!PROCESSING_RECIPE_ID_PATTERN.test(id))
-            return reply(res, 400, 'text/plain', 'bad recipe id');
+            return reply(res, 400, 'text/plain', 'bad preset id');
         if (req.method === 'DELETE') {
             await store.remove(id);
             return reply(res, 204);
@@ -61,7 +61,7 @@ function processingRecipesMiddleware(root: string, logger: Logger): Connect.Next
             logger.error(`recipes: ${error instanceof Error ? error.message : error}`);
             // No absolute path in the body; the log keeps the detail.
             if (res.headersSent) res.destroy();
-            else reply(res, 500, 'text/plain', 'recipe store failed');
+            else reply(res, 500, 'text/plain', 'preset store failed');
         });
     };
 }

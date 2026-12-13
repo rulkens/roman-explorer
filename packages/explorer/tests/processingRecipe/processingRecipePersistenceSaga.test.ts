@@ -97,12 +97,12 @@ describe('recipe persistence', () => {
 
     it('a refusing server says why, in its own words', async () => {
         const { store, recipe, loaded, task } = start({}, async (url, init) =>
-            init?.method ? new Response('bad recipe id', { status: 400 }) : listsNothing(url),
+            init?.method ? new Response('bad preset id', { status: 400 }) : listsNothing(url),
         );
         await loaded();
         store.dispatch(processingRecipeSavedAs('Mine'));
         await vi.waitFor(() => expect(recipe().disk).toBe('failed'));
-        expect(recipe().diskReason).toBe('bad recipe id');
+        expect(recipe().diskReason).toBe('bad preset id');
         task.cancel();
     });
 
