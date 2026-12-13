@@ -83,12 +83,13 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     const balance = display.balance ?? [];
     const anchors = new Float32Array(balance.length * ANCHOR_RECORD_FLOATS);
     const anchorGroups = new Int32Array(anchors.buffer);
-    balance.forEach(({ group, sky, low, high, stretchSigma }, k) => {
+    balance.forEach(({ group, sky, low, high, sigma }, k) => {
         const at = k * ANCHOR_RECORD_FLOATS;
         const luminance = group === 'luminance';
+        const spread = Math.max(high - low, MIN_SPREAD);
         anchors.set(luminance ? [0, 0, 0] : display.groupWeights[group], at);
         anchorGroups[at + 3] = luminance ? LUMINANCE_GROUP_CODE : group;
-        anchors.set([sky, low, Math.max(high - low, MIN_SPREAD), stretchSigma], at + 4);
+        anchors.set([sky, low, spread, sigma / spread], at + 4);
     });
     return { display: row, layers, groups, anchors };
 }

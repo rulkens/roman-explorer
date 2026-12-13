@@ -6,33 +6,27 @@ import type { AnchorLayer } from '../../@types/mosaic/AnchorLayer';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { ANCHOR_SKY_PERCENT } from './display.constants';
 import { measuredRanges } from './measuredRanges';
+import { mixMeasured } from './mixMeasured';
 
 /**
- * Each measured layer's balance anchors: sky the pooled p50, normalised over its measured range. A layer's sky,
- * spread and gain are left out, so a person's overrides and gains stay visible over the balance (owner ruling 1).
+ * Each layer's balance anchors: sky the pooled p50, normalised over its measured range; null until every layer is
+ * measured (`mixMeasured`). A layer's sky, spread and gain are left out, so a person's overrides and gains stay
+ * visible over the balance (owner ruling 1).
  */
 export function anchorLayers(
     layers: LayerParams[],
     stats: Record<FilterId, Histogram>,
     normalise: Pick<NormaliseStep, 'low' | 'high'>,
-): AnchorLayer[] {
-    const ranges = measuredRanges(
-        normalise,
-        layers.map((layer) => layer.filter),
-        stats,
-    );
-    return layers.flatMap(({ filter, group, sigmas }): AnchorLayer[] => {
-        const range = ranges[filter];
-        if (!range) return [];
-        return [
-            {
-                filter,
-                group,
-                sky: histogramPercentile(stats[filter], ANCHOR_SKY_PERCENT),
-                low: range.sky,
-                high: range.sky + range.spread,
-                stretchSigma: (sigmas[0] ?? NaN) / range.spread,
-            },
-        ];
-    });
+): AnchorLayer[] | null {
+    const filters = layers.map((layer) => layer.filter);
+    if (!mixMeasured(filters, stats)) return null;
+    const ranges = measuredRanges(normalise, filters, stats);
+    return layers.map(({ filter, group, sigmas }) => ({
+        filter,
+        group,
+        sky: histogramPercentile(stats[filter], ANCHOR_SKY_PERCENT),
+        low: ranges[filter].sky,
+        high: ranges[filter].sky + ranges[filter].spread,
+        sigma: sigmas[0] ?? NaN,
+    }));
 }

@@ -154,7 +154,7 @@ describe('packDisplay', () => {
     it('packDisplay writes balanceOn at 116 and one 32 B anchor record per layer', () => {
         expect(packDisplay(display, []).display[29]).toBe(0);
         expect(packDisplay(display, []).anchors.length).toBe(0);
-        const anchor = { sky: 0.4, low: 0.36, high: 1.96, stretchSigma: 0.01 };
+        const anchor = { sky: 0.4, low: 0.36, high: 1.96, sigma: 0.016 };
         const balance = [
             { ...anchor, filter: 'F213', group: 1 },
             { ...anchor, filter: 'F146', group: 'luminance' as const },
@@ -162,7 +162,8 @@ describe('packDisplay', () => {
         const { display: row, anchors } = packDisplay({ ...display, balance }, []);
         expect(row[29]).toBe(1);
         expect(anchors.byteLength).toBe(2 * 32);
-        // weight vec3f @0 (its group's), group i32 @12 (-1 luminance), sky @16, low @20, spread @24, stretchSigma @28.
+        // weight vec3f @0 (its group's), group i32 @12 (-1 luminance), sky @16, low @20, spread @24, stretchSigma @28
+        // (σ 0.016 over spread 1.6).
         const groups = new Int32Array(anchors.buffer);
         expect([groups[3], groups[8 + 3]]).toEqual([1, -1]);
         expect(Array.from(anchors.subarray(0, 3))).toEqual([0, 0, 1]);

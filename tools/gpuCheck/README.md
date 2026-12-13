@@ -50,6 +50,7 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `contrast-hole-rim` | the flat field of `contrast-flat-to-the-edge` with a 12 × 12 px coverage hole in screen and base | every pixel on the hole's rim equals the far field, sRGB 0.629083 (1e-3) |
 | `balance-sky-neutral` | three one-filter groups (blue, green, red primaries), asinh 0 to 2, add, noise softening at 2σ with σ a different share of each spread, balance on; every filter drawn at its median (the sky anchor) | the resolve's display-linear rgb is neutral at the sky anchor's hand luma 0.175351 (1e-3, half floats) |
 | `balance-white-neutral` | the same, every filter at its high percentile (the white anchor) | neutral at the white anchor's luma 0.855309 (1e-3) |
+| `balance-sky-neutral-mixed` | the anchor pass's other branches: blue a two-filter group, combine Lupton, an F146 luminance layer at amount 1, every filter at its median | neutral at the luminance filter's own stretch, asinh(1) / asinh(50) = 0.191384 (1e-3) |
 | `balance-two-hues-green-identity` | blue and red only, at their medians | green stays 0: no lift, no NaN (1e-3) |
 | `balance-absent-identity` | the three groups at their medians, balance off | the unbalanced, bluish sky (0.150512, 0.180133, 0.201127) (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |

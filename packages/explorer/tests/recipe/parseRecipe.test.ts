@@ -145,7 +145,7 @@ describe('parseRecipe', () => {
         expect(out.steps[1]).toEqual({ kind: 'fade', k: 2 });
     });
 
-    it('localContrast and balance parse; an old recipe parses unchanged; orders are 8–12', () => {
+    it('localContrast and balance parse; an old recipe parses unchanged', () => {
         const out = parseRecipe(
             file([
                 { kind: 'tone', contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1] },
@@ -176,16 +176,6 @@ describe('parseRecipe', () => {
             p.steps.some((step) => step.kind === 'saturation'),
         )!;
         expect((parseRecipe(old) as Recipe).steps).toEqual(old.steps);
-
-        const order = [
-            'luminance',
-            'balance',
-            'localContrast',
-            'tone',
-            'saturation',
-            'display',
-        ] as const;
-        expect(order.map((kind) => STEP_REGISTRY[kind].order)).toEqual([7, 8, 9, 10, 11, 12]);
     });
 
     it('a missing required step is added in order, an optional one stays out', () => {

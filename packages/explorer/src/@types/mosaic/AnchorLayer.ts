@@ -3,8 +3,8 @@ import type { LayerParams } from '../overlay/LayerParams';
 
 /**
  * One mixed filter's balance anchors, from its pooled stats alone (no overrides, no gain): the anchor pass draws the
- * sky anchor at `sky` and the white one at `high`, both normalised from `low` to `high`. MJy/sr; `stretchSigma` is
- * the pooled level-0 σ over high − low, NaN = none.
+ * sky anchor at `sky` and the white one at `high`, both normalised from `low` to `high`. MJy/sr; `sigma` is the
+ * pooled level-0 σ, NaN = none (packDisplay puts it over the spread, as it does a layer's).
  */
 export type AnchorLayer = {
     filter: FilterId;
@@ -12,5 +12,5 @@ export type AnchorLayer = {
     sky: number;
     low: number;
     high: number;
-    stretchSigma: number;
+    sigma: number;
 };

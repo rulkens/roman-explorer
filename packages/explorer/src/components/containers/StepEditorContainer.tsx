@@ -11,6 +11,7 @@ import { selectMosaic, selectSigmaAvailable } from '../../store/mosaic/selectors
 import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
 import { selectCurrentRecipe } from '../../store/recipe/selectors/selectCurrentRecipe';
 import { measuredRanges } from '../../utils/display/measuredRanges';
+import { mixMeasured } from '../../utils/display/mixMeasured';
 import { stepIdles } from '../../utils/recipe/editor/stepIdles';
 import { stepOf } from '../../utils/recipe/stepOf';
 import { stepSummaries } from '../../utils/recipe/editor/stepSummaries';
@@ -36,8 +37,13 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
         [filters, stats, low, high],
     );
     const idles = useMemo(
-        () => stepIdles(recipe.steps, { sigmaAvailable, mixed: filters }),
-        [recipe.steps, sigmaAvailable, filters],
+        () =>
+            stepIdles(recipe.steps, {
+                sigmaAvailable,
+                mixed: filters,
+                mixMeasured: mixMeasured(filters, stats),
+            }),
+        [recipe.steps, sigmaAvailable, filters, stats],
     );
     const summaries = useMemo(
         () => stepSummaries(recipe.steps, idles, Object.keys(offsets).length),

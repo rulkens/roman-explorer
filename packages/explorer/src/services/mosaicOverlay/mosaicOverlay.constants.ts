@@ -95,7 +95,8 @@ export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend:
  * output pass finishes it. Half floats like the pair upstream, so the split loses no precision the frame keeps. */
 export const DISPLAY_TARGET: GPUColorTargetState = { format: 'rgba16float' };
 /** The anchor pass's target: texel 0 the sky anchor's display-linear rgb, texel 1 the white's. Half floats, as the
- * composite pair its pixels come through, and filterable, so the resolve's 'auto' layout binds it. */
+ * composite pair the pixels it is compared with come through: rounding s and w costs ≤ 2.4e-4, under a tenth of an
+ * 8-bit step at the sky, so full floats would buy nothing. */
 export const ANCHOR_TARGET: GPUColorTargetState = { format: 'rgba16float' };
 export const ANCHOR_TARGET_SIZE: Vec2 = [2, 1];
 /** The base view's blur targets, unblended: r Σ g·w·ℓ, g Σ g·w (contrast.wgsl). Filterable, so the output pass samples

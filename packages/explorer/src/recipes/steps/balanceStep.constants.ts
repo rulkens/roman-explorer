@@ -8,6 +8,6 @@ export const BALANCE_STEP: StepDef<'balance'> = {
     defaults: { kind: 'balance' },
     fields: [],
     summary: () => 'sky grey · white neutral',
-    // Its anchors are the pooled stats, which only measured float data has.
-    idle: (_, f) => (f.sigmaAvailable ? null : 'needs float data · nothing balances yet'),
+    // Its anchors are every mixed filter's pooled stats, which only measured float data has.
+    idle: (_, f) => (f.mixMeasured ? null : "waiting for every filter's float data"),
 };

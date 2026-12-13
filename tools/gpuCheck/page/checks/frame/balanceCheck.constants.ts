@@ -8,13 +8,12 @@ import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
  * each group's stretch), asinh black 0 white 2, add, noise softening at 2σ. MJy/sr: each filter's low percentile (its
  * layer's sky), median and high percentile; σ is a different share of each spread (D10's tint case). */
 export const BALANCE_ANCHORS: AnchorLayer[] = [
-    { filter: 'F062', group: 0, sky: 0.12, low: 0.1, high: 0.5, stretchSigma: 0.025 },
-    { filter: 'F158', group: 1, sky: 0.33, low: 0.3, high: 1.3, stretchSigma: 0.015 },
-    { filter: 'F213', group: 2, sky: 0.56, low: 0.5, high: 2.5, stretchSigma: 0.02 },
+    { filter: 'F062', group: 0, sky: 0.12, low: 0.1, high: 0.5, sigma: 0.01 },
+    { filter: 'F158', group: 1, sky: 0.33, low: 0.3, high: 1.3, sigma: 0.015 },
+    { filter: 'F213', group: 2, sky: 0.56, low: 0.5, high: 2.5, sigma: 0.04 },
 ];
 const LAYER: LayerParams = { ...CHECK_DISPLAY.layers[0], gain: 1, measured: true };
-/** The layers as mosaicDisplay draws the anchors' filters with no override: sky = low, spread = high − low, σ =
- * stretchSigma · spread. Group order, so groupOnce's group k is layer k. */
+/** The layers as mosaicDisplay draws the anchors' filters with no override: sky = low, spread = high − low. */
 export const BALANCE_DISPLAY: MosaicDisplay = {
     ...CHECK_DISPLAY,
     layers: [
@@ -49,3 +48,27 @@ export const TWO_HUE_DISPLAY: MosaicDisplay = {
     ],
     balance: [BALANCE_ANCHORS[0], { ...BALANCE_ANCHORS[2], group: 1 }],
 };
+
+/** The anchor pass's other branches: blue is a two-filter group (F087: n 0.0833, softness 0.08, so its group mean
+ * differs from either member), combine Lupton, and an F146 luminance layer at amount 1. Luminance sets the luma to
+ * its own stretch, n 0.04 at softness 0.04: asinh(1) / asinh(50) = 0.191384. A wrong group mean in the anchor pass
+ * changes the sky anchor's hue, so the pixel at every median would no longer come out neutral. */
+export const MIXED_ANCHORS: AnchorLayer[] = [
+    BALANCE_ANCHORS[0],
+    { filter: 'F087', group: 0, sky: 0.25, low: 0.2, high: 0.8, sigma: 0.024 },
+    ...BALANCE_ANCHORS.slice(1),
+    { filter: 'F146', group: 'luminance', sky: 0.24, low: 0.2, high: 1.2, sigma: 0.02 },
+];
+export const MIXED_DISPLAY: MosaicDisplay = {
+    ...BALANCE_DISPLAY,
+    layers: [
+        BALANCE_DISPLAY.layers[0],
+        { ...LAYER, filter: 'F087', group: 0, sky: 0.2, spread: 0.6, sigmas: [0.024] },
+        ...BALANCE_DISPLAY.layers.slice(1),
+        { ...LAYER, filter: 'F146', group: 'luminance', sky: 0.2, spread: 1, sigmas: [0.02] },
+    ],
+    combine: 'lupton',
+    luminance: 1,
+    balance: MIXED_ANCHORS,
+};
+export const MIXED_SKY_LUMA = 0.191384;

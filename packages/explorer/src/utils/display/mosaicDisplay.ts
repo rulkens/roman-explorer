@@ -28,8 +28,8 @@ import { stepOf } from '../recipe/stepOf';
  * filter's sky and spread from its pooled percentiles unless the recipe overrides them, and its pooled σ. Weights
  * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
  * The luminance step's filter is a layer of its own, though it takes no colour; its amount is 0 unmixed.
- * An absent tone, saturation or local contrast step draws the identity (display.constants). Balance waits until
- * every mixed filter is measured: an unmeasured filter's group would be missing from the anchors and tint the rest.
+ * An absent tone, saturation or local contrast step draws the identity (display.constants); balance waits until
+ * every mixed filter is measured (`anchorLayers`).
  */
 export function mosaicDisplay(
     recipe: Recipe,
@@ -72,7 +72,6 @@ export function mosaicDisplay(
     });
 
     const balanced = recipe.steps.some((step) => step.kind === 'balance');
-    const measured = layers.length > 0 && layers.every((layer) => layer.measured);
 
     return {
         layers,
@@ -88,6 +87,6 @@ export function mosaicDisplay(
         tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
         saturation: { saturation, vibrance },
         contrast: localContrast,
-        balance: balanced && measured ? anchorLayers(layers, stats, { low, high }) : null,
+        balance: balanced ? anchorLayers(layers, stats, { low, high }) : null,
     };
 }

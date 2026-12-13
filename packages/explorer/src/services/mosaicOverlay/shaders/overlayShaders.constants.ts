@@ -30,7 +30,14 @@ import {
     CONTRAST_FLOOR,
     CONTRAST_PAD_SIGMAS,
 } from '../../../utils/display/display.constants';
-import { CHROMA_MAX, CONTRAST_PIVOT, LUMA, LUMA_MIN, SCREEN_MAX } from '../mosaicOverlay.constants';
+import {
+    CHROMA_MAX,
+    CONTRAST_PIVOT,
+    LUMA,
+    LUMA_MIN,
+    LUMINANCE_GROUP_CODE,
+    SCREEN_MAX,
+} from '../mosaicOverlay.constants';
 import accumulate from './accumulate.wgsl?raw';
 import anchor from './anchor.wgsl?raw';
 import composite from './composite.wgsl?raw';
@@ -61,7 +68,12 @@ export const ACCUMULATE_WGSL = [
     accumulate,
 ].join('\n');
 export const COMPOSITE_WGSL = [PIXEL_WGSL, fullscreen, composite].join('\n');
-export const ANCHOR_WGSL = [PIXEL_WGSL, fullscreen, anchor].join('\n');
+export const ANCHOR_WGSL = [
+    PIXEL_WGSL,
+    fullscreen,
+    `const LUMINANCE_GROUP_CODE: i32 = ${LUMINANCE_GROUP_CODE};`,
+    anchor,
+].join('\n');
 export const RESOLVE_WGSL = [
     PIXEL_WGSL,
     fullscreen,

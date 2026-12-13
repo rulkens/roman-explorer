@@ -18,8 +18,8 @@ const attach = (texture: GPUTexture, loadOp: GPULoadOp): GPURenderPassColorAttac
  * The anchor pass when balance is on; clears the composite pair; per colour group with sources, sums them into the
  * group target and composites that into the pair (the group's record at g · RECORD_STRIDE_BYTES); sums the luminance
  * sources into their target (cleared even when there are none); the resolve draws the pair, that target and the
- * anchors into `display`. With nothing drawn every summed
- * alpha stays 0, and the resolve writes coverage 0 there. `encodeOutput` follows it.
+ * anchors into `display`. With nothing drawn every summed alpha stays 0, and the resolve writes coverage 0 there.
+ * `encodeOutput` follows it.
  */
 export function encodeFrame(
     device: GPUDevice,

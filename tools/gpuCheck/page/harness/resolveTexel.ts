@@ -1,5 +1,6 @@
-import { createAnchorPass } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/createAnchorPass';
 import {
+    ANCHOR_TARGET,
+    ANCHOR_TARGET_SIZE,
     COMPOSITE_TARGET,
     DISPLAY_TARGET,
     FULLSCREEN_VERTICES,
@@ -21,7 +22,7 @@ import { readTexture } from './readTexture';
  */
 export async function resolveTexel(
     device: GPUDevice,
-    { resolve, output, anchor }: CheckPipelines,
+    { resolve, output }: CheckPipelines,
     { summed, softness, display: shown }: Pick<ResolveCase, 'summed' | 'softness' | 'display'>,
     format: GPUTextureFormat,
 ): Promise<ArrayBuffer> {
@@ -48,6 +49,11 @@ export async function resolveTexel(
         });
     const resolved = sized(DISPLAY_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
     const target = sized(format, GPUTextureUsage.COPY_SRC);
+    const anchors = device.createTexture({
+        size: ANCHOR_TARGET_SIZE,
+        format: ANCHOR_TARGET.format,
+        usage: GPUTextureUsage.TEXTURE_BINDING,
+    });
     const displayRow = gpuBuffer(device, packDisplay(shown, []).display, GPUBufferUsage.UNIFORM);
     const pass = encoder.beginRenderPass({
         colorAttachments: [{ view: resolved.createView(), loadOp: 'clear', storeOp: 'store' }],
@@ -63,10 +69,7 @@ export async function resolveTexel(
                 { binding: 2, resource: soft.createView() },
                 { binding: 3, resource: lum.createView() },
                 // Never drawn: these cases draw no balance, and balanceOn 0 leaves it unread.
-                {
-                    binding: 4,
-                    resource: createAnchorPass(device, anchor, displayRow).target.createView(),
-                },
+                { binding: 4, resource: anchors.createView() },
             ],
         }),
     );
