@@ -72,7 +72,6 @@ describe('mosaicDisplay', () => {
     });
 
     it('weights groups, not filters', () => {
-        const carina = ['F062', 'F087', 'F106', 'F129', 'F158', 'F184', 'F213'];
         const primaries = [
             [0, 0, 1],
             [0, 1, 0],
@@ -80,7 +79,7 @@ describe('mosaicDisplay', () => {
         ];
         const grouped = mosaicDisplay(
             nasaCarina as Recipe,
-            carina.map((filter) => ({ filter })),
+            (nasaCarina as Recipe).mix ?? [],
             {},
             {},
             {},
@@ -96,23 +95,13 @@ describe('mosaicDisplay', () => {
 
     it('the luminance layer gets its own group; amount 0 when its filter is not mixed', () => {
         const luminance = { kind: 'luminance' as const, filter: 'F146', amount: 0.6 };
-        const fixed = {
-            ...spreadHues,
-            steps: [
-                ...spreadHues.steps.map((s) =>
-                    s.kind === 'colour'
-                        ? {
-                              kind: 'colour' as const,
-                              mode: 'fixed' as const,
-                              colours: { F062: [0, 0, 1] as Vec3, F213: [1, 0, 0] as Vec3 },
-                          }
-                        : s,
-                ),
-                luminance,
-            ],
-        };
-        const mix = ['F062', 'F146', 'F213'].map((filter) => ({ filter }));
-        const shown = mosaicDisplay(fixed, mix, {}, {}, {});
+        const lrgb = { ...spreadHues, steps: [...spreadHues.steps, luminance] };
+        const mix = [
+            { filter: 'F062', color: [0, 0, 1] as Vec3 },
+            { filter: 'F146' },
+            { filter: 'F213', color: [1, 0, 0] as Vec3 },
+        ];
+        const shown = mosaicDisplay(lrgb, mix, {}, {}, {});
         expect(shown.layers.map((l) => [l.filter, l.group])).toEqual([
             ['F062', 0],
             ['F146', 'luminance'],
@@ -121,7 +110,7 @@ describe('mosaicDisplay', () => {
         expect(shown.groupWeights).toHaveLength(2);
         expect(shown.luminance).toBe(0.6);
 
-        const unmixed = mosaicDisplay(fixed, [mix[0], mix[2]], {}, {}, {});
+        const unmixed = mosaicDisplay(lrgb, [mix[0], mix[2]], {}, {}, {});
         expect(unmixed.luminance).toBe(0);
         expect(mosaicDisplay(spreadHues, mix, {}, {}, {}).luminance).toBe(0);
     });

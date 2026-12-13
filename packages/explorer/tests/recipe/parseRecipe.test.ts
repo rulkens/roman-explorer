@@ -4,13 +4,15 @@ import { PRESET_RECIPES } from '../../src/recipes/presets/presets.constants';
 import { DEFAULT_RECIPE_ID, STEP_REGISTRY } from '../../src/recipes/recipes.constants';
 import { parseRecipe } from '../../src/utils/recipe/parseRecipe';
 
-const file = (steps: unknown[], version: unknown = 1) => ({
+const file = (steps: unknown[], version: unknown = 2, mix: unknown = null) => ({
     version,
     id: 'x',
     name: 'X',
     updatedAt: '2026-12-12T00:00:00.000Z',
+    mix,
     steps,
 });
+const mixOf = (out: Recipe | unknown[]) => (out as Recipe).mix;
 
 describe('parseRecipe', () => {
     it('every preset parses', () => {
@@ -19,12 +21,61 @@ describe('parseRecipe', () => {
             expect(Array.isArray(out)).toBe(false);
             // Every step survives as the file wrote it: nothing filled in from a registry default.
             expect((out as Recipe).steps).toEqual((preset as Recipe).steps);
+            expect(mixOf(out)).toEqual((preset as Recipe).mix);
         }
     });
 
     it('an unknown version returns one issue and no recipe', () => {
-        const out = parseRecipe(file([{ kind: 'nonsense' }], 2));
-        expect(out).toEqual([{ step: null, message: expect.stringContaining('version 2') }]);
+        const out = parseRecipe(file([{ kind: 'nonsense' }], 3));
+        expect(out).toEqual([{ step: null, message: expect.stringContaining('version 3') }]);
+    });
+
+    it('a version 1 fixed recipe becomes a mix of its colours and its luminance filter', () => {
+        const fixed = {
+            kind: 'colour',
+            mode: 'fixed',
+            colours: { F158: [1, 0, 0], F062: [0, 0, 1] },
+        };
+        const luminance = { kind: 'luminance', filter: 'F146', amount: 1 };
+        const out = parseRecipe(file([fixed, { kind: 'combine', mode: 'screen' }, luminance], 1));
+        expect(out).toMatchObject({ version: 2 });
+        expect(mixOf(out)).toEqual([
+            { filter: 'F062', color: [0, 0, 1] },
+            { filter: 'F146' },
+            { filter: 'F158', color: [1, 0, 0] },
+        ]);
+        const colour = (out as Recipe).steps.find((s) => s.kind === 'colour');
+        expect(colour).toEqual({ kind: 'colour', mode: 'hues' });
+    });
+
+    it('a version 1 spread or colour-map recipe leaves the mix to the area', () => {
+        const spread = parseRecipe(file([{ kind: 'colour', mode: 'spread' }], 1));
+        expect(mixOf(spread)).toBeNull();
+        expect((spread as Recipe).steps.find((s) => s.kind === 'colour')).toEqual({
+            kind: 'colour',
+            mode: 'hues',
+        });
+        const map = { kind: 'colour', mode: 'colormap', map: 'grey' };
+        const colormap = parseRecipe(file([map, { kind: 'combine', mode: 'add' }], 1));
+        expect(mixOf(colormap)).toBeNull();
+        expect((colormap as Recipe).steps.find((s) => s.kind === 'colour')).toEqual(map);
+    });
+
+    it('a mix entry naming no imaging filter, repeating one, or with a colour outside 0–1 is an issue', () => {
+        const bad = [
+            [{ filter: 'F999' }],
+            [{ filter: 'F158' }, { filter: 'F158', color: [1, 0, 0] }],
+            [{ filter: 'F158', color: [1.5, 0, 0] }],
+        ];
+        for (const mix of bad)
+            expect(parseRecipe(file([], 2, mix))).toEqual([
+                { step: null, message: expect.stringContaining('Mix entry') },
+            ]);
+    });
+
+    it('the mix comes out in filter order', () => {
+        const out = parseRecipe(file([], 2, [{ filter: 'F213' }, { filter: 'F062' }]));
+        expect(mixOf(out)).toEqual([{ filter: 'F062' }, { filter: 'F213' }]);
     });
 
     it('an unknown step kind is named in the issue', () => {
@@ -75,9 +126,7 @@ describe('parseRecipe', () => {
                 { kind: 'luminance', filter: 'F146', amount: 1 },
             ]),
         );
-        expect(out).toEqual([
-            { step: 2, message: 'Luminance needs Colour set to Spread or Fixed' },
-        ]);
+        expect(out).toEqual([{ step: 2, message: 'Luminance needs Colour set to Filter hues' }]);
     });
 
     it('a falling curve is rejected on the tone step', () => {

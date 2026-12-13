@@ -1,5 +1,4 @@
-import { mixChanged } from '../color/actions';
-import { CURRENT_WRITERS } from '../recipe/recipeWriters.constants';
+import { CURRENT_WRITERS, MIX_WRITERS } from '../recipe/recipeWriters.constants';
 import { selectionChanged, selectionCleared } from '../selection/actions';
 import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
 import { mosaicRetried, offsetsMeasured, statsMeasured } from './actions';
@@ -9,20 +8,19 @@ import { mosaicRetried, offsetsMeasured, statsMeasured } from './actions';
 export const MOSAIC_WRITERS = [
     selectionChanged.type,
     selectionCleared.type,
-    mixChanged.type,
     skycellsMerged.type,
     skycellsTooWide.type,
     mosaicRetried.type,
+    ...MIX_WRITERS,
 ];
 
 // Only a person's own selection or Retry re-runs an unchanged plan that left tiles failed: not a cache merge,
 // nor a colour pick, which must fetch nothing.
 export const RETRY_WRITERS: string[] = [selectionChanged.type, mosaicRetried.type];
 
-/** What restyles the mosaic without rebuilding it: every change to the current recipe, the mix and the measured facts. */
+/** What restyles the mosaic without rebuilding it: every change to the current recipe (its mix included) and the measured facts. */
 export const DISPLAY_WRITERS: string[] = [
     ...CURRENT_WRITERS,
-    mixChanged.type,
     statsMeasured.type,
     offsetsMeasured.type,
 ];

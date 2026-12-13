@@ -4,8 +4,7 @@ import type { StepDef } from '../../@types/recipe/StepDef';
 
 /** Each mode's step with its own fields at their defaults: a mode switch and the parser start from it. */
 export const COLOUR_MODES: { [M in ColourMode['mode']]: Extract<ColourStep, { mode: M }> } = {
-    spread: { kind: 'colour', mode: 'spread' },
-    fixed: { kind: 'colour', mode: 'fixed', colours: {} },
+    hues: { kind: 'colour', mode: 'hues' },
     colormap: { kind: 'colour', mode: 'colormap', map: 'afmhot' },
 };
 
@@ -14,19 +13,17 @@ export const COLOUR_STEP: StepDef<'colour'> = {
     order: 5,
     required: true,
     label: 'Colour',
-    defaults: COLOUR_MODES.spread,
+    defaults: COLOUR_MODES.hues,
     fields: [
         {
             type: 'choice',
             key: 'mode',
             label: 'Mode',
             options: [
-                { value: 'spread', label: 'Spread hues' },
-                { value: 'fixed', label: 'Fixed hues' },
+                { value: 'hues', label: 'Filter hues' },
                 { value: 'colormap', label: 'Colour map' },
             ],
         },
-        { type: 'filterColours', key: 'colours', label: 'Colours' },
         {
             type: 'choice',
             key: 'map',
@@ -37,5 +34,5 @@ export const COLOUR_STEP: StepDef<'colour'> = {
             ],
         },
     ],
-    summary: (s) => (s.mode === 'colormap' ? `map ${s.map}` : s.mode),
+    summary: (s) => (s.mode === 'colormap' ? `map ${s.map}` : 'filter hues'),
 };

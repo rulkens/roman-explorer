@@ -3,6 +3,7 @@ import { recipeSlice } from './recipeSlice';
 
 export const {
     recipeChosen,
+    mixChanged,
     stepPatched,
     stepEnabled,
     stepReset,
@@ -13,6 +14,6 @@ export const {
     diskStatusChanged,
 } = recipeSlice.actions;
 
-/** Save asks; the persistence saga bakes the mix's picks into `current` and answers with recipeStored. */
+/** Save asks; the persistence saga stores `current` and answers with recipeStored. */
 export const recipeSaved = createAction('recipe/recipeSaved');
 export const recipeSavedAs = createAction<string>('recipe/recipeSavedAs');

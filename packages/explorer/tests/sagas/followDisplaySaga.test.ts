@@ -12,7 +12,6 @@ const action = stepPatched({ kind: 'display', patch: { opacity: 0.3 } });
 const state = {
     selection: { current: { kind: 'none' } },
     skycells: { area: { status: 'ready' } },
-    color: { mix: null },
     recipe: recipeSlice.reducer(undefined, action),
     mosaic: MOSAIC_INITIAL_STATE,
 };

@@ -1,8 +1,29 @@
 {
-    "version": 1,
+    "version": 2,
     "id": "nasa-abell-3128",
     "name": "NASA Abell 3128",
     "updatedAt": "2026-12-13T00:00:00.000Z",
+    "mix": [
+        {
+            "filter": "F062",
+            "color": [0, 0, 1]
+        },
+        {
+            "filter": "F106",
+            "color": [0, 1, 0]
+        },
+        {
+            "filter": "F146"
+        },
+        {
+            "filter": "F158",
+            "color": [1, 0, 0]
+        },
+        {
+            "filter": "F213",
+            "color": [1, 0, 0]
+        }
+    ],
     "steps": [
         {
             "kind": "background"
@@ -37,13 +58,7 @@
         },
         {
             "kind": "colour",
-            "mode": "fixed",
-            "colours": {
-                "F062": [0, 0, 1],
-                "F106": [0, 1, 0],
-                "F158": [1, 0, 0],
-                "F213": [1, 0, 0]
-            }
+            "mode": "hues"
         },
         {
             "kind": "combine",

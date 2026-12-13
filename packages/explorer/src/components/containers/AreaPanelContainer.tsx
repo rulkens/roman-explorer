@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
-import { mixChanged } from '../../store/color/actions';
 import { mosaicRetried } from '../../store/mosaic/actions';
+import { mixChanged } from '../../store/recipe/actions';
 import { selectionCleared } from '../../store/selection/actions';
 import { useAppDispatch, useAppSelector, useSkycellCache } from '../../store/hooks';
 import { layerColours } from '../../utils/color/layerColours';
@@ -17,10 +17,10 @@ import AreaPanel from '../AreaPanel/AreaPanel';
 import ExposureControlsContainer from './ExposureControlsContainer';
 import RecipeRowContainer from './RecipeRowContainer';
 import StepEditorContainer from './StepEditorContainer';
-import { selectMix } from '../../store/color/selectors';
 import { selectMosaic } from '../../store/mosaic/selectors';
 import { selectColourStep } from '../../store/recipe/selectors/selectColourStep';
 import { selectLuminanceFilter } from '../../store/recipe/selectors/selectLuminanceFilter';
+import { selectMix } from '../../store/recipe/selectors/selectMix';
 import { selectCurrentSelection } from '../../store/selection/selectors';
 import { selectAreaStatus, selectGeneration } from '../../store/skycells/selectors';
 
@@ -73,7 +73,8 @@ function AreaPanelContainer(): ReactNode {
             }
             steps={<StepEditorContainer mix={shown} />}
             devServer={import.meta.env.DEV}
-            // A pick edits the person's mix, so picked filters this area lacks survive it.
+            // A pick edits the recipe's whole mix, so entries this area lacks survive it; a null
+            // mix (the area's default) becomes the default shown, then takes the pick.
             onPick={(filter, pick) =>
                 dispatch(mixChanged(mixAfterPick(mix ?? shown, filter, pick)))
             }

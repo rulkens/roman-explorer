@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RootState } from '../../src/@types/store/RootState';
 import { STEP_REGISTRY } from '../../src/recipes/recipes.constants';
-import { mixChanged } from '../../src/store/color/actions';
-import { colorSlice } from '../../src/store/color/colorSlice';
 import {
     diskStatusChanged,
+    mixChanged,
     recipeChosen,
     stepEnabled,
     stepPatched,
@@ -12,9 +11,11 @@ import {
 } from '../../src/store/recipe/actions';
 import { recipeSlice } from '../../src/store/recipe/recipeSlice';
 import { selectIsModified } from '../../src/store/recipe/selectors/selectIsModified';
+import { mixAfterPick } from '../../src/utils/color/mixAfterPick';
 
 const { reducer } = recipeSlice;
 const kinds = (state: ReturnType<typeof reducer>) => state.current.steps.map((s) => s.kind);
+const modified = (recipe: ReturnType<typeof reducer>) => selectIsModified({ recipe } as RootState);
 
 describe('recipe slice', () => {
     it('stepEnabled off removes an optional step; on restores its default in order', () => {
@@ -42,8 +43,6 @@ describe('recipe slice', () => {
     });
 
     it('a patch walked back to its source value is not modified', () => {
-        const modified = (recipe: ReturnType<typeof reducer>) =>
-            selectIsModified({ recipe } as RootState);
         const there = reducer(undefined, stepPatched({ kind: 'display', patch: { opacity: 0.4 } }));
         expect(modified(there)).toBe(true);
         const back = reducer(there, stepPatched({ kind: 'display', patch: { opacity: 0.8 } }));
@@ -55,16 +54,22 @@ describe('recipe slice', () => {
         const chosen = reducer(failed, recipeChosen('fixed-hues'));
         expect([chosen.disk, chosen.diskReason]).toEqual(['unknown', null]);
     });
-});
 
-describe('the mix on a new recipe', () => {
-    it('choosing a recipe drops the colour picks and keeps the filters', () => {
-        const picked = colorSlice.reducer(
-            undefined,
-            mixChanged([{ filter: 'F106', color: [1, 0, 0] }, { filter: 'F158' }]),
+    it("a band pick marks the recipe modified; Auto back to the source's state does not", () => {
+        // Abell 3128 holds F146 uncoloured (its luminance filter).
+        const abell = reducer(undefined, recipeChosen('nasa-abell-3128'));
+        const red = reducer(abell, mixChanged(mixAfterPick(abell.current.mix!, 'F146', [1, 0, 0])));
+        expect(modified(red)).toBe(true);
+        const auto = reducer(red, mixChanged(mixAfterPick(red.current.mix!, 'F146', 'auto')));
+        expect(modified(auto)).toBe(false);
+    });
+
+    it("a pick on the area's default mix marks the recipe modified", () => {
+        const initial = reducer(undefined, { type: '@@init' });
+        expect(initial.current.mix).toBeNull();
+        const shown = [{ filter: 'F106' }, { filter: 'F129' }, { filter: 'F158' }];
+        expect(modified(reducer(initial, mixChanged(mixAfterPick(shown, 'F158', 'auto'))))).toBe(
+            true,
         );
-        const chosen = colorSlice.reducer(picked, recipeChosen('fixed-hues'));
-        expect(chosen.mix).toEqual([{ filter: 'F106' }, { filter: 'F158' }]);
-        expect(colorSlice.reducer(undefined, recipeChosen('fixed-hues')).mix).toBeNull();
     });
 });

@@ -4,9 +4,9 @@ import type { MixLayer } from '@roman-explorer/shared/@types/recipe/MixLayer';
 import type { LayerGroups } from '../../@types/mosaic/LayerGroups';
 
 /**
- * Mixed filters with an exactly equal sRGB colour share a group, numbered in mix order. A filter without a colour
- * (one a `fixed` step does not name) is in no group and draws nothing; the `luminance` filter is the group
- * `'luminance'`, whatever its colour, and never takes a colour group's number.
+ * Mixed filters with an exactly equal sRGB colour share a group, numbered in mix order. A filter `colours` lacks
+ * is in no group and draws nothing; the `luminance` filter is the group `'luminance'`, whatever its colour, and
+ * never takes a colour group's number.
  */
 export function layerGroups(
     colours: Record<FilterId, Vec3>,

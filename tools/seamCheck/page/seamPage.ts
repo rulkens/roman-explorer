@@ -9,12 +9,13 @@ import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelMani
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { drawableLevel } from '../../../packages/explorer/src/services/mosaicOverlay/utils/drawableLevel';
 import { viewBasis } from '../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
-import { mixChanged } from '../../../packages/explorer/src/store/color/actions';
 import {
+    mixChanged,
     recipeChosen,
     stepEnabled,
     stepPatched,
 } from '../../../packages/explorer/src/store/recipe/actions';
+import { selectMix } from '../../../packages/explorer/src/store/recipe/selectors/selectMix';
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { skycellCache, store } from '../../../packages/explorer/src/store/store';
 import { chunkId } from '../../../packages/explorer/src/utils/levels/chunkId';
@@ -76,7 +77,9 @@ export async function seamSetup({ cells, filters, preset }: SeamField): Promise<
     });
     store.dispatch(recipeChosen(preset));
     store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } }));
-    store.dispatch(mixChanged(filters.map((filter) => ({ filter }))));
+    // The field's filters, coloured as the preset's own mix colours them (a null mix colours none).
+    const mix = selectMix(store.getState()) ?? filters.map((filter) => ({ filter }));
+    store.dispatch(mixChanged(mix.filter((layer) => filters.includes(layer.filter))));
     store.dispatch(selectionChanged({ kind: 'skycells', names: cells }));
     const source = appContext('levelSource');
     if (!source) throw new Error('no level source: the check needs the dev server');

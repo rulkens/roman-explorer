@@ -17,6 +17,5 @@ export type FieldSpec =
       }
     | { type: 'choice'; key: string; label: string; options: { value: string; label: string }[] }
     | { type: 'filterNumbers'; key: string; label: string; field: keyof FilterNormalise }
-    | { type: 'filterColours'; key: string; label: string }
     /** CURVE_KNOTS output levels (`ToneStep.curve`). */
     | { type: 'curve'; key: string; label: string };

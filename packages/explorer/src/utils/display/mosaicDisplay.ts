@@ -25,7 +25,7 @@ import { stepOf } from '../recipe/stepOf';
  * The one row the overlay draws from: the recipe's steps over the area's effective `mix`, with each
  * filter's sky and spread from its pooled percentiles unless the recipe overrides them, and its pooled σ. Weights
  * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
- * The luminance step's filter is a layer of its own even where `fixed` does not name it; its amount is 0 unmixed.
+ * The luminance step's filter is a layer of its own, though it takes no colour; its amount is 0 unmixed.
  * An absent tone or saturation step draws the identity (TONE_IDENTITY, SATURATION_IDENTITY).
  */
 export function mosaicDisplay(

@@ -6,7 +6,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/recipe/FilterNormalise';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
@@ -22,8 +21,6 @@ export type StepEditorProps = {
     /** Per step in the recipe; a step it lacks is switched off. */
     readonly summaries: Partial<Record<StepKind, string>>;
     readonly filters: FilterId[];
-    /** The filters that take a colour: `filters` less the luminance step's. */
-    readonly hued: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
     /** Why an enabled step draws nothing now, per kind (its summary says so); a kind it lacks draws. */
@@ -35,7 +32,6 @@ export type StepEditorProps = {
         field: keyof FilterNormalise,
         value?: number,
     ) => void;
-    readonly onFilterColour: (filter: FilterId, colour: Vec3) => void;
     readonly onReset: (kind: StepKind) => void;
 };
 
@@ -43,14 +39,12 @@ function StepEditor({
     steps,
     summaries,
     filters,
-    hued,
     measured,
     sigmaAvailable,
     idles,
     onEnable,
     onField,
     onFilterNumber,
-    onFilterColour,
     onReset,
 }: StepEditorProps): ReactNode {
     const [openKind, setOpenKind] = useState<StepKind | null>(null);
@@ -85,13 +79,11 @@ function StepEditor({
                             <StepFields
                                 step={step}
                                 filters={filters}
-                                hued={hued}
                                 measured={measured}
                                 sigmaAvailable={sigmaAvailable}
                                 idle={idles[kind] !== undefined}
                                 onField={onField}
                                 onFilterNumber={onFilterNumber}
-                                onFilterColour={onFilterColour}
                                 onReset={onReset}
                             />
                         )}

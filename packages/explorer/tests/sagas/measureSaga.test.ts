@@ -38,7 +38,7 @@ function start(planned: string[]) {
         mosaic,
         selection: { current: { kind: 'skycells', names: planned.map((n) => `cell-${n}`) } },
         skycells: { area: { status: 'ready' } },
-        color: { mix: [{ filter: 'F158' }] },
+        recipe: { current: { mix: [{ filter: 'F158' }] } },
     });
     const channel = stdChannel();
     const dispatched: Action[] = [];

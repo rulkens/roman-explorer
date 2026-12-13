@@ -8,7 +8,6 @@ import { levelEdgesArrived } from './mosaic/actions';
 import { skycellsSlice } from './skycells/skycellsSlice';
 import { selectionSlice } from './selection/selectionSlice';
 import { searchSlice } from './search/searchSlice';
-import { colorSlice } from './color/colorSlice';
 import { mosaicSlice } from './mosaic/mosaicSlice';
 import { recipeSlice } from './recipe/recipeSlice';
 import { skySlice } from './sky/skySlice';
@@ -33,7 +32,6 @@ export const store = configureStore({
         sky: skySlice.reducer,
         selection: selectionSlice.reducer,
         search: searchSlice.reducer,
-        color: colorSlice.reducer,
         mosaic: mosaicSlice.reducer,
         recipe: recipeSlice.reducer,
         layers: layersSlice.reducer,

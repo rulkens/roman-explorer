@@ -15,64 +15,54 @@ function lcg(seed: number): () => number {
     };
 }
 
+const HUES: ColourStep = { kind: 'colour', mode: 'hues' };
+
 describe('layerColours', () => {
-    it('an override beats spread and fixed', () => {
+    it("an entry's colour wins under hues", () => {
         const random = lcg(7);
         const colour = (): Vec3 => [random(), random(), random()];
         for (let run = 0; run < 200; run++) {
             const mix: MixLayer[] = FILTERS.filter(() => random() < 0.5).map((filter) =>
                 random() < 0.5 ? { filter, color: colour() } : { filter },
             );
-            const fixed: ColourStep = {
-                kind: 'colour',
-                mode: 'fixed',
-                colours: Object.fromEntries(
-                    FILTERS.filter(() => random() < 0.5).map((f) => [f, colour()]),
-                ),
-            };
-            for (const step of [{ kind: 'colour', mode: 'spread' } as ColourStep, fixed]) {
-                const out = layerColours(step, mix, null);
-                for (const layer of mix)
-                    if (layer.color) expect(out[layer.filter]).toEqual(layer.color);
-            }
+            const out = layerColours(HUES, mix, null);
+            for (const layer of mix)
+                if (layer.color) expect(out[layer.filter]).toEqual(layer.color);
         }
     });
 
-    it('colormap ignores overrides', () => {
+    it('an uncoloured entry takes the spread hue, coloured entries counted in the spread', () => {
+        const mix: MixLayer[] = [
+            { filter: 'F062' },
+            { filter: 'F158', color: [0, 1, 0] },
+            { filter: 'F213' },
+        ];
+        expect(layerColours(HUES, mix, null)).toEqual({
+            F062: [0, 0, 1],
+            F158: [0, 1, 0],
+            F213: [1, 0, 0],
+        });
+    });
+
+    it('colormap ignores entry colours', () => {
         const mix: MixLayer[] = [{ filter: 'F106', color: [1, 0, 0] }, { filter: 'F158' }];
         const out = layerColours({ kind: 'colour', mode: 'colormap', map: 'afmhot' }, mix, null);
         expect(out).toEqual({ F106: [1, 1, 1], F158: [1, 1, 1] });
     });
 
-    it('fixed leaves an unnamed mixed filter without a layer', () => {
-        const step: ColourStep = { kind: 'colour', mode: 'fixed', colours: { F106: [0, 0, 1] } };
-        const out = layerColours(step, [{ filter: 'F106' }, { filter: 'F158' }], null);
-        expect(out).toEqual({ F106: [0, 0, 1] });
+    it('hues over one filter is white', () => {
+        expect(layerColours(HUES, [{ filter: 'F158' }], null)).toEqual({ F158: [1, 1, 1] });
     });
 
-    it('spread over one filter is white', () => {
-        expect(
-            layerColours({ kind: 'colour', mode: 'spread' }, [{ filter: 'F158' }], null),
-        ).toEqual({
-            F158: [1, 1, 1],
-        });
-    });
-
-    it('the luminance filter takes no hue', () => {
+    it('the luminance filter takes no hue, even with a colour', () => {
         const mix: MixLayer[] = [
             { filter: 'F062' },
             { filter: 'F146', color: [0, 1, 0] },
             { filter: 'F213' },
         ];
-        expect(layerColours({ kind: 'colour', mode: 'spread' }, mix, 'F146')).toEqual({
+        expect(layerColours(HUES, mix, 'F146')).toEqual({
             F062: [0, 0, 1],
             F213: [1, 0, 0],
         });
-        const fixed: ColourStep = {
-            kind: 'colour',
-            mode: 'fixed',
-            colours: { F062: [0, 0, 1], F146: [1, 1, 1] },
-        };
-        expect(layerColours(fixed, mix, 'F146')).toEqual({ F062: [0, 0, 1] });
     });
 });

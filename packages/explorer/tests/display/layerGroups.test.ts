@@ -10,10 +10,15 @@ const CARINA: MixLayer[] = ['F062', 'F087', 'F106', 'F129', 'F158', 'F184', 'F21
     (filter) => ({ filter }),
 );
 const colourOf = (recipe: unknown) => stepOf(recipe as Recipe, 'colour');
+const CARINA_MIX = (nasaCarina as Recipe).mix ?? [];
 
 describe('layerGroups', () => {
     it('groups equal colours in mix order', () => {
-        const carina = layerGroups(layerColours(colourOf(nasaCarina), CARINA, null), CARINA, null);
+        const carina = layerGroups(
+            layerColours(colourOf(nasaCarina), CARINA_MIX, null),
+            CARINA_MIX,
+            null,
+        );
         expect(carina.groupOf).toEqual({
             F062: 0,
             F087: 0,
@@ -31,7 +36,7 @@ describe('layerGroups', () => {
 
         const five = CARINA.slice(0, 5);
         const spread = layerGroups(
-            layerColours({ kind: 'colour', mode: 'spread' }, five, null),
+            layerColours({ kind: 'colour', mode: 'hues' }, five, null),
             five,
             null,
         );
