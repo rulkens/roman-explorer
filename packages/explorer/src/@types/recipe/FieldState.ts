@@ -1,2 +1,6 @@
-/** How a field renders: `disabled` is asked for by the recipe but unused by what draws (fieldState). */
+/**
+ * How a step-editor field renders, from `fieldState`.
+ * `disabled`: the recipe asks for it, but what draws does not use it (data is missing, drawnStep).
+ * `hidden`: neither the recipe nor what draws uses it.
+ */
 export type FieldState = 'shown' | 'disabled' | 'hidden';
