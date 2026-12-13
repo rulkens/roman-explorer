@@ -3,10 +3,10 @@ import {
     ANCHOR_TARGET_SIZE,
     COMPOSITE_TARGET,
     DISPLAY_TARGET,
-    FULLSCREEN_VERTICES,
     LUMINANCE_TARGET,
     SOFTNESS_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import type { CheckPipelines } from '../../@types/CheckPipelines';
 import type { ResolveCase } from '../../@types/ResolveCase';
@@ -54,26 +54,18 @@ export async function resolveTexel(
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
     const displayRow = gpuBuffer(device, packDisplay(shown, []).display, GPUBufferUsage.UNIFORM);
-    const pass = encoder.beginRenderPass({
-        colorAttachments: [{ view: resolved.createView(), loadOp: 'clear', storeOp: 'store' }],
+    const group = device.createBindGroup({
+        layout: resolve.getBindGroupLayout(0),
+        entries: [
+            { binding: 0, resource: { buffer: displayRow } },
+            { binding: 1, resource: sums.createView() },
+            { binding: 2, resource: soft.createView() },
+            { binding: 3, resource: lum.createView() },
+            // Never drawn: these cases draw no balance, and balanceOn 0 leaves it unread.
+            { binding: 4, resource: anchors.createView() },
+        ],
     });
-    pass.setPipeline(resolve);
-    pass.setBindGroup(
-        0,
-        device.createBindGroup({
-            layout: resolve.getBindGroupLayout(0),
-            entries: [
-                { binding: 0, resource: { buffer: displayRow } },
-                { binding: 1, resource: sums.createView() },
-                { binding: 2, resource: soft.createView() },
-                { binding: 3, resource: lum.createView() },
-                // Never drawn: these cases draw no balance, and balanceOn 0 leaves it unread.
-                { binding: 4, resource: anchors.createView() },
-            ],
-        }),
-    );
-    pass.draw(FULLSCREEN_VERTICES);
-    pass.end();
+    encodeFullscreen(encoder, [{ pipeline: resolve, group, target: resolved }]);
     outputOnto(device, encoder, output, displayRow, resolved, target);
     device.queue.submit([encoder.finish()]);
     return readTexture(device, target);

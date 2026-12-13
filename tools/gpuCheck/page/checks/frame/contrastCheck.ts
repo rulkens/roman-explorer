@@ -10,6 +10,7 @@ import { encodeFullscreen } from '../../../../../packages/explorer/src/services/
 import { LOCAL_CONTRAST_SAMPLER } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packContrast } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packContrast';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
 import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/contrastFrame';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
@@ -133,7 +134,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
         Math.max(
             ...cells.flatMap(([i, j]) => at(out, i, j).map((c, n) => Math.abs(c - expected[n]))),
         );
-    const srgbDecode = (c: number) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+    const srgbDecode = (c: number) => linearise([c, c, c])[0];
     const [lo, hi] = EDGE_GREYS.map(Math.log2);
     // σ in screen px: sigmaPx base pixels, each 1 / (uvScale · baseWidth) screen px.
     const sigmaScreen = frame.sigmaPx / (frame.uvScale[0] * baseWidth);

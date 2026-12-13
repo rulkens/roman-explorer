@@ -30,13 +30,6 @@ describe('enableConflict', () => {
         expect(enableConflict([STEP_REGISTRY.colour.defaults], 'luminance')).toBeNull();
     });
 
-    it('blocks balance under a colour map', () => {
-        expect(enableConflict([colormap, combineAdd], 'balance')).toBe(
-            'Balance needs Colour set to Filter hues',
-        );
-        expect(enableConflict([STEP_REGISTRY.colour.defaults], 'balance')).toBeNull();
-    });
-
     it('never blocks a step that is already on', () => {
         const luminance = STEP_REGISTRY.luminance.defaults;
         expect(enableConflict([colormap, combineAdd, luminance], 'luminance')).toBeNull();

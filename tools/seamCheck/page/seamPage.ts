@@ -18,6 +18,7 @@ import {
 import { selectMix } from '../../../packages/explorer/src/store/recipe/selectors/selectMix';
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { skycellCache, store } from '../../../packages/explorer/src/store/store';
+import { devicePx } from '../../../packages/explorer/src/utils/display/devicePx';
 import { chunkId } from '../../../packages/explorer/src/utils/levels/chunkId';
 import { poolStats } from '../../../packages/explorer/src/utils/levels/poolStats';
 import { targetLevel } from '../../../packages/explorer/src/utils/levels/targetLevel';
@@ -150,8 +151,7 @@ export function drawnOffsets(): Record<string, number> {
 export function seamMidpoints(): (Vec2 | null)[] {
     const view = readView();
     const m = viewBasis(view.centre, view.rotationDeg);
-    const width = Math.round(view.size[0] * view.dpr);
-    const height = Math.round(view.size[1] * view.dpr);
+    const [width, height] = devicePx(view);
     return geometry.boundaries.map((line) => {
         const { mid } = linePixels(line, (sky) => screenOf(m, view, sky), width, height);
         return mid === null ? null : [(mid % width) / view.dpr, Math.floor(mid / width) / view.dpr];
