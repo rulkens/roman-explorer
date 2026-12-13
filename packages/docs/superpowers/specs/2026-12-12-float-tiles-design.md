@@ -678,7 +678,7 @@ E0g carries one format change and one cold rebuild.
 - **The client uploads the raw u16 bits** to an `r16float` texture (`writeTexture`, bytesPerRow = width · 2), with no JS decode. r16float is filterable in WebGPU, but the sampling path stays the explicit `unfilterable-float` layout, `textureLoad` and the NaN-skipping manual bilinear (approach 7), because hardware filtering would still bleed NaN. Previews stay r32float.
 - **What stays f32:** the edges file (still `RXL1`, gzipped like the chunks), the histogram and the σ grids are computed at build from the f32 pyramid, so seam offsets and pooled stats do not see the quantisation.
 - **Measured** (owner, one coadd's L0, 92.8 MB as f32): zlib alone 42 MB, f16 46 MB, f16 + zlib 19 MB. The whole cache goes from about 38 GB to about 8 GB.
-- **Gate:** at the sky (pixels within 3σ of the chunk's median) the f16 quantisation error stays under 0.05σ, checked by one test over a real fixture chunk; seam-check stays 324/324. The gate divides by the level-0 σ, with a per-level guard of 0.25σ of the level's own σ (Open questions, resolved). Measured while landing these docs, over every sky pixel of one coadd per program and filter in the v3 cache: against the level-0 σ the worst error is 0.035σ (Abell 3128 F213, sky 1.09 MJy/sr). Against each level's own σ, level 5 reaches 0.09–0.10σ at NGC 2862 and 0.18σ at Abell 3128 F213, whose level 2 also fails at 0.064σ. Binning lowers σ, but not the sky value that sets the f16 step. The fixture is therefore that worst case: Abell 3128 F213's level-5 chunk (`r01061_p_v01001001003001_054m53x61y63_f213`, 152 × 152 px, 92 KB as f32).
+- **Gate:** at the sky (pixels within 3σ of the chunk's median) the f16 quantisation error stays under 0.05σ, checked by one test over a real fixture chunk; seam-check stays 324/324. The gate divides by the level-0 σ, with a per-level guard of 0.25σ of the level's own σ (Open questions, resolved). Measured while landing these docs, over every sky pixel of one coadd per program and filter in the v3 cache: against the level-0 σ the worst error is 0.035σ (Abell 3128 F213, sky 1.09 MJy/sr). Against each level's own σ, level 5 reaches 0.09–0.10σ at NGC 2862 and 0.18σ at Abell 3128 F213, whose level 2 also fails at 0.064σ. Binning lowers σ, but not the sky value that sets the f16 step. The fixture is therefore that worst case: Abell 3128 F213's level-5 chunk (`r01061_p_v01001001003001_054m53x61y63_f213`, 152 × 152 px, 92 KB as f32). **As landed:** the test's σ are the pooled ones, level 0 = 0.014 and level 5 = 0.0027 MJy/sr (Abell 3128 F213); the per-level guard needs the level-5 value, which a σ derived from the one fixture chunk misses (it reads 0.0072, loosening the guard 2.6×).
 
 **One cold rebuild** (owner ruling 3): `levelStore` treats a v3 manifest as absent, so every cached coadd rebuilds once, downloading its block 0 again. E0g logs the duration, the cache size before and after, and **peak RSS per build**: the dev server's RSS reached 2730 MB while building levels at D11d. E0g writes the measured bound into Risks below.
 
@@ -705,7 +705,7 @@ Two-point, per channel, param-free.
 The editor reads the rules:
 - `recipeConflicts(steps): RecipeIssue[]` runs a table of rules (`RECIPE_RULES`); `parseRecipe` calls it in place of its inline checks.
 - The rules, with today's messages: "Colour map needs Combine set to Add"; "Luminance needs Colour set to Filter hues"; and the new "Balance needs Colour set to Filter hues", which E3 adds as a row (the table lands first, in E4).
-- `choiceConflicts(steps, kind, key, values)` applies each value and keeps the issues the change would add: the editor shows such an option disabled, with the issue as the field's note. `enableConflict(steps, kind)` does the same for an optional step's checkbox.
+- `choiceConflicts(steps, kind, spec: FieldSpec)` applies each of the field's option values and keeps the issues the change would add: the editor shows such an option disabled, with the issue as the field's note. `enableConflict(steps, kind)` does the same for an optional step's checkbox.
 - A conflicting recipe from disk still parses to issues, as today.
 
 **Recipe format.** `version` stays 2: `localContrast` and `balance` are optional kinds, so every saved recipe parses and looks the same (the defaults policy).
@@ -728,7 +728,7 @@ decodeF16Chunk(bytes: ArrayBuffer): Omit<F16Chunk, 'key'>                   // a
 encodeF32Chunk / decodeF32Chunk                                             // today's encodeChunk / decodeChunk renamed: RXL1, the edges file
 contrastFrame(view: OverlayView, radiusArcsec: number): ContrastFrame
 recipeConflicts(steps: Step[]): RecipeIssue[]
-choiceConflicts(steps: Step[], kind: StepKind, key: string, values: string[]): Record<string, string>   // value → why it is blocked
+choiceConflicts(steps: Step[], kind: StepKind, spec: FieldSpec): Record<string, string>   // option value → issue message
 enableConflict(steps: Step[], kind: StepKind): string | null
 MosaicOverlay.uploadLevel(chunk: F16Chunk): void                            // r16float, the bits as they are
 ```
@@ -748,6 +748,13 @@ The view row is unchanged: each view (main, base) packs its own. Absent steps wr
 - Spread hues, Fixed hues and MAST-like are unchanged. **Owner ruling 2:** balance stays off in Spread hues and Fixed hues; E3's screenshots of Spread hues with balance on are the input to the owner's later decision.
 - The four NASA presets gain `localContrast` where the side-by-side shows it closes the gap (Carina, Fornax A first), `balance` where it does (Abell 3128, Fornax A), and tone/saturation retuned for Galactic Centre's chroma.
 - Numbers are tuned in E5 (📸, side by side with NASA) and logged in the ledger.
+
+**E5 part 1 landed (knee-independent).** Local contrast is not in any preset yet: it waits for the owner's knee ruling (the default knee 0.25 changes 0.6 % of pixels by more than 2/255; 0.05 changes 78 %). Tuned, sky 8-bit medians against NASA:
+- Galactic Centre: 157/65/27, C 0.114 / 32° (NASA 152/66/29, 0.121 / 38°); saturation 1.3, vibrance 0, gains F062/F106/F158 0.6, F184/F213 2.6.
+- Abell 3128: 16/11/20 with balance on (NASA 16/11/19); display gain 1.15, F062 gain 1.35.
+- Fornax A: noise knee 15σ, a lifted tone curve for the halo, balance on; sky 42/40/40 in the 2×2 core (the footprint is halo, so NASA's 17/14/14 is not comparable).
+- Carina: not retuned; against NASA on the same footprint it is far dimmer (Lp50 0.532 vs 0.725), a brightness round is next.
+- σ-less fallback (previews only): every preset at or under 0.07 % saturated, no single-channel blowout.
 
 ### Testing
 

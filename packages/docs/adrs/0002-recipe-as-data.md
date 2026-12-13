@@ -41,6 +41,10 @@ Owner ruling: "the recipe should also include the filter bands". A recipe now ho
 
 Spec: "Phase D addendum: the recipe owns the mix".
 
+### Phase E note (2026-12-13): neighbourhood steps and balance
+
+Local contrast is a neighbourhood step, so it cannot run per pixel on the layer stack: it runs on the composited screen image, blurred from a padded base view (a second render of the same scene, wide enough that the blur has no edge), and the output pass reads that base. Balance needs anchors (the sky and white of each mixed group) that depend on the whole recipe, so they run through the same pixel path as the image (an anchor pass), not a CPU twin of the stretch. Cross-step rules ("a colour map needs Add", "luminance and balance need Filter hues") live in one table, `RECIPE_RULES`; `parseRecipe` and the editor both read it (`recipeConflicts`, `choiceConflicts`, `enableConflict`), so a rule is written once. `version` stays 2: `localContrast` and `balance` are optional kinds. Spec: "Phase E".
+
 ## Consequences
 
 ### Positive

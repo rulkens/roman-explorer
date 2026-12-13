@@ -1705,14 +1705,14 @@ anchorLayers(layers: LayerParams[], stats: Record<FilterId, Histogram>, normalis
 
 Load `create-component` and `ui-ux.md` first. Runs after E0e and before E3.
 
-**Files:** `packages/explorer/src/@types/recipe/RecipeRule.ts` (create), `packages/explorer/src/utils/recipe/{recipeConflicts (create),parseRecipe}.ts`, `packages/explorer/src/utils/recipe/editor/{choiceConflicts,enableConflict}.ts` (create), `packages/explorer/src/recipes/recipeRules.constants.ts` (create: `RECIPE_RULES`), `packages/explorer/src/@types/recipe/editor/FieldState.ts` (choice: `blocked: Record<string, string>`), `packages/explorer/src/utils/fields/fieldState.ts`, `packages/explorer/src/components/containers/StepEditorContainer.tsx`, `packages/explorer/src/components/recipe/{StepField,StepRow}/*.tsx`; tests: `packages/explorer/tests/recipe/{recipeConflicts (create),choiceConflicts (create),parseRecipe,fieldState}.test.ts` (`tests/recipe/` reaches 12).
+**Files:** `packages/explorer/src/@types/recipe/RecipeRule.ts` (create), `packages/explorer/src/utils/recipe/{recipeConflicts (create),parseRecipe}.ts`, `packages/explorer/src/utils/recipe/editor/{choiceConflicts,enableConflict,addedIssue,blockedNotes}.ts` (create), `packages/explorer/src/recipes/recipeRules.constants.ts` (create: `RECIPE_RULES`), `packages/explorer/src/components/recipe/{StepEditor,StepFields}/*.tsx` (create; `StepFields` split out of `StepEditor`), `packages/explorer/src/components/recipe/{StepField,StepRow}/*.tsx`; tests: `packages/explorer/tests/recipe/{recipeConflicts (create),choiceConflicts (create),parseRecipe}.test.ts` (`tests/recipe/` reaches 12).
 
 **Contract:** as the spec. `type RecipeRule = (steps: Step[]) => RecipeIssue | null`. `RECIPE_RULES` lists today's two rules with their messages: "Colour map needs Combine set to Add", "Luminance needs Colour set to Filter hues"; E3 adds the balance row. `parseRecipe` calls `recipeConflicts` once instead of its inline checks (`parseRecipe.ts:119–140` at 64962c7).
 
 **Behaviour:**
 - A choice option whose pick would add an issue renders `disabled`. The field's note names the issue: "Screen: Colour map needs Combine set to Add".
 - An optional step whose enabling would add one shows its checkbox disabled with the note.
-- No container branches on kind; the container passes `choiceConflicts` / `enableConflict` results through `fieldState`.
+- No branch on kind. `StepEditor` and `StepFields` call the pure utils (`enableConflict`, `choiceConflicts`, `blockedNotes`) and pass `enableNote` and `blocked` down to `StepRow` and `StepField`; `fieldState` and `StepEditorContainer` are untouched, and `blocked` is its own prop, not a `FieldState` member (accepted at E4 review).
 
 - [ ] Test `recipeConflicts finds each rule` (two cases + a clean recipe → []).
 - [ ] Test `choiceConflicts blocks only the values that add an issue` (combine under colormap → screen and lupton blocked, add free; already-conflicting recipe → no new blocks reported for the existing issue).
@@ -1722,6 +1722,8 @@ Load `create-component` and `ui-ux.md` first. Runs after E0e and before E3.
 - [ ] Commit.
 
 ### Task E5: NASA presets tuned with the Phase E steps, side by side with NASA
+
+**Status: part 1 landed (b5d3668, 0dbb695): the knee-independent retunes (GC, Abell, Fornax; Carina not retuned) and the fallback check; numbers in the spec's Presets. Part 2 (local contrast for Carina and Fornax, a Carina brightness round, same-footprint crops for GC, Fornax and Abell) waits for the owner's knee ruling.**
 
 **Model:** sonnet · **Gates:** standard four + gpu-check + seam-check (existing fields, tuned presets) · **📸** side by side with NASA's images: the parity check
 
@@ -1751,7 +1753,7 @@ Spread hues and Fixed hues keep balance off (owner ruling 2).
 ### File map additions
 
 ```
-packages/data/src/utils/codec/{encodeF32Chunk,decodeF32Chunk,encodeF16Chunk,decodeF16Chunk,readChunkHeader,writeChunkHeader,codec.constants}.ts   (E0g; F32 pair moved from utils/levels/)
+packages/data/src/utils/codec/{encodeF32Chunk,decodeF32Chunk,encodeF16Chunk,decodeF16Chunk,readChunkHeader,allocChunk,codec.constants}.ts   (E0g; F32 pair moved from utils/levels/)
 packages/data/src/@types/levels/F16Chunk.ts · tests/fixtures/levels/abell3128-f213-L5.rxl1
 packages/shared/src/@types/recipe/steps/{LocalContrastStep,BalanceStep}.ts
 packages/explorer/src/recipes/steps/{localContrast,balance}Step.constants.ts · recipes/recipeRules.constants.ts
@@ -1760,6 +1762,10 @@ packages/explorer/src/utils/display/{contrastFrame,anchorLayers}.ts
 packages/explorer/src/utils/recipe/recipeConflicts.ts · utils/recipe/editor/{choiceConflicts,enableConflict, + moved editor helpers}.ts
 packages/explorer/src/services/mosaicOverlay/shaders/{output,pixel,contrast,anchor}.wgsl (display.wgsl folded into pixel.wgsl) · gpu/encodeOutput.ts · @types/OutputPasses.ts · utils/packContrast.ts
 tools/gpuCheck/page/checks/{accumulate,frame}/ (moved) + {contrastCheck,contrastCheck.constants,balanceCheck}.ts
+packages/explorer/src/utils/display/mixMeasured.ts · utils/recipe/needsHues.ts · utils/recipe/editor/{addedIssue,blockedNotes,stepIdles}.ts · @types/mosaic/DrawFacts.ts
+packages/explorer/src/services/mosaicOverlay/gpu/{createAnchorPass,encodeOutput}.ts · shaders/anchor.wgsl · utils/viewAnchor.ts · store/mosaic/mosaicSaga/utils/wantedFrameChunks.ts · store/recipe/selectors/selectContrast.ts
+packages/explorer/src/components/recipe/StepFields/ (StepEditor's field list) · StepDef.help (a static row note; E1's fade line)
+packages/data/src/utils/codec/allocChunk.ts (the chunk header write; was writeChunkHeader)
 ```
 
 ### Definition of Done additions
@@ -1795,7 +1801,7 @@ packages/data/src/
   @types/devServer/{RangeReader,LevelStore,BuildQueue,LevelRoute}.ts      (T5, T6)
   utils/asdf/{parseBlockIndex,parseBlockHeader,decodeLz4Block,decodeLz4Chunks,parseAsdfTree,asdf.constants}.ts
   utils/levels/{cutEdges,binLevel,finiteBlockMean,chunkLevel,levelChunkSides,levelHistogram,mergeHistograms,histogramPercentile,levels.constants}.ts
-  utils/codec/{encodeF32Chunk,decodeF32Chunk,encodeF16Chunk,decodeF16Chunk,readChunkHeader,writeChunkHeader,codec.constants}.ts   (T2, E0g)
+  utils/codec/{encodeF32Chunk,decodeF32Chunk,encodeF16Chunk,decodeF16Chunk,readChunkHeader,allocChunk,codec.constants}.ts   (T2, E0g)
   utils/source/{cropCore,saturatedPixels,source.constants}.ts           (T3, T21b: the 5000² source before the pyramid)
   utils/geometry/{tanPixelToSky,pixelScaleDeg}.ts
   devServer/levels/{buildCoaddLevels,levelStore,httpRangeReader,buildQueue,levelRoutes,levelsPlugin,levels.constants}.ts

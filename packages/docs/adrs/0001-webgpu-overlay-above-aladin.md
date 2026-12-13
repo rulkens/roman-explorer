@@ -49,6 +49,10 @@ Not decided here: how production delivers tiles (grill Q6 stands for production)
 - The overlay is the only consumer of the view each frame; a different sky engine would need only a new `OverlayHost`.
 - A dev-time HMR remount of `SkyView` can add a second overlay canvas; production is unaffected.
 
+## Phase E note (2026-12-13): display target and f16 chunks
+
+The resolve now ends at a display target (`rgba16float`) and a separate output pass finishes it to the canvas, so neighbourhood steps can read the composite (see ADR 0002's Phase E note). Chunks reach the GPU as `r16float` from manifest v4: the build stores f16, pre-gzipped, and the dev server serves the stored bytes with `Content-Encoding: gzip`; the client uploads the raw bits with no JS decode. Sampling stays the explicit `unfilterable-float` path with NaN-skipping bilinear. Spec: "Manifest v4".
+
 ## Implementation notes (non-binding)
 
 Frame loop and projection live in `services/mosaicOverlay/` with WGSL under `shaders/`; the host in `services/skyAdapter/aladin/overlayHost.ts`; the checks in `tools/gpuCheck/` and `tools/seamCheck/`.
