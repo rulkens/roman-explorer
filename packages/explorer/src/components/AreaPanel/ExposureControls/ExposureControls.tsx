@@ -1,35 +1,45 @@
 /**
  * ExposureControls — the few step fields worth a slider on the panel itself. They are not
  * state of their own: each reads and writes the current recipe through the registry's FieldSpec.
+ * Without σ a noise-mode recipe draws with Softness, so Softness shows and Sigmas says why it is off.
  */
 
 import type { ReactNode } from 'react';
 import type { Step } from '@roman-explorer/shared/@types/recipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/recipe/StepKind';
 import { EXPOSURE_FIELDS, STEP_REGISTRY } from '../../../recipes/recipes.constants';
-import { fieldShown } from '../../../utils/fields/fieldShown';
+import { drawnStep } from '../../../utils/fields/drawnStep';
+import { fieldState } from '../../../utils/fields/fieldState';
 import { fieldValue } from '../../../utils/fields/fieldValue';
 import StepField from '../../recipe/StepField/StepField';
 import styles from './ExposureControls.module.css';
 
 export type ExposureControlsProps = {
     readonly steps: Step[];
+    readonly sigmaAvailable: boolean;
     readonly onChange: (kind: StepKind, key: string, value: unknown) => void;
 };
 
-function ExposureControls({ steps, onChange }: ExposureControlsProps): ReactNode {
+function ExposureControls({ steps, sigmaAvailable, onChange }: ExposureControlsProps): ReactNode {
+    const drawn = steps.map((step) => drawnStep(step, sigmaAvailable));
     return (
         <div className={styles.root}>
             {EXPOSURE_FIELDS.map(({ kind, key }) => {
                 const spec = STEP_REGISTRY[kind].fields.find((field) => field.key === key);
+                if (!spec) return null;
+                const state = fieldState(
+                    spec,
+                    (field) => fieldValue(steps, kind, field),
+                    (field) => fieldValue(drawn, kind, field),
+                );
                 return (
-                    spec &&
-                    fieldShown(spec, (field) => fieldValue(steps, kind, field)) && (
+                    state !== 'hidden' && (
                         <StepField
                             key={`${kind}.${key}`}
                             spec={spec}
                             value={fieldValue(steps, kind, key)}
                             onChange={(value) => onChange(kind, key, value)}
+                            disabled={state === 'disabled'}
                         />
                     )
                 );

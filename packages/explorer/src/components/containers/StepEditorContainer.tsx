@@ -10,7 +10,7 @@ import { COLOUR_MODES } from '../../recipes/steps/colourStep.constants';
 import { mixChanged } from '../../store/color/actions';
 import { selectMix } from '../../store/color/selectors';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { selectMosaic } from '../../store/mosaic/selectors';
+import { selectMosaic, selectSigmaAvailable } from '../../store/mosaic/selectors';
 import { stepEnabled, stepPatched, stepReset } from '../../store/recipe/actions';
 import { selectCurrentRecipe } from '../../store/recipe/selectors';
 import { layerColours } from '../../utils/color/layerColours';
@@ -32,6 +32,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
     const recipe = useAppSelector(selectCurrentRecipe);
     const picked = useAppSelector(selectMix);
     const { stats, offsets } = useAppSelector(selectMosaic);
+    const sigmaAvailable = useAppSelector(selectSigmaAvailable);
 
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
@@ -94,6 +95,7 @@ function StepEditorContainer({ mix }: StepEditorContainerProps): ReactNode {
             summaries={summaries}
             filters={filters}
             measured={measured}
+            sigmaAvailable={sigmaAvailable}
             onEnable={onEnable}
             onField={onField}
             onFilterNumber={onFilterNumber}

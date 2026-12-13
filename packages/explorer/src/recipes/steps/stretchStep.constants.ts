@@ -73,6 +73,7 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
             scale: 'log',
             unit: 'σ',
             showWhen: { key: 'soften', equals: 'noise' },
+            disabledNote: 'needs float data · using Softness',
         },
     ],
     summary: (s) => {
