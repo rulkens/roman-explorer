@@ -978,17 +978,16 @@ Spec: "Phase D: press-look steps". Tasks D1–D11 run after Phase C (Tasks 27–
 
 - Ruling: each task appends its own display-row fields (D7 → 64 B, D8 → 128 B) rather than one task laying out the whole row — no field exists before its feature — cost: two `packDisplay` test edits.
 - Ruling: `planDraws` returns a `DrawPlan` (`{ groups }` in D4, `luminance` added in D7) rather than a new `drawPasses` helper — `services/mosaicOverlay/utils/` is at 11 entries and `planDraws` already reads the layers — cost: none.
-- Ruling: the two-point `balance` step is deferred to Phase E and `normalise.skyFrom: 'neutral'` takes its place in D — look round 1 found NASA's casts are chosen gains (already `perFilter.gain`), and the one cast gains cannot fix is a sky that lands at a different level per filter: at Abell 3128 n_sky is 0.007–0.030 at low p5 (look round 1's pooled percentiles), ≈ (37, 43, 53)/255 under NASA's map. Neutral sky fixes that on the CPU with no shader change and no CPU twin of `stretch()` — cost if wrong: a cast neutral sky plus gains cannot fix brings balance back (Phase E list).
-- Ruling (entanglement-radar over this text): a step that draws nothing says why through one registry row field, `StepDef.idle(step, DrawFacts)`, used by Fade (D2) and Luminance (D7), instead of per-kind branches in `StepEditorContainer` or `drawnStep` returning null; `measuredRanges` takes the normalise step without `perFilter`, so "overrides apply after" is a type, not a reminder; the `--url` message is one constant — cost: one optional registry field.
+- Ruling: the two-point `balance` step is deferred to Phase E — look round 1 found NASA's casts are chosen gains, already `perFilter.gain`. D6's neutral sky was built and reverted (f73f1a1 → 482c765): the pooled histogram is ~7σ coarse at the sky, so it drew Abell 3128's sky yellow (29/28/18 vs 24/27/30 at `low`); with exact percentiles 18/19/20. Neutral sky and balance wait for finer sky bins (Phase E) — cost if wrong: Abell's mild cool sky is tuned with gains in D10.
+- Ruling (entanglement-radar over this text): a step that draws nothing says why through one registry row field, `StepDef.idle(step, DrawFacts)`, used by Fade (D2) and Luminance (D7), instead of per-kind branches in `StepEditorContainer` or `drawnStep` returning null; the `--url` message is one constant — cost: one optional registry field.
 - Ruling: no LMC preset in D10 — program 1008's coadds 404 (the `groupSkycells` mirroring bug, `preview-404-report.md`), so it cannot be checked against NASA's image — cost: one JSON file once the LMC renders.
 
 ### Review focus additions
 
-10. **Nothing per tile or per viewport.** `measuredRanges` (neutral sky) reads only `MosaicState.stats` and the recipe. No readback, no framebuffer statistic, no per-cell anchor in D4–D8. Grep the diff for `mapAsync`/`copyTextureToBuffer` outside `tools/`.
+10. **Nothing per tile or per viewport.** No readback, no framebuffer statistic, no per-cell anchor in D4–D8. Grep the diff for `mapAsync`/`copyTextureToBuffer` outside `tools/`.
 11. **Missing filters never darken, at both levels.** Within a group: the mean over finite members (count in the group target's `.g`). Across groups: divide by the coverage `a`; Screen divides its log-sum. The `groups` and `screen` checks cover a NaN member (D4, D5).
 12. **Absent means identity.** Every Phase D step absent → identity uniforms → output equals Phase C's within 1e-3 (`finish` check, D8). Spread hues and Fixed hues render as before (D4 📸 diff).
 13. **Byte layouts move in step** (extends 9). The layer record shrinks to 48 B (`weight` leaves; `stretchSigma` @32, `fadeSigma` @36), a group record is added, and the display row grows in D7 and D8. The `overlayShaders.constants.ts` comment, `packDisplay`, the WGSL structs and the `packDisplay` test change together.
-14. **One writer per measured fact.** The editor's measured sky/spread and the GPU's come from the same `measuredRanges` call (D6); overrides still apply after it, only in `mosaicDisplay`.
 
 ### Task D1: The check tools take the dev server's URL
 
@@ -1089,30 +1088,9 @@ packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay      //
 - [ ] GPU check `screen` (in `groupsCheck.ts`; resolve into an rgba32float target, gain 1, opacity 1). Two groups of one filter each, W `[0.5,0.5,0.5]` each, linear 0→1, values 0.6 and 0.4 → linear `1 − 0.7·0.8` = 0.44, sRGB 0.6944 ± 1e-3. With the 0.4 member NaN: `1 − exp(−(−ln 0.7)/0.5)` = 0.51, sRGB 0.7419 ± 1e-3 (coverage renormalised).
 - [ ] Commit.
 
-### Task D6: Neutral sky on the normalise step
+### Task D6: Neutral sky on the normalise step — reverted
 
-**review: yes** · **📸 screenshot milestone** (Abell 3128's sky)
-
-**Files:** `packages/shared/src/@types/recipe/steps/NormaliseStep.ts`, `packages/explorer/src/recipes/steps/normaliseStep.constants.ts`, `packages/explorer/src/utils/display/measuredRange.ts` → `measuredRanges.ts` (rename + rewrite), `packages/explorer/src/@types/recipe/MeasuredRange.ts` (unchanged shape), `packages/explorer/src/utils/display/mosaicDisplay.ts`, `packages/explorer/src/components/containers/StepEditorContainer.tsx`, tests: `packages/explorer/tests/recipe/{measuredRanges,parseRecipe}.test.ts` (`measuredRanges` create).
-
-**Contract:**
-
-```ts
-type NormaliseStep = { kind: 'normalise'; low: number; high: number; skyFrom: 'low' | 'neutral'; perFilter: Record<FilterId, FilterNormalise> };
-measuredRanges(normalise: Omit<NormaliseStep, 'kind' | 'perFilter'>, filters: FilterId[], stats: Record<FilterId, Histogram>): Record<FilterId, MeasuredRange>
-  // 'low': each measured filter's sky = pct(low), spread = pct(high) − pct(low) (as measuredRange did)
-  // 'neutral': spread as 'low'; t = mean over the measured filters of (pct(50) − pct(low)) / spread; sky = pct(50) − t · spread
-  // filters without a histogram are absent; overrides apply after, in mosaicDisplay (the type keeps perFilter out)
-```
-
-- **Registry:** a choice field `skyFrom` ("Sky", options `low` "low percentile" | `neutral` "neutral"), default `'low'`, so saved recipes parse unchanged. Summary appends `· neutral sky` under `'neutral'`.
-- **Callers:** `mosaicDisplay` and `StepEditorContainer` (the measured sky/spread it shows) both call `measuredRanges` once over the mix's filters; the single-filter `measuredRange` goes.
-
-- [ ] Test `neutral sky lands every filter's median at one level` (by hand, synthetic histograms or stubbed percentiles): A p5 1, p50 1.2, p99.5 3 (spread 2, n 0.1); B p5 2, p50 2.6, p99.5 5 (spread 3, n 0.2) → t 0.15, sky A 0.9, B 2.15, spreads unchanged (± one histogram bin).
-- [ ] Test `'low' gives each filter its own low percentile` (the old `measuredRange` result) and `a filter with no histogram is absent`.
-- [ ] Test `a normalise without skyFrom parses to 'low'`.
-- [ ] **📸 Capture.** Abell 3128 (program 1061, F062, F106, F158, F213) with NASA's Abell map set through the store (fixed: F062 blue, F106 green, F158 + F213 red; add): `skyFrom` low vs neutral at 1728, next to `S/look1/nasa-abell-crop.jpg` (S = this session's scratchpad). Log the per-channel sky medians (8-bit) and the sky's OKLab hue/chroma for both and for NASA's crop. Neutral: the three channel medians within 2/255. Rerun `seam-check` with neutral on (56/56).
-- [ ] Commit.
+Built (f73f1a1, `normalise.skyFrom: 'neutral'`, `measuredRanges`) and reverted (482c765): the pooled histogram's bins are ~0.015 MJy/sr (~7σ) at the sky, so the neutral skies were guesses inside one bin and drew Abell 3128's sky yellow. It returns in Phase E after finer sky bins (spec, Phase E candidates). No work here.
 
 ### Task D7: The luminance layer
 
@@ -1145,7 +1123,7 @@ Fields: `filter` (choice, options = the ids of `IMAGING_FILTERS`), `amount` (0�
   - amount 1 → grey 0.5 linear, sRGB 0.7354 ± 1e-3.
   - amount 0.5 → 0.375, sRGB 0.6461.
   - A luminance texel with no data → the colour alone (0.25 → sRGB 0.5371).
-- [ ] **📸 Capture.** Fornax A: program 1060 around NGC 1316 (RA 50.674°, Dec −37.208°), a 4×4 block, mix F062, F158, F213 and F146; NASA's Fornax map (F062 blue, F158 green, F213 red), Screen, neutral sky, set through the store (its preset lands in D10). Luminance off and on at 1728, plus 1:1 crops of the galaxy's outskirts: with luminance on, faint structure keeps its colour with less chroma noise.
+- [ ] **📸 Capture.** Fornax A: program 1060 around NGC 1316 (RA 50.674°, Dec −37.208°), a 4×4 block, mix F062, F158, F213 and F146; NASA's Fornax map (F062 blue, F158 green, F213 red), Screen, low 5, set through the store (its preset lands in D10). Luminance off and on at 1728, plus 1:1 crops of the galaxy's outskirts: with luminance on, faint structure keeps its colour with less chroma noise.
 - [ ] Commit.
 
 ### Task D8: Tone and saturation in OKLab
@@ -1192,7 +1170,7 @@ Display row: `curveY vec4f @64`, `curveM vec4f @80`, `curveY4 @96`, `curveM4 @10
 
 **📸 screenshot milestone** (editor)
 
-Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning a press look, I need to set the sky, luminance, contrast, a curve and saturation where the other steps are, so that I can match a NASA image without leaving the panel. The surface is the Steps section of the area panel. Its states: each new step off and on, the curve at identity and bent, the luminance filter not mixed, widths 1728 and 400.
+Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning a press look, I need to set luminance, contrast, a curve and saturation where the other steps are, so that I can match a NASA image without leaving the panel. The surface is the Steps section of the area panel. Its states: each new step off and on, the curve at identity and bent, the luminance filter not mixed, widths 1728 and 400.
 
 **Files:** `packages/explorer/src/components/recipe/CurveField/{CurveField.tsx,CurveField.module.css,CurveField.constants.ts}` (create), `packages/explorer/src/components/recipe/StepField/StepField.tsx` (modify: the `curve` branch), `packages/explorer/src/components/recipe/StepFields/StepFields.tsx` and `StepEditor/StepEditor.tsx` (modify only if the new rows need it; they are registry-driven).
 
@@ -1204,7 +1182,7 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 - **The Luminance row** shows a native `<select>` of filters and an Amount slider; when its filter is not mixed, the summary says so (D7).
 
 - [ ] No unit test (layout; the rules live in `parseRecipe` and `monotoneTangents`).
-- [ ] **📸 Capture** at 1728 and 400, NASA Carina recipe (store) with floats ready: Steps open with Normalise open (Sky neutral), Tone open with the curve bent, Luminance open (Fornax A recipe, and with F146 unmixed), Saturation open. Then keyboard only: Tab to a curve handle, arrow it, and check that the image changes with no request.
+- [ ] **📸 Capture** at 1728 and 400, NASA Carina recipe (store) with floats ready: Steps open with Tone open with the curve bent, Luminance open (Fornax A recipe, and with F146 unmixed), Saturation open. Then keyboard only: Tab to a curve handle, arrow it, and check that the image changes with no request.
 - [ ] Commit.
 
 ### Task D10: NASA's Roman colour maps as presets, side by side with NASA
@@ -1215,12 +1193,12 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 
 **Presets** (ids = filenames; `version` 1; `updatedAt` `2026-12-13T00:00:00.000Z`). Every one has background on, normalise high 99.5, stretch asinh with black 0, white 20, `soften: 'noise'`, combine `screen` and display opacity 1. Colours are sRGB: blue `[0,0,1]`, green `[0,1,0]`, red `[1,0,0]`. Per-group gains are `normalise.perFilter[f].gain` on every member of the group. Starting numbers (look round 1, tuned in (c)):
 
-| id | name | `fixed` colours | luminance | normalise low · skyFrom | gains · display gain | noiseSigmas (start) | source |
+| id | name | `fixed` colours | luminance | normalise low | gains · display gain | noiseSigmas (start) | source |
 |---|---|---|---|---|---|---|---|
-| `nasa-carina` | NASA Carina | F062, F087 blue; F106, F129 green; F158, F184, F213 red | — | 2 · low | blue ×0.85, red ×1.3 · 1.15 | 7 (≈ fixed 0.05) | STScI Carina page, direct |
-| `nasa-galactic-centre` | NASA Galactic Centre | F062, F106 blue; F158 green; F184, F213 red | — | 2 · low | 1 · 1 | 7 | NASA asset page, direct |
-| `nasa-abell-3128` | NASA Abell 3128 | F062 blue; F106 green; F158, F213 red | F146, amount 1 | 5 · neutral | 1 · 1 | 40 (≈ fixed 0.3) | search extract |
-| `nasa-fornax-a` | NASA Fornax A | F062 blue; F158 green; F213 red | F146, amount 1 | 5 · neutral | 1 · 1 | 40 | search extract |
+| `nasa-carina` | NASA Carina | F062, F087 blue; F106, F129 green; F158, F184, F213 red | — | 2 | blue ×0.85, red ×1.3 · 1.15 | 7 (≈ fixed 0.05) | STScI Carina page, direct |
+| `nasa-galactic-centre` | NASA Galactic Centre | F062, F106 blue; F158 green; F184, F213 red | — | 2 | 1 · 1 | 7 | NASA asset page, direct |
+| `nasa-abell-3128` | NASA Abell 3128 | F062 blue; F106 green; F158, F213 red | F146, amount 1 | 5 | 1 · 1 | 40 (≈ fixed 0.3) | search extract |
+| `nasa-fornax-a` | NASA Fornax A | F062 blue; F158 green; F213 red | F146, amount 1 | 5 | 1 · 1 | 40 | search extract |
 
 `PRESET_RECIPES` order: spread-hues, fixed-hues, the four NASA presets in table order, mast-like.
 
@@ -1228,7 +1206,7 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 - [ ] **📸 Capture** (headless GPU Chromium, scratchpad script; every pick through the UI or the store, all of each preset's filters mixed, opacity 1, 1728 × 1000):
   - **(a) Carina.** A 4×4 block in program 1059 (inside RA 158.5–160.6°, Dec −59.3…−57.8°; log its centre). NASA's STScI 25 % JPEG (0.44″/px) does not register onto our block (look round 1), so compare tone and colour on a cavity-rim crop at the same scale: our render next to `S/look1/nasa-carina-region.jpg`, plus two 1:1 crop pairs (nebulosity, star field).
   - **(b) Abell 3128 and Fornax A** (programs 1061, 1060) next to NASA's JPEGs (`S/look1/nasa-abell-crop.jpg`; Fornax A from `science.nasa.gov` as in look round 1). Galactic Centre (1054) beside NASA's asset image if a quick download finds it.
-  - **(c) Tune.** Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
+  - **(c) Tune.** Abell 3128's sky reads slightly cool at `low` (24/27/30 at D6's view; NASA 16/11/19): close it with the group gains, not a new step. Adjust normalise low, noiseSigmas, the gains and display gain; add `tone` and/or `saturation` only if it closes a visible gap (look round 1: vibrance for the faint orange galaxies, a curve for Carina's midtones). Measure each round with look round 1's metrics (sky L, blk%, sat%, Lp99, Lp99.9, sky OKLab hue) against NASA's numbers; write the numbers into the JSON in this commit and log each round's change, reason and metrics in the ledger.
   - **(d) Seams.** Rerun `seam-check` (three modes) on the Carina block with the tuned preset, numbers in the ledger.
 - [ ] Commit.
 
@@ -1241,7 +1219,7 @@ Load `create-component` and `ui-ux.md` first. Design brief: as a visitor tuning 
 ```
 packages/shared/src/@types/recipe/steps/{Background,Normalise,Fade,Stretch,Colour,Combine,Display,Luminance,Tone,Saturation}Step.ts   (D3 move + D7–D8)
 packages/explorer/src/recipes/steps/{luminance,tone,saturation}Step.constants.ts · recipes/presets/nasa-{galactic-centre,abell-3128,fornax-a}.json
-packages/explorer/src/utils/display/{mosaicDisplay,measuredRanges,display.constants,layerGroups,monotoneTangents}.ts   (D3 move; utils/recipe/recipe.constants.ts and measuredRange.ts gone)
+packages/explorer/src/utils/display/{mosaicDisplay,measuredRange,display.constants,layerGroups,monotoneTangents}.ts   (D3 move; utils/recipe/recipe.constants.ts gone)
 packages/explorer/src/@types/mosaic/{LayerGroups,ToneParams}.ts
 packages/explorer/src/services/mosaicOverlay/{shaders/{composite,finish}.wgsl, @types/DrawPlan.ts}
 packages/explorer/src/components/recipe/CurveField/
@@ -1254,8 +1232,8 @@ tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
 - `shot`, `gpu-check` and `seam-check` require `--url`.
 - `StepDef.idle` + `DrawFacts`; the Fade row's "needs float data" note.
 - Group passes (group target, composite pass, group records); the 48 B layer record without `weight`.
-- `CombineStep` `screen`; `NormaliseStep.skyFrom`; `LuminanceStep`, `ToneStep`, `SaturationStep` in the registry, in order 7–9; `FieldSpec` `curve`.
-- `layerGroups`, `measuredRanges`, `monotoneTangents`; `MosaicDisplay` carries `groupWeights`, `luminance`, `tone`, `saturation`.
+- `CombineStep` `screen`; `LuminanceStep`, `ToneStep`, `SaturationStep` in the registry, in order 7–9; `FieldSpec` `curve`.
+- `layerGroups`, `monotoneTangents`; `MosaicDisplay` carries `groupWeights`, `luminance`, `tone`, `saturation`.
 - `CurveField`.
 - Presets NASA Galactic Centre, Abell 3128 and Fornax A; NASA Carina on Screen with per-group gains, the map sources named in `presets.constants.ts`.
 - GPU checks `groups`, `screen`, `luminance`, `finish`.
@@ -1263,14 +1241,13 @@ tools/gpuCheck/page/{groupsCheck,finishCheck}.ts
 **Observable behaviours:**
 - Spread hues and Fixed hues look as before (D4 diff ≤ 1/255).
 - **NASA Carina over all seven filters reads as the press image's tone and colour:** Screen-blended hues, NASA's warm cast from the group gains, no seam across cells (seam-check logged).
-- **Abell 3128 under its preset has a neutral sky** (channel medians within 2/255).
-- **The new steps answer within a frame with no request:** switching combine to Screen or sky to neutral, toggling luminance, tone or saturation, dragging a curve handle.
+- **The new steps answer within a frame with no request:** switching combine to Screen, toggling luminance, tone or saturation, dragging a curve handle.
 - Fornax A with F146 mixed: luminance on vs off visibly changes faint-structure noise; with F146 not mixed the row says so and the image is unchanged.
 - Fade without float data says why it does nothing.
 - A saved Phase C recipe loads and looks the same.
 
 **Deferred (do not chase):**
-- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213); two-point balance; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
+- Phase E: multiscale local contrast / HDR; a sky-surface background step (intra-coadd exposure sky steps, NGC 2862 F062/F213); finer sky bins, then neutral sky and two-point balance; σ-guided denoise, star reduction, core fill, chroma-noise filtering.
 - An LMC preset (until program 1008 renders); an Orion preset (no published map).
 - SCNR; per-target filter drops; artefact repair (bloom, ghosts, the worm).
 - Auto-setting the mix from a preset, unless the owner answers yes (D11).
