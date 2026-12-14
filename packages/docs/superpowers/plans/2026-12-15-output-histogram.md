@@ -31,8 +31,9 @@ packages/explorer/src/
   @types/overlay/MosaicOverlay.ts                                       (modify)
   @types/overlay/histogram/{RgbChannel,ClipSide,ClipInspect,OutputHistogram,HistogramGeometry}.ts (new)
   @types/store/MosaicState.ts                                           (modify)
-  utils/mosaic/histogram/{binHeights,histogramPaths,clipShare,shownClip}.ts, histogram.constants.ts (new)
-  store/mosaic/{actions,mosaicSlice,mosaic.constants,mosaicSaga,mosaicSaga.constants,selectors}.ts (modify)
+  utils/mosaic/histogram/{binHeights,histogramPaths,clipShare,clippedChannels}.ts, histogram.constants.ts (new)
+  store/mosaic/{actions,mosaicSlice,mosaic.constants,mosaicSaga,mosaicSaga.constants}.ts (modify)
+  store/mosaic/selectors.ts → store/mosaic/selectors/<one per file>.ts (moved, Task 7)
   store/mosaic/mosaicSaga/{followHistogramSaga,followClipInspectSaga}.ts (new)
   components/viewTools/{DebugToolbar,FilterCountLegend}/                (moved, Task 2)
   components/viewTools/OutputHistogram/{OutputHistogram.tsx,.module.css,.constants.ts} (new)
@@ -49,7 +50,7 @@ packages/explorer/src/
   services/mosaicOverlay/shaders/output/{io,fragment}.wesl, shaders/lib/<Display's module>  (modify; names per the WESL plan)
 packages/explorer/tests/
   overlay/{packDisplay (modify), outputHistogramOf (new)}.test.ts
-  mosaic/histogram/{binHeights,clipShare}.test.ts                       (new)
+  mosaic/histogram/{binHeights,clipShare,clippedChannels}.test.ts       (new)
   store/{mosaicSlice (modify), followHistogramSaga (new), followClipInspectSaga (new)}.test.ts
   sagas/mosaicSaga.test.ts, mosaic/{manifestsAcrossScenes,residentAcrossScenes}.test.ts (modify: overlay fakes)
   <the WESL constants parity test>                                      (modify: four rows)
@@ -124,8 +125,6 @@ export type OutputHistogram = {
     readonly bins: Readonly<Record<RgbChannel, readonly number[]>>;
     /** Mosaic pixels counted; every pixel adds one to each channel. */
     readonly total: number;
-    /** Share at each end, per channel: which channels clip there (the triangle's tint). */
-    readonly channelClip: Readonly<Record<ClipSide, Readonly<Record<RgbChannel, number>>>>;
     /** Share with any channel at each end: the figure beside the triangle and the pixels the overlay paints. */
     readonly clip: Readonly<Record<ClipSide, number>>;
 };
@@ -187,7 +186,7 @@ export function outputHistogramOf(words: readonly number[]): OutputHistogram;
 
 **`poll(now)` behaviour:** returns at once unless a frame was drawn since the last copy, `now − last copy ≥ READBACK_INTERVAL_MS`, and no map is pending. Then: a command encoder with `copyBufferToBuffer(bins → staging)`, submitted; clear the drawn mark; `staging.mapAsync(GPUMapMode.READ)`, whose resolution copies the words into a plain `number[]`, unmaps, drops it when `sameNumbers` (`utils/seams/sameNumbers.ts`) says it equals the last emitted words, else decodes it with `outputHistogramOf` and calls every listener. A rejected map (a lost device) is caught and leaves the readback pending for good. The listeners are a `Set` inside the factory (no module-level state).
 
-- [ ] Test `outputHistogramOf splits the words into channels, totals and shares`: 10 pixels; red 2 at level 0, 5 at level 128, 3 at level 255; green 4 at level 0, 6 at level 200; blue 10 at level 10; word 768 = 4, word 769 = 3. Expect `total` 10, `bins.red[128]` 5, `bins.blue[10]` 10, `channelClip.shadows` `{ red: 0.2, green: 0.4, blue: 0 }`, `channelClip.highlights` `{ red: 0.3, green: 0, blue: 0 }`, `clip` `{ shadows: 0.4, highlights: 0.3 }`.
+- [ ] Test `outputHistogramOf splits the words into channels, totals and shares`: 10 pixels; red 2 at level 0, 5 at level 128, 3 at level 255; green 4 at level 0, 6 at level 200; blue 10 at level 10; word 768 = 4, word 769 = 3. Expect `total` 10, `bins.red[128]` 5, `bins.blue[10]` 10, `bins.red[255]` 3, `clip` `{ shadows: 0.4, highlights: 0.3 }`.
 - [ ] Test `outputHistogramOf of no pixels has zero shares`: 770 zeros → `total` 0, every share 0 (`Number.isNaN` false for each).
 - [ ] No unit test for the readback (it is GPU and timing); Task 5's `histogram-known-counts` reads through it.
 - [ ] Verify. Commit.
@@ -249,7 +248,7 @@ export function outputOnto(…as today…): ReturnType<typeof createHistogramRea
 - [ ] Test `packDisplay writes the clip inspect code at word 34 and keeps the row at 144 B`: `{ shadows: true, highlights: false }` → word 34 = 1; `{ false, true }` → 2; both → 3; `CLIP_INSPECT_OFF` → 0; `display.byteLength` 144 in each.
 - [ ] Parity rows for the four constants above pass.
 - [ ] `npm run gpu-check`: the five new cases pass and every existing case passes unchanged (they now bind and clear the bins).
-- [ ] `frame-cost` on `main` and on this commit, same machine: record both medians (fov 0.5° and 0.05°) in the task report and later the PR. Over +1 ms at fov 0.5° → stop and report to the controller with the numbers (spec Risks: the count-word fallback is a contract change for the owner).
+- [ ] `frame-cost` on `main` and on this commit, same machine: record both medians (fov 0.5° and 0.05°) in the task report and later the PR. Over +1 ms at fov 0.5° → stop and report to the coordinator with the numbers (owner ruling 5; the count-word fallback in spec Risks is a contract change).
 - [ ] Verify. Commit.
 
 ### Task 6: The overlay's `setInspect` and `subscribe` · review: yes
@@ -277,7 +276,7 @@ export type OverlayState = { scene: OverlayScene; display: MosaicDisplay | null;
 
 ### Task 7: The store: state, reducers, selectors, sagas · review: yes
 
-**Files:** `@types/store/MosaicState.ts`, `store/mosaic/{actions,mosaicSlice,mosaic.constants,mosaicSaga,mosaicSaga.constants,selectors}.ts`, create `store/mosaic/mosaicSaga/{followHistogramSaga,followClipInspectSaga}.ts`, `utils/mosaic/histogram/shownClip.ts`, tests `tests/store/mosaicSlice.test.ts` (modify), `tests/store/{followHistogramSaga,followClipInspectSaga}.test.ts` (create).
+**Files:** `@types/store/MosaicState.ts`, `store/mosaic/{actions,mosaicSlice,mosaic.constants,mosaicSaga,mosaicSaga.constants}.ts`, move `store/mosaic/selectors.ts` → `store/mosaic/selectors/{selectMosaic,selectGpuMissing,selectMosaicDrawing}.ts` (git mv, every importer rewritten) and create `store/mosaic/selectors/{selectOutputHistogram,selectClipInspect,selectShownClip}.ts`, create `store/mosaic/mosaicSaga/{followHistogramSaga,followClipInspectSaga}.ts`, tests `tests/store/mosaicSlice.test.ts` (modify), `tests/store/{followHistogramSaga,followClipInspectSaga}.test.ts` (create).
 
 **Contract:**
 ```ts
@@ -289,16 +288,16 @@ clipPreview: ClipSide | null;
 histogramMeasured(state, action: PayloadAction<OutputHistogram>): void;
 clipInspectSet(state, action: PayloadAction<ClipInspect>): void;
 clipPreviewSet(state, action: PayloadAction<ClipSide | null>): void;
-// selectors.ts (5 in all, the cap before a selectors/ folder):
+// store/mosaic/selectors/, one per file (six selectors: past the five selectors.ts may hold):
 /** The latest output histogram, or null before the first and whenever the GPU is not ready. */
 export function selectOutputHistogram(state: RootState): OutputHistogram | null;
 export function selectClipInspect(state: RootState): ClipInspect;
 // mosaicSaga.constants.ts:
 /** Every action that writes clipInspect or clipPreview: the overlay must hear each. */
 export const CLIP_WRITERS: string[]; // clipInspectSet, clipPreviewSet, mosaicCapped, mosaicCleared
-// utils/mosaic/histogram/shownClip.ts:
-/** The clip overlay drawn: the pinned sides plus the hovered one. */
-export function shownClip(pinned: ClipInspect, hovered: ClipSide | null): ClipInspect;
+/** The clip overlay drawn: the hovered side alone while one is hovered, else the pins (preview ?? inspect).
+ *  A fresh object while hovering, so for sagas only. */
+export function selectShownClip(state: RootState): ClipInspect;
 export function* followHistogramSaga(): Generator;
 export function* followClipInspectSaga(): Generator;
 ```
@@ -309,19 +308,19 @@ export function* followClipInspectSaga(): Generator;
 - `histogramMeasured` is `histogram`'s only writer. `selectOutputHistogram` returns it only while `gpu` is `'ready'` (a lost device has no output; derived, not cleared).
 - `mosaicSaga` forks `followHistogramSaga` and `followClipInspectSaga` beside `followDisplaySaga`.
 - `followHistogramSaga`: loop: read `mosaicOverlay` from the context (`contextSaga`); when present, fork a nested `streamHistogramSaga(overlay)` that opens `eventChannel((emit) => overlay.subscribe(emit), buffers.sliding(1))`, puts `histogramMeasured` per histogram and closes the channel in `finally`; then `take(gpuStatusChanged.type)` and cancel the fork. `SkyViewContainer` sets or nulls the context before each `gpuStatusChanged`, so the next loop reads the overlay of the new lifetime.
-- `followClipInspectSaga`: `takeEvery(CLIP_WRITERS, …)`: read the overlay per action (a lost device takes it out of the context; none → return), `select(selectMosaic)`, `call(overlay.setInspect, shownClip(clipInspect, clipPreview))`.
+- `followClipInspectSaga`: `takeEvery(CLIP_WRITERS, …)`: read the overlay per action (a lost device takes it out of the context; none → return), `call(overlay.setInspect, yield select(selectShownClip))`.
 
 - [ ] Test `mosaicCleared keeps the clip pins and the histogram and drops the hovered side`: from a state with `clipInspect { shadows: true, highlights: false }`, `clipPreview 'highlights'` and a histogram → after `mosaicCleared()`, the pins and the histogram are the same objects, `clipPreview` null.
 - [ ] Test `selectOutputHistogram is null once the GPU is lost`: a state with a histogram and `gpu 'ready'` → the histogram; the same with `gpu 'lost'` → null.
 - [ ] Test `followHistogramSaga puts each histogram the overlay emits`: a fake overlay whose `subscribe` keeps the listener; calling it twice puts two `histogramMeasured` with those objects, in order.
 - [ ] Test `followHistogramSaga unsubscribes when the GPU status changes and follows the overlay the context then holds`: after `gpuStatusChanged('lost')` with the context's overlay set to null first, the first overlay's unsubscribe was called once, and a later emit through the old listener puts nothing.
-- [ ] Test `followClipInspectSaga hands the overlay the pins plus the hovered side`: state pins `{ shadows: false, highlights: true }`; on `clipPreviewSet('shadows')` (state hover `'shadows'`) → `setInspect({ shadows: true, highlights: true })`; on `clipPreviewSet(null)` (state hover null) → `setInspect({ shadows: false, highlights: true })`.
+- [ ] Test `followClipInspectSaga hands the overlay the hovered side alone, then the pins`: state pins `{ shadows: false, highlights: true }`; on `clipPreviewSet('shadows')` (state hover `'shadows'`) → `setInspect({ shadows: true, highlights: false })`; on `clipPreviewSet(null)` (state hover null) → `setInspect({ shadows: false, highlights: true })`.
 - [ ] Test `followClipInspectSaga re-sends the pins when a cleared selection drops the hover`: on `mosaicCleared()` with state hover null, pins `{ shadows: true, highlights: false }` → `setInspect` with those pins.
 - [ ] Verify (full vitest: the store-layout and saga-name tests). Commit.
 
 ### Task 8: The panel
 
-**Files:** create `components/viewTools/OutputHistogram/{OutputHistogram.tsx,OutputHistogram.module.css,OutputHistogram.constants.ts}`, `components/viewTools/OutputHistogram/HistogramChart/{HistogramChart.tsx,HistogramChart.module.css}`, `components/viewTools/OutputHistogram/ClipToggle/{ClipToggle.tsx,ClipToggle.module.css,ClipToggle.constants.ts}`, `components/containers/OutputHistogramContainer.tsx`, `utils/mosaic/histogram/{binHeights,histogramPaths,clipShare}.ts`, tests `tests/mosaic/histogram/{binHeights,clipShare}.test.ts`; modify `App.tsx`.
+**Files:** create `components/viewTools/OutputHistogram/{OutputHistogram.tsx,OutputHistogram.module.css,OutputHistogram.constants.ts}`, `components/viewTools/OutputHistogram/HistogramChart/{HistogramChart.tsx,HistogramChart.module.css}`, `components/viewTools/OutputHistogram/ClipToggle/{ClipToggle.tsx,ClipToggle.module.css,ClipToggle.constants.ts}`, `components/containers/OutputHistogramContainer.tsx`, `utils/mosaic/histogram/{binHeights,histogramPaths,clipShare,clippedChannels}.ts`, tests `tests/mosaic/histogram/{binHeights,clipShare,clippedChannels}.test.ts`; modify `App.tsx`.
 
 **Design brief** (ui-ux.md template; the spec's "UI" section is the reviewer's copy):
 ```
@@ -332,7 +331,7 @@ States: hidden (no mosaic drawing, or no histogram yet); empty (total 0: "No mos
   disabled showing "—", a pin still shown pressed); ideal; partial (tiles streaming: live); pinned; collapsed
   (header only; the tint on the image shows a pin); GPU lost (hidden). Figures "0 %" to "100.0 %" in a fixed width.
 Actions and keys: click/Enter/Space a triangle → its overlay pins, the button shows pressed → again unpins.
-  Hover a triangle (pointer) → its overlay shows → leave restores the pins. Focus does not preview.
+  Hover a triangle (pointer) → its overlay alone shows → leave restores the pins. Focus does not preview.
   Escape in the open section → it closes, focus to its header. No shortcut.
 Must not cover: search box, area panel, filter-count legend, Debug, Aladin's controls.
 Widths: 1728 and 400; touch yes (tap toggles; no hover preview).
@@ -365,6 +364,8 @@ export type ClipToggleProps = {
 export function binHeights(histogram: OutputHistogram): Record<RgbChannel, number[]>;
 /** Each channel's closed area path through its bar heights, one viewBox unit per level, baseline at the bottom. */
 export function histogramPaths(heights: Record<RgbChannel, number[]>, geometry: HistogramGeometry): Record<RgbChannel, string>;
+/** Per channel, whether any pixel sits at that end: level 0 for shadows, level 255 for highlights (the triangle's tint). */
+export function clippedChannels(histogram: OutputHistogram, side: ClipSide): Record<RgbChannel, boolean>;
 /** The figure beside a triangle: "0 %", "<0.1 %" under CLIP_SHARE_TRACE, else one decimal; a no-break space before "%". */
 export function clipShare(share: number): string;
 ```
@@ -374,7 +375,7 @@ export function clipShare(share: number): string;
 - Copy (constants): section title "Histogram"; toggle words "Blacks", "Whites"; accessible names "Clipped blacks", "Clipped whites"; empty "No mosaic pixels on screen"; disabled figure "—"; chart `aria-label` "Histogram of the mosaic on screen".
 - `binHeights`' peak: the largest count over levels 1–254 of all three channels; when that is 0, the largest over all levels; when that is 0 too, every height is 0.
 - Chart paths: `fill: var(--color-histogram-<channel>)`, `mix-blend-mode: screen`; the `<svg>` has `isolation: isolate`.
-- A toggle's triangle: three stacked triangles in the channel tokens, `screen`-blended, each shown when `channels[c]`; none shown → a dim outline (`--border-control`). `channels` is `channelClip[side][c] > 0`, `share` is `clip[side]`.
+- A toggle's triangle: three stacked triangles in the channel tokens, `screen`-blended, each shown when `channels[c]`; none shown → a dim outline (`--border-control`). `channels` is `clippedChannels(histogram, side)`, `share` is `clip[side]`.
 - Pressed: `--surface-control-active` plate and a ring in `--clip-tint` (`cssRgb(CLIP_TINTS[side])`, set as a custom property in `style`); `aria-pressed`. Hover styles behind `@media (hover: hover)`; `:focus-visible` ring. Targets at least 24 × 24 px.
 - Layout: a grid row, black toggle at the start, white toggle at the end, the chart below; the panel's root sets `pointer-events: auto` (its column is passive), as `DebugToolbar.module.css` does.
 - The container: `selectMosaicDrawing`, `selectOutputHistogram`, `selectClipInspect`; returns null unless drawing and the histogram is not null; `onToggleClip(side)` dispatches `clipInspectSet({ ...clipInspect, [side]: !clipInspect[side] })`; `onPreviewClip` dispatches `clipPreviewSet`. `App.tsx` puts it first in `bottomLeftColumn`.
@@ -382,6 +383,7 @@ export function clipShare(share: number): string;
 - [ ] Test `binHeights is the square root of each count over the tallest interior bin`: red level 10 = 100, green level 20 = 25, blue level 30 = 1 → 1, 0.5, 0.1.
 - [ ] Test `binHeights leaves the end bins out of the peak and caps them at full height`: red level 0 = 10000, red level 10 = 100, red level 255 = 400, green level 50 = 25 → red[0] 1, red[10] 1, red[255] 1, green[50] 0.5.
 - [ ] Test `binHeights scales by the tallest end bin when every pixel clips`: only red level 0 = 9 and green level 255 = 4 → red[0] 1, green[255] 0.6667 (1e-4); and an all-zero histogram → every height 0.
+- [ ] Test `clippedChannels reads level 0 for shadows and level 255 for highlights`: red level 0 = 2, green level 255 = 1, blue level 128 = 5 → shadows `{ red: true, green: false, blue: false }`, highlights `{ red: false, green: true, blue: false }`.
 - [ ] Test `clipShare reads none, a trace and one decimal`: 0 → "0 %", 0.0004 → "<0.1 %", 0.001 → "0.1 %" (the trace boundary is a classifier), 0.0123 → "1.2 %", 1 → "100.0 %" (each with U+00A0 before "%").
 - [ ] Browser check (headless GPU Chromium, renderer logged), screenshots at 1728 and 400 wide of every state in the brief, each looked at; the ui-ux.md "Before you commit" list worked through, one line per item. The live path: select an area with a preset, see the histogram move while panning and while dragging a look slider; pin blacks, see blue on the sky; hover whites, see red, leave, see it go; collapse with a pin on; clear the selection and see the panel go.
 - [ ] Remove one thing (ui-ux step 8) and say what.
@@ -405,8 +407,8 @@ export function clipShare(share: number): string;
   - Types: `RgbChannel`, `ClipSide`, `ClipInspect`, `OutputHistogram`, `HistogramGeometry`.
   - GPU: the output fragment's bins, clip counters and tint; `Display.clipInspect` at word 34; binding 10; `createHistogramReadback`; `outputHistogramOf`.
   - Overlay: `MosaicOverlay.setInspect`, `MosaicOverlay.subscribe`.
-  - Store: `histogram`, `clipInspect`, `clipPreview`; `histogramMeasured`, `clipInspectSet`, `clipPreviewSet`; `selectOutputHistogram`, `selectClipInspect`; `CLIP_WRITERS`; `followHistogramSaga`, `followClipInspectSaga`.
-  - UI: `OutputHistogram`, `HistogramChart`, `ClipToggle`, `OutputHistogramContainer`; `binHeights`, `histogramPaths`, `clipShare`, `shownClip`; three channel tokens.
+  - Store: `histogram`, `clipInspect`, `clipPreview`; `histogramMeasured`, `clipInspectSet`, `clipPreviewSet`; `selectOutputHistogram`, `selectClipInspect`, `selectShownClip` (the slice's selectors in `selectors/`); `CLIP_WRITERS`; `followHistogramSaga`, `followClipInspectSaga`.
+  - UI: `OutputHistogram`, `HistogramChart`, `ClipToggle`, `OutputHistogramContainer`; `binHeights`, `histogramPaths`, `clipShare`, `clippedChannels`; three channel tokens.
   - Tools: five gpu-check cases in the README's table; `frame-cost` medians for `main` and the branch in the PR.
 - **Observable behaviours:**
   - The panel appears above Debug once a mosaic draws and goes when the selection clears.
@@ -432,9 +434,9 @@ export function clipShare(share: number): string;
 **Looked at and kept, with the reason:**
 - **Both-ends tint precedence (spec C5).** Essential: two independent overlays over one pixel need an order wherever their sets meet; with the any-channel rule (C4) a pure red core is in both. The all-channel rule would remove the overlap but leave a lit triangle beside "0 %".
 - **`clipPreview` reset in `selectionReset`, `mosaicCapped`/`mosaicCleared` in `CLIP_WRITERS`.** Essential: hover exists only while the panel does, and the panel's lifetime is the mosaic status; the panel unmounts under the pointer with no pointer-leave. Handled by intent.md #4's one writers list, so the overlay hears every writer.
-- **`channelClip` and `total` beside `bins`.** Both are derivable from `bins`, so this is one fact in two shapes; kept because the signed-off contract names them, and one pure producer (`outputHistogramOf`) builds the immutable value, so they cannot drift. Dropping `channelClip` (the component would read `bins[c][0]` and `bins[c][255]`) is an owner call.
+- **`total` beside `bins`.** Derivable (the sum of any channel's bins), kept as the shares' named denominator; one pure producer builds the immutable value. `channelClip`, flagged here the same way, was dropped by the owner's ruling 4: `clippedChannels` derives it from the end bins.
 - **`clipInspect` in the `Display` row** braids view state into the recipe row's uniform; owner-fixed, and kept apart where it can be: `packDisplay` takes it as its own input and `MosaicDisplay` never carries it.
 
-**Pre-existing knot this work deepens (not fixed here):** `selectionReset` resets the slice by spreading `MOSAIC_INITIAL_STATE` and keeps a growing list of session-scoped fields (`stats`, `sigmas`, `gpu`, now `histogram`, `clipInspect`). Selection-scoped and session-scoped fields share one flat state, so each new session field is a must-add to the keep list. Un-braided shape: the session fields in their own sub-object (or slice) that the reset never touches. A follow-up refactor, offered, not in scope.
+**Pre-existing knot this work deepens (left alone, backlog; the spec's "Left alone" line):** `selectionReset` resets the slice by spreading `MOSAIC_INITIAL_STATE` and keeps a growing list of session-scoped fields (`stats`, `sigmas`, `gpu`, now `histogram`, `clipInspect`). Selection-scoped and session-scoped fields share one flat state, so each new session field is a must-add to the keep list. Un-braided shape: the session fields in their own sub-object (or slice) that the reset never touches. A follow-up refactor, offered, not in scope.
 
-**Already clean:** the counted colour has one home (the output fragment) and the checks prove the bytes equal the bins; the tint colours have one home (`CLIP_TINTS`, mirrored with a parity row); the readback never waits and owns its own timing; pins and hover are separate Intent with the shown overlay derived (`shownClip`); the overlay is reached only through the saga context.
+**Already clean:** the counted colour has one home (the output fragment) and the checks prove the bytes equal the bins; the tint colours have one home (`CLIP_TINTS`, mirrored with a parity row); the readback never waits and owns its own timing; pins and hover are separate Intent with the shown overlay derived (`selectShownClip`, preview ?? inspect); the overlay is reached only through the saga context.

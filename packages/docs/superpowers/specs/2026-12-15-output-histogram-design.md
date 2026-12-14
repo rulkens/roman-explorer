@@ -1,6 +1,6 @@
 # Output histogram: design
 
-Status: **draft, 2026-12-15** (feat/output-histogram), waiting on the owner's read of the plan.
+Status: **ruled, 2026-12-15** (feat/output-histogram). The owner's rulings on the draft are folded in (the last **owner** line under Rulings). Execution waits until the WESL migration lands on `main`.
 - **Branch:** `feat/output-histogram`, off `main` at `9e6fbc5`. It is built **after the WESL migration lands** (coordinator, 2026-12-15): shader paths below are written against that layout (`output/fragment.wesl`, `output/io.wesl`, shared code in `shaders/lib/`, constants hand-mirrored and pinned by a parity test). The exact folder and module names follow the WESL migration plan; where it names them differently, its names win.
 - **Packaging:** one PR. The two prep commits come first, then the feature.
 - **Plan:** `packages/docs/superpowers/plans/2026-12-15-output-histogram.md`.
@@ -43,6 +43,7 @@ Owner rulings are marked **owner**. The author's choices are marked *call* and c
 - **owner:** clicking a triangle toggles a clip overlay on the image (blue for crushed blacks, red for blown whites); hovering previews it.
 - **owner (contracts, signed off):** `MosaicOverlay` gains `setInspect` and `subscribe`; `Display` row 34 (tail padding) becomes `clipInspect` (0 off, 1 shadows, 2 highlights, 3 both), packed by `packDisplay` from a second input beside `MosaicDisplay`; the overlay is view Intent in `store/mosaic` (`clipInspectSet`); `output` counts with `atomicAdd` into 3 × 256 u32 bins after the coverage early-return; readback through one staging buffer, about 4 Hz, only after a drawn frame; `followHistogramSaga` puts `histogramMeasured`; an SVG component in the FilterChart style; R, G, B and clip tokens in `tokens.css` (see C9 for the clip tokens); the canvas config stays as it is.
 - **owner (ground, signed off):** prep 1 groups the pass builders in `services/mosaicOverlay/gpu/` into a subfolder and extracts the output pass from `frameLoop.ts` into `encodeOutput`; prep 2 adds a group folder in `components/` for the bottom-left view tools. Prep commits first, same PR.
+- **owner (rulings on the draft, 2026-12-15):** (1) `CLIP_TINTS` is one TS constant, mirrored into WESL as a const with a parity row; `tokens.css` gets R, G and B only (C9). (2) The clip % counts pixels with any channel clipped, with the two extra counters; the triangle's tint comes from the per-channel end bins (C4). (3) `clipPreviewSet` is accepted; the shader reads one derived value, a selector's `preview ?? inspect`, so neither field mirrors the other (C7). (4) `channelClip` is dropped: per-channel clip is derived from each channel's level 0 and level 255 bins; only the two any-channel counters are new data. (5) A `frame-cost` above +1 ms stops the counting task and reports to the coordinator.
 - **coordinator (2026-12-15):** the WESL migration lands first. The counting and the clip tint go in the output pass's `fragment.wesl`; any shared constant is hand-mirrored with a parity row, never injected from TS; no declared WGSL name of 2 characters or fewer.
 
 ## Calls made
@@ -61,15 +62,15 @@ Owner rulings are marked **owner**. The author's choices are marked *call* and c
   - **Why:** such pixels are almost always saturated cores, where the blown channel is the one to fix.
 - **C6. The y-scale is the square root of the count over the tallest interior bin**, shared by the three channels; the end bins are capped at full height.
   - **Why:** a sky mosaic is mostly dark background, so its black-end bins are orders of magnitude above the structure. Linear flattens everything but that spike to a line. `log1p` lifts a one-pixel bin to about 5 % of the height, so the histogram looks full everywhere and loses its shape. The square root keeps the shape familiar (a bin with a hundredth of the peak stands at a tenth of the height), which is how Lightroom's reads. The interior peak keeps a clipping spike at level 0 or 255, which the triangles already report, from flattening the rest. One shared scale keeps the channels comparable.
-- **C7. The clip overlay is two stored fields: the pinned sides and the hovered side.** `clipInspect: ClipInspect` (`{ shadows, highlights }`, booleans) is written by `clipInspectSet`; `clipPreview: ClipSide | null` by `clipPreviewSet`. What the overlay draws is derived: the pins plus the hovered side (`shownClip`).
+- **C7. The clip overlay is two stored fields: the pinned sides and the hovered side.** `clipInspect: ClipInspect` (`{ shadows, highlights }`, booleans) is written by `clipInspectSet`; `clipPreview: ClipSide | null` by `clipPreviewSet`. What the overlay draws is derived (owner ruling 3): `selectShownClip` is the hovered side alone while one is hovered, else the pins (`preview ?? inspect`).
   - **Why two fields:** leaving a hovered triangle must restore the pins. One field would have to remember the pins somewhere to restore them, a mirror. The pins and the hover vary independently.
   - **Why booleans, not the 0–3 code:** the two triangles toggle independently; the code is a packing detail of `packDisplay` (`shadows | highlights << 1`).
-  - **Why `clipPreviewSet` is added to the signed-off contract:** hover has to reach the overlay, and the overlay is reachable only from a saga.
+  - **Why `clipPreviewSet`:** hover has to reach the overlay, and the overlay is reachable only from a saga (accepted, owner ruling 3).
 - **C8. The histogram has one writer, `histogramMeasured`, and is session-scoped.** The readback emits only when the counts differ from the last it emitted. A lost GPU hides it by derivation: `selectOutputHistogram` is null unless `gpu` is `'ready'`.
   - **Why one writer:** after a selection is cleared the overlay's frames count no mosaic pixels, and that empty histogram replaces the old one by itself, so no reducer needs to clear it. A clear in `selectionReset` or `gpuStatusChanged` would be a second writer (radar: with the de-duplication, a selection clear followed by the same area at the same view would leave it empty for good).
   - **Why de-duplicate:** every pan draws frames; with no mosaic, each 4 Hz readback is the same empty histogram, and each put re-runs every selector.
 - **C9. The overlay tint colours have one home, a TS constant mirrored into WESL; the panel reads them through a custom property.** `CLIP_TINTS` in `utils/mosaic/histogram/histogram.constants.ts`; the parity test pins the WESL mirror; the pressed triangle's ring takes `--clip-tint` from it (`cssRgb`), as `FilterCountLegend` takes its swatch. `tokens.css` gets the three channel colours.
-  - **Why:** the shader cannot read CSS, so a token would be a second home for the same colour. **Needs the owner's ruling:** the brief put clip colour tokens in `tokens.css`; this keeps the channel tokens there and the overlay colours in one TS home.
+  - **Why:** the shader cannot read CSS, so a token would be a second home for the same colour (owner ruling 1).
 - **C10. The readback runs from the frame loop's tick, not from `draw`.** `draw` clears and counts (it marks a frame drawn); each tick `poll`s, which copies and maps when a drawn frame is unread, at least 250 ms have passed and no map is pending.
   - **Why:** the last frame of a pan usually lands inside the 250 ms gate; reading only from `draw` would leave its histogram unread until the next redraw, so a still view would show a stale histogram. The bins keep the last drawn frame's counts until the next draw clears them, so a later copy is still exact.
 - **C11. Folder names:** `services/mosaicOverlay/gpu/passes/` (prep 1: every file that builds or encodes a fullscreen pass), `components/viewTools/` (prep 2: the bottom-left view tools), `@types/overlay/histogram/`, `utils/mosaic/histogram/`, `tests/mosaic/histogram/`, `tools/gpuCheck/page/checks/output/`. Each is placed where its parent has room under the 12-entry cap.
@@ -163,8 +164,6 @@ export type OutputHistogram = {
     readonly bins: Readonly<Record<RgbChannel, readonly number[]>>;
     /** Mosaic pixels counted; 0 when none is on screen. */
     readonly total: number;
-    /** Share of `total` at each end, per channel: which channels clip there (the triangle's tint). */
-    readonly channelClip: Readonly<Record<ClipSide, Readonly<Record<RgbChannel, number>>>>;
     /** Share of `total` with any channel at each end: the % beside the triangle, the pixels the overlay paints. */
     readonly clip: Readonly<Record<ClipSide, number>>;
 };
@@ -184,11 +183,11 @@ Shares are 0, never NaN, when `total` is 0.
 | `clipInspectSet(ClipInspect)` | sets `clipInspect` |
 | `clipPreviewSet(ClipSide \| null)` | sets `clipPreview` |
 | `selectionReset` (capped, cleared) | keeps `histogram` and `clipInspect` beside `stats`, `sigmas`, `gpu`; resets `clipPreview` (the panel unmounts under the pointer, so no pointer-leave will come) |
-| selectors | `+ selectOutputHistogram` (null unless `gpu` is `'ready'`: a lost device has no output), `+ selectClipInspect` (5 in `selectors.ts`, the cap before a folder) |
+| selectors | `+ selectOutputHistogram` (null unless `gpu` is `'ready'`: a lost device has no output), `+ selectClipInspect`, `+ selectShownClip` (`clipPreview ?? clipInspect`, a fresh object while hovering, so for the saga only). Six is past the five `selectors.ts` may hold, so the slice's selectors move to `store/mosaic/selectors/`, one per file. |
 
 **Sagas**, forked by `mosaicSaga` beside `followDisplaySaga` (`store/mosaic/mosaicSaga/`):
 - `followHistogramSaga`: for each overlay lifetime (re-read from the context on every `gpuStatusChanged`, which `SkyViewContainer` dispatches right after it sets or nulls the context), wraps `overlay.subscribe` in an `eventChannel` with a sliding buffer of 1 (only the latest histogram matters) and puts `histogramMeasured`; the channel closes when the lifetime ends. Precedents: `skyEventsSaga`, `followBuildsSaga`.
-- `followClipInspectSaga`: on every action in `CLIP_WRITERS` (`clipInspectSet`, `clipPreviewSet`, `mosaicCapped`, `mosaicCleared`: everything that writes the two clip fields), reads the overlay from the context per action and calls `setInspect(shownClip(clipInspect, clipPreview))`.
+- `followClipInspectSaga`: on every action in `CLIP_WRITERS` (`clipInspectSet`, `clipPreviewSet`, `mosaicCapped`, `mosaicCleared`: everything that writes the two clip fields), reads the overlay from the context per action and calls `setInspect` with `selectShownClip`.
 
 ### UI (`components/viewTools/OutputHistogram/`)
 
@@ -205,11 +204,11 @@ Shares are 0, never NaN, when `total` is 0.
 
 **HistogramChart:** viewBox `0 0 256 HEIGHT` (`HISTOGRAM_GEOMETRY`); three area paths, one per channel, each filled with its token (`--color-histogram-red`, `-green`, `-blue`, pure primaries at the same intensity so all three sum to a neutral grey), `mix-blend-mode: screen`, the SVG `isolation: isolate` so the channels blend with each other and not with the glass. Heights from the pure `binHeights(histogram)` (C6), paths from the pure `histogramPaths(heights, geometry)`. `role="img"`, `aria-label` "Histogram of the mosaic on screen". No axes, no grid lines.
 
-**ClipToggle:** a `<button aria-pressed>` holding a small triangle (pointing into its corner) and a dim word with a figure: "Blacks 0.4 %", "Whites 1.2 %" (`tabular-nums`). The triangle is three stacked triangles in the channel tokens, `screen`-blended, each shown when that channel clips at that end (`channelClip[side][channel] > 0`), so two channels read as their mix and three as white; with nothing clipped it is a dim outline. Pressed: a filled plate (`--surface-control-active`) and a ring in its overlay colour (`--clip-tint`, C9), so the state is shape, fill and colour. Accessible name: "Clipped blacks" / "Clipped whites" (constant, so a screen reader is not re-told the figure 4 times a second). The figure is from the pure `clipShare(share)`: "0 %" at none, "<0.1 %" under a tenth of a percent, else one decimal ("1.2 %", "100.0 %"); a no-break space before the sign.
+**ClipToggle:** a `<button aria-pressed>` holding a small triangle (pointing into its corner) and a dim word with a figure: "Blacks 0.4 %", "Whites 1.2 %" (`tabular-nums`). The triangle is three stacked triangles in the channel tokens, `screen`-blended, each shown when that channel clips at that end (its level 0 or level 255 bin is above 0, `clippedChannels`), so two channels read as their mix and three as white; with nothing clipped it is a dim outline. Pressed: a filled plate (`--surface-control-active`) and a ring in its overlay colour (`--clip-tint`, C9), so the state is shape, fill and colour. Accessible name: "Clipped blacks" / "Clipped whites" (constant, so a screen reader is not re-told the figure 4 times a second). The figure is from the pure `clipShare(share)`: "0 %" at none, "<0.1 %" under a tenth of a percent, else one decimal ("1.2 %", "100.0 %"); a no-break space before the sign.
 
 **Actions and keys:**
 - Click (or Enter, Space) a triangle → its overlay pins on the image and the button shows pressed → click again unpins.
-- Hover a triangle (pointer only) → its overlay shows while pointed at → leaving restores the pins. Focus does not preview: a click focuses the button, and a focus preview would hide the unpin.
+- Hover a triangle (pointer only) → its overlay alone shows while pointed at → leaving restores the pins. Focus does not preview: a click focuses the button, and a focus preview would hide the unpin.
 - Escape inside the open section closes it (`CollapsibleSection`), focus to its header.
 - No shortcut (non-goal); nothing to print.
 
@@ -299,7 +298,10 @@ The `frame-cost` check runs on `main` and on the branch at its existing views; t
 1. **Pass builders into `gpu/passes/`; the output pass into `encodeOutput`.** `blurPasses`, `createAnchorPass`, `createChromaPasses`, `fullscreenPass`, `encodeFullscreen`, `outputBindGroup` move to `gpu/passes/`; `encodeOutput(encoder, blurs, output)` takes `frameLoop`'s last fullscreen sequence (the base view's blur when drawn, the chroma blurs that run, the fill, the output pass); gpu-check's `outputOnto` calls it too. **Proof:** typecheck, the suite (folder size included), `gpu-check` unchanged.
 2. **`components/viewTools/`** holds `DebugToolbar/` and `FilterCountLegend/` (moves, imports rewritten). **Proof:** typecheck, the suite, the app unchanged.
 
-**Growth, in one line:** the bins and two clip counters in the output fragment · the tint · `clipInspect` in row 34 · `histogramReadback` · `outputHistogramOf` · `setInspect`, `subscribe` · three reducers, two sagas · `binHeights`, `histogramPaths`, `clipShare`, `shownClip` · `OutputHistogram`, `HistogramChart`, `ClipToggle`, the container · three tokens · five gpu-check cases.
+**Growth, in one line:** the bins and two clip counters in the output fragment · the tint · `clipInspect` in row 34 · `histogramReadback` · `outputHistogramOf` · `setInspect`, `subscribe` · three reducers, two sagas · `binHeights`, `histogramPaths`, `clipShare`, `clippedChannels`, `selectShownClip` · `OutputHistogram`, `HistogramChart`, `ClipToggle`, the container · three tokens · five gpu-check cases.
+
+**Left alone:**
+- `selectionReset`'s keep list of session-scoped fields (`stats`, `sigmas`, `gpu`, now `histogram`, `clipInspect`) grows with each one: backlog, not this work.
 
 **Adjacent findings (backlog, not in this work):**
 - `selectMosaicDrawing` is true while the GPU is missing; panels gated on it must also cope with no overlay. The histogram does (C8: no histogram, no panel); any later panel should check it the same way.
@@ -317,4 +319,4 @@ The `frame-cost` check runs on `main` and on the branch at its existing views; t
 
 ## Radar
 
-The run over this spec and the plan is recorded at the end of the plan. It fixed three knots (a second writer of `histogram`, the bins layout as three literals, the chart width as a second 256), kept four with their reasons (C5's precedence, the hover reset, `channelClip` beside `bins`, `clipInspect` in the display row) and named one pre-existing knot this work deepens (`selectionReset`'s keep list).
+The run over this spec and the plan is recorded at the end of the plan. It fixed three knots (a second writer of `histogram`, the bins layout as three literals, the chart width as a second 256), kept three with their reasons (C5's precedence, the hover reset, `clipInspect` in the display row) and named one pre-existing knot this work deepens (`selectionReset`'s keep list, left alone). The owner's rulings then dropped `channelClip`, which the radar had flagged as derivable from `bins`.
