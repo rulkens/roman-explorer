@@ -382,8 +382,8 @@ Spec: "Core fill and saturation mask". Three commits: the prep first, then the h
 
 **Contract:** `enclosedIslands(image: LevelImage): Island[]`, with `Island = { pixels: number[]; rim: number[] }`. These are the 4-connected NaN components that touch no image edge; `rim` holds the indices of their finite 4-neighbours. It is the one flood: `saturatedPixels` and `fillSmallHoles` both call it, and their behaviour does not change (their existing tests pass unchanged).
 
-- [ ] Test `enclosedIslands returns enclosed NaN islands with their finite rim and skips edge-joined NaN` (a hand-made 6×6).
-- [ ] Implement it, and move both callers onto it. Verify, then commit as a refactor.
+- [x] Test `enclosedIslands returns enclosed NaN islands with their finite rim and skips edge-joined NaN` (a hand-made 6×6).
+- [x] Implement it, and move both callers onto it. Verify, then commit as a refactor.
 
 ### Task 15: Holes become a mask, filled by pull-push · review: yes
 
