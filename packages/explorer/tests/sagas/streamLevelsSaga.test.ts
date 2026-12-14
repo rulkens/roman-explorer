@@ -13,6 +13,9 @@ import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { stepPatched } from '../../src/store/processingRecipe/actions';
 import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { streamLevelsSaga } from '../../src/store/mosaic/mosaicSaga/streamLevelsSaga';
+import { SELECTION_INITIAL_STATE } from '../../src/store/selection/selection.constants';
+import { SKYCELLS_INITIAL_STATE } from '../../src/store/skycells/skycells.constants';
+import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { viewSettled } from '../../src/store/sky/actions';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
@@ -82,7 +85,12 @@ function start(
     } = {},
 ) {
     // The store the saga selects from; a test swaps `processingRecipe.current` before it puts a processing recipe action.
-    const state = { mosaic, processingRecipe: { current: processingRecipe } };
+    const state = {
+        mosaic,
+        processingRecipe: { current: processingRecipe },
+        selection: SELECTION_INITIAL_STATE,
+        skycells: SKYCELLS_INITIAL_STATE,
+    };
     const dispatched: unknown[] = [];
     const calls: Call[] = [];
     const record =
@@ -127,6 +135,7 @@ function start(
             context: {
                 levelSource,
                 mosaicOverlay: overlay,
+                skycellCache: createSkycellCache(),
                 skyAdapter: { overlayHost: { readView: () => view.current } },
             },
         },

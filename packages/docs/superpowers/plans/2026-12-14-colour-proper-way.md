@@ -158,8 +158,8 @@ Accumulate evaluates `dot(layer.background, vec3f(1.0, uv - 0.5))` at both sites
 
 **Behaviour:** the saga's `contrast` comes from `selectMosaicDisplay(state, yield* currentMixSaga()).localContrast` at both reads (`streamLevelsSaga.ts:157`, `:192`), the same row `followDisplaySaga` hands the overlay. `localContrastOf` keeps its one caller, `mosaicDisplay`.
 
-- [ ] No new test here: the readers cannot disagree until Task 15, which adds the case that tells them apart. The existing streaming cases pass.
-- [ ] Verify. Commit.
+- [x] No new test here: the readers cannot disagree until Task 15, which adds the case that tells them apart. The existing streaming cases pass.
+- [x] Verify. Commit.
 
 ---
 
