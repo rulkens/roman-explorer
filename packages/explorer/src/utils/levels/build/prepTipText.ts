@@ -1,6 +1,6 @@
 import type { PrepStageProgress } from '../../../@types/levels/build/PrepStageProgress';
+import { BYTES_PER_MB } from '@roman-explorer/data/devServer/levels.constants';
 import {
-    BYTES_PER_MB,
     MB_WHOLE_FROM,
     PREP_TIP_COADDS,
     PREP_TIP_FAILED,
