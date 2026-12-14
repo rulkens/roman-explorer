@@ -13,6 +13,7 @@ import { stepPatched } from '../../src/store/processingRecipe/actions';
 import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { streamLevelsSaga } from '../../src/store/mosaic/mosaicSaga/streamLevelsSaga';
 import { viewSettled } from '../../src/store/sky/actions';
+import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 // Three resident chunks fill the GPU, so one more arrival has to evict.
 vi.mock('../../src/store/mosaic/mosaicSaga.constants', async (importOriginal) => ({
@@ -69,6 +70,7 @@ function start(
     filterCount: number,
     {
         far = false,
+        spread = false,
         initialView = centred,
         mosaic = MOSAIC_INITIAL_STATE,
         resident = { ids: [] } as ResidentChunks,
@@ -100,18 +102,17 @@ function start(
     const view = { current: initialView };
     const filters = [...FILTERS.slice(0, filterCount), ...(far ? [FAR_FILTER] : [])];
     const overlay = { setScene: vi.fn(), uploadLevel: vi.fn(), evict: vi.fn() };
+    const coaddsOf = (of: string[]) =>
+        of.map((filter) => ({ filter, ref: coaddOf(filter), manifest: null }));
+    // Spread: each coadd in a cell of its own, 5° further east than the last.
     const scene: OverlayScene = {
-        cells: [
-            {
-                name: 'cell',
-                corners: [],
-                coadds: filters.map((filter) => ({
-                    filter,
-                    ref: coaddOf(filter),
-                    manifest: null,
-                })),
-            },
-        ],
+        cells: spread
+            ? filters.map((filter, i) => ({
+                  name: filter,
+                  corners: [[10 + 5 * i, 20] as Vec2],
+                  coadds: coaddsOf([filter]),
+              }))
+            : [{ name: 'cell', corners: [], coadds: coaddsOf(filters) }],
     };
     const channel = stdChannel();
     const task = runSaga(
@@ -192,6 +193,19 @@ test('a chunk scrolled out of view is aborted', async () => {
 
     expect(inFlight.every((c) => c.signal.aborted)).toBe(true);
     expect(open('chunk')).toEqual([]);
+    task.cancel();
+});
+
+test('a settled view aborts an in-flight manifest that fell out of its lane and asks the nearest instead', async () => {
+    const { open, view, channel, task } = start(3, { spread: true });
+    await tick();
+    const filtersOf = (calls: Call[]) => calls.map((c) => c.coadd.fileSetName.slice(-4));
+    expect(filtersOf(open('manifest'))).toEqual(['f062', 'f087']);
+
+    view.current = { ...centred, centre: [20, 20] };
+    channel.put(viewSettled());
+    await tick();
+    expect(filtersOf(open('manifest')).sort()).toEqual(['f087', 'f106']);
     task.cancel();
 });
 

@@ -127,7 +127,8 @@ function* chunkArrivedSaga(
  * local contrast's base view): after every arrival, settled view and processing recipe change it recomputes what is wanted,
  * aborts what no longer is, and starts what fits the two lanes (`nextRequests`). A processing recipe edit that leaves the views
  * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
- * flight. `resident` and `known` are shared across runs; `showPlanSaga` has already pruned them to the scene.
+ * flight. A settled view also aborts what is in flight but no longer first in its lane. `resident` and `known`
+ * are shared across runs; `showPlanSaga` has already pruned them to the scene.
  * Nothing finer than the plan's `finestLevel` is fetched.
  */
 export function* streamLevelsSaga(
@@ -156,11 +157,17 @@ export function* streamLevelsSaga(
     // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
     // Fine chunks are not, as the spec's throttle asks.
     let report = true;
+    // Only a settled view re-ranks what is in flight: after an arrival, a newly wanted coarse chunk
+    // would otherwise abort a fine one mid-download.
+    let moved = false;
     try {
         while (true) {
             const chunks = wantedFrameChunks(scene, view, contrast, finestLevel);
             const wants = levelWants(scene, view, chunks, run, resident.ids);
-            abortUnwanted(run, wants);
+            // The first of each lane, as if nothing were in flight: a 202 poll for a coadd that panned
+            // away gives its slot to a nearer one.
+            abortUnwanted(run, moved ? nextRequests(wants, new Map()) : wants);
+            moved = false;
             run.total = run.done + wants.length;
             if (report || complete !== (wants.length === 0))
                 yield put(mosaicProgress(progressOf(run)));
@@ -172,12 +179,13 @@ export function* streamLevelsSaga(
                 run.inFlight.set(requestId(request), abort);
                 yield fork(fetchLevelSaga, source, request, abort.signal, results);
             }
-            const [result] = (yield race([
+            const [result, settled] = (yield race([
                 take(results),
                 take(viewSettled.type),
                 take(CURRENT_WRITERS),
-            ])) as (LevelResult | undefined)[];
+            ])) as [LevelResult | undefined, unknown];
             if (!result) {
+                moved = Boolean(settled);
                 view = overlayHost.readView();
                 contrast = yield select(selectLocalContrast);
                 continue;
