@@ -360,6 +360,37 @@ test('a contrast edit re-wants nothing; a radius change re-wants the base view',
     task.cancel();
 });
 
+test("a nebula trim over an off local contrast step fetches the base view's chunks", async () => {
+    // Spread hues has no local contrast step. The coarse chunks' disc is 0.339° about the coadd's centre and the
+    // screen's 0.028° (fov 0.05°, 2:1): 0.385° north misses them by 0.018°. The identity's 20″ base view is
+    // 64 base px of 20″/4 a side (3σ = 60″ padding, rounded up), a 0.063° disc, so it reaches them.
+    const { calls, open, channel, task, state } = start(1, {
+        initialView: { ...centred, centre: [10, 20.385], fovDeg: 0.05 },
+    });
+    const chunkCalls = () => calls.filter((c) => c.kind === 'chunk');
+    await tick();
+    answer(open('manifest')[0]);
+    await tick();
+    expect(chunkCalls()).toEqual([]);
+
+    const current = state.processingRecipe.current;
+    state.processingRecipe.current = {
+        ...current,
+        steps: current.steps.map((s) => (s.kind === 'look' ? { ...s, nebula: 1 } : s)),
+    };
+    channel.put(stepPatched({ kind: 'look', patch: { nebula: 1 } }));
+    await tick();
+    // A 5″ base pixel is 13.9 coadd px: down to level 3, where the coadd is still one chunk.
+    const key = (level: number) => ({
+        fileSetName: coaddOf('F062').fileSetName,
+        level,
+        cx: 0,
+        cy: 0,
+    });
+    expect(chunkCalls().map((c) => c.key)).toEqual([key(5), key(4), key(3)]);
+    task.cancel();
+});
+
 test('a chunk both views want is asked for once', async () => {
     const processingRecipe: ProcessingRecipe = {
         ...PROCESSING_RECIPE_INITIAL_STATE.current,

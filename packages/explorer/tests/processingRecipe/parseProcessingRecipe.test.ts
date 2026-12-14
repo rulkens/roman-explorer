@@ -22,9 +22,19 @@ describe('parseProcessingRecipe', () => {
         for (const preset of PRESET_PROCESSING_RECIPES) {
             const out = parseProcessingRecipe(preset);
             expect(Array.isArray(out)).toBe(false);
-            // Every listed step survives as the file wrote it, on: nothing filled in from a registry default.
+            // Every listed step survives as the file wrote it, on; the one step filled in is the look, neutral.
             const listed = (preset as ProcessingRecipe).steps;
-            const on = (out as ProcessingRecipe).steps.filter((s) => s.enabled);
+            const [look, ...on] = (out as ProcessingRecipe).steps.filter((s) => s.enabled);
+            expect(look).toEqual({
+                kind: 'look',
+                enabled: true,
+                brightness: 0,
+                contrast: 0,
+                colour: 0,
+                background: 0,
+                stars: 0,
+                nebula: 0,
+            });
             expect(on).toEqual(listed.map((s) => ({ ...s, enabled: true })));
             expect(mixOf(out)).toEqual((preset as ProcessingRecipe).mix);
         }

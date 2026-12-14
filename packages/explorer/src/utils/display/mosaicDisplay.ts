@@ -7,6 +7,7 @@ import type { MosaicDisplay } from '../../@types/mosaic/display/MosaicDisplay';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { balanceWeights } from '../color/balanceWeights';
 import { anchorLayers } from './anchorLayers';
+import { applyLook } from './applyLook';
 import { layerColours } from '../color/layerColours';
 import { CURVE_KNOTS } from '../../processingRecipes/steps/finish/toneStep.constants';
 import { layerGroups } from './layerGroups';
@@ -34,7 +35,7 @@ import { stepOf } from '../processingRecipe/steps/stepOf';
  * Every mixed filter takes its colour and a weight in the luminance target (luminanceWeights; amount 0 while the step
  * draws off).
  * A tone, saturation or local contrast step that is off draws the identity (display.constants); balance waits until
- * every mixed filter is measured (`anchorLayers`).
+ * every mixed filter is measured (`anchorLayers`). The look's trims move the finished row last (applyLook).
  */
 export function mosaicDisplay(
     stored: ProcessingRecipe,
@@ -93,22 +94,25 @@ export function mosaicDisplay(
     const layers = unweighed.map((layer) => ({ ...layer, luminance: weights[layer.filter] }));
     const balanced = enabledStep(processingRecipe, 'balance') !== undefined;
 
-    return {
-        layers,
-        groupWeights: balanceWeights(groups.colours),
-        stretch,
-        combine: stepOf(processingRecipe, 'combine').mode,
-        colormap: colour.mode === 'colormap' ? colour.map : null,
-        offsets: enabledStep(processingRecipe, 'background') ? offsets : {},
-        planes: enabledStep(processingRecipe, 'gradient') ? planes : {},
-        fade: enabledStep(processingRecipe, 'fade')?.k ?? null,
-        gain,
-        opacity,
-        luminance: luminance?.amount ?? 0,
-        tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
-        saturation: { saturation, vibrance },
-        localContrast,
-        chroma,
-        balance: balanced ? anchorLayers(layers, stats, { low, high }) : null,
-    };
+    return applyLook(
+        {
+            layers,
+            groupWeights: balanceWeights(groups.colours),
+            stretch,
+            combine: stepOf(processingRecipe, 'combine').mode,
+            colormap: colour.mode === 'colormap' ? colour.map : null,
+            offsets: enabledStep(processingRecipe, 'background') ? offsets : {},
+            planes: enabledStep(processingRecipe, 'gradient') ? planes : {},
+            fade: enabledStep(processingRecipe, 'fade')?.k ?? null,
+            gain,
+            opacity,
+            luminance: luminance?.amount ?? 0,
+            tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
+            saturation: { saturation, vibrance },
+            localContrast,
+            chroma,
+            balance: balanced ? anchorLayers(layers, stats, { low, high }) : null,
+        },
+        stepOf(processingRecipe, 'look'),
+    );
 }

@@ -491,11 +491,17 @@ export function applyLook(display: MosaicDisplay, look: Omit<LookStep, 'kind'>):
 
 The shapes are first guesses; Task 16's by-eye pass tunes them, and their range must allow a clearly different mood, not only a nudge.
 
-- [ ] Test `all-zero trims return the display row unchanged`.
-- [ ] Test `each macro moves only its own fields` (per key at 0.5: diff the row against the untrimmed one; only the table's fields differ).
-- [ ] Test `brightness 1 multiplies gain by 2^1.5`, `stars 1 under noise softening halves noiseSigmas and leaves softness`, `nebula 1 over an off local contrast step gives detail 2^0.6 and compress 0.3`.
-- [ ] Test (streamLevelsSaga) `a nebula trim over an off local contrast step fetches the base view's chunks` (the case Task 4 prepared for).
-- [ ] Verify. Commit.
+*As built:*
+- `LookMacro` lives in `@types/processingRecipe/LookMacro.ts` (one type per file); `LOOK_STEP`'s fields are built from `LOOK_MACROS`' labels.
+- The parser already fills a required step a file omits with its defaults, on: no parser change. `parseProcessingRecipe.test`'s "every preset parses" now expects the neutral look as the one filled-in step.
+- `applyLook` skips a trim at 0, so all-zero trims return the same row object (memos hold).
+- Under noise softening, a layer with no measured σ yet draws its knee from `softness`, which Star softness does not move; that lasts only until the measure step puts σ, so `STAR_KNEE_FIELD` stays as contracted. With a linear curve there is no knee and the trim is inert.
+
+- [x] Test `all-zero trims return the display row unchanged`.
+- [x] Test `each macro moves only its own fields` (per key at 0.5: diff the row against the untrimmed one; only the table's fields differ).
+- [x] Test `brightness 1 multiplies gain by 2^1.5`, `stars 1 under noise softening halves noiseSigmas and leaves softness`, `nebula 1 over an off local contrast step gives detail 2^0.6 and compress 0.3`.
+- [x] Test (streamLevelsSaga) `a nebula trim over an off local contrast step fetches the base view's chunks` (the case Task 4 prepared for).
+- [x] Verify. Commit.
 
 ### Task 16: The Look row
 
