@@ -5,8 +5,9 @@ import { MASK_FILLED } from './source.constants';
 /**
  * Fills, in place, every MASK_FILLED pixel by `pullPush` from the valid pixels around it: finite and not
  * MASK_FILLED, so a +Infinity core, an unfilled NaN or another hole's fill is never read. Each 4-connected
- * hole runs in its own square window, its bounding box and a one-pixel ring padded to a power of two (clamped
- * to the image): a whole-image pyramid for a few hundred small holes would be wasted work.
+ * hole runs in its own square window, its bounding box and a one-pixel ring padded to a power of two with the
+ * hole in the middle, so a 1-px hole on a slope lands on the line: a whole-image pyramid for a few hundred small
+ * holes would be wasted work.
  */
 export function fillHoles({ width, height, data }: LevelImage, mask: Uint8Array): void {
     const done = new Uint8Array(width * height);
@@ -38,25 +39,33 @@ export function fillHoles({ width, height, data }: LevelImage, mask: Uint8Array)
             if (y < height - 1) visit(p + width);
         }
         const side = 2 ** Math.ceil(Math.log2(Math.max(x1 - x0, y1 - y0) + 3));
-        // The ring's pixel on each side, then the padding split, the odd pixel after; the image edge clamps.
-        const place = (lo: number, hi: number, size: number) => {
+        // Pull-push is symmetric about its window's centre, so a hole centred in it fills symmetrically. When the
+        // padding is odd, the odd pixel goes on either side in turn and the fills are averaged. The edge clamps.
+        const placements = (lo: number, hi: number, size: number) => {
             const span = Math.min(side, size);
-            const from = lo - 1 - ((side - (hi - lo + 3)) >> 1);
-            return { from: Math.min(Math.max(from, 0), size - span), span };
+            const padding = side - (hi - lo + 1);
+            const before = lo - (padding >> 1);
+            const froms = padding & 1 ? [before, before - 1] : [before];
+            return froms.map((from) => ({ from: Math.min(Math.max(from, 0), size - span), span }));
         };
-        const wx = place(x0, x1, width);
-        const wy = place(y0, y1, height);
-        const patch = new Float32Array(wx.span * wy.span);
-        for (let j = 0; j < wy.span; j++)
-            for (let i = 0; i < wx.span; i++) {
-                const p = (wy.from + j) * width + wx.from + i;
-                patch[j * wx.span + i] = mask[p] & MASK_FILLED ? NaN : data[p];
+        const sums = new Float64Array(hole.length);
+        let runs = 0;
+        for (const wy of placements(y0, y1, height))
+            for (const wx of placements(x0, x1, width)) {
+                const patch = new Float32Array(wx.span * wy.span);
+                for (let j = 0; j < wy.span; j++)
+                    for (let i = 0; i < wx.span; i++) {
+                        const p = (wy.from + j) * width + wx.from + i;
+                        patch[j * wx.span + i] = mask[p] & MASK_FILLED ? NaN : data[p];
+                    }
+                pullPush({ width: wx.span, height: wy.span, data: patch });
+                hole.forEach((p, k) => {
+                    const x = (p % width) - wx.from;
+                    const y = Math.floor(p / width) - wy.from;
+                    sums[k] += patch[y * wx.span + x];
+                });
+                runs++;
             }
-        pullPush({ width: wx.span, height: wy.span, data: patch });
-        for (const p of hole) {
-            const x = (p % width) - wx.from;
-            const y = Math.floor(p / width) - wy.from;
-            data[p] = patch[y * wx.span + x];
-        }
+        hole.forEach((p, k) => (data[p] = sums[k] / runs));
     }
 }

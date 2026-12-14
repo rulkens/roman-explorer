@@ -45,3 +45,18 @@ test('markHoles flags a bright-rimmed island SAT+FILLED, a dark one FILLED, an o
         before.filter((_, p) => !core.includes(p)),
     );
 });
+
+test('markHoles marks an island ringed only by +Infinity as saturated (+Infinity, SAT, not FILLED)', () => {
+    const I = Infinity;
+    // prettier-ignore
+    const data = new Float32Array([
+        S, I, S,
+        I, N, I,
+        S, I, S,
+    ]);
+
+    const mask = markHoles({ width: 3, height: 3, data }, RULES);
+
+    expect(Array.from(mask)).toEqual([0, 0, 0, 0, MASK_SATURATED, 0, 0, 0, 0]);
+    expect(data[4]).toBe(Infinity);
+});

@@ -31,7 +31,7 @@ const ignoring =
 /**
  * `<root>/<fileSetName>/manifest.json`, `…/edges.f32.gz`, `…/L<k>/<cx>_<cy>.f16.gz` and its `….mask.gz`.
  * The routes validate names first; the store still refuses any name that resolves outside `root` (defence in
- * depth). Files are encoded and gzipped one at a time, so a build holds one chunk's bytes, never a level's.
+ * depth). Files are encoded and gzipped one chunk at a time, so a build holds one chunk's bytes, never a level's.
  */
 export function createLevelStore(root: string): LevelStore {
     const dirOf = (fileSetName: string) => {

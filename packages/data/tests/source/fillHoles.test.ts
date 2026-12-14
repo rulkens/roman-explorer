@@ -12,9 +12,8 @@ const maskOf = (size: number, holes: number[]) => {
     return mask;
 };
 
-// Pull-push does not give a 1-px hole its rim mean: its 4×4 window's sky weighs in too.
-test('fillHoles fills a 1-pixel hole from its window: 9/16 its own block, 3/16 each side block, 1/16 the diagonal', () => {
-    // The window is rows and columns 1–4; the hole sits at its (1, 1).
+// Pull-push does not give a 1-px hole its rim mean (2.5 here): the sky in its window weighs in too.
+test('fillHoles fills a 1-pixel hole from its windows: the hole at each corner of its 2×2 block in turn', () => {
     // prettier-ignore
     const data = new Float32Array([
         S, S, S, S, S,
@@ -27,10 +26,44 @@ test('fillHoles fills a 1-pixel hole from its window: 9/16 its own block, 3/16 e
 
     fillHoles({ width: 5, height: 5, data }, maskOf(25, [12]));
 
-    // Blocks: own (S + 1 + 2) / 3, right (3 + 3S) / 4, below (4 + 3S) / 4, diagonal S.
-    const expected = (9 * 3.4) / 3 / 16 + (3 * 4.2) / 4 / 16 + (3 * 5.2) / 4 / 16 + 0.4 / 16;
-    expect(data[12]).toBeCloseTo(expected, 6);
+    // Each 4×4 window gives 9/16 of the hole's own block, 3/16 of each side block and 1/16 of the diagonal one.
+    // Over the four windows the own blocks hold every rim pixel twice and S four times, in 3-pixel means; the
+    // side blocks hold every rim pixel twice, each beside 3 S, in 4-pixel means; the diagonal is S.
+    const rim = 1 + 2 + 3 + 4;
+    const own = (2 * rim + 4 * S) / 3 / 4;
+    const side = (2 * rim + 8 * 3 * S) / 4 / 8;
+    expect(data[12]).toBeCloseTo((9 / 16) * own + (6 / 16) * side + S / 16, 6);
     expect(Array.from(data).filter((_, p) => p !== 12)).toEqual(before.filter((_, p) => p !== 12));
+});
+
+test('fillHoles fills a 1-px hole in a linear ramp to the ramp value', () => {
+    // value = 1 + column + 2 · row; the hole at (3, 4) reads 1 + 4 + 6 = 11.
+    const data = new Float32Array(64).map((_, p) => 1 + (p % 8) + 2 * Math.floor(p / 8));
+    data[28] = NaN;
+
+    fillHoles({ width: 8, height: 8, data }, maskOf(64, [28]));
+
+    expect(Math.abs(data[28] - 11) / 11).toBeLessThan(0.02);
+});
+
+test('fillHoles gives a 1-px hole with a mirror-symmetric rim the same value at every offset from the block grid', () => {
+    // prettier-ignore
+    const pattern = [
+        2, 1, 2,
+        3, N, 3,
+        2, 1, 2,
+    ];
+    const fillAt = (row: number, col: number) => {
+        const data = new Float32Array(81).fill(S);
+        pattern.forEach((v, k) => (data[(row + Math.floor(k / 3)) * 9 + col + (k % 3)] = v));
+        const hole = (row + 1) * 9 + col + 1;
+        fillHoles({ width: 9, height: 9, data }, maskOf(81, [hole]));
+        return data[hole];
+    };
+
+    const fills = [fillAt(2, 2), fillAt(3, 3), fillAt(2, 3)];
+    expect(fills[1]).toBeCloseTo(fills[0], 6);
+    expect(fills[2]).toBeCloseTo(fills[0], 6);
 });
 
 test("fillHoles fills a linear ramp's hole close to the ramp", () => {
@@ -66,4 +99,25 @@ test('fillHoles never reads +Infinity or an unfilled NaN as input', () => {
     expect(data[12]).toBe(2);
     expect(data[13]).toBe(Infinity);
     expect(data[17]).toBeNaN();
+});
+
+test('fillHoles fills two holes with overlapping windows the same as each alone', () => {
+    // Uneven values, so a fill read back as input would move the other hole's fill.
+    const source = () => {
+        const data = new Float32Array(64).map((_, p) => ((p * 7) % 11) / 4);
+        data[27] = NaN;
+        data[29] = NaN;
+        return data;
+    };
+    const alone = [27, 29].map((p) => {
+        const data = source();
+        fillHoles({ width: 8, height: 8, data }, maskOf(64, [p]));
+        return data[p];
+    });
+    const both = source();
+
+    fillHoles({ width: 8, height: 8, data: both }, maskOf(64, [27, 29]));
+
+    expect(both[27]).toBeCloseTo(alone[0], 6);
+    expect(both[29]).toBeCloseTo(alone[1], 6);
 });

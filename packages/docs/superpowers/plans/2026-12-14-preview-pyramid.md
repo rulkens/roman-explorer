@@ -397,9 +397,9 @@ Spec: "Core fill and saturation mask". Three commits: the prep first, then the h
 - `fillHoles(image: LevelImage, mask: Uint8Array): void` runs pull-push over the FILLED pixels and mutates `image.data`. The valid inputs are finite pixels without FILLED. Work on each hole's window (its bounding box padded to a power of two): a whole-image pyramid for a few hundred small holes is wasted work.
 - `readSource` becomes `markHoles` → `fillHoles` → `cropCore` → `cutEdges`, and logs the counts of filled and saturated pixels.
 
-- [x] Test `markHoles flags a bright-rimmed island SAT+FILLED, a dark one FILLED, an over-cap core SAT with +Infinity, and leaves edge-joined NaN at 0`.
-- [x] Test `fillHoles fills a 1-pixel hole with its rim mean and a linear ramp's hole with the ramp` (pull-push reproduces a plane).
-- [x] Test `fillHoles never reads +Infinity or an unfilled NaN as input`.
+- [x] Test `markHoles flags a bright-rimmed island SAT+FILLED, a dark one FILLED, an over-cap core SAT with +Infinity, and leaves edge-joined NaN at 0`, and `markHoles marks an island ringed only by +Infinity as saturated (+Infinity, SAT, not FILLED)`.
+- [x] Tests `fillHoles fills a 1-pixel hole from its windows: the hole at each corner of its 2×2 block in turn`, `fillHoles fills a 1-px hole in a linear ramp to the ramp value`, `fillHoles gives a 1-px hole with a mirror-symmetric rim the same value at every offset from the block grid` and `fillHoles fills a linear ramp's hole close to the ramp`. Pull-push gives neither a rim mean (the window's other pixels weigh in) nor an exact plane (a partial block's mean sits off its centre); a hole centred in its window, the odd padding pixel on either side in turn, fills a 1-px hole on the line.
+- [x] Tests `fillHoles never reads +Infinity or an unfilled NaN as input` and `fillHoles fills two holes with overlapping windows the same as each alone`.
 - [x] Test `cropCore crops the mask with the values`.
 - [x] Implement, verify, commit.
 
@@ -425,7 +425,7 @@ The five failure modes most likely to bite, each pinned to a test in its owning 
 2. **A failed preview build reads as previewed.** `coaddsWithLevel lists partial and full sets, not a temp folder nor a stale-version set` (Task 7). Also `groupSkycells marks only the picked coadd previewed` (Task 8).
 3. **The LMC latest visit with tied or mixed-precision timestamps.** `latestVisit breaks a tied start by the longest exposure, then program` and `latestVisit takes the later start whatever its precision` (Task 3).
 4. **A small selection in a curated region never reaches full resolution.** `a chunk of a level a partial pyramid lacks answers 202, then 200 once the whole pyramid is built` (Task 10). It rests on `a full write replaces a partial set; a partial write keeps a full one` (Task 7) and `chunk waits out a 202 and decodes the chunk that follows` (Task 10).
-5. **A hole fill eats real structure, or misses dropouts.** `fillSmallHoles leaves an island over maxPx, an edge-connected run and an all-Infinity rim as NaN` and `fillSmallHoles fills an enclosed single pixel with its rim mean` (Task 4).
+5. **A hole fill eats real structure, or misses dropouts.** `markHoles flags a bright-rimmed island SAT+FILLED, a dark one FILLED, an over-cap core SAT with +Infinity, and leaves edge-joined NaN at 0`, `markHoles marks an island ringed only by +Infinity as saturated (+Infinity, SAT, not FILLED)` and `fillHoles fills a 1-px hole in a linear ramp to the ramp value` (Task 15).
 
 ## Definition of Done
 
