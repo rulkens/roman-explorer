@@ -6,7 +6,6 @@ import type { MosaicPlan } from '../../../@types/mosaic/MosaicPlan';
 import { areaCoadds } from '../../../utils/mosaic/areaCoadds';
 import { planCoadds } from '../../../utils/mosaic/planCoadds';
 import { recordsInArea } from '../../../utils/mosaic/recordsInArea';
-import { streamsFloats } from '../../../utils/mosaic/streamsFloats';
 import { toScene } from '../../../utils/mosaic/toScene';
 import { contextSaga } from '../../@global/sagas/contextSaga';
 import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
@@ -19,7 +18,7 @@ import { residentInScene } from './utils/residentInScene';
 import { withManifests } from './utils/withManifests';
 
 /**
- * Puts a plan on the GPU: float levels when it streams them (streamsFloats) and the dev server serves them; a
+ * Puts a plan on the GPU: its float levels down to its `finestLevel`, when the dev server serves them; a
  * capped or empty plan clears the overlay. `resident` follows every overlay change here, whether or not a stream
  * runs, or a later scene would skip chunks whose textures are gone. `known` keeps the manifests of the area's
  * coadds, filters off included, so the scene draws their floats at once.
@@ -28,8 +27,8 @@ import { withManifests } from './utils/withManifests';
 export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known: KnownManifests) {
     const overlay = yield* contextSaga('mosaicOverlay');
     const levelSource = yield* contextSaga('levelSource');
-    const floats = Boolean(overlay && levelSource) && streamsFloats(plan);
-    const watched = floats ? planCoadds(plan).map(({ fileSetName }) => fileSetName) : [];
+    const streams = Boolean(overlay && levelSource);
+    const watched = streams ? planCoadds(plan).map(({ fileSetName }) => fileSetName) : [];
     yield fork(followBuildsSaga, watched);
     if (plan.status === 'capped' || plan.tiles.length === 0) {
         if (overlay) yield call(overlay.clear);
@@ -40,7 +39,7 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     }
     if (!overlay) return;
     const planned = toScene(plan);
-    const area = areaCoadds(plan, yield* currentSkycellsSaga());
+    const area = areaCoadds(yield* currentSkycellsSaga());
     known.byFileSet = recordsInArea(known.byFileSet, area);
     const scene = withManifests(planned, known.byFileSet);
     yield call(overlay.setScene, scene);
@@ -49,6 +48,6 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     const mix = yield* currentMixSaga();
     const display: MosaicDisplay = yield select(selectMosaicDisplay, mix);
     yield call(overlay.setDisplay, display);
-    if (!floats) yield put(mosaicReady());
-    else yield call(streamLevelsSaga, scene, resident, known);
+    if (!streams) yield put(mosaicReady());
+    else yield call(streamLevelsSaga, scene, resident, known, plan.finestLevel);
 }

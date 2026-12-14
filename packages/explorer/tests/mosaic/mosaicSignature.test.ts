@@ -4,6 +4,7 @@ import { mosaicSignature } from '../../src/utils/mosaic/mosaicSignature';
 
 const tile = (name: string, program: number, fileSetName: string): MosaicPlan => ({
     status: 'ok',
+    finestLevel: 0,
     tiles: [{ name, corners: [], layers: [{ filter: 'F158', coadd: { program, fileSetName } }] }],
 });
 
@@ -15,7 +16,7 @@ test('mosaicSignature changes with a tile or its layer coadds, not with the plan
 });
 
 test('mosaicSignature is empty for no tiles and distinct per capped count', () => {
-    expect(mosaicSignature({ status: 'ok', tiles: [] })).toBe('');
+    expect(mosaicSignature({ status: 'ok', finestLevel: 0, tiles: [] })).toBe('');
     expect(mosaicSignature({ status: 'capped', count: 65 })).not.toBe(
         mosaicSignature({ status: 'capped', count: 66 }),
     );

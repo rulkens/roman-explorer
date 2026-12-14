@@ -78,7 +78,7 @@ function start() {
     return { task, select };
 }
 
-test('chunks dropped by a cleared overlay are fetched again; ones a scene streaming no floats kept are not', async () => {
+test('chunks dropped by a cleared overlay are fetched again; ones a larger scene kept are not', async () => {
     const { task, select } = start();
     await select(cellsOf(2));
     // 65 cells cap the plan, which clears the overlay and every texture with it.
@@ -86,7 +86,7 @@ test('chunks dropped by a cleared overlay are fetched again; ones a scene stream
     await select(cellsOf(2));
     expect(stream.handed.at(-1)).toEqual([]);
 
-    // 17 cells stream no floats; setScene keeps the two streamed coadds' textures.
+    // 17 cells hold the first two, so setScene keeps their coadds' textures.
     await select(cellsOf(17));
     await select(cellsOf(2));
     expect(stream.handed.at(-1)).toEqual(['c0_F129/0/0_0', 'c1_F129/0/0_0']);

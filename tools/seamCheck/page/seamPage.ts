@@ -59,7 +59,9 @@ let geometry: SeamGeometry;
 const regionValues: Record<string, number[][][]> = {};
 
 const readView = () => appContext('skyAdapter').overlayHost.readView();
-const drawnLevel = (view = readView()) => Math.min(...manifests.map((m) => targetLevel(m, view)));
+// A field is a few skycells, so its plan draws from level 0.
+const drawnLevel = (view = readView()) =>
+    Math.min(...manifests.map((m) => targetLevel(m, view, 0)));
 
 export async function seamSetup({ cells, filters, preset }: SeamField): Promise<string> {
     // The view's skycells reach the cache after the app settles; the selection resolves against it.

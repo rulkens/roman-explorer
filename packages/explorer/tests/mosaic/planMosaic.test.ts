@@ -45,6 +45,18 @@ describe('planMosaic', () => {
         const plan = planMosaic(cells, filters);
         if (plan.status !== 'ok') throw new Error('expected ok');
         expect(plan.tiles.map((t) => t.name)).toEqual(['a']);
-        expect(planMosaic(cells, [])).toEqual({ status: 'ok', tiles: [] });
+        expect(planMosaic(cells, [])).toEqual({ status: 'ok', finestLevel: 0, tiles: [] });
+    });
+
+    it('planMosaic draws 16 tiles from level 0 and 17 from level 3', () => {
+        const tiled = (n: number) =>
+            Array.from({ length: n }, (_, i) => cell(`c${i}`, [entry('F158', 1)]));
+        const finest = (n: number) => {
+            const plan = planMosaic(tiled(n), filters);
+            return plan.status === 'ok' ? plan.finestLevel : null;
+        };
+        expect([finest(16), finest(17)]).toEqual([0, 3]);
+        // Tiles count, not skycells: 17 skycells of which one has no mix filter are 16 tiles.
+        expect(planMosaic([...tiled(16), cell('bare')], filters)).toMatchObject({ finestLevel: 0 });
     });
 });

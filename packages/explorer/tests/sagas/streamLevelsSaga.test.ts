@@ -129,6 +129,7 @@ function start(
         scene,
         resident,
         { byFileSet: {} },
+        0,
     );
     const open = (kind: Call['kind']) =>
         calls.filter((c) => c.kind === kind && !c.settled && !c.signal.aborted);

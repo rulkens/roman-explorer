@@ -11,7 +11,6 @@ import {
     offsetsMeasured,
     statsMeasured,
 } from '../actions';
-import { currentPlanSaga } from '../mosaicSaga/currentPlanSaga';
 import { currentSkycellsSaga } from '../mosaicSaga/currentSkycellsSaga';
 
 /**
@@ -21,7 +20,7 @@ import { currentSkycellsSaga } from '../mosaicSaga/currentSkycellsSaga';
  * The stream sends every coadd's manifest before its edges, so a coadd with edges always has its WCS here.
  */
 export function* measureBatchSaga(run: MeasureRun, batch: Action[]) {
-    const area = areaCoadds(yield* currentPlanSaga(), yield* currentSkycellsSaga());
+    const area = areaCoadds(yield* currentSkycellsSaga());
     const manifests = recordsInArea(run.manifests, area);
     const edges = recordsInArea(run.edges, area);
     let pools = Object.keys(manifests).length < Object.keys(run.manifests).length;

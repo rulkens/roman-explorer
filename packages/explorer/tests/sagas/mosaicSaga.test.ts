@@ -1,4 +1,7 @@
 import type { Action } from '@reduxjs/toolkit';
+import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
+import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
+import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import type { Skycell } from '@roman-explorer/data/skycells/Skycell';
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
@@ -9,8 +12,9 @@ import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import { buildsWatched } from '../../src/store/builds/actions';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
-import { mosaicCapped, mosaicReady } from '../../src/store/mosaic/actions';
+import { mosaicCapped } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
+import { MAX_MOSAIC_SKYCELLS } from '../../src/utils/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
 import {
@@ -30,6 +34,16 @@ vi.mock('../../src/utils/selection/resolveSelection', () => ({
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const VIEW: OverlayView = { centre: [10, 0], fovDeg: 1, rotationDeg: 0, size: [800, 600], dpr: 1 };
+// A screen pixel of 1.25e-5 deg, finer than a manifest's 1e-4 deg level 0: the screen alone would want level 0.
+const ZOOMED: OverlayView = { ...VIEW, fovDeg: 0.01 };
+const manifestOf = (coadd: CoaddRef): LevelManifest =>
+    ({
+        coadd,
+        corePx: 4800,
+        chunkPx: 600,
+        levels: 6,
+        wcs: { crval: [9.95, 0.05], crpix: [2399.5, 2399.5], cd: [-1e-4, 0, 0, 1e-4] },
+    }) as unknown as LevelManifest;
 
 const cellsOf = (n: number, filters = ['F129']): Skycell[] =>
     Array.from({ length: n }, (_, i) => ({
@@ -49,7 +63,7 @@ const cellsOf = (n: number, filters = ['F129']): Skycell[] =>
         })),
     }));
 
-function start(cells: Skycell[], { mix = null as MixLayer[] | null } = {}) {
+function start(cells: Skycell[], { mix = null as MixLayer[] | null, view = VIEW } = {}) {
     selected.cells = cells;
     const overlay = {
         setScene: vi.fn(),
@@ -59,7 +73,12 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null } = {}) {
         clear: vi.fn(),
     } as unknown as MosaicOverlay;
     // Manifests never arrive: the stream waits on its first requests for the whole test.
-    const levelSource = { manifest: vi.fn(() => new Promise(() => {})) } as unknown as LevelSource;
+    const never = () => new Promise(() => {});
+    const levelSource = {
+        manifest: vi.fn(never),
+        edges: vi.fn(never),
+        chunk: vi.fn(never),
+    } as unknown as LevelSource;
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
@@ -81,7 +100,7 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null } = {}) {
             getState: () => state,
             context: {
                 skycellCache: createSkycellCache(),
-                skyAdapter: { overlayHost: { readView: () => VIEW } },
+                skyAdapter: { overlayHost: { readView: () => view } },
                 mosaicOverlay: overlay,
                 levelSource,
             },
@@ -109,22 +128,38 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null } = {}) {
     };
 }
 
-test('16 skycells stream floats; 17 draw nothing; 65 cap', async () => {
-    const sixteen = start(cellsOf(16));
-    await sixteen.select();
-    expect(sixteen.levelSource.manifest).toHaveBeenCalled();
-    sixteen.task.cancel();
+/** The finest chunk level a selection of `n` skycells requests once every manifest, edge and chunk answers at once. */
+async function finestRequested(n: number) {
+    const { task, levelSource, select } = start(cellsOf(n), { view: ZOOMED });
+    vi.mocked(levelSource.manifest).mockImplementation(async (coadd) => manifestOf(coadd));
+    vi.mocked(levelSource.edges).mockResolvedValue({
+        width: 0,
+        height: 0,
+        data: new Float32Array(),
+    });
+    vi.mocked(levelSource.chunk).mockImplementation(async (_, key) => ({
+        key,
+        width: 1,
+        height: 1,
+        gutter: 0,
+        bits: new Uint16Array(1),
+    }));
+    await select();
+    for (let i = 0; i < 50; i++) await tick();
+    task.cancel();
+    const keys = vi.mocked(levelSource.chunk).mock.calls.map(([, key]) => key as ChunkKey);
+    return Math.min(...keys.map((key) => key.level));
+}
 
-    const seventeen = start(cellsOf(17));
-    await seventeen.select();
-    expect(seventeen.levelSource.manifest).not.toHaveBeenCalled();
-    expect(seventeen.actions).toContainEqual(mosaicReady());
-    seventeen.task.cancel();
+test('16 skycells stream from level 0, 17 from level 3; 257 cap', async () => {
+    expect(await finestRequested(16)).toBe(0);
+    expect(await finestRequested(17)).toBe(3);
 
-    const capped = start(cellsOf(65));
+    const capped = start(cellsOf(MAX_MOSAIC_SKYCELLS + 1));
     await capped.select();
     expect(capped.overlay.clear).toHaveBeenCalled();
     expect(capped.actions).toContainEqual(mosaicCapped());
+    expect(capped.levelSource.manifest).not.toHaveBeenCalled();
     capped.task.cancel();
 });
 
@@ -201,8 +236,8 @@ test('Retry restarts an unchanged plan that left tiles failed, a cache merge doe
     task.cancel();
 });
 
-test('a scene that streams no floats watches nothing', async () => {
-    const { task, actions, select } = start(cellsOf(17));
+test('a capped scene watches nothing', async () => {
+    const { task, actions, select } = start(cellsOf(MAX_MOSAIC_SKYCELLS + 1));
     await select();
     expect(actions).toContainEqual(buildsWatched([]));
     task.cancel();

@@ -128,11 +128,13 @@ function* chunkArrivedSaga(
  * aborts what no longer is, and starts what fits the two lanes (`nextRequests`). A processing recipe edit that leaves the views
  * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
  * flight. `resident` and `known` are shared across runs; `showPlanSaga` has already pruned them to the scene.
+ * Nothing finer than the plan's `finestLevel` is fetched.
  */
 export function* streamLevelsSaga(
     initial: OverlayScene,
     resident: ResidentChunks,
     known: KnownManifests,
+    finestLevel: number,
 ) {
     const source = yield* contextSaga('levelSource');
     const overlay = yield* contextSaga('mosaicOverlay');
@@ -156,7 +158,7 @@ export function* streamLevelsSaga(
     let report = true;
     try {
         while (true) {
-            const chunks = wantedFrameChunks(scene, view, contrast);
+            const chunks = wantedFrameChunks(scene, view, contrast, finestLevel);
             const wants = levelWants(scene, view, chunks, run, resident.ids);
             abortUnwanted(run, wants);
             run.total = run.done + wants.length;
@@ -195,7 +197,7 @@ export function* streamLevelsSaga(
                     run,
                     resident,
                     result.chunk,
-                    wantedFrameChunks(scene, overlayHost.readView(), contrast),
+                    wantedFrameChunks(scene, overlayHost.readView(), contrast, finestLevel),
                     overlay,
                 );
             else if (result.kind === 'edges')
