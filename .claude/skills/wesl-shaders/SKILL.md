@@ -50,7 +50,7 @@ import { defineConfig } from 'vitest/config';
 import { weslStaticPlugin } from './tools/vite/weslStaticPlugin';
 
 export default defineConfig({
-    plugins: [weslStaticPlugin({ weslToml: 'packages/explorer/wesl.toml' })],
+    plugins: [weslStaticPlugin('packages/explorer/wesl.toml')],
     test: { include: ['packages/*/tests/**/*.test.ts', 'tests/**/*.test.ts'] },
 });
 ```

@@ -29,7 +29,7 @@ function foldersUnder(dir: string, key: string): [string, ReadonlyMap<string, st
             .map((e) => [e.name, stripComments(readFileSync(`${dir}${e.name}`, 'utf8'))] as const),
     );
     const subfolders = entries
-        .filter((e) => e.isDirectory() && !(key === '' && e.name === 'lib'))
+        .filter((e) => e.isDirectory())
         .flatMap((e) => foldersUnder(`${dir}${e.name}/`, key ? `${key}/${e.name}` : e.name));
     return [[key, files], ...subfolders];
 }

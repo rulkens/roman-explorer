@@ -10,7 +10,7 @@ import { weslStaticPlugin } from '../../tools/vite/weslStaticPlugin';
 // `--configLoader runner`. weslStaticPlugin links `*.wesl?static` shader imports at build time.
 export default defineConfig({
     plugins: [
-        weslStaticPlugin({ weslToml: fileURLToPath(new URL('./wesl.toml', import.meta.url)) }),
+        weslStaticPlugin(fileURLToPath(new URL('./wesl.toml', import.meta.url))),
         react(),
         levelsPlugin(),
         processingRecipesPlugin(),

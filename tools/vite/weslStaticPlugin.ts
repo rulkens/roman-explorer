@@ -14,7 +14,6 @@ import { glob } from 'tinyglobby';
 import type { Plugin } from 'vite';
 import { link } from 'wesl';
 import type { WeslProject } from './@types/WeslProject';
-import type { WeslStaticPluginOptions } from './@types/WeslStaticPluginOptions';
 import { STATIC_ID } from './weslStaticPlugin.constants';
 
 const unixPath = (p: string): string => p.split(path.sep).join('/');
@@ -34,8 +33,8 @@ async function loadProject(tomlFile: string): Promise<WeslProject> {
     return { root, debugWeslRoot: unixPath(path.relative(tomlDir, root)), files, weslSrc };
 }
 
-export function weslStaticPlugin(options: WeslStaticPluginOptions): Plugin {
-    const tomlFile = path.resolve(options.weslToml ?? 'wesl.toml');
+export function weslStaticPlugin(weslToml: string): Plugin {
+    const tomlFile = path.resolve(weslToml);
     let project: Promise<WeslProject> | null = null;
     return {
         name: 'roman-explorer:wesl-static',
@@ -58,7 +57,6 @@ export function weslStaticPlugin(options: WeslStaticPluginOptions): Plugin {
         // returning them makes Vite reload their importers.
         hotUpdate({ file }) {
             if (!file.endsWith('.wesl') && path.resolve(file) !== tomlFile) return;
-            project = null;
             const graph = this.environment.moduleGraph;
             const stale = [...graph.idToModuleMap.values()].filter(
                 (mod) => mod.id !== null && STATIC_ID.test(mod.id),

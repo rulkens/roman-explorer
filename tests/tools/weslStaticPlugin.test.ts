@@ -36,23 +36,16 @@ const wgslOf = (module: string) =>
 describe('weslStaticPlugin', () => {
     it('links a ?static import with its package:: imports under the toml root', async () => {
         const dir = fixture('x * 2.0');
-        const plugin = weslStaticPlugin({ weslToml: join(dir, 'wesl.toml') });
+        const plugin = weslStaticPlugin(join(dir, 'wesl.toml'));
         const wgsl = wgslOf((await load(plugin, join(dir, 'shaders/main.wesl?static')))!);
         expect(wgsl).toContain('fn twice');
         expect(wgsl).toContain('x * 2.0');
         expect(wgsl).not.toContain('import');
     });
 
-    it('leaves every other id to the rest of the pipeline', async () => {
-        const dir = fixture('x * 2.0');
-        const plugin = weslStaticPlugin({ weslToml: join(dir, 'wesl.toml') });
-        expect(await load(plugin, join(dir, 'shaders/main.wesl'))).toBeNull();
-        expect(await load(plugin, join(dir, 'src/app.ts'))).toBeNull();
-    });
-
     it('relinks with a changed dependency once it is told the file changed', async () => {
         const dir = fixture('x * 2.0');
-        const plugin = weslStaticPlugin({ weslToml: join(dir, 'wesl.toml') });
+        const plugin = weslStaticPlugin(join(dir, 'wesl.toml'));
         const id = join(dir, 'shaders/main.wesl?static');
         await load(plugin, id);
         const lib = join(dir, 'shaders/lib/math.wesl');

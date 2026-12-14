@@ -133,7 +133,7 @@ CLAUDE.md                                                               (modify:
 **Contract:**
 ```ts
 /** `weslToml` is the absolute (or cwd-relative) path of the wesl.toml whose `include`/`root` it links against. */
-export function weslStaticPlugin(options: { weslToml?: string }): Plugin; // name 'roman-explorer:wesl-static', enforce 'pre'
+export function weslStaticPlugin(weslToml: string): Plugin; // name 'roman-explorer:wesl-static', enforce 'pre'
 ```
 ```ts
 // vite-env.d.ts
@@ -151,8 +151,8 @@ root = "src/services/mosaicOverlay/shaders"
 - `WeslProject` lives in `tools/vite/@types/`.
 
 Registration:
-- `packages/explorer/vite.config.ts`: `weslStaticPlugin({ weslToml: fileURLToPath(new URL('./wesl.toml', import.meta.url)) })` ahead of `react()`.
-- Root `vitest.config.ts`: `plugins: [weslStaticPlugin({ weslToml: 'packages/explorer/wesl.toml' })]`. This is gotcha #4: Vitest does not inherit Vite's plugins. The explorer workspace's own `vitest` reads `vite.config.ts`, so it is covered.
+- `packages/explorer/vite.config.ts`: `weslStaticPlugin(fileURLToPath(new URL('./wesl.toml', import.meta.url)))` ahead of `react()`.
+- Root `vitest.config.ts`: `plugins: [weslStaticPlugin('packages/explorer/wesl.toml')]`. This is gotcha #4: Vitest does not inherit Vite's plugins. The explorer workspace's own `vitest` reads `vite.config.ts`, so it is covered.
 
 Port the toml's header comment (why `?static`, not `?link`) trimmed to the budget.
 
