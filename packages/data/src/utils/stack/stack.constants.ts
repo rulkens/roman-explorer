@@ -6,3 +6,8 @@ export const SKY_MATCH_STRIDE = 31;
 export const SKY_MATCH_MIN_SAMPLES = 1000;
 /** Spreads (visit, input) into one number key; an input index is a u16. */
 export const NODE_KEY_BASE = 65536;
+/**
+ * px. In Orion 083m06x39y56 F158 a donor's residual near the chosen visit's coverage edge is biased up to
+ * 0.07 MJy/sr and flat (±0.003) beyond 32 px. 4 px at L3, 1 px at L5.
+ */
+export const BLEND_MARGIN_PX = 32;

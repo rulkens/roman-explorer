@@ -210,10 +210,10 @@ export const BLEND_MARGIN_PX = 32;
 ```
 The caller passes `SMALL_HOLE_MAX_PX` as `speckMaxPx`: a gap is anything the hole pass would not fill as a dropout.
 
-- [ ] Test `featherWeights fades a weight to the gap by smoothstep over the margin and leaves it whole beyond`. A 1×40 row of weight 1, NaN at x < 10 (edge-joined), margin 8. Expect 0 at x < 10, smoothstep(d/8) at x = 10..17 (d = x − 9), and 1 from x = 18.
-- [ ] Test `featherWeights zeroes a speck's own pixels and feathers nothing around it` (a 2×2 NaN island with `speckMaxPx` 6: its neighbours keep weight 1).
-- [ ] Test `featherWeights feathers around an enclosed gap as around an edge-joined one` (a 7-px enclosed NaN island: a pixel at distance 1 gets smoothstep(1/8)).
-- [ ] Verify, commit.
+- [x] Test `featherWeights fades a weight to the gap by smoothstep over the margin and leaves it whole beyond`. A 1×40 row of weight 1, NaN at x < 10 (edge-joined), margin 8. Expect 0 at x < 10, smoothstep(d/8) at x = 10..17 (d = x − 9), and 1 from x = 18.
+- [x] Test `featherWeights zeroes a speck's own pixels and feathers nothing around it` (a 2×2 NaN island with `speckMaxPx` 6: its neighbours keep weight 1).
+- [x] Test `featherWeights feathers around an enclosed gap as around an edge-joined one` (a 7-px enclosed NaN island: a pixel at distance 1 gets smoothstep(1/8)).
+- [x] Verify, commit.
 
 ### Task 7: The stack · review: yes
 
