@@ -74,7 +74,7 @@ packages/explorer/src/
 - `showPlanSaga` stops calling `showPreviewsSaga` (`showPlanSaga.ts:47`), and its doc loses the preview sentences.
 - `streamLevelsSaga` starts its run at `done 0, failed 0, total 0` and no longer reads the previews' counts (`streamLevelsSaga.ts:143-152`). Before, `showPreviewsSaga`'s first `mosaicProgress` was what reset the counts.
 - `loadingText` drops ` · previews shown` (`MosaicStatus.constants.ts:3-4`).
-- `mosaic.constants.ts` keeps only `MAX_MOSAIC_SKYCELLS` and `MAX_FLOAT_SKYCELLS`. `mosaicOverlay.constants.ts` loses `PREVIEW_CORE_INSET`, `PREVIEW_LOW_PERCENT`, `PREVIEW_HIGH_PERCENT` and `PREVIEW_SPREAD` (`:16-29`).
+- `mosaic.constants.ts` keeps only `MAX_MOSAIC_SKYCELLS` and `MAX_FULL_RES_TILES`. `mosaicOverlay.constants.ts` loses `PREVIEW_CORE_INSET`, `PREVIEW_LOW_PERCENT`, `PREVIEW_HIGH_PERCENT` and `PREVIEW_SPREAD` (`:16-29`).
 
 **The layer record:** the `preview` word at byte 28 becomes unused padding. Neither `packDisplay` nor the WGSL struct shifts any offset: the layout table in `overlayShaders.constants.ts` names it padding, and the `isPreview` select in `accumulate.wgsl:31-34` becomes the chunk gutter only.
 
@@ -91,7 +91,7 @@ packages/explorer/src/
 **Contract:**
 ```ts
 // packages/data/src/utils/levels/levels.constants.ts
-/** The finest level a selection above MAX_FLOAT_SKYCELLS draws, and the coarsest a preview build drops: L3–L5 are the preview. */
+/** The finest level a selection above MAX_FULL_RES_TILES draws, and the coarsest a preview build drops: L3–L5 are the preview. */
 export const PREVIEW_FINEST_LEVEL = 3;
 
 export type MosaicPlan =
@@ -105,11 +105,11 @@ export function areaCoadds(skycells: Skycell[]): Set<string>; // the plan argume
 ```
 
 **Behaviour:**
-- `planMosaic` sets `finestLevel = tiles.length > MAX_FLOAT_SKYCELLS ? PREVIEW_FINEST_LEVEL : 0`. It counts tiles, as `streamsFloats` did, not raw skycells.
+- `planMosaic` sets `finestLevel = tiles.length > MAX_FULL_RES_TILES ? PREVIEW_FINEST_LEVEL : 0`. It counts tiles, as `streamsFloats` did, not raw skycells.
 - `targetLevel` clamps to `[finestLevel, levels - 1]` (`targetLevel.ts:13`).
 - `mosaicSignature` includes `finestLevel`.
 - `showPlanSaga` streams every 'ok' plan with tiles: `streamsFloats` goes from it (`showPlanSaga.ts:49`, and build-progress's `floats` local) and from `areaCoadds.ts:11`.
-- The `MAX_FLOAT_SKYCELLS` comment says "above this, the plan draws from `PREVIEW_FINEST_LEVEL`".
+- The `MAX_FULL_RES_TILES` comment says "above this, the plan draws from `PREVIEW_FINEST_LEVEL`".
 - `drawableLevel` needs no change: levels finer than `finestLevel` are never resident, so it settles on L3.
 
 - [ ] Test `targetLevel stops at the plan's finest level` (hand case: a view whose screen pixel equals the manifest's pixel → 0 with `finestLevel` 0 and 3 with `finestLevel` 3).
@@ -308,7 +308,7 @@ export type MosaicPlan =
 
 **Rules:**
 - The candidate tiles are as today: skycells with at least one mix filter.
-- At `MAX_FLOAT_SKYCELLS` candidates or fewer, nothing changes (`finestLevel` 0, `striped` empty).
+- At `MAX_FULL_RES_TILES` candidates or fewer, nothing changes (`finestLevel` 0, `striped` empty).
 - Above it, `finestLevel` is `PREVIEW_FINEST_LEVEL`, and each tile keeps only layers whose entry has `hasPreview`. A tile left with no layers goes into `striped` as its `Skycell`.
 - A skycell with some mix filters previewed draws what it has, as a skycell missing a filter does today.
 - A skycell with none of the mix filters gets neither a tile nor a stripe.

@@ -111,14 +111,7 @@ export async function groupOnce(
         firstRecord: 0,
         luminanceCount: luminance.length,
         sourceGroup: (k) =>
-            memberBindGroup(
-                device,
-                textures,
-                sources[k],
-                k,
-                accumulate.getBindGroupLayout(1),
-                records,
-            ),
+            memberBindGroup(textures, sources[k], k, accumulate.getBindGroupLayout(1), records),
         sourceMesh: () => quad,
     });
     outputOnto(device, encoder, output, displayRow, resolved, target);

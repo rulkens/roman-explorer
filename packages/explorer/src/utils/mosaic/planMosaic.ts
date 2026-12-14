@@ -3,7 +3,7 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import { PREVIEW_FINEST_LEVEL } from '@roman-explorer/data/utils/levels/levels.constants';
 import type { MosaicLayer } from '../../@types/mosaic/MosaicLayer';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
-import { MAX_FLOAT_SKYCELLS, MAX_MOSAIC_SKYCELLS } from './mosaic.constants';
+import { MAX_FULL_RES_TILES, MAX_MOSAIC_SKYCELLS } from './mosaic.constants';
 
 /**
  * Which coadds to draw for these skycells, one per mixed filter, and from which level; over MAX_MOSAIC_SKYCELLS
@@ -21,6 +21,6 @@ export function planMosaic(skycells: Skycell[], filters: FilterId[]): MosaicPlan
     const tiles = skycells
         .map((cell) => ({ name: cell.name, corners: cell.corners, layers: layers(cell) }))
         .filter((tile) => tile.layers.length > 0);
-    const finestLevel = tiles.length > MAX_FLOAT_SKYCELLS ? PREVIEW_FINEST_LEVEL : 0;
+    const finestLevel = tiles.length > MAX_FULL_RES_TILES ? PREVIEW_FINEST_LEVEL : 0;
     return { status: 'ok', finestLevel, tiles };
 }

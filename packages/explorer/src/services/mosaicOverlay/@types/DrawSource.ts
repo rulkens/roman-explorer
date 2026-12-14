@@ -1,6 +1,5 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
-import type { SceneCell } from '../../../@types/overlay/SceneCell';
 import type { SceneCoadd } from '../../../@types/overlay/SceneCoadd';
 
 /**
@@ -10,6 +9,5 @@ import type { SceneCoadd } from '../../../@types/overlay/SceneCoadd';
 export type DrawSource = {
     id: string;
     coadd: SceneCoadd;
-    cell: SceneCell;
     chunk: { key: ChunkKey; manifest: LevelManifest };
 };

@@ -5,7 +5,6 @@ import { SATURATED_RIM_MIN } from './source.constants';
  * Indices (ascending) of the NaN pixels that are saturated, not missing. A coadd writes NaN for no coverage (the
  * NaN joined to the image edge), for saturated star cores, and for masked pixels; a core sits in bright wings,
  * so an enclosed island counts when the median of its finite rim reaches SATURATED_RIM_MIN.
- * The explorer's twin over preview PNGs is `noDataMask`.
  */
 export function saturatedPixels({ width, height, data }: LevelImage): number[] {
     const seen = new Uint8Array(width * height);

@@ -54,14 +54,7 @@ export function accumulateOnce(
     pass.setIndexBuffer(quad.indices, 'uint32');
     const textures = createTextures(device);
     members.forEach((member, k) => {
-        const draw = memberBindGroup(
-            device,
-            textures,
-            member,
-            k,
-            pipeline.getBindGroupLayout(1),
-            records,
-        );
+        const draw = memberBindGroup(textures, member, k, pipeline.getBindGroupLayout(1), records);
         pass.setBindGroup(1, draw, [k * RECORD_STRIDE_BYTES]);
         pass.drawIndexed(quad.indexCount);
     });

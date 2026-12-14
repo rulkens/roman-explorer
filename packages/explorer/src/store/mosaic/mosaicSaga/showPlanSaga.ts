@@ -3,6 +3,7 @@ import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
 import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { MosaicPlan } from '../../../@types/mosaic/MosaicPlan';
+import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { areaCoadds } from '../../../utils/mosaic/areaCoadds';
 import { planCoadds } from '../../../utils/mosaic/planCoadds';
 import { recordsInArea } from '../../../utils/mosaic/recordsInArea';
@@ -14,6 +15,7 @@ import { mosaicCapped, mosaicCleared, mosaicReady } from '../actions';
 import { currentMixSaga } from './currentMixSaga';
 import { currentSkycellsSaga } from './currentSkycellsSaga';
 import { streamLevelsSaga } from './streamLevelsSaga';
+import { chunksFinerThan } from './utils/chunksFinerThan';
 import { residentInScene } from './utils/residentInScene';
 import { withManifests } from './utils/withManifests';
 
@@ -43,7 +45,12 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     known.byFileSet = recordsInArea(known.byFileSet, area);
     const scene = withManifests(planned, known.byFileSet);
     yield call(overlay.setScene, scene);
-    resident.ids = residentInScene(resident.ids, scene);
+    // setScene keeps a coadd's textures at every level; a plan from a coarser level would draw its stale fine ones
+    // beside coarse neighbours, so they go.
+    const kept = residentInScene(resident.ids, scene);
+    const finer = chunksFinerThan(kept, plan.finestLevel);
+    if (finer.length > 0) yield call(overlay.evict, finer.map(chunkKeyOf));
+    resident.ids = kept.filter((id) => !finer.includes(id));
     // A new selection can change the area's default mix without any display writer.
     const mix = yield* currentMixSaga();
     const display: MosaicDisplay = yield select(selectMosaicDisplay, mix);

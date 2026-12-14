@@ -9,7 +9,7 @@ Owner rulings are marked **owner**. Calls the owner did not make are marked *con
 
 ## Intent
 
-**Person and job.** A visitor selects a wide area: more than `MAX_FLOAT_SKYCELLS` (16, in `packages/explorer/src/utils/mosaic/mosaic.constants.ts`) skycells. They should see it in colour, made the same way as a full-resolution view, so the overview is worth looking at.
+**Person and job.** A visitor selects a wide area: more than `MAX_FULL_RES_TILES` (16, in `packages/explorer/src/utils/mosaic/mosaic.constants.ts`) skycells. They should see it in colour, made the same way as a full-resolution view, so the overview is worth looking at.
 
 **Why.** Above 16 skycells the explorer shows MAST's quick-look PNGs.
 - **owner:** they are "crap and can't really be properly used".

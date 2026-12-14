@@ -23,12 +23,6 @@ export const NAN_BILINEAR_TEXTURE = [1, NaN, 3, 5];
 export const ALL_NAN_TEXTURE = [NaN, NaN, NaN, NaN];
 /** Texel (1, 0) is saturated: its tap must count as the layer's white point, not as no data. */
 export const SATURATED_TEXTURE = [1, Infinity, 3, 5];
-/** nan-bilinear-f16: the f16 bits of 1, NaN, +Infinity and 5 as a level chunk's r16float, both edge cases at once. */
-export const NAN_BILINEAR_F16_BITS = [0x3c00, 0x7e00, 0x7c00, 0x4500];
-/** The same texels as numbers (f16 holds each exactly), for the hand value. */
-export const NAN_BILINEAR_F16_VALUES = [1, NaN, Infinity, 5];
-/** f16 NaN: the gutter ring of the f16 case. */
-export const F16_NAN_BITS = 0x7e00;
 export const CHECK_TARGET_PX = 4;
 /** Its uv (0.375) lies between all four taps, none with weight 0. */
 export const CHECK_TEXEL: Vec2 = [1, 1];
