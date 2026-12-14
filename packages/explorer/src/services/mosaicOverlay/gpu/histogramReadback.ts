@@ -9,15 +9,15 @@ import { outputHistogramOf } from '../utils/outputHistogramOf';
  * a map is pending, so the frame loop never waits. Emits only a histogram that differs from the last it emitted.
  */
 export function createHistogramReadback(device: GPUDevice) {
-    const HISTOGRAM_BYTES = HISTOGRAM_WORDS * 4;
+    const size = HISTOGRAM_WORDS * Uint32Array.BYTES_PER_ELEMENT;
     const bins = device.createBuffer({
         label: 'output-histogram-bins',
-        size: HISTOGRAM_BYTES,
+        size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
     });
     const staging = device.createBuffer({
         label: 'output-histogram-staging',
-        size: HISTOGRAM_BYTES,
+        size,
         usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
     const listeners = new Set<(histogram: OutputHistogram) => void>();
@@ -45,7 +45,7 @@ export function createHistogramReadback(device: GPUDevice) {
         poll(now: number) {
             if (!drawn || pending || now - lastCopy < READBACK_INTERVAL_MS) return;
             const encoder = device.createCommandEncoder({ label: 'output-histogram-copy' });
-            encoder.copyBufferToBuffer(bins, 0, staging, 0, HISTOGRAM_BYTES);
+            encoder.copyBufferToBuffer(bins, 0, staging, 0, size);
             device.queue.submit([encoder.finish()]);
             drawn = false;
             pending = true;
@@ -55,7 +55,9 @@ export function createHistogramReadback(device: GPUDevice) {
         },
         subscribe(listener: (histogram: OutputHistogram) => void) {
             listeners.add(listener);
-            return () => listeners.delete(listener);
+            // A new listener gets the next reading even when it equals one emitted before it subscribed.
+            lastWords = [];
+            return () => void listeners.delete(listener);
         },
     };
 }

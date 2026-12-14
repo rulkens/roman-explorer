@@ -252,7 +252,7 @@ export function outputOnto(…as today…): ReturnType<typeof createHistogramRea
 - [ ] The eight parity rows pass, and `weslNames` and `shaderFolderShape` pass.
 - [ ] `npm run gpu-check`: the five new cases pass and every existing case passes unchanged (they now bind and clear the bins).
 - [ ] `frame-cost` on `main` and on this commit, same machine: record both medians (fov 0.5° and 0.05°) in the task report and later the PR. Over +1 ms at fov 0.5° → stop and report to the coordinator with the numbers (owner ruling 5; the count-word fallback in spec Risks is a contract change).
-- [x] Verify. Commit.
+- [ ] Verify. Commit.
 
 ### Task 6: The overlay's `setInspect` and `subscribe` · review: yes
 
@@ -390,7 +390,7 @@ export function clipShare(share: number): string;
 - [ ] Test `clipShare reads none, a trace and one decimal`: 0 → "0 %", 0.0004 → "<0.1 %", 0.001 → "0.1 %" (the trace boundary is a classifier), 0.0123 → "1.2 %", 1 → "100.0 %" (each with U+00A0 before "%").
 - [ ] Browser check (headless GPU Chromium, renderer logged), screenshots at 1728 and 400 wide of every state in the brief, each looked at; the ui-ux.md "Before you commit" list worked through, one line per item. The live path: select an area with a preset, see the histogram move while panning and while dragging a look slider; pin blacks, see blue on the sky; hover whites, see red, leave, see it go; collapse with a pin on; clear the selection and see the panel go.
 - [ ] Remove one thing (ui-ux step 8) and say what.
-- [x] Verify. Commit.
+- [ ] Verify. Commit.
 
 ---
 

@@ -15,6 +15,7 @@ describe('outputHistogramOf', () => {
         const histogram = outputHistogramOf(words);
         expect(histogram.total).toBe(10);
         expect(histogram.bins.red[128]).toBe(5);
+        expect(histogram.bins.green[200]).toBe(6);
         expect(histogram.bins.blue[10]).toBe(10);
         expect(histogram.bins.red[255]).toBe(3);
         expect(histogram.clip).toEqual({ shadows: 0.4, highlights: 0.3 });
