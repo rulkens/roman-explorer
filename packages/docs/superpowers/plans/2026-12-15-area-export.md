@@ -296,10 +296,10 @@ contrast's base window brings its own pad (Task 2), so it adds nothing here. `ex
 `visibleChunks(manifest, windowView(view, window), level)` per frame view, for coadds with a manifest whose filter is
 in `filters`. `renderWindow` is pinned by Task 7's `tile-seams`, not by a unit test.
 
-- [ ] Test `exportChunks: a filter stage wants only its filter's chunks`: a scene of two coadds (F106, F158) with hand-built manifests; filters `[F158]` → only F158 keys.
-- [ ] Test `exportChunks: a chunk two frame views both touch is listed once`.
-- [ ] Test `exportChunks: tiles of a rotated, high-dec frame want every chunk the whole frame shows`: frame at dec 60°, rotation 25°, fov wide enough to span several chunks; the union over a 3 × 2 tiling's `renderWindow`s ⊇ the chunks with a pixel projecting inside the frame (`visibleChunks` of the whole frame over-reaches to its diagonal circle) (`windowView` keeps the frame's rotation at a shifted centre, so a corner chunk could drop).
-- [ ] Verify. Commit.
+- [x] Test `exportChunks: a filter stage wants only its filter's chunks`: a scene of two coadds (F106, F158) with hand-built manifests; filters `[F158]` → only F158 keys.
+- [x] Test `exportChunks: a chunk two frame views both touch is listed once`.
+- [x] Test `exportChunks: tiles of a rotated, high-dec frame want every chunk the whole frame shows`: frame at dec 60°, rotation 25°, fov wide enough to span several chunks; the union over a 3 × 2 tiling's `renderWindow`s ⊇ the chunks with a pixel projecting inside the frame (`visibleChunks` of the whole frame over-reaches to its diagonal circle) (`windowView` keeps the frame's rotation at a shifted centre, so a corner chunk could drop).
+- [x] Verify. Commit.
 
 ### Task 7: The tile reader and the seam check · review: yes
 
@@ -326,9 +326,9 @@ noise (radius 10″), balance on, and members whose coverage is partial along on
 | `tile-seams` | the frame rendered whole, and as 3 × 2 tiles each rendered over `renderWindow` and cropped, agree within 2⁻¹⁰ per channel at every pixel |
 | `tile-seams-control` | the same tiles rendered with no margin (window = tile) differ from the whole frame by more than 2⁻¹⁰ somewhere within the margin of an inner edge: the check bites |
 
-- [ ] The two cases pass; every other gpu-check case unchanged.
-- [ ] No unit test for the reader: GPU and readback; `tile-seams` and the Task 15 smoke cover it.
-- [ ] Verify. Commit.
+- [x] The two cases pass; every other gpu-check case unchanged.
+- [x] No unit test for the reader: GPU and readback; `tile-seams` and the Task 15 smoke cover it.
+- [x] Verify. Commit.
 
 ### Task 8: The TIFF set · review: yes
 

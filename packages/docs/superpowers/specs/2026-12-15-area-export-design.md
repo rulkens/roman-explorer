@@ -477,6 +477,9 @@ Per testing.md: hand-computed values, round trips and independent properties; no
   about 1460 px per side. A 2048 tile renders a ~4.96k window (under the 8192 texture limit), about 885 MB of targets on the export device, and about 5.9× the tile's pixels drawn. At L1 the margin
   halves (~730 px, a ~3.5k window, ~440 MB). If the device refuses, lower `EXPORT_TILE_PX`; a fill drawn from a
   coarser view of its own would remove the cost and is out of scope here.
+- **Per-window draw culling is not seam-tested.** `tile-seams` draws through `checkDraws`, whose plan ignores the
+  window; `sceneDraws`' culling (`planDraws` over `windowView`) is covered only on the fetch side (`exportChunks`'
+  cover test) and by the smoke. The GPU tolerance sits at 0.63 of 2⁻¹⁰ on Apple metal-3; another GPU may run closer.
 - **PSB correctness.** A wrong offset or a wrong `SoCo` byte makes Photoshop refuse the file or drop the fill. The
   coverage property, the hand table and the owner's fixture are the three guards. Photoshop is the final check (DoD).
 - **Closing a multi-GB file.** Chromium writes to a swap file and moves it on `close()`, which can take a while for
