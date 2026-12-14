@@ -37,7 +37,7 @@ async function readHead(coadd: CoaddRef, reader: RangeReader, arrays: readonly V
 /**
  * Range-reads each visit's head, then the `arrays` blocks of every visit in turn. Heads come first so
  * `report.read`'s total is every block of every visit, and `read` counts on across them, and so a visit
- * whose shape or WCS differs from the first's throws before any block is read.
+ * whose WCS differs from the first's throws before any block is read.
  */
 export async function readVisitBlocks(
     visits: readonly CoaddRef[],
@@ -50,14 +50,7 @@ export async function readVisitBlocks(
     // Stacking is per pixel, with no resampling: every visit must sit on the first one's grid.
     const [first] = heads;
     for (const { coadd, tree } of heads.slice(1)) {
-        const same = (a: readonly number[], b: readonly number[]) => a.every((v, i) => v === b[i]);
-        const { shape, wcs } = first.tree;
-        if (
-            !same(tree.shape, shape) ||
-            !same(tree.wcs.crval, wcs.crval) ||
-            !same(tree.wcs.crpix, wcs.crpix) ||
-            !same(tree.wcs.cd, wcs.cd)
-        )
+        if (JSON.stringify(tree.wcs) !== JSON.stringify(first.tree.wcs))
             throw new Error(
                 `${coadd.fileSetName}: its grid differs from ${first.coadd.fileSetName}'s; visits stack only on one grid`,
             );
