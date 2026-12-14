@@ -52,7 +52,7 @@ export const HISTOGRAM_CLIP_WORDS: Record<ClipSide, number> = {
     shadows: 3 * HISTOGRAM_LEVELS,
     highlights: 3 * HISTOGRAM_LEVELS + 1,
 };
-/** The least time between histogram readbacks: a read costs a GPU stall's worth of latency, and a chart needs no more. */
+/** The least time between histogram readbacks: a chart reads well at 4 Hz, and each read is a copy, a map and a store put. */
 export const READBACK_INTERVAL_MS = 250;
 /** Draw records the layer buffer holds before it first grows (doubling). */
 export const INITIAL_DRAW_CAPACITY = 64;
