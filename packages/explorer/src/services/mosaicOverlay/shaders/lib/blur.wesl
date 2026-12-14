@@ -21,8 +21,8 @@ fn blurReach(sigmaPx: f32) -> i32 {
 
 // Keep this expression order: gpu-check pins the f32 rounding it compiles to.
 fn gaussianWeight(step: i32, sigmaPx: f32) -> f32 {
-    let x = f32(step) / sigmaPx;
-    return exp(-0.5 * x * x);
+    let offsetSigmas = f32(step) / sigmaPx;
+    return exp(-0.5 * offsetSigmas * offsetSigmas);
 }
 
 fn outsideTexture(tex: texture_2d<f32>, texel: vec2i) -> bool {

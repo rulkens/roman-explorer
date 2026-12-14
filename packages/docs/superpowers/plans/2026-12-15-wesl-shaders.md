@@ -296,8 +296,8 @@ Watch for the WESL parser rejecting today's `};` after a struct. If it does, dro
 
 **Landmine:** a rename must not shadow a global the function later reads. In a fragment file `display` is the binding, so a local there needs another name. gpu-check is the guard.
 
-- [ ] Rename. A throwaway run of skymap's `weslNames` regex over the root reports 0 (Task 9 makes it permanent).
-- [ ] Gates. Commit.
+- [x] Rename. A throwaway run of skymap's `weslNames` regex over the root reports 0 (Task 9 makes it permanent).
+- [x] Gates. Commit.
 
 ### Task 9: Convention tests
 

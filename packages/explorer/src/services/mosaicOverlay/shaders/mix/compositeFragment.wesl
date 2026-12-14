@@ -11,10 +11,10 @@ import package::mix::io::{CompositeOut, FullscreenOut, Group};
 @group(1) @binding(0) var<uniform> record: Group;
 
 @fragment fn fs(in: FullscreenOut) -> CompositeOut {
-    let s = textureLoad(members, vec2i(in.pos.xy), 0);
-    if (s.g <= 0.0) {
+    let groupTexel = textureLoad(members, vec2i(in.pos.xy), 0);
+    if (groupTexel.g <= 0.0) {
         discard;
     }
-    let g = groupContribution(s.rgb, record.weight, display);
-    return CompositeOut(g.sum, g.softness, s.a / s.g);
+    let contribution = groupContribution(groupTexel.rgb, record.weight, display);
+    return CompositeOut(contribution.sum, contribution.softness, groupTexel.a / groupTexel.g);
 }

@@ -6,12 +6,12 @@ import package::lib::blur::{BlurFrame, blurReach, gaussianWeight, texelOrZero};
 @group(0) @binding(1) var source: texture_2d<f32>;
 
 fn blur(pos: vec2f, along: vec2i) -> vec4f {
-    let at = vec2i(pos);
+    let centre = vec2i(pos);
     let sigma = frame.sigmaPx;
     let reach = blurReach(sigma);
     var sum = vec4f(0.0);
-    for (var i = -reach; i <= reach; i++) {
-        sum += gaussianWeight(i, sigma) * texelOrZero(source, at + along * i);
+    for (var offset = -reach; offset <= reach; offset++) {
+        sum += gaussianWeight(offset, sigma) * texelOrZero(source, centre + along * offset);
     }
     return sum;
 }

@@ -10,9 +10,9 @@ struct Corner { anchor: vec3f, offset: vec3f };
 @group(0) @binding(1) var<storage, read> corners: array<Corner>;
 @group(0) @binding(2) var<storage, read_write> clip: array<vec2f>;
 
-@compute @workgroup_size(PROBE_WORKGROUP) fn probe(@builtin(global_invocation_id) id: vec3u) {
-    if (id.x >= arrayLength(&clip)) {
+@compute @workgroup_size(PROBE_WORKGROUP) fn probe(@builtin(global_invocation_id) invocation: vec3u) {
+    if (invocation.x >= arrayLength(&clip)) {
         return;
     }
-    clip[id.x] = skyToClip(view, corners[id.x].anchor, corners[id.x].offset).xy;
+    clip[invocation.x] = skyToClip(view, corners[invocation.x].anchor, corners[invocation.x].offset).xy;
 }

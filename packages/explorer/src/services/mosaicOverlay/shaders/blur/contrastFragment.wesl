@@ -8,21 +8,21 @@ import package::lib::pixel::logLuma;
 @group(0) @binding(0) var<uniform> frame: BlurFrame;
 @group(0) @binding(1) var source: texture_2d<f32>;
 
-fn logLumaTap(at: vec2i) -> vec4f {
-    if (outsideTexture(source, at)) {
+fn logLumaTap(texel: vec2i) -> vec4f {
+    if (outsideTexture(source, texel)) {
         return vec4f(0.0);
     }
-    let t = textureLoad(source, at, 0);
-    return vec4f(t.a * logLuma(t.rgb), t.a, 0.0, 0.0);
+    let shown = textureLoad(source, texel, 0);
+    return vec4f(shown.a * logLuma(shown.rgb), shown.a, 0.0, 0.0);
 }
 
 fn blur(pos: vec2f, along: vec2i) -> vec4f {
-    let at = vec2i(pos);
+    let centre = vec2i(pos);
     let sigma = frame.sigmaPx;
     let reach = blurReach(sigma);
     var sum = vec4f(0.0);
-    for (var i = -reach; i <= reach; i++) {
-        sum += gaussianWeight(i, sigma) * logLumaTap(at + along * i);
+    for (var offset = -reach; offset <= reach; offset++) {
+        sum += gaussianWeight(offset, sigma) * logLumaTap(centre + along * offset);
     }
     return sum;
 }

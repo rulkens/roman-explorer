@@ -17,22 +17,23 @@ import package::lib::sampling::sampleFinite;
 
 @fragment fn fs(in: VOut) -> AccumulateOut {
     let background = dot(layer.background, vec3f(1.0, in.uv - 0.5));
-    // A saturated pixel is the raw value whose n below is the stretch's white: drawn white, not as a hole.
+    // A saturated pixel is the raw value whose normalised value is the stretch's white: drawn white, not as a hole.
     let saturated = rawAt(display.white, layer.sky + background, layer.spread, layer.filterGain);
-    let s = sampleFinite(values, mask, in.uv, GUTTER_PX, saturated);
-    if (s.y <= 0.0) {
+    let sampled = sampleFinite(values, mask, in.uv, GUTTER_PX, saturated);
+    if (sampled.y <= 0.0) {
         discard;
     }
-    let v = s.x - background;
-    var n = normalisedSample(v, layer.sky, layer.spread, layer.filterGain);
+    let value = sampled.x - background;
+    var normalised = normalisedSample(value, layer.sky, layer.spread, layer.filterGain);
+    let ungained = normalisedSample(value, layer.sky, layer.spread, 1.0);
     if (display.fade == FADE_ON && hasSigma(layer.fadeSigma)) {
         // The fade reads the ungained sample against the filter's own noise.
-        n *= smoothstep(0.0, display.fadeK, normalisedSample(v, layer.sky, layer.spread, 1.0) / layer.fadeSigma);
+        normalised *= smoothstep(0.0, display.fadeK, ungained / layer.fadeSigma);
     }
-    let sample = memberSample(n, layer.stretchSigma, display);
+    let sample = memberSample(normalised, layer.stretchSigma, display);
     // Colour SNR for the chroma fade: the ungained sample against the drawn level's σ, capped so a sum stays finite in
     // half floats; a filter without σ claims the cap, so it never greys its group.
-    let snr = clamp(normalisedSample(v, layer.sky, layer.spread, 1.0) / layer.fadeSigma, -CHROMA_SNR_CAP, CHROMA_SNR_CAP);
+    let snr = clamp(ungained / layer.fadeSigma, -CHROMA_SNR_CAP, CHROMA_SNR_CAP);
     let colourSnr = select(CHROMA_SNR_CAP, snr, hasSigma(layer.fadeSigma));
-    return AccumulateOut(vec4f(sample, colourSnr), vec4f(layer.luminance * sample, s.z));
+    return AccumulateOut(vec4f(sample, colourSnr), vec4f(layer.luminance * sample, sampled.z));
 }

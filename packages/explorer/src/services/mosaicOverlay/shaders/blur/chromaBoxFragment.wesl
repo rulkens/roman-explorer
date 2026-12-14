@@ -17,34 +17,34 @@ import package::lib::pixel::confidence;
 // The main view's luminance target: a is Σ sat, its draws' feathered core weights.
 @group(0) @binding(2) var luminance: texture_2d<f32>;
 
-fn screenTexel(at: vec2i) -> vec4f {
-    if (outsideTexture(source, at)) {
+fn screenTexel(texel: vec2i) -> vec4f {
+    if (outsideTexture(source, texel)) {
         return vec4f(0.0);
     }
-    let t = textureLoad(source, at, 0);
-    let sat = min(textureLoad(luminance, at, 0).a, 1.0);
-    return vec4f(t.rgb, dot(t.rgb, LUMA)) * confidence(t.a) * (1.0 - sat);
+    let shown = textureLoad(source, texel, 0);
+    let sat = min(textureLoad(luminance, texel, 0).a, 1.0);
+    return vec4f(shown.rgb, dot(shown.rgb, LUMA)) * confidence(shown.a) * (1.0 - sat);
 }
 
 @fragment fn fsAcross(in: FullscreenOut) -> @location(0) vec4f {
-    let f = i32(coarse.x);
-    let at = vec2i(in.pos.xy);
+    let factor = i32(coarse.x);
+    let texel = vec2i(in.pos.xy);
     var sum = vec4f(0.0);
-    for (var i = 0; i < f; i++) {
-        sum += screenTexel(vec2i(at.x * f + i, at.y));
+    for (var offset = 0; offset < factor; offset++) {
+        sum += screenTexel(vec2i(texel.x * factor + offset, texel.y));
     }
-    return sum / f32(f);
+    return sum / f32(factor);
 }
 
 @fragment fn fsDown(in: FullscreenOut) -> @location(0) vec4f {
-    let f = i32(coarse.x);
-    let at = vec2i(in.pos.xy);
+    let factor = i32(coarse.x);
+    let texel = vec2i(in.pos.xy);
     var sum = vec4f(0.0);
-    for (var j = 0; j < f; j++) {
-        let s = vec2i(at.x, at.y * f + j);
-        if (!outsideTexture(source, s)) {
-            sum += textureLoad(source, s, 0);
+    for (var offset = 0; offset < factor; offset++) {
+        let stripTexel = vec2i(texel.x, texel.y * factor + offset);
+        if (!outsideTexture(source, stripTexel)) {
+            sum += textureLoad(source, stripTexel, 0);
         }
     }
-    return sum / f32(f);
+    return sum / f32(factor);
 }

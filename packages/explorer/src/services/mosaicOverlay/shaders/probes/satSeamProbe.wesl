@@ -11,8 +11,8 @@ import package::lib::sampling::sampleFinite;
 @group(0) @binding(15) var<uniform> heights: vec4f;
 
 @compute @workgroup_size(1) fn probe() {
-    for (var k = 0; k < 2; k++) {
-        sats[2 * k] = sampleFinite(chunkA, maskA, vec2f(1.0, heights[k]), GUTTER_PX, 1.0).z;
-        sats[2 * k + 1] = sampleFinite(chunkB, maskB, vec2f(0.0, heights[k]), GUTTER_PX, 1.0).z;
+    for (var row = 0; row < 2; row++) {
+        sats[2 * row] = sampleFinite(chunkA, maskA, vec2f(1.0, heights[row]), GUTTER_PX, 1.0).z;
+        sats[2 * row + 1] = sampleFinite(chunkB, maskB, vec2f(0.0, heights[row]), GUTTER_PX, 1.0).z;
     }
 }
