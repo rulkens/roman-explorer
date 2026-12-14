@@ -97,6 +97,9 @@ function levelsMiddleware(
     // A 500 body or a log line names the cache folder, never its absolute path.
     const reasonOf = (error: unknown) =>
         (error instanceof Error ? error.message : String(error)).replaceAll(root, CACHE_LABEL);
+    // The one test of a whole set: if build() skipped by one test and the chunk route built by
+    // another, a set they disagree on would loop 202 -> done forever.
+    const whole = (fileSetName: string) => store.hasLevel(fileSetName, 0);
     async function build(coadd: CoaddRef) {
         const { fileSetName } = coadd;
         const started = performance.now();
@@ -108,7 +111,7 @@ function levelsMiddleware(
             // A request that saw no full set just before a build landed it must not start a second
             // one; a partial set (a preview's coarse levels) builds in full.
             const cached = await store.readManifest(fileSetName);
-            if (cached && (await store.hasLevel(fileSetName, 0))) {
+            if (cached && (await whole(fileSetName))) {
                 board.done(fileSetName);
                 return cached;
             }
@@ -182,8 +185,9 @@ function levelsMiddleware(
                 ? wait(req, res)
                 : send(req, res, 404, 'text/plain', '');
         // A level a partial set lacks is wanted by a small selection: build the whole pyramid.
-        if (route.kind === 'chunk' && !(await store.hasLevel(fileSetName, route.key.level)))
-            return coldBuild(route.coadd, path, req, res);
+        const lacks =
+            route.kind === 'chunk' && !(await store.hasLevel(fileSetName, route.key.level));
+        if (lacks && !(await whole(fileSetName))) return coldBuild(route.coadd, path, req, res);
         const read =
             route.kind === 'edges' ? store.readEdges(fileSetName) : store.readChunk(route.key);
         const bytes = await read.catch((error: NodeJS.ErrnoException) => {

@@ -281,3 +281,14 @@ test('a piece missing while its coadd builds answers 202, as in the swap between
     release();
     await until(async () => (await fetch(`${origin}${base}/5/0_0`)).status === 200);
 });
+
+test('a whole set missing a coarser level answers 500 and starts no build', async () => {
+    const { reader, counter } = countingReader(fakeReader(syntheticAsdf()));
+    const { root, origin } = await serveLevels(reader);
+    await builtManifest(origin);
+    const reads = counter.calls;
+    rmSync(join(root, coadd.fileSetName, 'L1'), { recursive: true });
+
+    expect((await fetch(`${origin}${base}/1/0_0`)).status).toBe(500);
+    expect(counter.calls).toBe(reads);
+});
