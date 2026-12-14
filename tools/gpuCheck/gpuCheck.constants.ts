@@ -46,9 +46,11 @@ export const CHECK_VIEW: OverlayView = {
 export const CHECK_DRAW: OverlayDraw = {
     anchor: [1, 0, 0],
     filter: 'F158',
-    fileSetName: 'check',
+    background: [0, 0, 0],
     level: 0,
 };
+/** The file set the check's chunks are uploaded under (their texture cache key). */
+export const CHECK_FILE_SET_NAME = 'check';
 /** One filter in one group, weight white; the accumulate pass writes its normalised sample unstretched. */
 export const CHECK_DISPLAY: MosaicDisplay = {
     layers: [

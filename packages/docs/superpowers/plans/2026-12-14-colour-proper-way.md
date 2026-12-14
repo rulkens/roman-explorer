@@ -147,10 +147,10 @@ export function drawBackground(display: MosaicDisplay, source: DrawSource): Vec3
 
 Accumulate evaluates `dot(layer.background, vec3f(1.0, uv - 0.5))` at both sites (the subtraction, and `rawAt` for the saturated value, `accumulate.wgsl:32` and `:37`).
 
-- [ ] Test `drawBackground is the coadd's offset with no slope` (offsets `{a: 0.3}` → `[0.3, 0, 0]`; a coadd without an offset → `[0, 0, 0]`).
-- [ ] Test `packDisplay writes a draw's background at bytes 16–27 and leaves 12 as padding` (it pins the WGSL's layout).
-- [ ] `gpu-check` passes unchanged; `seam-check` passes all five modes on both fields (identical pixels).
-- [ ] Verify. Commit.
+- [x] Test `drawBackground is the coadd's offset with no slope` (offsets `{a: 0.3}` → `[0.3, 0, 0]`; a coadd without an offset → `[0, 0, 0]`).
+- [x] Test `packDisplay writes a draw's background at bytes 16–27 and leaves 12 as padding` (it pins the WGSL's layout).
+- [x] `gpu-check` passes unchanged; `seam-check` passes all five modes on both fields (identical pixels).
+- [x] Verify. Commit.
 
 ### Task 4: One reader for the base view · review: yes
 

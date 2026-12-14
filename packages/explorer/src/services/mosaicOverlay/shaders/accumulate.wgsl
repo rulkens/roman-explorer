@@ -3,11 +3,12 @@
 // and a group's members average, and stretches the mean.
 struct Layer {
     anchor: vec3f,
-    tileOffset: f32,
+    pad: f32,
+    // The draw's background, MJy/sr: (constant, d/du, d/dv) over the chunk's interior uv, about its centre.
+    background: vec3f,
     sky: f32,
     spread: f32,
     filterGain: f32,
-    pad: f32,
     // The filter's pooled σ over its spread (normalised, gain not applied), NaN = not pooled: one number per filter
     // and level for the whole mosaic, so softness and fade match across every boundary. The stretch takes level 0's,
     // so the softness holds at a level swap; the fade the drawn level's.
@@ -28,13 +29,14 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 }
 
 @fragment fn fs_accumulate(in: VOut) -> @location(0) vec4f {
+    let background = dot(layer.background, vec3f(1.0, in.uv - 0.5));
     // A saturated pixel is the raw value whose n below is the stretch's white: drawn white, not as a hole.
-    let saturated = rawAt(display.white, layer.sky + layer.tileOffset, layer.spread, layer.filterGain);
+    let saturated = rawAt(display.white, layer.sky + background, layer.spread, layer.filterGain);
     let s = sampleFinite(values, in.uv, CHUNK_GUTTER, saturated);
     if (s.y <= 0.0) {
         discard;
     }
-    let v = s.x - layer.tileOffset;
+    let v = s.x - background;
     var n = normalisedSample(v, layer.sky, layer.spread, layer.filterGain);
     if (display.fade == FADE_ON && hasSigma(layer.fadeSigma)) {
         // The fade reads the ungained sample against the filter's own noise.

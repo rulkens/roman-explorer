@@ -20,6 +20,7 @@ import {
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
 import { LOCAL_CONTRAST_WGSL } from '../shaders/overlayShaders.constants';
+import { drawBackground } from '../utils/drawBackground';
 import { packBlurFrame } from '../utils/packBlurFrame';
 import { packDisplay } from '../utils/packDisplay';
 import { packView } from '../utils/packView';
@@ -170,11 +171,11 @@ export function startFrameLoop(
         if (display) {
             const packed = packDisplay(
                 display,
-                sources.map(({ coadd, chunk }, k) => ({
+                sources.map((source, k) => ({
                     anchor: viewAnchor(m, gpuMeshes[k].anchor),
-                    filter: coadd.filter,
-                    fileSetName: coadd.ref.fileSetName,
-                    level: chunk.key.level,
+                    filter: source.coadd.filter,
+                    background: drawBackground(display, source),
+                    level: source.chunk.key.level,
                 })),
             );
             layerBuffer = fit(layerBuffer, sources.length);

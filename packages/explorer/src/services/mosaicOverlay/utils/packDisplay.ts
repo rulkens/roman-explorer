@@ -47,18 +47,18 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     row[29] = display.balance ? 1 : 0;
 
     const layers = new Float32Array(draws.length * RECORD_STRIDE_FLOATS);
-    draws.forEach(({ anchor, filter, fileSetName, level }, k) => {
+    draws.forEach(({ anchor, filter, background, level }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
         const spread = Math.max(layer.spread, MIN_SPREAD);
         layers.set(
             [
                 ...anchor,
-                display.offsets[fileSetName] ?? 0,
+                0,
+                ...background,
                 layer.sky,
                 spread,
                 Math.max(layer.gain, MIN_FILTER_GAIN),
-                0,
                 (layer.sigmas[0] ?? NaN) / spread,
                 (layer.sigmas[level] ?? NaN) / spread,
             ],

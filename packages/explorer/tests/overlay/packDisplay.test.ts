@@ -50,8 +50,8 @@ const display: MosaicDisplay = {
 };
 const f32 = (values: number[]) => values.map(Math.fround);
 
-// Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, tileOffset 3, sky 4,
-// spread 5, filterGain 6, padding 7, stretchSigma 8, fadeSigma 9. Group: weight 0-2. Display: three u32 words,
+// Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, padding 3, background
+// 4-6, sky 7, spread 8, filterGain 9, stretchSigma 10, fadeSigma 11. Group: weight 0-2. Display: three u32 words,
 // then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11, lumAmount 12, curveY 16-19,
 // curveM 20-23, curveY4 24, curveM4 25, contrast 26, saturation 27, vibrance 28, contrastCompress 30,
 // contrastKnee 31, contrastDetail 32.
@@ -61,28 +61,30 @@ describe('packDisplay', () => {
             {
                 anchor: [1, 2, 3],
                 filter: 'F158',
-                fileSetName: 'r_f158',
+                background: [0.02, 0, 0],
                 level: 0,
             },
             {
                 anchor: [4, 5, 6],
                 filter: 'F213',
-                fileSetName: 'r_f213',
+                background: [0, 0, 0],
                 level: 0,
             },
         ]);
         expect(layers.byteLength).toBe(2 * 256);
-        expect(Array.from(layers.subarray(0, 8))).toEqual(f32([1, 2, 3, 0.02, 0.36, 1.6, 2, 0]));
-        // A coadd with no offset measured draws none; a filter with no σ pooled writes NaN.
-        expect(Array.from(layers.subarray(64, 74))).toEqual(
-            f32([4, 5, 6, 0, 0.5, 3, 1, 0, NaN, NaN]),
+        expect(Array.from(layers.subarray(0, 10))).toEqual(
+            f32([1, 2, 3, 0, 0.02, 0, 0, 0.36, 1.6, 2]),
+        );
+        // A filter with no σ pooled writes NaN.
+        expect(Array.from(layers.subarray(64, 76))).toEqual(
+            f32([4, 5, 6, 0, 0, 0, 0, 0.5, 3, 1, NaN, NaN]),
         );
         expect(groups.byteLength).toBe(2 * 256);
         expect(Array.from(groups.subarray(0, 3))).toEqual(f32([1, 0.5, 0.25]));
         expect(Array.from(groups.subarray(64, 67))).toEqual([0, 0, 1]);
     });
 
-    it('writes the display row and the pooled σ over the spread at layer bytes 32 and 36', () => {
+    it('writes the display row and the pooled σ over the spread at layer bytes 40 and 44', () => {
         const noisy: MosaicDisplay = {
             ...display,
             stretch: { ...display.stretch, soften: 'noise', noiseSigmas: 2.5 },
@@ -92,13 +94,13 @@ describe('packDisplay', () => {
             {
                 anchor: [1, 0, 0],
                 filter: 'F158',
-                fileSetName: 'r_f158',
+                background: [0.02, 0, 0],
                 level: 1,
             },
             {
                 anchor: [1, 0, 0],
                 filter: 'F158',
-                fileSetName: 'r_f158',
+                background: [0.02, 0, 0],
                 level: 0,
             },
         ]);
@@ -107,11 +109,20 @@ describe('packDisplay', () => {
         expect(Array.from(row.subarray(3, 8))).toEqual(f32([0.1, 0.9, 0.05, 1.5, 0.75]));
         expect([words[8], row[9], words[10], row[11]]).toEqual([1, 2.5, 1, 2]);
         // Level-0 σ 0.016 and level-1 σ 0.008 over spread 1.6: the stretch takes level 0's, the fade the drawn level's.
-        expect(Array.from(layers.subarray(8, 10))).toEqual(f32([0.01, 0.005]));
-        expect(Array.from(layers.subarray(64 + 8, 64 + 10))).toEqual(f32([0.01, 0.01]));
+        expect(Array.from(layers.subarray(10, 12))).toEqual(f32([0.01, 0.005]));
+        expect(Array.from(layers.subarray(64 + 10, 64 + 12))).toEqual(f32([0.01, 0.01]));
 
         const plain = new Uint32Array(packDisplay(display, []).display.buffer);
         expect([plain[8], plain[10], plain[11]]).toEqual([0, 0, 0]);
+    });
+
+    it("packDisplay writes a draw's background at bytes 16-27 and leaves 12 as padding", () => {
+        const { layers } = packDisplay(display, [
+            { anchor: [1, 2, 3], filter: 'F158', background: [0.3, -0.02, 0.01], level: 0 },
+        ]);
+        expect(layers[3]).toBe(0);
+        expect(Array.from(layers.subarray(4, 7))).toEqual(f32([0.3, -0.02, 0.01]));
+        expect(layers[7]).toBe(Math.fround(0.36));
     });
 
     it('packDisplay writes lumAmount at byte 48', () => {
@@ -180,12 +191,12 @@ describe('packDisplay', () => {
             {
                 anchor: [1, 0, 0],
                 filter: 'F158',
-                fileSetName: 'r_f158',
+                background: [0.02, 0, 0],
                 level: 0,
             },
         ]);
-        expect(layers[5]).toBeGreaterThan(0);
-        expect(layers[6]).toBeGreaterThan(0);
+        expect(layers[8]).toBeGreaterThan(0);
+        expect(layers[9]).toBeGreaterThan(0);
         expect(row[4]).toBeGreaterThan(row[3]);
     });
 });

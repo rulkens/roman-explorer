@@ -1,5 +1,5 @@
 // The anchor pass (2×1, only with balance): the sky anchor at x = 0 and the white at x = 1, through the functions the
-// main view's passes call, so both anchors land where a pixel of those values would. Gain 1, no tile offset, no fade:
+// main view's passes call, so both anchors land where a pixel of those values would. Gain 1, no background, no fade:
 // anchors must be the same for every tile and level. Writes display-linear rgb (resolveColour) for the resolve.
 struct Anchor {
     weight: vec3f,

@@ -64,14 +64,14 @@ fn hasSigma(sigma: f32) -> bool {
     return isFiniteValue(sigma) && sigma > 0.0;
 }
 
-// The sample above the filter's sky in units of its spread, times its gain: n. `v` comes with the tile offset
-// already subtracted.
+// The sample above the filter's sky in units of its spread, times its gain: n. `v` comes with the draw's
+// background already subtracted.
 fn normalisedSample(v: f32, sky: f32, spread: f32, gain: f32) -> f32 {
     return (v - sky) / spread * gain;
 }
 
 // The inverse of normalisedSample: the raw sample whose normalised value is `n`, `sky` taking whatever offset the
-// caller keeps the raw value in (accumulate adds the tile offset).
+// caller keeps the raw value in (accumulate adds the draw's background).
 fn rawAt(n: f32, sky: f32, spread: f32, gain: f32) -> f32 {
     return sky + n * spread / gain;
 }
