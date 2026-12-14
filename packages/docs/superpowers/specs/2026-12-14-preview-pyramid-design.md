@@ -1,8 +1,11 @@
 # Preview pyramid for curated regions: design
 
-Status: **draft 2026-12-14, design still in discussion.** This records the owner's rulings and the measurements so far. The open questions at the end must be settled before a plan is written.
+Status: **approved shape, 2026-12-14.**
+- **Asks:** UV2b (edges, histogram, shape, PR) and the chat rulings below.
+- **Ground:** the ground check signed off four prep commits.
+- **Packaging:** one PR, with the prep commits first.
 
-Owner rulings are marked **owner**. Calls the owner did not make are marked *controller's proposal*, each with a one-line reason.
+Owner rulings are marked **owner**. Calls the owner did not make are marked *controller's call*, each with a one-line reason.
 
 ## Intent
 
@@ -15,100 +18,120 @@ Owner rulings are marked **owner**. Calls the owner did not make are marked *con
 
 Our own pyramid already holds the right data at every scale; only the small levels need to reach the visitor.
 
-## Rulings so far
+## Goals, non-goals, anti-goals
 
-- **owner:** previews come from our own pyramid levels, not from MAST quick-looks.
-- **owner:** only a hand-curated list of regions is cached, so the store does not balloon. Regions are added to the list by hand.
-- **owner:** the first regions are the fields NASA used for the 2026-12-07 press images.
-- **owner:** histograms are slimmed for the smaller levels.
-- **owner (direction, size open):** the edges file can be smaller, perhaps one per level.
-- **owner:** for now a curated region gets only the preview levels (L3–L5, about 3.5 GB for the press fields). Full resolution keeps building on demand in the dev server.
-- **settled by the project:** one coadd fills each skycell × filter pair, chosen by the rule the full-resolution path already uses: the longest exposure, ties broken by higher program, then higher fileSetName (`packages/data/src/utils/skycells/groupSkycells.ts`). Previews then match what full resolution draws. Example: a busy LMC F146 pair has 988 visits of 60–240 s, and the rule picks a 240 s one. Stacking stays out of scope.
-- **owner:** the LMC gets only its latest visit per pair (latest `exposure_start_time`), not the longest exposure.
-- **owner (on the controller's suggestion):** a region's visit rule applies in the one place that already picks a visit: `groupSkycells`, at seed time. The seed reads the region list, so the D1 `coadd` table holds the region's pick, and full resolution and previews both read it. Small and large LMC selections then draw the same visit, with no visit logic in the app. Outside curated regions the longest exposure still applies.
-- **owner:** outside curated regions, a selection above 16 skycells shows the coverage outline only. The MAST quick-look previews are removed from the explorer entirely.
-- **owner:** a skycell outline with no preview behind it is striped, so 'nothing to show here' reads differently from 'still loading'. *Controller's proposal:* stripe each skycell, not the whole selection, since a selection can straddle a curated region's border. Use thin diagonal hatching in a muted token colour, drawn by the same overlay as the outlines.
-- **owner:** for now previews are served locally only. The dev server serves them from disk, like the levels; no bucket, no CDN. Hosting waits until there is a production story. Grill Q6 stays closed until then.
-- *Controller's proposal, region list:* the list is a checked-in JSON file in `packages/data` with entries of `{ name, centre: [ra, dec], radiusDeg, visit?: 'latest' }`. Explicit skycell names are too long to curate by hand, and polygons are more than the press fields need. An npm script in `packages/data` builds L3–L5 for each region into a gitignored store beside `.data-cache/levels`. The seed reads the same file for visit rules.
+- **Goals:**
+  - Selections above 16 skycells inside curated regions draw L3–L5 of our own pyramid, through the same recipe and GPU path as full resolution.
+  - Outside curated regions, a large selection shows outlines, and a skycell with no preview is striped.
+  - The MAST quick-looks are gone.
+- **Non-goals:**
+  - Previews for the whole sky, at any level.
+  - Production hosting.
+  - Recreating NASA's retouching (blooming, ghosts, the "worm"); the parity report rules it out of reach.
+  - Changing what areas of 16 skycells or fewer draw, apart from the shared visit rule.
+- **Anti-goals:**
+  - A second, preview-only colour path.
+  - Any statistic computed per tile or per viewport.
+  - A store that grows without someone deciding to add a region.
+  - A `kind: 'full' | 'preview'` field on stored levels or requests. Which levels are wanted is the client's choice; whether a level exists is the store's.
 
-## Measurements
+## Rulings
 
-Per coadd (one visit × skycell × filter), compressed, averaged over the 422 coadds in `.data-cache/levels`:
+- **owner:** previews come from our own pyramid levels, not from MAST quick-looks. The quick-look path is removed from the explorer entirely.
+- **owner:** only a hand-curated list of regions is cached, so the store does not balloon. Regions are added to the list by hand. The first are the six WFI fields of the 2026-12-07 press images.
+  - The seventh press image, Beta Carinae, is a Coronagraph Instrument test with no skycells.
+- **owner:** a curated region gets only the preview levels, L3–L5. Full resolution keeps building on demand in the dev server.
+- **owner:** previews are served locally only, by the dev server, through the existing `/levels/` endpoint (the owner leaned this way, and the ground check confirmed it). Hosting waits for a production story, and grill Q6 stays closed until then.
+- **owner, on the controller's suggestion:** one coadd fills each skycell × filter pair. It is chosen once, at seed time, in `groupSkycells`, by the region's visit rule. Both full resolution and previews read that pick from the D1 `coadd` table.
+  - **Default rule:** the longest exposure, as today.
+  - **LMC:** its latest visit (**owner**). Its busiest F146 pair has 988 visits of 60–240 s.
+  - Stacking is out of scope.
+- **owner:** outside curated regions, a selection above 16 skycells shows the coverage outline only.
+- **owner:** a skycell with no preview behind it is striped, so "nothing to show" reads differently from "still loading".
+  - *Controller's call:* stripes are per skycell, because a selection can straddle a region's border. They are thin diagonal hatching in a muted token colour.
+- **owner (UV2b):** the edges file becomes one coarser file per coadd, not one per level. `EDGE_BIN` goes from 8 to 40, which takes the file from about 205 KB to about 10 KB.
+- **owner (UV2b):** the histogram keeps its 16,384 bins.
+  - **Why:** the `HISTOGRAM_BINS` comment records 16,384 as the measured minimum for pooled p5/p50 within 0.1σ, and it is about 7 KB gzipped.
+  - **Supersedes:** this replaces the earlier "slim the histograms" ruling, which was made before that measurement was on the table.
 
-| Level | Size | Per coadd |
-| --- | --- | --- |
-| L0 | 4800 px | 24 MB |
-| L1 | 2400 px | 6.2 MB |
-| L2 | 1200 px | 1.6 MB |
-| L3 | 600 px | 410 KB |
-| L4 | 300 px | 105 KB |
-| L5 | 150 px | 27 KB |
-| `manifest.json` | — | 40 KB raw, 7 KB gzipped |
-| `edges.f32.gz` | — | about 205 KB (float noise barely compresses) |
+## Approaches
 
-**The manifest.** Its bulk is the 16,384-bin histogram over [-5, 10].
+1. **Reuse the store and the `/levels/` endpoint, with partial pyramids (chosen).**
+   - **How:** a curated coadd's directory holds the manifest, the edges and L3–L5 only. A big selection's plan caps the finest level at 3.
+   - **Why:** no new route and no new format. The from-scratch shape check reached the same design independently: one store, and no preview flag on the data.
+2. **A separate preview store with its own manifest.**
+   - **Rejected:** that is two answers to "which visit" and two copies of the metadata format.
+3. **One edges file and one histogram per level** (the greenfield shape).
+   - **Rejected for the edges (UV2b):** the client only wants one scalar per pair.
+   - **Rejected for the histogram (UV2b):** a stretch that changes with the level drawn flickers on zoom, and that is an anti-goal.
 
-**The edges file.** These are four border strips, `OVERLAP_PX` deep, binned `EDGE_BIN` (8)×. The client only reduces them to one scalar per neighbour pair: the median difference in `packages/explorer/src/utils/seams/pairOffset.ts`.
+## Design (post-refactor)
 
-**What it costs to build any level.** A level of a coadd can only be built from its full source. MAST serves the whole ASDF file, about 50–70 MB per coadd.
+**Region list.**
+- **Where:** `packages/data/regions.json`, checked in.
+- **Entry shape:** `{ name, centre: [ra, dec], radiusDeg, visit?: 'latest' }`. Without `visit`, the longest exposure wins.
+- *Controller's call:* explicit skycell names are too long to curate by hand, and polygons are more than the press fields need. Where regions overlap, the first in file order wins.
 
-**The whole inventory.** `packages/data/mast/inventory.jsonl`, crawled 2026-12-12, holds:
-- 470,815 coadds
-- 113,666 distinct skycell × filter pairs
-- 49,868 skycells
+**Build.**
+- **Command:** `npm run build-previews -w @roman-explorer/data` reads the region list and the seeded visit picks.
+- **What it does:** for each coadd in a region, it runs the existing build (source, verify, mask, crop, bin) and writes the manifest, the edges and L3–L5 into the same `.data-cache/levels` store.
+- **Histogram:** it is still taken at `HISTOGRAM_LEVEL` 2 during the build, so a preview-only coadd carries the same histogram as a full one.
 
-With one coadd per pair:
+**Partial pyramids in the dev server.**
+- A manifest may exist with L0–L2 absent.
+- A request for an absent level of such a coadd starts the ordinary full build, as a cold coadd does today, so a small selection inside a region still reaches full resolution.
 
-| Level | Whole inventory |
-| --- | --- |
-| L3 | 48 GB |
-| L4 | 12 GB |
-| L5 | 3 GB |
-| Source to build them | about 6.8 TB |
+**Seed.**
+- `groupSkycells` picks a coadd per pair by its region's rule; `VISIT_RULES` is a registry with `longestExposure` and `latest`.
+- `InventoryRow` gains `exposure_start_time`.
+- `coadd.has_preview` is set from what the store holds at seed time: L3 present for that coadd. It records a fact, not a hope, so a failed build stays striped.
+- **Order:** build first, seed second.
 
-**The press fields.** Inventory coverage within 0.6° of each field centre:
+**Client.**
+- `MosaicPlan` 'ok' carries `finestLevel`: 0 for 16 skycells or fewer, 3 above. `targetLevel` clamps to it, so the drawn level still follows the screen and stops at L3.
+- Above 16 skycells, the plan's tiles are the pairs with `hasPreview`. The rest are listed for striping.
+- Seam offsets stay as they are: `pairOffset` reads the coarser edges file.
 
-| Field | Centre (RA, Dec) | Programs | Skycells | Pairs | Coadds |
-| --- | --- | --- | --- | --- | --- |
-| Carina (NGC 3324) | 159.3, −58.6 | 1059 | 187 | 1,496 | 1,896 |
-| Galactic Centre | 266.4, −29.0 | 1054 | 227 | 1,564 | 5,591 |
-| LMC | 80.9, −69.75 | 1018, 1006, 1008, 1028 | 179 | 1,411 | 115,820 |
-| Abell 3128 | 52.47, −52.6 | 1061 | 116 | 580 | 580 |
-| Fornax A | 50.67, −37.2 | 1060 | 127 | 508 | 508 |
-| Orion | 83.82, −5.39 | 1083, 1028 | 210 | 1,050 | 2,085 |
+**Measured costs** (per coadd, averaged over 422 cached coadds): L3 410 KB · L4 105 KB · L5 27 KB · manifest 7 KB gzipped · edges about 10 KB after the change (205 KB today).
 
-That comes to about 6,600 pairs. At L3–L5 that is about 3.5 GB to serve, plus about 0.4 TB of MAST downloads to build it once. The full pyramid would be about 210 GB.
+**Press-field totals** (within 0.6° of each centre):
 
-The press release has seven images. The seventh, Beta Carinae, is a Coronagraph Instrument test and not WFI imaging, so it has no skycells. Six fields remain.
+| Field | Centre (RA, Dec) | Programs | Skycells | Pairs |
+| --- | --- | --- | --- | --- |
+| Carina (NGC 3324) | 159.3, −58.6 | 1059 | 187 | 1,496 |
+| Galactic Centre | 266.4, −29.0 | 1054 | 227 | 1,564 |
+| LMC | 80.9, −69.75 | 1018, 1006, 1008, 1028 | 179 | 1,411 |
+| Abell 3128 | 52.47, −52.6 | 1061 | 116 | 580 |
+| Fornax A | 50.67, −37.2 | 1060 | 127 | 508 |
+| Orion | 83.82, −5.39 | 1083, 1028 | 210 | 1,050 |
 
-## Controller's proposals (not yet ruled)
+That is about 6,600 pairs: about 3.5 GB at L3–L5, and about 0.4 TB downloaded from MAST once to build it.
 
-- **One histogram per level.**
-  - **What:** each level carries its own histogram, about 1,024 bins, built from that level's pixels.
-  - **Why:** L3–L5 only feed auto-stretch, and 1,024 bins over [-5, 10] still resolve 0.015. That brings the manifest under 1 KB gzipped.
-- **One edges file per level.**
-  - **What:** strips are binned with the level (`EDGE_BIN · 2^level` along the strip, averaged across its depth) and stored as f16, like the level chunks.
-  - **Why:** a median over about 40 positions per side still gives a stable scalar offset. At L4 the file is under 1 KB, against 205 KB today.
-  - **Effect:** together with the slimmer histogram, an L4 preview costs about 107 KB per coadd instead of about 285 KB.
-- **The level drawn follows the screen.**
-  - **What:** draw the smallest level whose pixels meet the display's device pixels per skycell. For example, 100 skycells across 2,000 px gives 200 px a cell, so L4.
-  - **Why:** that is what keeps a preview cheap. Larger selections step down to L5.
-- **Seam offsets are measured globally.**
-  - **What:** per-pair offsets for a curated region are solved once, offline, from its edges.
-  - **Why:** the press-parity research forbids per-viewport statistics, which cause seams and flicker.
+**Whole inventory, for reference** (crawled 2026-12-12): 470,815 coadds, 113,666 pairs and 49,868 skycells. At one coadd per pair: L3 48 GB · L4 12 GB · L5 3 GB, from about 6.8 TB of source.
 
-## Open questions (owner)
+## Ground preparation
 
-None open. Before the plan: the `refactor-ground` pass, and a choice of approach for how the client asks for a preview level (reuse the levels route with a level cap, or a separate preview manifest).
+Signed off at the ground check (ask UV2b). Each prep is its own commit, landing before the feature commits.
 
-## Non-goals
+1. **Delete the MAST quick-look path.**
+   - **What goes:** `previewUrl`, `previewCache`, `showPreviewsSaga`, `uploadPreview`, `previewMesh`, the `isPreview` shader branch and the preview branch in `packDisplay`. That is 16 files, found by `rg -ln "previewUrl|previewCache|showPreviewsSaga|uploadPreview|previewMesh|isPreview|PREVIEW_" packages/explorer/src`.
+   - **After:** `drawableLevel` returning null draws nothing.
+   - **What it removes:** the float-versus-PNG branch at 5 sites.
+2. **The plan carries `finestLevel`.**
+   - **What goes:** the `streamsFloats` boolean (2 callers).
+   - **After:** `targetLevel` clamps to the plan's finest level.
+   - **What it removes:** a second branch on the 16-skycell check.
+3. **The visit pick becomes a rule.**
+   - **Change:** `beats` in `groupSkycells.ts` becomes the `VISIT_RULES` registry, and `InventoryRow` gains `exposure_start_time`.
+   - **Behaviour:** nothing changes until a region names a rule.
+4. **Coarser edges, re-binned locally.**
+   - **Change:** `EDGE_BIN` goes from 8 to 40 and `LEVEL_MANIFEST_VERSION` is bumped.
+   - **Migration:** a one-off migration re-bins each cached `edges.f32.gz` 5× (40 = 5 × 8) and rewrites its manifest, so the 446 cached coadds rebuild with no MAST re-download.
 
-- Previews for the whole sky, at any level.
-- Recreating NASA's retouching (blooming, ghosts, the "worm"). The parity report rules it out of reach.
-- Changing the full-resolution path for areas of 16 skycells or fewer.
+**Growth, in one line:** `regions.json` · the `build-previews` script · the `coadd.has_preview` migration with its seed column, worker select and `SkycellFilter.hasPreview` · `finestLevel: 3` above 16 skycells · striped skycells.
 
-## Anti-goals
+## Left to the builder
 
-- **A second, preview-only colour path.** Previews must draw through the same recipe and GPU steps as full resolution.
-- **Any statistic computed per tile or per viewport.**
-- **A store that grows without someone deciding to add a region.**
+- **Where the stripes are drawn.** Aladin's `graphicOverlay` polygons draw no fill, so the stripes may belong in the WebGPU overlay instead.
+- **How the plan lists stripe-only skycells**, beside its tiles.
+- **Whether `build-previews` keeps L0–L2 in memory only, or writes and then deletes them.**
