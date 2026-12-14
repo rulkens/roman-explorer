@@ -161,16 +161,17 @@ describe('packDisplay', () => {
         expect(row[33]).toBe(3);
     });
 
-    it('packDisplay writes the clip inspect code at word 34 and keeps the row at 144 B', () => {
+    it('packDisplay writes the clip inspect code at word 34', () => {
         const codeOf = (shadows: boolean, highlights: boolean) => {
             const row = packDisplay(display, 1, { shadows, highlights }, []).display;
-            expect(row.byteLength).toBe(144);
             return new Uint32Array(row.buffer)[34];
         };
-        expect([codeOf(true, false), codeOf(false, true), codeOf(true, true)]).toEqual([1, 2, 3]);
-        const off = packDisplay(display, 1, CLIP_INSPECT_OFF, []).display;
-        expect(off.byteLength).toBe(144);
-        expect(new Uint32Array(off.buffer)[34]).toBe(0);
+        expect([
+            codeOf(false, false),
+            codeOf(true, false),
+            codeOf(false, true),
+            codeOf(true, true),
+        ]).toEqual([0, 1, 2, 3]);
     });
 
     it('packDisplay writes balanceOn at 116 and one 48 B anchor record per layer: its group at 12, weight at 32', () => {

@@ -49,16 +49,7 @@ function halfToFloat(bits: number): number {
  */
 export async function groupOnce(
     device: GPUDevice,
-    {
-        accumulate,
-        composite,
-        resolve,
-        output,
-        outputLayout,
-        histogramCount,
-        anchor,
-        format,
-    }: CheckPipelines,
+    { accumulate, composite, resolve, output, outputLayout, anchor, format }: CheckPipelines,
     shown: MosaicDisplay,
     groups: AccumulateMember[][],
 ): Promise<CompositeTexel> {
@@ -152,8 +143,14 @@ export async function groupOnce(
             memberBindGroup(textures, sources[k], k, accumulate.getBindGroupLayout(1), records),
         sourceMesh: () => quad,
     });
-    const outputs = { output, outputLayout, histogramCount };
-    outputOnto(device, encoder, outputs, displayRow, { display: resolved, luminance: lit }, target);
+    outputOnto(
+        device,
+        encoder,
+        { output, outputLayout },
+        displayRow,
+        { display: resolved, luminance: lit },
+        target,
+    );
     device.queue.submit([encoder.finish()]);
 
     const [tx, ty] = CHECK_TEXEL;

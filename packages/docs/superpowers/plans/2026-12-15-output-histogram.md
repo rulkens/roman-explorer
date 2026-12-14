@@ -29,7 +29,7 @@ packages/shared/src/styles/tokens.css                                   (modify:
 packages/explorer/src/
   App.tsx                                                               (modify: imports, the container)
   @types/overlay/MosaicOverlay.ts                                       (modify)
-  @types/overlay/histogram/{RgbChannel,ClipSide,ClipInspect,OutputHistogram,HistogramGeometry}.ts (new)
+  @types/overlay/histogram/{RgbChannel,ClipSide,ClipInspect,OutputHistogram}.ts (new)
   @types/store/MosaicState.ts                                           (modify)
   utils/mosaic/histogram/{binHeights,histogramPaths,clipShare,clippedChannels}.ts, histogram.constants.ts (new)
   store/mosaic/{actions,mosaicSlice,mosaic.constants,mosaicSaga,mosaicSaga.constants}.ts (modify)
@@ -109,7 +109,7 @@ export function encodeOutput(
 
 ### Task 3: Types, constants, tokens
 
-**Files:** create `@types/overlay/histogram/{RgbChannel,ClipSide,ClipInspect,OutputHistogram,HistogramGeometry}.ts`, `utils/mosaic/histogram/histogram.constants.ts`; modify `services/mosaicOverlay/mosaicOverlay.constants.ts`, `packages/shared/src/styles/tokens.css`.
+**Files:** create `@types/overlay/histogram/{RgbChannel,ClipSide,ClipInspect,OutputHistogram}.ts`, `utils/mosaic/histogram/histogram.constants.ts`; modify `services/mosaicOverlay/mosaicOverlay.constants.ts`, `packages/shared/src/styles/tokens.css`.
 
 **Types** (each with its doc comment as written):
 ```ts
@@ -131,8 +131,6 @@ export type OutputHistogram = {
     /** Share with any channel at each end: the figure beside the triangle and the pixels the overlay paints. */
     readonly clip: Readonly<Record<ClipSide, number>>;
 };
-/** The histogram chart's fixed dimensions, in viewBox units: one unit per output level across. */
-export type HistogramGeometry = { readonly width: number; readonly height: number };
 ```
 
 **Constants:**
@@ -230,8 +228,8 @@ export function createHistogramCount(device: GPUDevice, pipeline: GPUComputePipe
 markDrawn(): void; // after each submitted frame: the screen holds counts not yet read
 poll(now: number, encodeCount: (encoder: GPUCommandEncoder) => void): void;
 export function packDisplay(display: MosaicDisplay, opacity: number, inspect: ClipInspect, draws: OverlayDraw[]): PackedDisplay;
-/** Runs in the page; now also returns what a frame loop hands `poll`. */
-export function outputOnto(…as today…): { readback: ReturnType<typeof createHistogramReadback>; encodeCount: (encoder: GPUCommandEncoder) => void };
+/** Runs in the page; now returns the output's bind group, which `histogramCheck` hands the count pass beside its own readback. */
+export function outputOnto(…as today…): GPUBindGroup;
 ```
 
 **`poll(now, encodeCount)`:** returns at once unless `markDrawn` ran since the last read, `now − last read ≥ READBACK_INTERVAL_MS` and no map is pending. Then one command encoder (label `output-histogram-count`): clear the bins, `encodeCount(encoder)`, copy bins → staging; submit; clear the drawn mark; map as in Task 4. The display target, the blurred targets and the display row still hold the drawn frame (nothing writes them between that frame's submit and the next draw), so the recount is that frame's. Frames between reads run no count pass.
@@ -380,8 +378,8 @@ export type ClipToggleProps = {
 };
 /** Each channel's bar height, 0–1: √(count / the tallest interior bin of all three), end bins capped at 1. */
 export function binHeights(histogram: OutputHistogram): Record<RgbChannel, number[]>;
-/** Each channel's closed area path through its bar heights, one viewBox unit per level, baseline at the bottom. */
-export function histogramPaths(heights: Record<RgbChannel, number[]>, geometry: HistogramGeometry): Record<RgbChannel, string>;
+/** Each channel's closed area path through its bar heights, one viewBox unit per level, `height` units tall, baseline at the bottom. */
+export function histogramPaths(heights: Record<RgbChannel, number[]>, height: number): Record<RgbChannel, string>;
 /** Per channel, whether any pixel sits at that end: level 0 for shadows, level 255 for highlights (the triangle's tint). */
 export function clippedChannels(histogram: OutputHistogram, side: ClipSide): Record<RgbChannel, boolean>;
 /** The figure beside a triangle: "0 %", "<0.1 %" under CLIP_SHARE_TRACE, else one decimal; a no-break space before "%". */
@@ -389,7 +387,7 @@ export function clipShare(share: number): string;
 ```
 
 **Values:**
-- `HISTOGRAM_GEOMETRY` (`OutputHistogram.constants.ts`): `{ width: HISTOGRAM_LEVELS, height: 64 }` (one unit per level); the SVG scales to the panel's content width.
+- `HISTOGRAM_HEIGHT` (`OutputHistogram.constants.ts`): 64, the chart's viewBox height; its width is `HISTOGRAM_LEVELS` (one unit per level); the SVG scales to the panel's content width.
 - Copy (constants): section title "Histogram"; toggle words "Blacks", "Whites"; accessible names "Clipped blacks", "Clipped whites"; empty "No mosaic pixels on screen"; disabled figure "—"; chart `aria-label` "Histogram of the mosaic on screen".
 - `binHeights`' peak: the largest count over levels 1–254 of all three channels; when that is 0, the largest over all levels; when that is 0 too, every height is 0.
 - Chart paths: `fill: var(--color-histogram-<channel>)`, `mix-blend-mode: screen`; the `<svg>` has `isolation: isolate`.
@@ -422,7 +420,7 @@ export function clipShare(share: number): string;
 
 - **Deliverables:**
   - Prep: `services/mosaicOverlay/gpu/passes/` with `encodeOutput`; `components/viewTools/` with `DebugToolbar` and `FilterCountLegend`.
-  - Types: `RgbChannel`, `ClipSide`, `ClipInspect`, `OutputHistogram`, `HistogramGeometry`.
+  - Types: `RgbChannel`, `ClipSide`, `ClipInspect`, `OutputHistogram`.
   - GPU: `outputColour` shared by the output fragment and the count pass; the count pass's bins and clip counters; the fragment's tint; `Display.clipInspect` at word 34; `outputGroupLayout`; `createHistogramCount`; `createHistogramReadback`; `outputHistogramOf`.
   - Overlay: `MosaicOverlay.setInspect`, `MosaicOverlay.subscribe`.
   - Store: `histogram`, `clipInspect`, `clipPreview`; `histogramMeasured`, `clipInspectSet`, `clipPreviewSet`; `selectOutputHistogram`, `selectClipInspect`, `selectShownClip` (the slice's selectors in `selectors/`); `CLIP_WRITERS`; `followHistogramSaga`, `followClipInspectSaga`.
@@ -446,7 +444,7 @@ export function clipShare(share: number): string;
 **Fixed before the plan locked:**
 1. **`histogram` had two writers** (`histogramMeasured` and a clear in `gpuStatusChanged`), and the draft spec carried a paragraph on how the readback's de-duplication interacts with a reducer clear. Now `histogramMeasured` is the one writer and a lost GPU hides it by derivation in `selectOutputHistogram` (spec C8, Task 7).
 2. **The bins layout was three literals** (256, 768/769, 770) that had to agree. Now `HISTOGRAM_WORDS` and `HISTOGRAM_CLIP_WORDS` derive from `HISTOGRAM_LEVELS` (Task 3).
-3. **`HISTOGRAM_GEOMETRY.width` was a second 256.** It references `HISTOGRAM_LEVELS` (Task 8).
+3. **`HISTOGRAM_GEOMETRY.width` was a second 256.** The geometry type is gone: `histogramPaths` takes the height and reads its width from `heights.length`; the viewBox width is `HISTOGRAM_LEVELS` (Task 8).
 
 **Looked at and kept, with the reason:**
 - **Both-ends tint precedence (spec C5).** Essential: two independent overlays over one pixel need an order wherever their sets meet; with the any-channel rule (C4) a pure red core is in both. The all-channel rule would remove the overlap but leave a lit triangle beside "0 %".

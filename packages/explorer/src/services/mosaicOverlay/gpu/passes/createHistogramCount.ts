@@ -14,7 +14,7 @@ export function createHistogramCount(
         entries: [{ binding: 0, resource: { buffer: bins } }],
     });
     return {
-        /** `screen`: the display target's size in px. */
+        /** `[width, height]`: the display target's size in px. */
         encode(encoder: GPUCommandEncoder, outputGroup: GPUBindGroup, [width, height]: Vec2): void {
             const pass = encoder.beginComputePass({ label: 'histogram-count-pass' });
             pass.setPipeline(pipeline);

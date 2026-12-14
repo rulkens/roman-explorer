@@ -183,7 +183,7 @@ The `frame-cost` check runs on `main` and on the branch at its existing views; t
 | `packDisplay` | `(display, opacity, draws)` → `(display, opacity, inspect, draws)` | changed |
 | `OverlayState` | `+ inspect` | growth |
 | `MosaicState` | `+ histogram`, `+ clipInspect`, `+ clipPreview` | growth |
-| New types | `RgbChannel`, `ClipSide`, `ClipInspect`, `OutputHistogram`, `HistogramGeometry` | growth |
+| New types | `RgbChannel`, `ClipSide`, `ClipInspect`, `OutputHistogram` | growth |
 | Tokens | `+ --color-histogram-red`, `-green`, `-blue` | growth |
 
 **Verdict per touchpoint.**
@@ -197,7 +197,7 @@ The `frame-cost` check runs on `main` and on the branch at its existing views; t
 | `packDisplay`, `Display` | growth into padding; no layout move |
 | `createMosaicOverlay` | growth: two methods, one readback |
 | `mosaicSlice`, `mosaicSaga` | growth: three reducers, two forks |
-| gpu-check harness (`outputOnto`, `chromaOutput`, `frameRig`) | changed: they build the output pipeline and group against the shared layout; `outputOnto` returns its readback and count |
+| gpu-check harness (`outputOnto`, `chromaOutput`, `frameRig`) | changed: they build the output pipeline and group against the shared layout; `outputOnto` returns its bind group |
 | `App.tsx` | growth: one container |
 
 **Prep commits, in order, no behaviour change:**

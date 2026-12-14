@@ -24,8 +24,6 @@ describe('outputHistogramOf', () => {
     it('of no pixels has zero shares', () => {
         const histogram = outputHistogramOf(new Array<number>(770).fill(0));
         expect(histogram.total).toBe(0);
-        expect(Number.isNaN(histogram.clip.shadows)).toBe(false);
-        expect(Number.isNaN(histogram.clip.highlights)).toBe(false);
         expect(histogram.clip).toEqual({ shadows: 0, highlights: 0 });
     });
 });

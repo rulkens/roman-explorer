@@ -8,9 +8,7 @@ import package::output::colour::outputColour;
 import package::output::io::FullscreenOut;
 
 @group(0) @binding(0) var<uniform> display: Display;
-// The main view's display target.
 @group(0) @binding(1) var displayLinear: texture_2d<f32>;
-// Local contrast's row and its down target, the base view's blurred log luma.
 @group(0) @binding(2) var<uniform> contrast: BlurFrame;
 @group(0) @binding(3) var baseLuma: texture_2d<f32>;
 @group(0) @binding(4) var blurSampler: sampler;
@@ -18,7 +16,7 @@ import package::output::io::FullscreenOut;
 @group(0) @binding(6) var chromaBlur: texture_2d<f32>;
 @group(0) @binding(7) var<uniform> fill: BlurFrame;
 @group(0) @binding(8) var fillBlur: texture_2d<f32>;
-// The main view's luminance target, read for its a: Σ sat.
+// Read for its a channel: Σ sat.
 @group(0) @binding(9) var luminance: texture_2d<f32>;
 
 @fragment fn fs(in: FullscreenOut) -> @location(0) vec4f {

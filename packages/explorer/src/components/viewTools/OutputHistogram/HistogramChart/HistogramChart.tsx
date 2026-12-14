@@ -2,9 +2,12 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { OutputHistogram } from '../../../../@types/overlay/histogram/OutputHistogram';
 import { binHeights } from '../../../../utils/mosaic/histogram/binHeights';
-import { RGB_CHANNELS } from '../../../../utils/mosaic/histogram/histogram.constants';
+import {
+    HISTOGRAM_LEVELS,
+    RGB_CHANNELS,
+} from '../../../../utils/mosaic/histogram/histogram.constants';
 import { histogramPaths } from '../../../../utils/mosaic/histogram/histogramPaths';
-import { HISTOGRAM_CHART_LABEL, HISTOGRAM_GEOMETRY } from '../OutputHistogram.constants';
+import { HISTOGRAM_CHART_LABEL, HISTOGRAM_HEIGHT } from '../OutputHistogram.constants';
 import styles from './HistogramChart.module.css';
 
 /**
@@ -13,15 +16,14 @@ import styles from './HistogramChart.module.css';
 export type HistogramChartProps = { readonly histogram: OutputHistogram };
 
 function HistogramChart({ histogram }: HistogramChartProps): ReactNode {
-    const { width, height } = HISTOGRAM_GEOMETRY;
     const paths = useMemo(
-        () => histogramPaths(binHeights(histogram), HISTOGRAM_GEOMETRY),
+        () => histogramPaths(binHeights(histogram), HISTOGRAM_HEIGHT),
         [histogram],
     );
     return (
         <svg
             className={styles.root}
-            viewBox={`0 0 ${width} ${height}`}
+            viewBox={`0 0 ${HISTOGRAM_LEVELS} ${HISTOGRAM_HEIGHT}`}
             role="img"
             aria-label={HISTOGRAM_CHART_LABEL}
         >

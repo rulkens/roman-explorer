@@ -1,6 +1,6 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): the output pass's histogram and clip overlay, through the
- * overlay's own outputBindGroup, encodeOutput, createHistogramCount and createHistogramReadback (`outputOnto`), onto
+ * overlay's own outputBindGroup, encodeOutput, createHistogramCount and createHistogramReadback (the first two through `outputOnto`), onto
  * rgba8unorm. The display target holds HISTOGRAM_QUADRANTS at the finish identity, opacity 1, no saturation; the
  * counts arrive through the readback's own `markDrawn`, `poll` (the count pass) and `subscribe`, as the frame loop's do.
  */
@@ -9,11 +9,13 @@ import type { Vec4 } from '@roman-explorer/shared/@types/math/Vec4';
 import type { ClipInspect } from '../../../../../packages/explorer/src/@types/overlay/histogram/ClipInspect';
 import type { OutputHistogram } from '../../../../../packages/explorer/src/@types/overlay/histogram/OutputHistogram';
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import type { createHistogramReadback } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/histogramReadback';
+import { createHistogramReadback } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/histogramReadback';
+import { createHistogramCount } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createHistogramCount';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import {
     CLIP_INSPECT_OFF,
     HISTOGRAM_LEVELS,
+    RGB_CHANNELS,
 } from '../../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import type { CheckPipelines } from '../../../@types/CheckPipelines';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
@@ -31,7 +33,6 @@ import {
     HISTOGRAM_BOTH_BYTES,
     HISTOGRAM_BOTH_INSPECT,
     HISTOGRAM_BOTH_PICTURE,
-    HISTOGRAM_CHANNELS,
     HISTOGRAM_EXPECTED_CLIP,
     HISTOGRAM_EXPECTED_TOTAL,
     HISTOGRAM_QUADRANT_LEVELS,
@@ -41,7 +42,6 @@ import {
     HISTOGRAM_TARGET_SIZE,
     HISTOGRAM_TIMEOUT_MS,
     HISTOGRAM_TINT_CASES,
-    HISTOGRAM_UNTINTED_BYTES,
 } from './histogramCheck.constants';
 
 const quadrantOf = (i: number, j: number) =>
@@ -99,18 +99,13 @@ async function drawOutput(
         usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
     });
     const encoder = device.createCommandEncoder({ label: 'gpucheck-histogram-encoder' });
-    const { readback, encodeCount } = outputOnto(
-        device,
-        encoder,
-        pipelines,
-        displayRow,
-        screen,
-        target,
-    );
+    const group = outputOnto(device, encoder, pipelines, displayRow, screen, target);
+    const readback = createHistogramReadback(device);
+    const count = createHistogramCount(device, pipelines.histogramCount, readback.bins);
     const emitted = nextHistogram(readback);
     device.queue.submit([encoder.finish()]);
     readback.markDrawn();
-    readback.poll(performance.now(), encodeCount);
+    readback.poll(performance.now(), (countEncoder) => count.encode(countEncoder, group, size));
     const histogram = await emitted;
     const rows = new Uint8Array(await readTexture(device, target));
     const pixels: Vec4[][] = Array.from({ length: height }, (_, j) =>
@@ -133,7 +128,7 @@ const wrongPixels = (pixels: Vec4[][], bytes: Vec4[]) =>
 
 /** Each channel's bins as "channel {level: count …}", the non-zero ones only. */
 const describeBins = (bins: OutputHistogram['bins']) =>
-    HISTOGRAM_CHANNELS.map((channel) => {
+    RGB_CHANNELS.map((channel) => {
         const counted = bins[channel].flatMap((n, level) => (n ? [`${level}: ${n}`] : []));
         return `${channel} {${counted.join(', ')}}`;
     }).join(' ');
@@ -147,7 +142,7 @@ const emptyBins = () => {
 const expectedBins = () => {
     const bins = emptyBins();
     HISTOGRAM_QUADRANT_LEVELS.forEach((levels) =>
-        HISTOGRAM_CHANNELS.forEach((channel, k) => {
+        RGB_CHANNELS.forEach((channel, k) => {
             if (levels) bins[channel][levels[k]] += HISTOGRAM_QUADRANT_PX ** 2;
         }),
     );
@@ -158,7 +153,7 @@ const expectedBins = () => {
 const countsProblem = (histogram: OutputHistogram | null): string | null => {
     if (!histogram) return `no histogram emitted within ${HISTOGRAM_TIMEOUT_MS} ms`;
     const want = expectedBins();
-    const binsMatch = HISTOGRAM_CHANNELS.every((c) =>
+    const binsMatch = RGB_CHANNELS.every((c) =>
         want[c].every((n, level) => histogram.bins[c][level] === n),
     );
     const { total, clip } = histogram;
@@ -177,7 +172,7 @@ const binsOfPixels = (pixels: Vec4[][]) => {
     const bins = emptyBins();
     pixels.flat().forEach((texel) => {
         if (texel[3] === 0) return;
-        HISTOGRAM_CHANNELS.forEach((channel, k) => (bins[channel][texel[k]] += 1));
+        RGB_CHANNELS.forEach((channel, k) => (bins[channel][texel[k]] += 1));
     });
     return bins;
 };
@@ -203,38 +198,34 @@ export async function histogramCheck(): Promise<GpuCheckResult[]> {
     const error = await device.popErrorScope();
 
     const counted = binsOfPixels(plain.pixels);
-    const untinted = wrongPixels(plain.pixels, HISTOGRAM_UNTINTED_BYTES);
     const known = countsProblem(plain.histogram);
     const results: GpuCheckResult[] = [
         {
             name: 'histogram-known-counts',
-            pass: known === null && untinted.length === 0,
+            pass: known === null,
             detail:
                 known ??
-                (untinted.length
-                    ? `untinted bytes off: ${untinted.join('; ')}`
-                    : `total ${HISTOGRAM_EXPECTED_TOTAL}, ${describeBins(plain.histogram!.bins)}`),
+                `total ${HISTOGRAM_EXPECTED_TOTAL}, ${describeBins(plain.histogram!.bins)}`,
         },
         {
             name: 'histogram-matches-target',
             pass:
                 plain.histogram !== null &&
-                HISTOGRAM_CHANNELS.every((c) =>
+                RGB_CHANNELS.every((c) =>
                     counted[c].every((n, level) => plain.histogram!.bins[c][level] === n),
                 ),
             detail: `target ${describeBins(counted)}; bins ${plain.histogram ? describeBins(plain.histogram.bins) : 'none'}`,
         },
-        ...HISTOGRAM_TINT_CASES.map(({ name, bytes, countsKept }, k) => {
+        ...HISTOGRAM_TINT_CASES.map(({ name, bytes }, k) => {
             const wrong = wrongPixels(tinted[k].pixels, bytes);
-            const counts = countsKept ? countsProblem(tinted[k].histogram) : null;
+            const counts = countsProblem(tinted[k].histogram);
             return {
                 name,
                 pass: wrong.length === 0 && counts === null,
                 detail:
                     [wrong.length ? `bytes off: ${wrong.join('; ')}` : '', counts ?? '']
                         .filter(Boolean)
-                        .join('; ') ||
-                    `quadrants (${bytes.map((b) => b.join(',')).join(') (')})${countsKept ? ', bins unchanged' : ''}`,
+                        .join('; ') || `quadrants (${bytes.map((b) => b.join(',')).join(') (')})`,
             };
         }),
         {

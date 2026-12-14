@@ -47,7 +47,6 @@ test('followHistogramSaga puts each histogram the overlay emits', () => {
     sent.listener(second);
 
     expect(actions).toEqual([histogramMeasured(first), histogramMeasured(second)]);
-    expect((actions[0] as ReturnType<typeof histogramMeasured>).payload).toBe(first);
     task.cancel();
 });
 

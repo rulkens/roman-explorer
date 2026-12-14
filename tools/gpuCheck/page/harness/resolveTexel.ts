@@ -24,7 +24,7 @@ import { readTexture } from './readTexture';
  */
 export async function resolveTexel(
     device: GPUDevice,
-    { resolve, output, outputLayout, histogramCount, format }: CheckPipelines,
+    { resolve, output, outputLayout, format }: CheckPipelines,
     { summed, softness, display: shown }: Pick<ResolveCase, 'summed' | 'softness' | 'display'>,
 ): Promise<ArrayBuffer> {
     const encoder = device.createCommandEncoder();
@@ -95,8 +95,14 @@ export async function resolveTexel(
         ],
     });
     encodeFullscreen(encoder, [{ pipeline: resolve, group, target: resolved }]);
-    const outputs = { output, outputLayout, histogramCount };
-    outputOnto(device, encoder, outputs, displayRow, { display: resolved, luminance: lum }, target);
+    outputOnto(
+        device,
+        encoder,
+        { output, outputLayout },
+        displayRow,
+        { display: resolved, luminance: lum },
+        target,
+    );
     device.queue.submit([encoder.finish()]);
     return readTexture(device, target);
 }

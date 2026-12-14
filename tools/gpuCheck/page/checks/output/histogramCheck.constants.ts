@@ -2,11 +2,8 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { Vec4 } from '@roman-explorer/shared/@types/math/Vec4';
 import type { ClipInspect } from '../../../../../packages/explorer/src/@types/overlay/histogram/ClipInspect';
-import type { RgbChannel } from '../../../../../packages/explorer/src/@types/overlay/histogram/RgbChannel';
 import type { HistogramCase } from '../../../@types/HistogramCase';
 
-/** In byte and level order: a Vec3 of levels and an rgba8 texel read channel k at index k. */
-export const HISTOGRAM_CHANNELS: RgbChannel[] = ['red', 'green', 'blue'];
 /** histogramCheck draws an 8 × 8 display target in 2 × 2 quadrants of this many px a side, row-major. */
 export const HISTOGRAM_QUADRANT_PX = 4;
 export const HISTOGRAM_QUADRANTS_ACROSS = 2;
@@ -50,7 +47,6 @@ export const HISTOGRAM_TINT_CASES: HistogramCase[] = [
             [0, 0, 255, 255],
             HISTOGRAM_UNTINTED_BYTES[3],
         ],
-        countsKept: true,
     },
     {
         name: 'clip-tint-highlights',
@@ -60,7 +56,6 @@ export const HISTOGRAM_TINT_CASES: HistogramCase[] = [
             [255, 0, 0, 255],
             ...HISTOGRAM_UNTINTED_BYTES.slice(2),
         ],
-        countsKept: false,
     },
 ];
 /** Pure red is at level 0 and 255 at once; with both overlays on, the highlight tint (255, 0, 0) is drawn, not
