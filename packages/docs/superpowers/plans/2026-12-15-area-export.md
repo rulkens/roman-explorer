@@ -207,9 +207,9 @@ The whole frame packs `(1, 1, 0, 0)`.
 
 **Files:** move `store/hooks.ts` → `store/@global/hooks.ts`; move every `@types/store/*State.ts` except `RootState.ts` → `@types/store/slices/`; move `components/containers/{AreaPanelContainer,FilterChartContainer,MosaicStatusContainer,ProcessingRecipeRowContainer,StepEditorContainer}.tsx` → `components/containers/areaPanel/`; rewrite every importer (`git grep` names them: about 11 for hooks, 44 for the states, `App.tsx` and each other for the containers); modify `.claude/rules/one-symbol-per-file.md` and `.claude/rules/store-layout.md` (the slice states now live in `@types/store/slices/`; `store/@global/` also holds `hooks.ts`).
 
-- [ ] `folderSize`, `storeLayout`, `serviceModules` and the full suite pass; `store/`, `@types/store/`, `components/containers/` hold ≤ 11.
-- [ ] No new test: moves.
-- [ ] Verify. Commit `R: room under the folder cap for the export slice and its container`.
+- [x] `folderSize`, `storeLayout`, `serviceModules` and the full suite pass; `store/`, `@types/store/`, `components/containers/` hold ≤ 11.
+- [x] No new test: moves.
+- [x] Verify. Commit `R: room under the folder cap for the export slice and its container`.
 
 ---
 
