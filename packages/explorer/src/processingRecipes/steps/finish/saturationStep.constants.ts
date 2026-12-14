@@ -1,6 +1,7 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
 export const SATURATION_STEP: StepDef<'saturation'> = {
+    type: 'finish',
     required: false,
     label: 'Saturation',
     defaults: { kind: 'saturation', saturation: 1, vibrance: 0 },

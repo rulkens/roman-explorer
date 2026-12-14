@@ -1,4 +1,4 @@
-import type { LookStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/LookStep';
+import type { LookStep } from '@roman-explorer/shared/@types/processingRecipe/steps/quick/LookStep';
 import { describe, expect, it } from 'vitest';
 import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { applyLook } from '../../src/utils/display/applyLook';

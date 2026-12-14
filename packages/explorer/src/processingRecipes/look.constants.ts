@@ -1,4 +1,4 @@
-import type { LookStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/LookStep';
+import type { LookStep } from '@roman-explorer/shared/@types/processingRecipe/steps/quick/LookStep';
 import type { StretchStep } from '@roman-explorer/shared/@types/processingRecipe/steps/input/StretchStep';
 import type { LookMacro } from '../@types/processingRecipe/LookMacro';
 import { ratioSpan } from '../utils/processingRecipe/editor/ratioSpan';

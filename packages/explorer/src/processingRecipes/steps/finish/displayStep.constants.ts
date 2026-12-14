@@ -1,6 +1,7 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
 export const DISPLAY_STEP: StepDef<'display'> = {
+    type: 'finish',
     required: true,
     label: 'Display',
     defaults: { kind: 'display', gain: 1, opacity: 0.8 },

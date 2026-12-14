@@ -15,6 +15,7 @@ export const COLOUR_MAP_HINT =
     'Draws with Combine set to Add, Luminance, Colour noise and Balance off';
 
 export const COLOUR_STEP: StepDef<'colour'> = {
+    type: 'colour',
     required: true,
     label: 'Colour',
     defaults: COLOUR_MODES.hues,

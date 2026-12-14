@@ -1,6 +1,7 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
 export const STRETCH_STEP: StepDef<'stretch'> = {
+    type: 'input',
     required: true,
     label: 'Stretch',
     defaults: {

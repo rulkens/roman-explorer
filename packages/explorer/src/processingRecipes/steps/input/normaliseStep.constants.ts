@@ -1,6 +1,7 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
 export const NORMALISE_STEP: StepDef<'normalise'> = {
+    type: 'input',
     required: true,
     label: 'Normalise',
     defaults: { kind: 'normalise', low: 5, high: 99.5, perFilter: {} },
