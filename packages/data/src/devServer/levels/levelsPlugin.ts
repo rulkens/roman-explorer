@@ -179,7 +179,7 @@ function levelsMiddleware(
         if (route.kind === 'manifest') {
             // A build that landed since the failure wins: the reason is stale.
             const manifest = await store.readManifest(fileSetName);
-            // A partial manifest answers too, so a big selection never starts a build.
+            // A partial manifest answers too: a preview draws as it is; only a finer chunk builds down (below).
             if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
             const asked = new URLSearchParams(req.url?.split('?')[1]).get(FINEST_QUERY);
             return coldBuild(route.coadd, buildFinestLevel(Number(asked)), path, req, res);
