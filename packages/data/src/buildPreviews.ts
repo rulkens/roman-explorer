@@ -54,7 +54,7 @@ const inRegions = skycells
     .filter((cell) => wanted.has(regionOf(cell.corners, regions)?.name ?? ''))
     .flatMap((cell) => cell.filters);
 const todo = inRegions
-    .filter((pair) => !previewed.has(pair.fileSetName))
+    .filter((pair) => !pair.hasPreview)
     .filter((_, i) => !shard || i % shard.count === shard.index);
 const shardNote = shard ? ` (shard ${shard.index}/${shard.count})` : '';
 console.log(
@@ -62,10 +62,7 @@ console.log(
 );
 
 const reader = createHttpRangeReader();
-const logger: BuildLogger = {
-    info: (message) => console.log(message),
-    warn: (message) => console.warn(message),
-};
+const logger: BuildLogger = console;
 const silent = { stage: () => {}, read: () => {} };
 const limited = createLimiter(BUILD_LIMIT);
 let built = 0;
@@ -74,7 +71,6 @@ await Promise.all(
     todo.map(({ program, fileSetName }) =>
         limited(async () => {
             try {
-                // L0–L2 are binned and measured (the histogram reads L2) but never chunked or written.
                 await buildCoaddLevels(
                     { program, fileSetName },
                     reader,
