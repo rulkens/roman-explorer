@@ -284,9 +284,9 @@ Watch for the WESL parser rejecting today's `};` after a struct. If it does, dro
 
 **Contract:** a row table `[weslFile, name, tsValue: number | readonly number[]]`, one row per entry in Task 6's table. `readWeslConst(file, name)` parses `const NAME(: type)? = <literal>;`. A literal is a number with optional exponent and `u`/`i`/`f` suffix, or `vec3f(a, b, c)`. Paths resolve from `process.cwd()`.
 
-- [ ] `each mirrored WESL constant equals its TS export`: `it.each(rows)`, `toEqual(tsValue)`. Hand-check that it fails when one literal in `lib/constants.wesl` is changed.
-- [ ] `lib/constants.wesl declares nothing without a parity row`: the orphan direction. `constants.wesl` holds only TS-owned values, and shader-owned consts (`TINY`, `SEAM_BAND`, the OKLab matrices) stay beside their code.
-- [ ] Gates. Commit.
+- [x] `each mirrored WESL constant equals its TS export`: `it.each(rows)`, `toEqual(tsValue)`. Hand-check that it fails when one literal in `lib/constants.wesl` is changed.
+- [x] `lib/constants.wesl declares nothing without a parity row`: the orphan direction. `constants.wesl` holds only TS-owned values, and shader-owned consts (`TINY`, `SEAM_BAND`, the OKLab matrices) stay beside their code.
+- [x] Gates. Commit.
 
 ### Task 8: Names · review: yes
 
