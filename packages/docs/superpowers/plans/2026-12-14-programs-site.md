@@ -23,10 +23,10 @@ them as content collections and renders an index, a page per program and a 404 i
 importers `store/sky/hashChangeSaga.ts`, `store/sky/writeViewHashSaga.ts`, `@types/sky/SkyView.ts`,
 `@types/sky/SkyAdapter.ts`; `packages/shared/package.json` exports (`./utils/*`).
 
-- [ ] `git mv` the files; fix imports to `@roman-explorer/shared/utils/viewHash/<fn>` and `@roman-explorer/shared/@types/sky/ViewLink`.
-- [ ] `parseDebugHash` stays in the explorer (debug is the explorer's own flag).
-- [ ] No new test: a move; the moved tests and typecheck prove it.
-- [ ] `npx vitest run`, `npm run typecheck` green. Commit `refactor:`.
+- [x] `git mv` the files; fix imports to `@roman-explorer/shared/utils/viewHash/<fn>` and `@roman-explorer/shared/@types/sky/ViewLink`.
+- [x] `parseDebugHash` stays in the explorer (debug is the explorer's own flag).
+- [x] No new test: a move; the moved tests and typecheck prove it.
+- [x] `npx vitest run`, `npm run typecheck` green. Commit `refactor:`.
 
 ## Task 2: Prep: inventory row and crawl columns
 
@@ -48,8 +48,8 @@ export type InventoryRow = {
 };
 ```
 
-- [ ] `COLUMNS` gains `"investigator_name", "program_category", "program_subcategory"`. Do not run the crawl.
-- [ ] No test (a type widening and a list entry). Commit `refactor:`.
+- [x] `COLUMNS` gains `"investigator_name", "program_category", "program_subcategory"`. Do not run the crawl.
+- [x] No test (a type widening and a list entry). Commit `refactor:`.
 
 ## Task 3: Program types
 
@@ -58,7 +58,7 @@ exports (`./@types/programs/*`).
 
 Field tables: spec, "The record". `Footprint = { size: Vec2; path: string }` (`size` is grid columns × rows).
 
-- [ ] No test (types). Commit with Task 4.
+- [x] No test (types). Commit with Task 4.
 
 ## Task 4: Pure helpers of the programs build
 
@@ -85,21 +85,21 @@ Constants (`programs.constants.ts`): `FIELD_LINK_DEG = 0.115` (1.5 × the 4.6′
 
 Tests (hand-computed or real titles):
 
-- [ ] `programTitle strips the CAR prefix in each spelling`: `'CAR-916.5: Orion Nebula/Trapezium Cluster'` → `{ title: 'Orion Nebula/Trapezium Cluster', car: 'CAR-916.5' }`; `'CAR 141: WFI Spectrophotometric Response'` → car `'CAR-141'`; `'CAR171 - Ghosts and Scattered light'` → `'Ghosts and Scattered light'`, car `'CAR-171'`.
-- [ ] `programTitle keeps a title with no CAR prefix`: `'WFI Bandpass Uniformity'` → car null.
-- [ ] `programTitle skips the WFI_IMAGING placeholder`: `['WFI_IMAGING', 'CAR-170: Straylight From Sky']` → `'Straylight From Sky'`.
-- [ ] `programTitle repairs the mis-encoded dash`: `'CAR-095 WFI Defocus Guiding â?? with ACM moves - CAR-95'` → title contains `'Guiding – with'`.
-- [ ] `groupFields joins a row of touching skycells into one field` (5 cells 0.0767° apart in RA at dec 0 → 1 field of 5).
-- [ ] `groupFields splits far-apart groups, largest first` (3 cells near (10, 0), 1 cell at (200, 40) → sizes [3, 1]).
-- [ ] `groupFields joins across RA 0` (cells at 359.97 and 0.03, dec 0 → 1 field).
-- [ ] `footprintPath fills one run per row for a single skycell`: a 0.0767° square at (0, 0), centred → `size` [2, 2], path has exactly 2 `M` runs, each `h2`.
-- [ ] `footprintPath puts east on the left`: two cells at RA 0.2 and RA 0 (dec 0) → the RA-0.2 cell's run starts at x = 0.
-- [ ] `footprintPath caps the grid at 64 cells across a wide field`: cells spread over 10° → both `size` entries ≤ 64.
-- [ ] `pickThumb prefers F158 nearest the centre`, `pickThumb falls back down the filter order` (only F213 → its fileSetName), `pickThumb returns null with no filters`.
-- [ ] `skycellAreaDeg2 of a 1° square on the equator is about 1 deg²` (±0.001).
-- [ ] `toRaDec returns RA in [0, 360)` ([0, −1, 0] → [270, 0]).
-- [ ] `buildProgram counts visits and exposures from L1/L2 names` (fixture rows: two exposures of one visit and one of another → visits 2, exposures 3; dates from min/max `exposure_start_time`; a program with only L1 rows → `fields: []`).
-- [ ] Implement; tests green. Commit `feat(data):`.
+- [x] `programTitle strips the CAR prefix in each spelling`: `'CAR-916.5: Orion Nebula/Trapezium Cluster'` → `{ title: 'Orion Nebula/Trapezium Cluster', car: 'CAR-916.5' }`; `'CAR 141: WFI Spectrophotometric Response'` → car `'CAR-141'`; `'CAR171 - Ghosts and Scattered light'` → `'Ghosts and Scattered light'`, car `'CAR-171'`.
+- [x] `programTitle keeps a title with no CAR prefix`: `'WFI Bandpass Uniformity'` → car null.
+- [x] `programTitle skips the WFI_IMAGING placeholder`: `['WFI_IMAGING', 'CAR-170: Straylight From Sky']` → `'Straylight From Sky'`.
+- [x] `programTitle repairs the mis-encoded dash`: `'CAR-095 WFI Defocus Guiding â?? with ACM moves - CAR-95'` → title contains `'Guiding – with'`.
+- [x] `groupFields joins a row of touching skycells into one field` (5 cells 0.0767° apart in RA at dec 0 → 1 field of 5).
+- [x] `groupFields splits far-apart groups, largest first` (3 cells near (10, 0), 1 cell at (200, 40) → sizes [3, 1]).
+- [x] `groupFields joins across RA 0` (cells at 359.97 and 0.03, dec 0 → 1 field).
+- [x] `footprintPath fills one run per row for a single skycell`: a 0.0767° square at (0, 0), centred → `size` [2, 2], path has exactly 2 `M` runs, each `h2`.
+- [x] `footprintPath puts east on the left`: two cells at RA 0.2 and RA 0 (dec 0) → the RA-0.2 cell's run starts at x = 0.
+- [x] `footprintPath caps the grid at 64 cells across a wide field`: cells spread over 10° → both `size` entries ≤ 64.
+- [x] `pickThumb prefers F158 nearest the centre`, `pickThumb falls back down the filter order` (only F213 → its fileSetName), `pickThumb returns null with no filters`.
+- [x] `skycellAreaDeg2 of a 1° square on the equator is about 1 deg²` (±0.001).
+- [x] `toRaDec returns RA in [0, 360)` ([0, −1, 0] → [270, 0]).
+- [x] `buildProgram counts visits and exposures from L1/L2 names` (fixture rows: two exposures of one visit and one of another → visits 2, exposures 3; dates from min/max `exposure_start_time`; a program with only L1 rows → `fields: []`).
+- [x] Implement; tests green. Commit `feat(data):`.
 
 ## Task 5: The build-programs script
 
@@ -107,10 +107,10 @@ Tests (hand-computed or real titles):
 `../../website/content/programs/`), `packages/data/package.json` (`"build-programs": "tsx src/buildPrograms.ts"`), root
 `package.json` (`build-programs`), `.prettierignore` (`packages/website/content/programs/*.json`).
 
-- [ ] Stream `INVENTORY` (from `buildIndex.constants.ts`) like `buildIndex.ts`; bucket rows by program; delete the
+- [x] Stream `INVENTORY` (from `buildIndex.constants.ts`) like `buildIndex.ts`; bucket rows by program; delete the
       directory's `*.json` (never `*.mdx`); write `buildProgram` per program as `<id>.json`, pretty-printed.
-- [ ] Log: programs written, with fields, detector-only, largest file size.
-- [ ] Run once against the main checkout's inventory (symlink `packages/data/mast` to it; gitignored). Commit the JSON
+- [x] Log: programs written, with fields, detector-only, largest file size.
+- [x] Run once against the main checkout's inventory (symlink `packages/data/mast` to it; gitignored). Commit the JSON
       as `data:`. No test (orchestration; Task 4 covers the logic).
 
 ## Task 6: Website workspace and config
@@ -129,7 +129,7 @@ Tests (hand-computed or real titles):
   `programNotes` (glob `*.mdx`, same base; front matter `{ target: string; source: string; sourceUrl: string }`).
 - README: what the site is, `npm run build-programs`, how to fill PI/category (re-crawl, then rebuild), and the deploy
   merge (spec, "Serving at /programs/").
-- [ ] No test: config. `npm run build -w @roman-explorer/website` builds an empty shell. Commit `feat(website):`.
+- [x] No test: config. `npm run build -w @roman-explorer/website` builds an empty shell. Commit `feat(website):`.
 
 ## Task 7: Layout, styles and shared bits
 
@@ -143,7 +143,7 @@ Tests (hand-computed or real titles):
 - `formatDateRange('2026-09-30', '2026-10-08')` → `'30 Sep – 8 Oct 2026'`; same day → `'8 Oct 2026'`. Test both
   (`formatDateRange` joins a range within one year; `… prints one date for a one-day program`).
 - Dark only, tokens for colour; body in the system sans the explorer uses, display face for titles, mono for numbers.
-- [ ] Commit `feat(website):`.
+- [x] Commit `feat(website):`.
 
 ## Task 8: Index page
 
@@ -155,7 +155,7 @@ Tests (hand-computed or real titles):
   ((90, 0) → (−√2, 0)); `mollweide puts the north pole at the top` ((0, 90) → (0, √2)).
 - Search: the input filters `[data-program-row]` by pagefind result URLs; status `role="status"`; Escape and the clear
   button empty it; pagefind missing → "Search is unavailable in this build".
-- [ ] Commit `feat(website):`.
+- [x] Commit `feat(website):`.
 
 ## Task 9: Program page, notes and 404
 
@@ -166,12 +166,12 @@ Tests (hand-computed or real titles):
 - `getStaticPaths` from `programs` where `fields.length > 0`; `data-pagefind-body` on the page's main.
 - Each note: front matter `target`, `source` (the category page's name), `sourceUrl`; one short paragraph in plain words
   drawn from that page.
-- [ ] Commit `feat(website):` (notes as `docs:`-free content in the same commit).
+- [x] Commit `feat(website):` (notes as `docs:`-free content in the same commit).
 
 ## Task 10: Verify
 
-- [ ] `npm run build`, `npm run typecheck`, `npx vitest run`, `npm run format:check`.
-- [ ] Serve the merged layout (explorer `dist/` + website `dist/`) on a free port; headless screenshots of the index,
+- [x] `npm run build`, `npm run typecheck`, `npx vitest run`, `npm run format:check`.
+- [x] Serve the merged layout (explorer `dist/` + website `dist/`) on a free port; headless screenshots of the index,
       `/programs/1083/` and `/programs/1020/` at 1728 and 400 wide; stop the server.
 
 ## Definition of Done

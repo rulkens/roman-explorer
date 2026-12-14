@@ -34,6 +34,9 @@ and every answer ends in a deep link into the explorer.
 - *Controller's call:* the site is static Astro with components as server-rendered React (no hydration), like skymap.
   **Why:** the conventions tests sweep `.ts`/`.tsx`, so the site's components are held to the same rules as the
   explorer's; `.astro` stays for pages and the layout only.
+- *Controller's call:* body copy is the system sans the explorer's panels use, and the site adds rem type and
+  spacing scales in `site.css` (as skymap's site does). **Why:** the only Sora file shipped is weight 100, too thin
+  to read at body size on black, and the shared px scales stop at panel sizes.
 - *Controller's call:* generated JSON and the MDX notes live in `packages/website/content/programs/`, outside `src/`.
   **Why:** 63 data files are not source; `folderSize` (12 entries) sweeps `src/` and rightly does not apply to data.
 

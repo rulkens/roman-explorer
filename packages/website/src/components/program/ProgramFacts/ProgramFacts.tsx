@@ -54,7 +54,7 @@ function ProgramFacts({ program }: ProgramFactsProps) {
             )}
             {program.car !== null && (
                 <div className={styles.fact}>
-                    <dt className={styles.term}>Commissioning activity</dt>
+                    <dt className={styles.term}>Activity</dt>
                     <dd className={styles.figure}>{program.car}</dd>
                 </div>
             )}

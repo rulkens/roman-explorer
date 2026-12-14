@@ -27,6 +27,11 @@
     transition: border-color var(--duration-fast) var(--ease-standard);
 }
 
+/* The clear button is the one way to empty the box; the browser's own cross would be a second. */
+.input::-webkit-search-cancel-button {
+    appearance: none;
+}
+
 .input::placeholder {
     color: var(--color-fg-tertiary);
 }

@@ -66,5 +66,10 @@ export default defineConfig({
     build: { format: 'directory', inlineStylesheets: 'always' },
     markdown: { syntaxHighlight: false },
     integrations: [react(), mdx(), crawlFiles, searchIndex],
-    vite: { css: { modules: { generateScopedName } } },
+    vite: {
+        css: { modules: { generateScopedName } },
+        // The search script imports pagefind's bundle at run time (scripts/programSearch.ts). Inlined into the
+        // page, Vite's preload wrapper around that import is left undefined; as a file of its own it is not.
+        build: { assetsInlineLimit: 0 },
+    },
 });
