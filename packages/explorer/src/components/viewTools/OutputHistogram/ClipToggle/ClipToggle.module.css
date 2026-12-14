@@ -15,7 +15,6 @@
 /* The white toggle sits at the end of its row, its triangle on the end. */
 .highlights {
     flex-direction: row-reverse;
-    justify-self: end;
 }
 
 .root:focus-visible {
@@ -24,7 +23,7 @@
 }
 
 @media (hover: hover) {
-    .root:enabled:hover {
+    .root:enabled:not(.pressed):hover {
         background: var(--surface-control-hover);
     }
 }

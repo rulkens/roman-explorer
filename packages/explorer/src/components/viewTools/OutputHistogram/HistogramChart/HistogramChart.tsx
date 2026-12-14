@@ -12,9 +12,8 @@ import styles from './HistogramChart.module.css';
  */
 export type HistogramChartProps = { readonly histogram: OutputHistogram };
 
-const { width, height } = HISTOGRAM_GEOMETRY;
-
 function HistogramChart({ histogram }: HistogramChartProps): ReactNode {
+    const { width, height } = HISTOGRAM_GEOMETRY;
     const paths = useMemo(
         () => histogramPaths(binHeights(histogram), HISTOGRAM_GEOMETRY),
         [histogram],

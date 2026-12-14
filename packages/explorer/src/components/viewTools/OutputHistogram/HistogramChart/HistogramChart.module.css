@@ -2,6 +2,8 @@
     display: block;
     inline-size: 100%;
     block-size: auto;
+    /* A viewBox-only svg sizes its column as 300 px; contain it so the panel is one width in every state. */
+    contain: inline-size;
     /* The channels blend with each other, not with the panel behind. */
     isolation: isolate;
 }

@@ -11,3 +11,13 @@
     display: grid;
     gap: var(--space-4);
 }
+
+/* Narrow screens: stay below the area panel (capped at 40vh under the search box); scroll the rest. */
+@media (width <= 640px) {
+    .bottomLeftColumn {
+        max-block-size: calc(
+            60vh - 2 * var(--corner-offset) - var(--touch-target) - 2 * var(--space-4)
+        );
+        overflow-y: auto;
+    }
+}

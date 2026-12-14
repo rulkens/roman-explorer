@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import cx from 'classnames';
 import type { ClipSide } from '../../../../@types/overlay/histogram/ClipSide';
@@ -38,11 +37,6 @@ function ClipToggle({
     onPreview,
 }: ClipToggleProps): ReactNode {
     const lit = RGB_CHANNELS.filter((channel) => channels[channel]);
-    // A disabled button gets no pointer-leave, so a hover over it would otherwise outlast its data.
-    // Keyed on `disabled` alone: onPreview is a new closure each render.
-    useEffect(() => {
-        if (disabled) onPreview(false);
-    }, [disabled]);
     return (
         <button
             type="button"
@@ -70,7 +64,7 @@ function ClipToggle({
                     />
                 ))}
             </svg>
-            <span className={styles.label}>{CLIP_LABELS[side]}</span>
+            <span>{CLIP_LABELS[side]}</span>
             <span className={styles.share}>{disabled ? CLIP_NONE : clipShare(share)}</span>
         </button>
     );

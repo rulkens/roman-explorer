@@ -35,18 +35,20 @@ function OutputHistogram({
                 <PanelSection>
                     <CollapsibleSection title={HISTOGRAM_TITLE} defaultOpen>
                         <div className={styles.body}>
-                            {CLIP_SIDES.map((side) => (
-                                <ClipToggle
-                                    key={side}
-                                    side={side}
-                                    channels={clippedChannels(histogram, side)}
-                                    share={histogram.clip[side]}
-                                    pressed={clipInspect[side]}
-                                    disabled={empty}
-                                    onToggle={() => onToggleClip(side)}
-                                    onPreview={(on) => onPreviewClip(on ? side : null)}
-                                />
-                            ))}
+                            <div className={styles.toggles}>
+                                {CLIP_SIDES.map((side) => (
+                                    <ClipToggle
+                                        key={side}
+                                        side={side}
+                                        channels={clippedChannels(histogram, side)}
+                                        share={histogram.clip[side]}
+                                        pressed={clipInspect[side]}
+                                        disabled={empty}
+                                        onToggle={() => onToggleClip(side)}
+                                        onPreview={(on) => onPreviewClip(on ? side : null)}
+                                    />
+                                ))}
+                            </div>
                             {empty ? (
                                 <p className={styles.empty} role="status">
                                     {HISTOGRAM_EMPTY}
