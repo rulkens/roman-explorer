@@ -27,3 +27,11 @@ export const HOLE_RULES: readonly HoleRule[] = [
     { rimMedianMin: SATURATED_RIM_MIN, maxPx: SATURATED_FILL_MAX_PX, saturated: true },
     { rimMedianMin: -Infinity, maxPx: SMALL_HOLE_MAX_PX, saturated: false },
 ];
+/**
+ * σ under the sky (`skyFloor`) below which a pixel is a hole. Over 475 cached coadds' L0 the share of pixels
+ * below drops from 2.9e-2 at 5σ to 1.5e-4 at 7σ, then barely moves (1.1e-4 at 10σ); Orion F062 coadds sit at
+ * sky −1.5 and 0.06 with 93% and 48% of pixels negative, so the floor is sky-relative, not 0.
+ */
+export const HOLE_FLOOR_SIGMAS = 7;
+/** px: `skyFloor` reads every this-many-th pixel, ~800 k of a 25 M px source; odd, so no column repeats. */
+export const SKY_SAMPLE_STRIDE = 31;

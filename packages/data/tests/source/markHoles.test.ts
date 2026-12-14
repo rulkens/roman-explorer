@@ -31,7 +31,7 @@ test('markHoles flags a bright-rimmed island SAT+FILLED, a dark one FILLED, an o
     const at = (row: number, col: number) => row * 8 + col;
     const core = [at(5, 2), at(5, 3), at(5, 4)];
 
-    const mask = markHoles({ width: 8, height: 8, data }, RULES);
+    const mask = markHoles({ width: 8, height: 8, data }, RULES, -Infinity);
 
     const flagged = [...mask.keys()].filter((p) => mask[p]).map((p) => [p, mask[p]]);
     expect(flagged).toEqual([
@@ -55,14 +55,15 @@ test('markHoles marks an island ringed only by +Infinity as saturated (+Infinity
         S, I, S,
     ]);
 
-    const mask = markHoles({ width: 3, height: 3, data }, RULES);
+    const mask = markHoles({ width: 3, height: 3, data }, RULES, -Infinity);
 
     expect(Array.from(mask)).toEqual([0, 0, 0, 0, MASK_SATURATED, 0, 0, 0, 0]);
     expect(data[4]).toBe(Infinity);
 });
 
-test('markHoles takes a negative pixel for a hole: a cold pixel in a core fills as SAT, one in the sky as a dropout', () => {
-    // Fornax A's F158 coadd holds isolated values down to -3270 MJy/sr inside its bright core; the sky is ~0.3.
+test('markHoles takes a pixel under the sky floor for a hole: a cold pixel in a core fills as SAT, sky noise stays', () => {
+    // Fornax A's F158 coadd holds isolated values down to -3270 MJy/sr inside its bright core. A sky-subtracted
+    // coadd's noise dips below 0 too, but stays above its floor.
     // prettier-ignore
     const data = new Float32Array([
         B, B, B, S, S, S,
@@ -70,10 +71,10 @@ test('markHoles takes a negative pixel for a hole: a cold pixel in a core fills 
         B, B, B, S, S, S,
     ]);
 
-    const mask = markHoles({ width: 6, height: 3, data }, RULES);
+    const mask = markHoles({ width: 6, height: 3, data }, RULES, -1);
 
     expect(mask[7]).toBe(MASK_SATURATED | MASK_FILLED);
-    expect(mask[10]).toBe(MASK_FILLED);
     expect(data[7]).toBeNaN();
-    expect(data[10]).toBeNaN();
+    expect(mask[10]).toBe(0);
+    expect(data[10]).toBe(-0.5);
 });

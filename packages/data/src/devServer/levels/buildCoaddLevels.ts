@@ -37,7 +37,14 @@ import { parseFileSetName } from '../../utils/skycells/parseFileSetName';
 import { cropCore } from '../../utils/source/cropCore';
 import { fillHoles } from '../../utils/source/fillHoles';
 import { markHoles } from '../../utils/source/markHoles';
-import { HOLE_RULES, MASK_FILLED, MASK_SATURATED } from '../../utils/source/source.constants';
+import { skyFloor } from '../../utils/source/skyFloor';
+import {
+    HOLE_FLOOR_SIGMAS,
+    HOLE_RULES,
+    MASK_FILLED,
+    MASK_SATURATED,
+    SKY_SAMPLE_STRIDE,
+} from '../../utils/source/source.constants';
 import { blockMd5 } from './blockMd5';
 import { COADD_BASE_URL, SOURCE_COMPRESSION, TAIL_BYTES } from './levels.constants';
 
@@ -99,7 +106,8 @@ async function readFull(
  * an async function's frame runs 2.5 times slower (measured), and this one walks 25 M px.
  */
 function holePass(full: LevelImage, block: SourceBlock, logger: BuildLogger): Uint8Array {
-    const mask = markHoles(full, HOLE_RULES);
+    const floor = skyFloor(full.data, SKY_SAMPLE_STRIDE, HOLE_FLOOR_SIGMAS);
+    const mask = markHoles(full, HOLE_RULES, floor);
     fillHoles(full, mask);
     let filled = 0;
     let saturated = 0;

@@ -8,12 +8,15 @@ import { MASK_FILLED, MASK_SATURATED } from './source.constants';
  * saturated island's pixels get MASK_SATURATED; an island within its rule's `maxPx` gets MASK_FILLED, for
  * `fillHoles`. A saturated island over the cap is written +Infinity in place; any other NaN stays NaN.
  * Edge-joined NaN is no coverage and keeps mask 0.
- * A negative pixel is written NaN first, so it is classified like any other hole: surface brightness cannot
- * be negative and L3 coadds keep their sky (≥ 0.09 MJy/sr in every program measured), so a negative value is a
- * defect. Measured: 1–6 px islands nearly all, down to −3270 in Fornax A's core, where they drew black.
+ * A pixel under `floor` (`skyFloor`) is a cold-pixel defect, written NaN first so it is classified like any
+ * other hole; Fornax A's core held them down to −3270 MJy/sr, where they drew black.
  */
-export function markHoles(image: LevelImage, rules: readonly HoleRule[]): Uint8Array {
-    for (let p = 0; p < image.data.length; p++) if (image.data[p] < 0) image.data[p] = NaN;
+export function markHoles(
+    image: LevelImage,
+    rules: readonly HoleRule[],
+    floor: number,
+): Uint8Array {
+    for (let p = 0; p < image.data.length; p++) if (image.data[p] < floor) image.data[p] = NaN;
     const mask = new Uint8Array(image.width * image.height);
     for (const { pixels, rim } of enclosedIslands(image)) {
         // Ringed by +Infinity alone, it lies inside a saturated core; with no finite rim, nothing can fill it.

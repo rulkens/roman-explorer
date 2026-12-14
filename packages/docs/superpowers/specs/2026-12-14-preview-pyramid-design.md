@@ -145,7 +145,7 @@ Signed off at the ground check (ask UV2b). Each prep is its own commit, landing 
   - **saturated:** rim median ≥ `SATURATED_RIM_MIN`, filled up to 256 px;
   - **dropout:** everything else, filled up to `SMALL_HOLE_MAX_PX` = 6.
   Islands touching the image edge are no coverage and are never filled. A saturated island over its cap becomes +Infinity.
-  A negative pixel is a hole too (added 2026-12-14): L3 coadds keep their sky, so a value below 0 is a defect. Fornax A's F158 core held 1-px values down to −3270 MJy/sr that drew as black circles with the fade off.
+  A pixel more than `HOLE_FLOOR_SIGMAS` = 7 σ under the coadd's sky (median and MAD of a strided sample) is a hole too (added 2026-12-14). Fornax A's F158 core held 1-px values down to −3270 MJy/sr that drew as black circles with the fade off. The cut is sky-relative, not 0: some Orion F062 coadds sit at a sky of −1.5.
 - **Fill:** pull-push from the hole's valid rim. It replaces the rim mean. A saturated core is never filled from +Infinity pixels.
 - **Mask:** u8 per pixel. Bit 0 SAT: the pixel was saturated at L0, or, at a coarser level, any pixel of its block was. Bit 1 FILLED. The mask is set in one place (the hole pass), cropped with the core, OR-binned with each level, and chunked with the same gutter geometry.
 - **On disk:** a sibling `L<k>/<cx>_<cy>.mask.gz` beside each chunk: an `RXM1` header and a u8 body, gzipped. The f16 chunk format and its readers are unchanged. No route and no client reader until a render step needs the mask. `LEVEL_MANIFEST_VERSION` 6.
