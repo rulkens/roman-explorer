@@ -26,6 +26,9 @@
             "kind": "background"
         },
         {
+            "kind": "gradient"
+        },
+        {
             "kind": "normalise",
             "low": 1,
             "high": 99.5,

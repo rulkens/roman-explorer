@@ -2,6 +2,7 @@ import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
+import type { BackgroundPlane } from '../../@types/mosaic/BackgroundPlane';
 import type { MosaicDisplay } from '../../@types/mosaic/display/MosaicDisplay';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { balanceWeights } from '../color/balanceWeights';
@@ -41,6 +42,7 @@ export function mosaicDisplay(
     stats: Record<FilterId, Histogram>,
     offsets: Record<string, number>,
     sigmas: Record<FilterId, number[][]>,
+    planes: Record<FilterId, BackgroundPlane>,
 ): MosaicDisplay {
     const processingRecipe = drawnRecipe(stored, mix);
     const { low, high, perFilter } = stepOf(processingRecipe, 'normalise');
@@ -98,6 +100,7 @@ export function mosaicDisplay(
         combine: stepOf(processingRecipe, 'combine').mode,
         colormap: colour.mode === 'colormap' ? colour.map : null,
         offsets: enabledStep(processingRecipe, 'background') ? offsets : {},
+        planes: enabledStep(processingRecipe, 'gradient') ? planes : {},
         fade: enabledStep(processingRecipe, 'fade')?.k ?? null,
         gain,
         opacity,

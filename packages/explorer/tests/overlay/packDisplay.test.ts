@@ -41,6 +41,7 @@ const display: MosaicDisplay = {
     combine: 'add',
     colormap: 'grey',
     offsets: { r_f158: 0.02 },
+    planes: {},
     fade: null,
     gain: 1.5,
     opacity: 0.75,

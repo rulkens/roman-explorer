@@ -8,6 +8,7 @@ import { COLOUR_STEP } from './steps/colour/colourStep.constants';
 import { COMBINE_STEP } from './steps/colour/combineStep.constants';
 import { DISPLAY_STEP } from './steps/finish/displayStep.constants';
 import { FADE_STEP } from './steps/input/fadeStep.constants';
+import { GRADIENT_STEP } from './steps/input/gradientStep.constants';
 import { LOCAL_CONTRAST_STEP } from './steps/finish/localContrastStep.constants';
 import { LUMINANCE_STEP } from './steps/colour/luminanceStep.constants';
 import { NORMALISE_STEP } from './steps/input/normaliseStep.constants';
@@ -18,6 +19,7 @@ import { TONE_STEP } from './steps/finish/toneStep.constants';
 /** One entry per step kind, keyed in step order: STEP_KINDS reads the key order. */
 export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     background: BACKGROUND_STEP,
+    gradient: GRADIENT_STEP,
     normalise: NORMALISE_STEP,
     fade: FADE_STEP,
     stretch: STRETCH_STEP,

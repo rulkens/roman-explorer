@@ -43,11 +43,36 @@ export const SEAM_CHROMA_FADE = 3;
 /** Each mode runs every zoom and the level switch: softness and the fade read σ, so each must hold at every line.
  * Local contrast at detail 1.2 amplifies any step already in its input (NGC 2862's visit line, spec Risks). Balance
  * maps every channel by its anchors' slope, which can exceed 1 and so amplify a step too. The chroma fade greys by
- * the weakest group's SNR, which follows each level's σ, so it must hold at a level switch too. */
+ * the weakest group's SNR, which follows each level's σ, so it must hold at a level switch too. The gradient
+ * step's plane is linearised per chunk, so chunk and coadd edges must still meet. */
 export const SEAM_MODES: SeamMode[] = [
-    { name: 'fixed', soften: 'fixed', fade: null, contrast: null, balance: false, chroma: null },
-    { name: 'noise', soften: 'noise', fade: null, contrast: null, balance: false, chroma: null },
-    { name: 'fade', soften: 'noise', fade: 2, contrast: null, balance: false, chroma: null },
+    {
+        name: 'fixed',
+        soften: 'fixed',
+        fade: null,
+        contrast: null,
+        balance: false,
+        chroma: null,
+        gradient: false,
+    },
+    {
+        name: 'noise',
+        soften: 'noise',
+        fade: null,
+        contrast: null,
+        balance: false,
+        chroma: null,
+        gradient: false,
+    },
+    {
+        name: 'fade',
+        soften: 'noise',
+        fade: 2,
+        contrast: null,
+        balance: false,
+        chroma: null,
+        gradient: false,
+    },
     {
         name: 'contrast',
         soften: 'noise',
@@ -55,8 +80,17 @@ export const SEAM_MODES: SeamMode[] = [
         contrast: { radius: 20, compress: 0.5, knee: 0.25, detail: 1.2 },
         balance: false,
         chroma: null,
+        gradient: false,
     },
-    { name: 'balance', soften: 'noise', fade: null, contrast: null, balance: true, chroma: null },
+    {
+        name: 'balance',
+        soften: 'noise',
+        fade: null,
+        contrast: null,
+        balance: true,
+        chroma: null,
+        gradient: false,
+    },
     {
         name: 'chroma',
         soften: 'noise',
@@ -64,6 +98,16 @@ export const SEAM_MODES: SeamMode[] = [
         contrast: null,
         balance: false,
         chroma: { radius: CHROMA_STEP.defaults.radius, fade: SEAM_CHROMA_FADE },
+        gradient: false,
+    },
+    {
+        name: 'gradient',
+        soften: 'noise',
+        fade: null,
+        contrast: null,
+        balance: false,
+        chroma: null,
+        gradient: true,
     },
 ];
 /** The level-switch partner of the fine zoom: the same regions one level coarser. */

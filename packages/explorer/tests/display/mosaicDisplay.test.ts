@@ -8,6 +8,7 @@ import {
     PRESETS,
     PROCESSING_RECIPE_INITIAL_STATE,
 } from '../../src/store/processingRecipe/processingRecipe.constants';
+import type { BackgroundPlane } from '../../src/@types/mosaic/BackgroundPlane';
 import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
 
 const spreadHues = PROCESSING_RECIPE_INITIAL_STATE.current;
@@ -42,13 +43,14 @@ describe('mosaicDisplay', () => {
             { F158: histogram },
             {},
             {},
+            {},
         ).layers;
         expect(layer.sky).toBeCloseTo(SINH_1, 5);
         expect(layer.spread).toBeCloseTo(SINH_1_99 - SINH_1, 5);
         expect(layer.gain).toBe(1);
 
         const overridden = withNormalise(spreadHues, { F158: { sky: 1.2 } });
-        const [over] = mosaicDisplay(overridden, mix, { F158: histogram }, {}, {}).layers;
+        const [over] = mosaicDisplay(overridden, mix, { F158: histogram }, {}, {}, {}).layers;
         expect(over.sky).toBe(1.2);
         expect(over.spread).toBeCloseTo(SINH_1_99 - SINH_1, 5);
     });
@@ -56,21 +58,30 @@ describe('mosaicDisplay', () => {
     it('background off empties offsets', () => {
         const offsets = { r1_f158: 0.5 };
         const off = withStep(spreadHues, { kind: 'background', enabled: false });
-        expect(mosaicDisplay(spreadHues, [], {}, offsets, {}).offsets).toEqual(offsets);
-        expect(mosaicDisplay(off, [], {}, offsets, {}).offsets).toEqual({});
+        expect(mosaicDisplay(spreadHues, [], {}, offsets, {}, {}).offsets).toEqual(offsets);
+        expect(mosaicDisplay(off, [], {}, offsets, {}, {}).offsets).toEqual({});
+    });
+
+    it("without the gradient step a draw's background is its offset alone (planes ignored)", () => {
+        const planes = {
+            F158: { centre: [1, 0, 0], coefficients: [0.1, 0.02, -0.01] } as BackgroundPlane,
+        };
+        const on = withStep(spreadHues, { kind: 'gradient', enabled: true });
+        expect(mosaicDisplay(spreadHues, [], {}, {}, {}, planes).planes).toEqual({});
+        expect(mosaicDisplay(on, [], {}, {}, {}, planes).planes).toEqual(planes);
     });
 
     it('mosaicDisplay carries fade k, null while the step is off', () => {
         const withFade = withStep(spreadHues, { kind: 'fade', k: 2.5, enabled: true });
-        expect(mosaicDisplay(withFade, [], {}, {}, {}).fade).toBe(2.5);
+        expect(mosaicDisplay(withFade, [], {}, {}, {}, {}).fade).toBe(2.5);
         const off = withStep(spreadHues, { kind: 'fade', k: 2.5, enabled: false });
-        expect(mosaicDisplay(off, [], {}, {}, {}).fade).toBeNull();
+        expect(mosaicDisplay(off, [], {}, {}, {}, {}).fade).toBeNull();
     });
 
     it('a filter without stats is not measured, one without pooled σ has none', () => {
         const mix = [{ filter: 'F106' }, { filter: 'F158' }];
         const sigmas = { F158: [[0.3, 0.1, 0.2], [0.4]] };
-        const { layers } = mosaicDisplay(spreadHues, mix, { F158: histogram }, {}, sigmas);
+        const { layers } = mosaicDisplay(spreadHues, mix, { F158: histogram }, {}, sigmas, {});
         expect(layers.map((l) => [l.filter, l.measured, l.sigmas])).toEqual([
             ['F106', false, []],
             ['F158', true, [0.2, 0.4]],
@@ -84,12 +95,12 @@ describe('mosaicDisplay', () => {
             [1, 0, 0],
         ];
         const nasaCarina = PRESETS['nasa-carina'];
-        const grouped = mosaicDisplay(nasaCarina, nasaCarina.mix ?? [], {}, {}, {});
+        const grouped = mosaicDisplay(nasaCarina, nasaCarina.mix ?? [], {}, {}, {}, {});
         expect(grouped.groupWeights).toEqual(primaries);
         expect(grouped.layers.map((l) => l.group)).toEqual([0, 0, 1, 1, 2, 2, 2]);
 
         const three = ['F062', 'F129', 'F213'].map((filter) => ({ filter }));
-        const spread = mosaicDisplay(spreadHues, three, {}, {}, {});
+        const spread = mosaicDisplay(spreadHues, three, {}, {}, {}, {});
         expect(spread.groupWeights).toEqual(primaries);
         expect(spread.layers.map((l) => l.group)).toEqual([0, 1, 2]);
     });
@@ -107,6 +118,7 @@ describe('mosaicDisplay', () => {
             {},
             {},
             {},
+            {},
         );
         expect(on.layers.map((l) => [l.filter, l.group, l.luminance])).toEqual([
             ['F062', 0, 0],
@@ -121,6 +133,7 @@ describe('mosaicDisplay', () => {
             {},
             {},
             {},
+            {},
         );
         expect(off.layers.map((l) => l.luminance)).toEqual([0, 0, 0]);
         expect(off.luminance).toBe(0);
@@ -132,13 +145,13 @@ describe('mosaicDisplay', () => {
         const turned = (enabled: boolean) =>
             withStep(withStep(spreadHues, { ...tone, enabled }), { ...saturation, enabled });
 
-        const off = mosaicDisplay(turned(false), [], {}, {}, {});
+        const off = mosaicDisplay(turned(false), [], {}, {}, {}, {});
         expect(off.tone.contrast).toBe(1);
         expect(off.tone.curve).toEqual([0, 0.25, 0.5, 0.75, 1]);
         off.tone.tangents.forEach((m) => expect(m).toBeCloseTo(1, 12));
         expect(off.saturation).toEqual({ saturation: 1, vibrance: 0 });
 
-        const on = mosaicDisplay(turned(true), [], {}, {}, {});
+        const on = mosaicDisplay(turned(true), [], {}, {}, {}, {});
         expect(on.tone.contrast).toBe(1.4);
         expect(on.tone.tangents[2]).not.toBeCloseTo(1, 3);
         expect(on.saturation).toEqual({ saturation: 1.2, vibrance: 0.3 });
@@ -148,9 +161,9 @@ describe('mosaicDisplay', () => {
         const balanced = withStep(spreadHues, { kind: 'balance', enabled: true });
         const mix = [{ filter: 'F106' }, { filter: 'F158' }];
         const both = { F106: histogram, F158: histogram };
-        expect(mosaicDisplay(spreadHues, mix, both, {}, {}).balance).toBeNull();
-        expect(mosaicDisplay(balanced, mix, { F158: histogram }, {}, {}).balance).toBeNull();
-        const anchors = mosaicDisplay(balanced, mix, both, {}, {}).balance;
+        expect(mosaicDisplay(spreadHues, mix, both, {}, {}, {}).balance).toBeNull();
+        expect(mosaicDisplay(balanced, mix, { F158: histogram }, {}, {}, {}).balance).toBeNull();
+        const anchors = mosaicDisplay(balanced, mix, both, {}, {}, {}).balance;
         expect(anchors?.map((a) => a.group)).toEqual([0, 1]);
     });
 
@@ -163,12 +176,12 @@ describe('mosaicDisplay', () => {
             detail: 1.3,
         };
         const off = withStep(spreadHues, { ...step, enabled: false });
-        expect(mosaicDisplay(off, [], {}, {}, {}).localContrast).toMatchObject({
+        expect(mosaicDisplay(off, [], {}, {}, {}, {}).localContrast).toMatchObject({
             compress: 0,
             detail: 1,
         });
         const on = withStep(spreadHues, { ...step, enabled: true });
-        expect(mosaicDisplay(on, [], {}, {}, {}).localContrast).toEqual({
+        expect(mosaicDisplay(on, [], {}, {}, {}, {}).localContrast).toEqual({
             radius: 30,
             compress: 0.4,
             knee: 0.2,

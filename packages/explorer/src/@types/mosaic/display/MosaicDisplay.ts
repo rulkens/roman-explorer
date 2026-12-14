@@ -1,3 +1,4 @@
+import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ChromaStep } from '@roman-explorer/shared/@types/processingRecipe/steps/colour/ChromaStep';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { CombineStep } from '@roman-explorer/shared/@types/processingRecipe/steps/colour/CombineStep';
@@ -5,13 +6,15 @@ import type { LocalContrastStep } from '@roman-explorer/shared/@types/processing
 import type { SaturationStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/SaturationStep';
 import type { StretchStep } from '@roman-explorer/shared/@types/processingRecipe/steps/input/StretchStep';
 import type { LayerParams } from '../../overlay/LayerParams';
+import type { BackgroundPlane } from '../BackgroundPlane';
 import type { AnchorLayer } from './AnchorLayer';
 import type { ToneParams } from './ToneParams';
 
 /**
  * How the mosaic on the sky is drawn, as opposed to which tiles it holds.
  * Changing it never rebuilds a tile: the overlay writes it as uniforms.
- * `offsets` are MJy/sr by fileSetName, `{}` when the processing recipe has no background step.
+ * `offsets` are MJy/sr by fileSetName, `{}` when the processing recipe has no background step; `planes` each
+ * filter's background plane, `{}` without the gradient step.
  */
 export type MosaicDisplay = {
     layers: LayerParams[];
@@ -21,6 +24,7 @@ export type MosaicDisplay = {
     combine: CombineStep['mode'];
     colormap: 'afmhot' | 'grey' | null;
     offsets: Record<string, number>;
+    planes: Record<FilterId, BackgroundPlane>;
     /** Fade k in σ; null when the processing recipe has no fade step. */
     fade: number | null;
     gain: number;

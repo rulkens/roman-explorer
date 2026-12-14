@@ -135,8 +135,13 @@ describe('parseProcessingRecipe', () => {
         const out = parseProcessingRecipe(
             file([{ kind: 'stretch' }, { kind: 'fade' }]),
         ) as ProcessingRecipe;
-        expect(out.steps.map((s) => s.kind).slice(1, 4)).toEqual(['normalise', 'fade', 'stretch']);
-        expect(out.steps[2]).toEqual({ kind: 'fade', k: 2, enabled: true });
+        const at = out.steps.findIndex((s) => s.kind === 'normalise');
+        expect(out.steps.map((s) => s.kind).slice(at, at + 3)).toEqual([
+            'normalise',
+            'fade',
+            'stretch',
+        ]);
+        expect(out.steps[at + 1]).toEqual({ kind: 'fade', k: 2, enabled: true });
     });
 
     it('localContrast and balance parse; an old processing recipe parses unchanged', () => {

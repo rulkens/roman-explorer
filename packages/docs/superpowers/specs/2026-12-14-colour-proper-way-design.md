@@ -245,7 +245,7 @@ export type BackgroundPlane = { centre: Vec3; coefficients: Vec3 };
 
 **Render.**
 - Each draw's background is the plane in chunk uv: `background: Vec3` = (constant, d/du, d/dv), from the pure util `drawBackground(display, source)`.
-  - The constant is the coadd's offset plus the plane at the chunk centre (uv 0.5, 0.5); the slopes are the plane's gradient through the chunk's WCS Jacobian (`tanPixelToSky`).
+  - The constant is the coadd's offset plus the plane at the chunk centre (uv 0.5, 0.5) less its c0: c0 is the sky itself, which the stretch's measured sky (raw percentiles) still expects; subtracting it would put the sky below black. The slopes are the plane's gradient through the chunk's WCS Jacobian (`tanPixelToSky`).
   - Linearising over one chunk is exact for a plane up to the TAN-to-gnomonic difference, which is about 1e-6 over 33″.
 - Accumulate subtracts `dot(background, vec3(1, uv − 0.5))` where it subtracts `tileOffset` today, and in `rawAt` for the saturated value.
 

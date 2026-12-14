@@ -45,7 +45,7 @@ describe('drawnRecipe', () => {
         expect(stepOf(state.current, 'combine').mode).toBe('lupton');
         const parsed = parseProcessingRecipe(state.current) as ProcessingRecipe;
         expect(Array.isArray(parsed)).toBe(false);
-        expect(mosaicDisplay(parsed, mix, {}, {}, {}).combine).toBe('add');
+        expect(mosaicDisplay(parsed, mix, {}, {}, {}, {}).combine).toBe('add');
     });
 
     it('a luminance filter the area lacks draws with the widest mixed filter', () => {

@@ -444,14 +444,21 @@ export function mosaicDisplay(stored, mix, stats, offsets, sigmas, planes: Recor
 ```
 `STEP_REGISTRY` gains `gradient` after `background`: optional, label "Flatten gradient", no fields, help "Subtracts each filter's large-scale sky. Leave off where the gradient is real (dust, extinction).".
 
-**`drawBackground`:** constant = the coadd's offset + the plane at the chunk's interior centre (uv ½, ½); slopes = the plane's gradient in (ξ, η) through the chunk's WCS Jacobian over its interior (`tanPixelToSky` at the centre and one pixel along u and v, scaled to the chunk's interior span at its level).
+**`drawBackground`:** constant = the coadd's offset + the plane at the chunk's interior centre (uv ½, ½) less c0; slopes = the plane's gradient in (ξ, η) through the chunk's WCS Jacobian over its interior (`tanPixelToSky` at the centre and one pixel along u and v, scaled to the chunk's interior span at its level).
 
-- [ ] Test `a plane's background along a chunk follows its WCS` (a TAN chunk centred on the plane's centre, north up, CD = diag(−s, s): coefficients (c, a, b) → constant offset + c, d/du = −a · s · span, d/dv = b · s · span, 1e-9 relative).
-- [ ] Test `without the gradient step a draw's background is its offset alone` (planes ignored).
-- [ ] GPU: `background-plane` (a chunk of constant 1.0, sky 0, spread 1, background (0.2, 0.4, −0.2), at uv 0.375: n 0.825, 1e-4).
-- [ ] `seam-check`: a new mode `gradient` (noise softening, gradient on) passes on both fields; `SeamMode` gains `gradient: boolean`.
-- [ ] By-eye gate: Fornax A with `gradient` on: the global cast gone, the galaxy's halo and shells kept. Galactic Centre stays off; shoot it on and off once to confirm the extinction is real structure.
-- [ ] Verify. Commit.
+*As built:*
+- The constant leaves out the plane's c0 (above). The plan's WCS test keeps its geometry but expects the offset alone at the plane's centre, and adds a level-1 chunk off centre for the constant.
+- No `BackgroundCase` type: one GPU case, so `backgroundCheck` uses `BACKGROUND_CORE`, `BACKGROUND_PLANE` and `BACKGROUND_EXPECTED` from `gpuCheck.constants`.
+- `seamPage.ts` sat at the 250-line limit; its header doc lost a line rather than splitting `seamMode` out, because `inPage` imports one page module.
+- By eye: on the wide Fornax view (fov 1.1, 36 cells) the left-to-right red/green/yellow tilt goes, but a radial teal rim stays, which a plane can't hold. On the 3 × 3 core view the plane, fitted mostly in the halo, tints the right column and top yellow-green. Galactic Centre with the step on and off reads the same: its extinction is not a plane, so it stays off.
+- Press bench (main baseline → this task): Fornax A cast gradient 21.8 → 4.0 (full), 6.5 → 2.3 (core), 17.0 → 2.4 (field); the core's background offset grows from 1.2 to 3.1 (yellow).
+
+- [x] Test `a plane's background along a chunk follows its WCS` (a TAN chunk centred on the plane's centre, north up, CD = diag(−s, s): coefficients (c, a, b) → constant offset + c, d/du = −a · s · span, d/dv = b · s · span, 1e-9 relative).
+- [x] Test `without the gradient step a draw's background is its offset alone` (planes ignored).
+- [x] GPU: `background-plane` (a chunk of constant 1.0, sky 0, spread 1, background (0.2, 0.4, −0.2), at uv 0.375: n 0.825, 1e-4).
+- [x] `seam-check`: a new mode `gradient` (noise softening, gradient on) passes on both fields; `SeamMode` gains `gradient: boolean`.
+- [x] By-eye gate: Fornax A with `gradient` on: the global cast gone, the galaxy's halo and shells kept. Galactic Centre stays off; shoot it on and off once to confirm the extinction is real structure.
+- [x] Verify. Commit.
 
 ---
 
