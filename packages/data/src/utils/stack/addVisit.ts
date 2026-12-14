@@ -1,6 +1,6 @@
 import type { VisitOffsets } from '../../@types/stack/VisitOffsets';
 import type { VisitStack } from '../../@types/stack/VisitStack';
-import { comboLookup } from '../context/comboLookup';
+import { comboLookup } from './context/comboLookup';
 
 /**
  * Adds one visit to `stack` in place: x is `data` less the offset of the input combination that made the
@@ -16,9 +16,8 @@ export function addVisit(
     offsets: VisitOffsets,
 ): void {
     const n = data.length;
-    const combos = new Map<string, number>(offsets.combos);
     const offsetOf = comboLookup(context, planes, n, (key, inputs) => {
-        const known = combos.get(key);
+        const known = offsets.combos.get(key);
         if (known !== undefined) return known;
         const sum = inputs.reduce((s, i) => s + (offsets.inputs[i] ?? offsets.mean), 0);
         return inputs.length ? sum / inputs.length : offsets.mean;
