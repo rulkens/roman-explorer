@@ -7,6 +7,7 @@ PAGE_SIZE = 5000
 COLUMNS = [
     "fileSetName", "program", "program_title", "dataset_category", "productLevel",
     "optical_element", "ra", "dec", "exposure_start_time", "exposure_time",
+    "investigator_name", "program_category", "program_subcategory",
 ]
 OUT_DIR = Path(__file__).resolve().parent.parent / "mast"
 INVENTORY_FILE = "inventory.jsonl"
