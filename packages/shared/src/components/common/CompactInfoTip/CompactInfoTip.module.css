@@ -16,9 +16,6 @@
 }
 
 .tip {
-    /* Reset the popover's UA box: it is centred, bordered and opaque white. */
-    inset: auto;
-    margin: 0;
     overflow: visible;
 
     white-space: normal;
@@ -60,6 +57,9 @@
 
 @supports (anchor-name: --x) {
     .tip {
+        /* Reset the popover's UA box (centred, auto margins) only where anchoring replaces it. */
+        inset: auto;
+        margin: 0;
         position-anchor: var(--tip-anchor);
         position-try-fallbacks: flip-block;
     }
@@ -75,8 +75,7 @@
     }
 
     .center {
-        inset-inline-start: anchor(center);
-        translate: -50% 0;
+        justify-self: anchor-center;
     }
 
     .start {

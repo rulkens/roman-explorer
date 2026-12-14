@@ -7,8 +7,8 @@
  * the tip: render disabled controls WITHOUT this wrapper.
  */
 
-import { useId, useRef } from 'react';
-import type { CSSProperties, FocusEvent, KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { CSSProperties, FocusEvent, PointerEvent, ReactNode, SyntheticEvent } from 'react';
 import cx from 'classnames';
 import styles from './CompactInfoTip.module.css';
 
@@ -38,6 +38,8 @@ function CompactInfoTip({
     // useId returns colons, which a dashed-ident cannot hold.
     const anchorName = `--tip-${useId().replace(/[^a-zA-Z0-9-_]/g, '')}`;
 
+    const [open, setOpen] = useState(false);
+
     const show = (): void => {
         if (!tipRef.current?.matches(':popover-open')) tipRef.current?.showPopover();
     };
@@ -55,12 +57,20 @@ function CompactInfoTip({
     const onBlur = (e: FocusEvent): void => {
         if (!e.currentTarget.matches(':hover')) hide();
     };
-    // An open tip takes the first Escape, so it does not also clear the selection behind it.
-    const onKeyDown = (e: KeyboardEvent): void => {
-        if (e.key !== 'Escape' || !tipRef.current?.matches(':popover-open')) return;
-        e.stopPropagation();
-        hide();
-    };
+    const onToggle = (e: SyntheticEvent): void => setOpen(e.currentTarget.matches(':popover-open'));
+
+    // An open tip takes the first Escape wherever focus is (a hovered tip has none here), so it does
+    // not also clear the selection behind it: capture phase, before any other handler sees the key.
+    useEffect(() => {
+        if (!open) return;
+        const onKeyDown = (e: globalThis.KeyboardEvent): void => {
+            if (e.key !== 'Escape') return;
+            e.stopPropagation();
+            hide();
+        };
+        document.addEventListener('keydown', onKeyDown, true);
+        return () => document.removeEventListener('keydown', onKeyDown, true);
+    }, [open]);
 
     return (
         <span
@@ -70,12 +80,12 @@ function CompactInfoTip({
             onPointerLeave={onPointerLeave}
             onFocus={show}
             onBlur={onBlur}
-            onKeyDown={onKeyDown}
         >
             {children}
             <span
                 ref={tipRef}
                 popover="manual"
+                onToggle={onToggle}
                 role="tooltip"
                 className={cx(
                     styles.tip,
