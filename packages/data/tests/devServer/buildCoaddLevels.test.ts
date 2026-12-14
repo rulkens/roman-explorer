@@ -281,3 +281,23 @@ test('a build logs the keys its table lacks, once', async () => {
         `levels: ${coadd.fileSetName} no gain for 1020/F158/WFI13`,
     ]);
 });
+
+test('a stacked build divides each visit by its gains before the sky match', async () => {
+    table.gains = { '1020/F158/WFI13': 2, '1020/F158/WFI16': 1 };
+    const store = createLevelStore(tempRoot());
+    const donorMember = 'r0102004003001005001_0001_wfi16_f158_cal.asdf';
+    // Science 4 at gain 2 and 2 at gain 1: both 2 once divided, so no offset. Ungained samples would
+    // level them at 3 and the weights 1 and 3 would give 2.5; an ungained stack (4 + 3·2) / 4 = 2.5.
+    const reader = fakeReader(syntheticAsdf(4, 1, GAINED_MEMBER), [
+        [donor, syntheticAsdf(2, 3, donorMember)],
+    ]);
+    await buildCoaddLevels([coadd, donor], reader, store, logger, silentReport, 5);
+
+    const key = { fileSetName: coadd.fileSetName, level: 5, cx: 0, cy: 0 };
+    const top = decodeF16Chunk(gunzipped(await store.readChunk(key)));
+    // 2 is f16 0x4000; the gutter lies past the core edge.
+    top.bits.forEach((bits, i) => {
+        const [x, y] = [i % 152, Math.floor(i / 152)];
+        if (x > 0 && y > 0 && x < 151 && y < 151) expect(bits).toBe(0x4000);
+    });
+});

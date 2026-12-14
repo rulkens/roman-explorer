@@ -27,7 +27,6 @@ import { sigmaGrid } from '../../utils/noise/sigmaGrid';
 import { parseFileSetName } from '../../utils/skycells/parseFileSetName';
 import { cropCore } from '../../utils/source/cropCore';
 import { fillHoles } from '../../utils/source/fillHoles';
-import { LEVEL_BUILD_FIELDS } from './cache/levelBuild.constants';
 import { markHoles } from '../../utils/source/markHoles';
 import { skyFloor } from '../../utils/source/skyFloor';
 import {
@@ -38,6 +37,7 @@ import {
     SKY_SAMPLE_STRIDE,
 } from '../../utils/source/source.constants';
 import { stackVisits } from '../visits/stackVisits';
+import { LEVEL_BUILD_FIELDS } from './cache/levelBuild.constants';
 
 /**
  * Marks and fills `full`'s holes in place and returns the mask. Not inline in `readSource`: a loop in
