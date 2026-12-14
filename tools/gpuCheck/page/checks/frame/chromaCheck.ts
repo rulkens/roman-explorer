@@ -2,8 +2,9 @@
  * Runs in the page (imported through Vite by gpuCheck.ts): the chroma fade through the overlay's own frame
  * (`groupOnce`): accumulate's colour SNR, the composite's weakest-SNR min, the resolve's fade to grey at the pixel's
  * own luma, against hand values. Then the chroma blur and the output pass over synthetic screens (`chromaOutput`):
- * luma exact, a flat colour kept, a hole tinting no rim, radius 0 the identity; the coverage fill lending a sliver
- * its neighbours' hue at its own luma, and grey where no pixel is confident.
+ * luma exact, a flat colour kept, a checkerboard of two hues averaged flat at factor 4, a hole tinting no rim, radius
+ * 0 the identity; the coverage fill lending a sliver its neighbours' hue at its own luma, and grey where no pixel is
+ * confident.
  */
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
@@ -15,6 +16,10 @@ import { linearise } from '../../../../../packages/explorer/src/utils/color/line
 import { LUMA } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { chromaOutput } from '../../harness/chromaOutput';
 import {
+    CHECKER_CELL_PX,
+    CHECKER_DISPLAY,
+    CHECKER_HUE,
+    CHECKER_OFFSET_PX,
     CHROMA_CASES,
     CHROMA_FIELD_DISPLAY,
     CHROMA_HOLE_HALF_PX,
@@ -64,12 +69,20 @@ export async function chromaCheck(): Promise<GpuCheckResult[]> {
         ...varied(i, j).slice(0, 3),
         coverage,
     ];
+    const otherHue = CHECKER_HUE.map((v) => (v * luma(FLAT_RGB)) / luma(CHECKER_HUE));
+    const cell = (k: number) => Math.floor((k + CHECKER_OFFSET_PX) / CHECKER_CELL_PX);
+    const checker = (i: number, j: number) => [
+        ...((cell(i) + cell(j)) % 2 ? otherHue : FLAT_RGB),
+        1,
+    ];
+    const checkerMean = FLAT_RGB.map((v, n) => (v + otherHue[n]) / 2);
     const off = { ...CHROMA_FIELD_DISPLAY, chroma: { radius: 0, fade: 0 } };
     const run = (display: typeof CHROMA_FIELD_DISPLAY, picture: typeof varied) =>
         chromaOutput(device, pipelines, display, CHROMA_VIEW, picture);
     const outputs = {
         luma: await run(CHROMA_FIELD_DISPLAY, varied),
         flat: await run(CHROMA_FIELD_DISPLAY, flat),
+        checker: await run(CHECKER_DISPLAY, checker),
         hole: await run(CHROMA_FIELD_DISPLAY, holed),
         off: await run(off, varied),
         nearFull: await run(off, covered(NEAR_FULL_COVERAGE)),
@@ -106,6 +119,11 @@ export async function chromaCheck(): Promise<GpuCheckResult[]> {
             worst(cells, (i, j) => Math.abs(luma(at(outputs.luma, i, j)) - luma(varied(i, j)))),
         ],
         ['chroma-flat-identity', worst(cells, (i, j) => offBy(at(outputs.flat, i, j), FLAT_RGB))],
+        // Equal lumas, so the flat chroma times each pixel's own luma is the two hues' mean.
+        [
+            'chroma-checker-flat',
+            worst(cells, (i, j) => offBy(at(outputs.checker, i, j), checkerMean)),
+        ],
         ['chroma-hole-rim', worst(rim, (i, j) => offBy(at(outputs.hole, i, j), FLAT_RGB))],
         ['chroma-off-identity', worst(cells, (i, j) => offBy(at(outputs.off, i, j), varied(i, j)))],
         [

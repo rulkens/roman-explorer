@@ -1,4 +1,4 @@
-// The down pass's tap: the across target's texel as it is, 0 past its edge.
+// The down passes' and chroma's across tap: the source texel as it is, 0 past its edge.
 @group(0) @binding(1) var source: texture_2d<f32>;
 
 fn blurTap(at: vec2i) -> vec4f {

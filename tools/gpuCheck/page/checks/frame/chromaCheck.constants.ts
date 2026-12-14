@@ -80,3 +80,10 @@ export const SLIVER_CHROMA_TOLERANCE = 2e-2;
 export const PARTIAL_COVERAGE = 0.4;
 /** Above COVERAGE_FULL but below 1: still the identity. */
 export const NEAR_FULL_COVERAGE = 0.995;
+/** Radius 7″ on CHROMA_VIEW is σ_s ≈ 7 px: factor 4, σ 1.75, a 16 × 8 coarse target. */
+export const CHECKER_DISPLAY: MosaicDisplay = { ...CHECK_DISPLAY, chroma: { radius: 7, fade: 0 } };
+/** The checkerboard's second hue, scaled to FLAT_RGB's luma in the check. */
+export const CHECKER_HUE = [0.1, 0.3, 0.5];
+/** 2 px squares offset by 1 px: each 4 × 4 coarse block holds both hues equally, but its central 2 × 2 is one hue. */
+export const CHECKER_CELL_PX = 2;
+export const CHECKER_OFFSET_PX = 1;

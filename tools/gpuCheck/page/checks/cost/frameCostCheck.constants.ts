@@ -11,6 +11,8 @@ export const FRAME_COST_VIEW: OverlayView = {
     size: [1728, 1000],
     dpr: 2,
 };
+/** Zoomed in, where the factors are largest (colour noise f 15, the fill f 192): the box passes' loops grow with f. */
+export const FRAME_COST_ZOOMED_VIEW: OverlayView = { ...FRAME_COST_VIEW, fovDeg: 0.05 };
 export const FRAME_COST_FRAMES = 60;
 /** Frames run before the timed ones, so pipelines and the first allocations are out of the numbers. */
 export const FRAME_COST_WARMUP = 5;

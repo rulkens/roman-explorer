@@ -1,5 +1,6 @@
 import {
     ANCHOR_TARGET,
+    CHROMA_TARGET,
     COMPOSITE_TARGET,
     DISPLAY_TARGET,
     LUMINANCE_TARGET,
@@ -11,6 +12,7 @@ import {
     ACCUMULATE_WGSL,
     ANCHOR_WGSL,
     BLUR_DOWN_WGSL,
+    CHROMA_WGSL,
     COMPOSITE_WGSL,
     OUTPUT_WGSL,
     RESOLVE_WGSL,
@@ -118,6 +120,20 @@ export function blurPipelines(
             fragment: { module, entryPoint, targets: [{ format }] },
         });
     });
+}
+
+/** A chroma blur's passes into CHROMA_TARGET (`createChromaPasses` takes them in this order): the f × f box across
+ * and down, then the generic blur across and down, both through the pass-through tap. */
+export function chromaPipelines(device: GPUDevice): GPURenderPipeline[] {
+    const module = device.createShaderModule({ code: CHROMA_WGSL });
+    const box = ['fs_chromaBoxAcross', 'fs_chromaBoxDown'].map((entryPoint) =>
+        device.createRenderPipeline({
+            layout: 'auto',
+            vertex: { module, entryPoint: 'vs_fullscreen' },
+            fragment: { module, entryPoint, targets: [CHROMA_TARGET] },
+        }),
+    );
+    return [...box, ...blurPipelines(device, BLUR_DOWN_WGSL, CHROMA_TARGET.format)];
 }
 
 /** The fullscreen output pass onto the canvas (`format`), premultiplied by the shader itself, so unblended. */

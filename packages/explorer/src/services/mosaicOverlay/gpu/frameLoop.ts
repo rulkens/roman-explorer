@@ -13,7 +13,6 @@ import type { OverlayState } from '../@types/OverlayState';
 import type { SizedTargets } from '../@types/SizedTargets';
 import {
     BLUR_FRAME_BYTES,
-    CHROMA_TARGET,
     LOCAL_CONTRAST_SAMPLER,
     LOCAL_CONTRAST_TARGET,
     DISPLAY_BYTES,
@@ -22,7 +21,7 @@ import {
     RECORD_STRIDE_BYTES,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
-import { CHROMA_WGSL, LOCAL_CONTRAST_WGSL } from '../shaders/overlayShaders.constants';
+import { LOCAL_CONTRAST_WGSL } from '../shaders/overlayShaders.constants';
 import { drawBackground } from '../utils/drawBackground';
 import { packBlurFrame } from '../utils/packBlurFrame';
 import { packDisplay } from '../utils/packDisplay';
@@ -40,6 +39,7 @@ import {
     accumulatePipeline,
     anchorPipeline,
     blurPipelines,
+    chromaPipelines,
     compositePipeline,
     outputPipeline,
     resolvePipeline,
@@ -103,9 +103,9 @@ export function startFrameLoop(
         });
     let blur = baseBlur();
     // The colour noise blur and the coverage fill run the same passes at their own radii (spec C17).
-    const chromaPipelines = blurPipelines(device, CHROMA_WGSL, CHROMA_TARGET.format);
+    const chromaStages = chromaPipelines(device);
     const [chromaBlur, fillBlur] = [0, 1].map(() =>
-        createChromaPasses(device, chromaPipelines, sized[0]),
+        createChromaPasses(device, chromaStages, sized[0]),
     );
     let outputGroup: GPUBindGroup | null = null;
     let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES);

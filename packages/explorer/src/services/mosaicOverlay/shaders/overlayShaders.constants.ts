@@ -19,7 +19,7 @@
  * Composite targets = resolve g0 b1, g0 b2: rgba16float (weighted rgb, screen: Σ −ln(1 − weighted rgb); alpha the
  *   weight), r16float Σ softness · mean(weight); weakest-SNR target = resolve g0 b5: r16float, blend min over the
  *   groups' mean SNR, cleared to CHROMA_SNR_CAP.
- * Luminance target = resolve g0 b3 (rgb read) = output g0 b9 and chroma-across g0 b3 (a read, the main view's):
+ * Luminance target = resolve g0 b3 (rgb read) = output g0 b9 and chroma box-across g0 b2 (a read, the main view's):
  *   rgba16float r Σ w·n, g Σ w, b Σ w·softness, a Σ sat (sampleFinite's feathered core weight); every group pass sums into it.
  * Anchor, anchor g0 b1, a storage array at a 48 B stride: weight vec3f @0 (its group's), group i32 @12, sky @16,
  *   low @20, spread @24, stretchSigma @28, luminance @32 (its layer's weight). Anchor target = resolve g0 b4: rgba16float
@@ -29,9 +29,10 @@
  *   colour weight with data (0 = none).
  * BlurFrame, blur g0 b0 (32 B): uvScale vec2f @0, uvOffset vec2f @8, sigmaPx @16; local contrast's row = output g0 b2.
  *   Across sources from g0 b1; across target = down g0 b1. Local contrast's down target = output g0 b3 (sampled
- *   through g0 b4): rg16float r Σ g·w·ℓ, g Σ g·w. Chroma's row = output g0 b5, the fill's g0 b7; each across sources the display target
- *   (g0 b1), a 16 B row, x the screen px per texel (g0 b2), and the luminance target (g0 b3); their down targets =
- *   output g0 b6 and g0 b8 (sampled through g0 b4): rgba16float Σ g·w·(rgb, Y), w the confidence × (1 − min(sat, 1)).
+ *   through g0 b4): rg16float r Σ g·w·ℓ, g Σ g·w. Chroma's row = output g0 b5, the fill's g0 b7; each box-across (g0 b0 a 16 B
+ *   row, x the screen px per texel; b1 the display target; b2 the luminance target) writes a ⌈W/f⌉ × H strip, its
+ *   box-down (b0 the row, b1 the strip) the target its across reads and its down rewrites = output g0 b6 and g0 b8 (sampled through g0 b4): rgba16float Σ g·mean(w·(rgb, Y)), w the
+ *   confidence × (1 − min(sat, 1)).
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
@@ -109,7 +110,7 @@ const BLUR_WGSL = [
 ].join('\n');
 export const LOCAL_CONTRAST_WGSL = [BLUR_WGSL, contrast].join('\n');
 export const BLUR_DOWN_WGSL = [BLUR_WGSL, texelTap].join('\n');
-export const CHROMA_WGSL = [BLUR_WGSL, chroma].join('\n');
+export const CHROMA_WGSL = [PIXEL_WGSL, fullscreen, chroma].join('\n');
 export const OUTPUT_WGSL = [
     PIXEL_WGSL,
     fullscreen,

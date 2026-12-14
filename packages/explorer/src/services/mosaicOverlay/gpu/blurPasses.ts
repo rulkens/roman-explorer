@@ -1,5 +1,6 @@
 import type { BlurTarget } from '../@types/BlurTarget';
 import type { FullscreenPass } from '../@types/FullscreenPass';
+import { fullscreenPass } from './fullscreenPass';
 
 /**
  * A blur's two passes (`blurPipelines`, across then down), each into a fresh `target`-sized texture; the down pass's
@@ -13,21 +14,13 @@ export function blurPasses(
     sources: GPUBindingResource[],
     target: BlurTarget,
 ): FullscreenPass[] {
-    const pass = (pipeline: GPURenderPipeline, from: GPUBindingResource[]): FullscreenPass => ({
-        pipeline,
-        group: device.createBindGroup({
-            layout: pipeline.getBindGroupLayout(0),
-            entries: [{ buffer: frameBuffer }, ...from].map((resource, binding) => ({
-                binding,
-                resource,
-            })),
-        }),
-        target: device.createTexture({
+    const texture = () =>
+        device.createTexture({
             size: target.size,
             format: target.format,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-        }),
-    });
-    const first = pass(across, sources);
-    return [first, pass(down, [first.target.createView()])];
+        });
+    const row = { buffer: frameBuffer };
+    const first = fullscreenPass(device, across, [row, ...sources], texture());
+    return [first, fullscreenPass(device, down, [row, first.target.createView()], texture())];
 }

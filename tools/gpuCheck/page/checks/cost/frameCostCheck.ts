@@ -1,7 +1,8 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): what the colour noise blur costs a drawn frame. A whole
- * frame (`frameRig`: encodeFrame, the chroma passes, the fill, the output pass) at 3456 × 2000 device px, timed by
- * timestamp-query over FRAME_COST_FRAMES frames with the step on and off; reports each median and the difference.
+ * frame (`frameRig`: encodeFrame, the chroma passes, the fill, the output pass) at 3456 × 2000 device px, at fov 0.5°
+ * and zoomed in to 0.05°, timed by timestamp-query over FRAME_COST_FRAMES frames with the step on and off; reports
+ * each median and the difference.
  * Report-only: it never fails on the number, and a device without timestamp-query is a SKIP.
  */
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
@@ -16,6 +17,7 @@ import {
     FRAME_COST_FRAMES,
     FRAME_COST_VIEW,
     FRAME_COST_WARMUP,
+    FRAME_COST_ZOOMED_VIEW,
 } from './frameCostCheck.constants';
 
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
@@ -37,9 +39,9 @@ export async function frameCostCheck(): Promise<GpuCheckResult[]> {
         values,
         draw: { ...NOISE_DRAW, ...CHECK_DRAW, filter },
     }));
-    const medianMs = async (chroma: typeof FRAME_COST_CHROMA) => {
+    const medianMs = async (view: typeof FRAME_COST_VIEW, chroma: typeof FRAME_COST_CHROMA) => {
         const shown = { ...FRAME_COST_DISPLAY, chroma };
-        const encode = frameRig(device, pipelines, shown, FRAME_COST_VIEW, members);
+        const encode = frameRig(device, pipelines, shown, view, members);
         const ms: number[] = [];
         for (let k = 0; k < FRAME_COST_WARMUP + FRAME_COST_FRAMES; k++) {
             const t = await timeFrame(device, encode);
@@ -47,16 +49,20 @@ export async function frameCostCheck(): Promise<GpuCheckResult[]> {
         }
         return median(ms);
     };
-    const on = await medianMs(FRAME_COST_CHROMA);
-    const off = await medianMs({ radius: 0, fade: 0 });
-    const error = await device.popErrorScope();
-    return [
-        {
-            name,
+    const results: GpuCheckResult[] = [];
+    for (const view of [FRAME_COST_VIEW, FRAME_COST_ZOOMED_VIEW]) {
+        const on = await medianMs(view, FRAME_COST_CHROMA);
+        const off = await medianMs(view, { radius: 0, fade: 0 });
+        const error = await device.popErrorScope();
+        device.pushErrorScope('validation');
+        results.push({
+            name: view === FRAME_COST_VIEW ? name : `${name}-fov${view.fovDeg}`,
             pass: !error,
             detail: error
                 ? error.message
-                : `3456 x 2000, median of ${FRAME_COST_FRAMES}: chroma on ${on.toFixed(3)} ms, off ${off.toFixed(3)} ms, difference ${(on - off).toFixed(3)} ms (report-only; spec estimate +0.5 to 1 ms)`,
-        },
-    ];
+                : `3456 x 2000 at fov ${view.fovDeg}, median of ${FRAME_COST_FRAMES}: chroma on ${on.toFixed(3)} ms, off ${off.toFixed(3)} ms, difference ${(on - off).toFixed(3)} ms (report-only; spec estimate +0.5 to 1 ms)`,
+        });
+    }
+    await device.popErrorScope();
+    return results;
 }

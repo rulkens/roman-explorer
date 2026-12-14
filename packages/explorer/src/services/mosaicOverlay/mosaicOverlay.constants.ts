@@ -104,10 +104,10 @@ export const LOCAL_CONTRAST_SAMPLER: GPUSamplerDescriptor = {
     magFilter: 'linear',
     minFilter: 'linear',
 };
-/** The chroma blur's targets, unblended: Σ g · (rgb, Y) of the coverage-weighted display colour (chroma.wgsl).
+/** The chroma blur's targets, unblended: Σ g · the box mean of (rgb, Y) of the coverage-weighted display colour.
  * Filterable, so the output pass samples it bilinearly with the hardware. */
 export const CHROMA_TARGET: GPUColorTargetState = { format: 'rgba16float' };
-/** The chroma across pass's second row: the screen px per coarse texel, padded to a uniform's 16 B. */
+/** The chroma box passes' row: the screen px per coarse texel, padded to a uniform's 16 B. */
 export const CHROMA_COARSE_BYTES = 16;
 /** Mesh vertex buffers: location 0 the f32 offset from the anchor, location 1 the uv. */
 export const MESH_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [

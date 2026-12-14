@@ -119,7 +119,7 @@ Owner rulings are marked **owner**. The controller's choices are marked *call* a
   - **Feather:** the fill beside a footprint edge is the full side's own colour, so the hue is continuous across the edge and a sliver stops reading as a shard. Its luma step (fewer filters' signal) remains, by the owner's "keep the brightness from what's present".
   - **Under a colour map** every filter has one colour, so one group, so coverage is 1 wherever there is data: the identity, no branch.
   - **Price against masking to the filters' intersection** (discard where `sum.a` < 1): about 5 lines and no frame cost, but it deletes data. Every sliver becomes a hole onto Aladin, a cell missing one filter vanishes whole (Orion's top right), and a mix with one small-footprint filter shrinks the mosaic to it. Rejected. Per-pixel channel renormalisation (C3 per pixel, one more target) was also priced: it tames the saturation but the hue still steps at the edge. Rejected; it can layer on later if the fill leaves a cast.
-  - **Cost:** two passes into a target of about W / f with f ≈ σ_s / 2 (≈ 180 × 105 at fov 0.5°), one more sample in the output; well under 0.1 ms. The fractional alpha also weights local contrast's base by coverage (its normalised convolution already reads alpha as a weight): a sliver's luma counts for less in its neighbours' base, which is benign.
+  - **Cost:** four passes (the f × f box across and down, then the blur across and down) into a target of about W / f with f ≈ σ_s / 2 (≈ 180 × 105 at fov 0.5°), one more sample in the output. Measured within the frame's noise at fov 0.5° and 0.05° (see Costs). The fractional alpha also weights local contrast's base by coverage (its normalised convolution already reads alpha as a weight): a sliver's luma counts for less in its neighbours' base, which is benign.
 
 ## Approaches
 
@@ -197,9 +197,9 @@ Two spread filters (blue, red) give short = (0, ½, 1) and long = (1, ½, 0) in 
   - factor f = max(2, ⌈σ_s / CHROMA_SIGMA_MAX_PX⌉).
   - target size ⌈screen / f⌉, σ_c = σ_s / f ≤ `CHROMA_SIGMA_MAX_PX` (2), so a pass takes at most 13 taps.
   - The row is a `BlurFrame` (prep 1): uvScale, uvOffset, sigmaPx, the layout local contrast's row already has.
-- **Across tap (`chroma.wgsl`):** samples the display target with the linear sampler at the coarse texel's centre. That is an exact 2×2 box at f = 2, and when f > 2 the content is a bilinear magnification, so it is already smooth.
-  - The tap returns `w · (rgb, Y(rgb))`, w the confidence (C17); a no-data texel has w 0.
-- **Down pass:** the shared generic blur (prep 1).
+- **Box passes (`chroma.wgsl`):** each coarse texel is the mean of `w · (rgb, Y(rgb))` over the f × f block of display-target texels it spans, w the confidence (C17); a no-data texel has w 0, and the mean is the magnitude the output's `B.a > LUMA_MIN` reads. The weight is per texel, so the sum separates: box-across means f texels of a row into a ⌈W/f⌉ × H strip, box-down f strip texels into the coarse target, and no fragment loops more than f.
+  - A bilinear sample at the coarse texel's centre (the first cut) reads only 4 of the f² texels: smooth only if the data were magnified f/2×, which it is not, so chroma came out 3–4× noisier than its radius and shimmered on pan (worse in the fill, f = 27 at fov 0.4°). Averaging inside the across tap instead re-read each block for all 13 taps (about 45 ms a frame in the fill), and one f² loop per fragment grew as 1 / fov² (60 ms for the fill at fov 0.1°, a lost command buffer at 0.02°).
+- **Across and down passes:** the shared generic blur (prep 1) over the box target with the pass-through tap (`texelTap.wgsl`): box-down → result, across → a second texture, down → result, so the pair keeps two coarse targets beside the strip.
 - **Output:** while the chroma row's σ > 0, `B = sample(chroma, pos · uvScale)`; where `B.a > LUMA_MIN`, the pixel's own chroma is `B.rgb / B.a`, else `c / Y(c)`. C17's fill mixes in by confidence, then `c = Y(c) · chroma`; then local contrast and finish as today.
   - The base view runs no chroma passes: its luma is unchanged by construction.
 - **Off:** `MosaicDisplay.chroma` is `CHROMA_IDENTITY` (radius 0, fade 0); `chromaFrame(view, 0)` has σ 0, so the frame loop skips the passes and the output skips the recombine (C12).
@@ -371,12 +371,12 @@ The constants were tuned by eye on Carina and Orion (plan Task 16), with the ben
 
 **Per drawn frame.** The loop draws only when the view or display changes (`frameLoop.ts:114`). Estimated for 3456 × 2000 device px (1728 × 1000 at dpr 2); plan Task 19 measures it.
 
-- **Chroma passes:** 2 × (W/f · H/f) × ≤ 13 taps. At f = 2 that is about 45 M texel reads, about 0.3–1 ms on Apple M-class.
+- **Chroma passes:** box-across reads every display texel once (with its luminance texel), W · H whatever f, at most f per fragment; box-down W · H / f; across and down 13 · W · H / f² each. At f = 2 about 7 M texel pairs and 45 M taps; measured +0.7–0.85 ms at fov 0.5° (f 2) and within the runs' noise at 0.05° (f 15) (ADR 0002's colour note).
 - **Output:** one more bilinear sample per pixel.
 - **Accumulate:** one more rgba16float attachment write per fragment, offset by the deleted luminance pass (a whole accumulate of the luminance filter's chunks).
 - **Composite:** one more r16float `min` write per group.
-- **Coverage fill:** two passes into a target of about 180 × 105, one more output sample: under 0.1 ms.
-- **Total:** about +0.5–1 ms per drawn frame, against no cost at rest.
+- **Coverage fill:** the same four passes into a target of about 180 × 105 (a 173 × 2000 strip), one more output sample. The frame without colour noise measures 5.3–5.4 ms at fov 0.5° (f 20) and 5.6–6.2 ms at 0.05° (f 192), against 5.4 ms before the box passes.
+- **Total:** estimated +0.5–1 ms per drawn frame, against no cost at rest; measured +0.7–0.85 ms for the colour noise at fov 0.5° and within noise at 0.05°, 6.0–6.2 ms a whole frame with it on (ADR 0002's colour note).
 
 **Memory.** Weakest-SNR target 13.8 MB (r16float); chroma targets 2 × 8 B × W·H/4 = 28 MB at f = 2.
 
