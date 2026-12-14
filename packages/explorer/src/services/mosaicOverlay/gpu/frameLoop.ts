@@ -51,7 +51,7 @@ import { viewTargets } from './viewTargets';
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
  * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here). A frame
  * draws each of `frameViews` through `encodeFrame` (the screen's, then local contrast's base view), then
- * `encodeFullscreen`'s blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the
+ * `encodeOutput`: the blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the
  * coverage fill always) and the output pass.
  */
 export function startFrameLoop(

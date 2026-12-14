@@ -1,12 +1,12 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): local contrast through the overlay's own blur passes
- * (`blurPasses`) and output pass (`encodeFullscreen`), over synthetic display targets for the screen and for the base
+ * (`blurPasses`) and output pass (`encodeOutput`), over synthetic display targets for the screen and for the base
  * view `contrastFrame` lays out, both drawn from one picture in screen coordinates. Read back from rgba32float.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/blurPasses';
-import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
+import { encodeOutput } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeOutput';
 import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/outputBindGroup';
 import {
     CHROMA_TARGET,
@@ -121,7 +121,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             },
         );
         const encoder = device.createCommandEncoder();
-        encodeFullscreen(encoder, [...blur, { pipeline: pipelines.output, group, target }]);
+        encodeOutput(encoder, blur, { pipeline: pipelines.output, group, target });
         device.queue.submit([encoder.finish()]);
         const out = new Float32Array(await readTexture(device, target, CONTRAST_ROW_BYTES));
         luminance.destroy();
