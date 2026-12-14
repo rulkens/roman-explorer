@@ -3,50 +3,79 @@ import type { Island } from '../../@types/source/Island';
 
 /**
  * The 4-connected NaN islands of `image` that touch no edge, in scan order of their first pixel, each
- * with its finite rim. A coadd's edge-joined NaN is no coverage, often a million pixels: it is flooded
- * first, from the border, and never collected.
+ * with its finite rim. A coadd's edge-joined NaN is no coverage, often 90% of its 25 M px: a flood over it
+ * strides across rows and misses the cache, so NaN is labelled by row runs instead, joined across rows.
  */
 export function enclosedIslands({ width, height, data }: LevelImage): Island[] {
-    // 1: flooded NaN; 2: already in the current island's rim (cleared when the island is done).
-    const seen = new Uint8Array(width * height);
-    const stack: number[] = [];
-    const flood = (start: number, island?: Island) => {
-        const visit = (p: number) => {
-            if (data[p] !== data[p]) {
-                if (!seen[p]) {
-                    seen[p] = 1;
-                    stack.push(p);
-                }
-            } else if (island && seen[p] === 0 && data[p] - data[p] === 0) {
-                seen[p] = 2;
-                island.rim.push(p);
-            }
-        };
-        visit(start);
-        for (let p = stack.pop(); p !== undefined; p = stack.pop()) {
-            island?.pixels.push(p);
-            const x = p % width;
-            if (x > 0) visit(p - 1);
-            if (x < width - 1) visit(p + 1);
-            if (p >= width) visit(p - width);
-            if (p < (height - 1) * width) visit(p + width);
-        }
+    // Per run: its pixels [start, end), its union-find parent, and whether its set touches an edge.
+    let start = new Int32Array(1 << 12);
+    let end = new Int32Array(start.length);
+    let parent = new Int32Array(start.length);
+    let edge = new Int32Array(start.length);
+    let runs = 0;
+    const root = (r: number) => {
+        while (parent[r] !== r) r = parent[r] = parent[parent[r]];
+        return r;
     };
-    for (let x = 0; x < width; x++) {
-        flood(x);
-        flood((height - 1) * width + x);
-    }
+    let above = 0;
     for (let y = 0; y < height; y++) {
-        flood(y * width);
-        flood(y * width + width - 1);
+        const row = y * width;
+        const first = runs;
+        for (let x = 0; x < width; x++) {
+            if (data[row + x] === data[row + x]) continue;
+            const x0 = x;
+            while (x < width && data[row + x] !== data[row + x]) x++;
+            if (runs === start.length) {
+                const grow = (a: Int32Array) => {
+                    const grown = new Int32Array(a.length * 2);
+                    grown.set(a);
+                    return grown;
+                };
+                [start, end, parent, edge] = [grow(start), grow(end), grow(parent), grow(edge)];
+            }
+            const r = runs++;
+            start[r] = row + x0;
+            end[r] = row + x;
+            parent[r] = r;
+            edge[r] = y === 0 || y === height - 1 || x0 === 0 || x === width ? 1 : 0;
+            // 4-connected: a run above joins when their columns overlap.
+            for (let a = above; a < first; a++) {
+                const a0 = start[a] - row + width;
+                const a1 = end[a] - row + width;
+                if (a1 <= x0) continue;
+                if (a0 >= x) break;
+                const ra = root(a);
+                const rr = root(r);
+                if (ra === rr) continue;
+                parent[rr] = ra;
+                edge[ra] |= edge[rr];
+            }
+        }
+        above = first;
     }
     const islands: Island[] = [];
-    for (let p = 0; p < width * height; p++) {
-        if (seen[p] || data[p] === data[p]) continue;
-        const island: Island = { pixels: [], rim: [] };
-        flood(p, island);
-        for (const q of island.rim) seen[q] = 0;
-        islands.push(island);
+    const islandOf = new Map<number, Island>();
+    for (let r = 0; r < runs; r++) {
+        const set = root(r);
+        if (edge[set]) continue;
+        let island = islandOf.get(set);
+        if (!island) {
+            island = { pixels: [], rim: [] };
+            islandOf.set(set, island);
+            islands.push(island);
+        }
+        for (let p = start[r]; p < end[r]; p++) island.pixels.push(p);
+    }
+    // An enclosed pixel never sits on the image edge, so all four neighbours exist.
+    const inRim = new Uint8Array(width * height);
+    for (const { pixels, rim } of islands) {
+        for (const p of pixels)
+            for (const q of [p - 1, p + 1, p - width, p + width])
+                if (!inRim[q] && data[q] - data[q] === 0) {
+                    inRim[q] = 1;
+                    rim.push(q);
+                }
+        for (const q of rim) inRim[q] = 0;
     }
     return islands;
 }

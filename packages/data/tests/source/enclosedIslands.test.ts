@@ -26,3 +26,21 @@ test('enclosedIslands returns enclosed NaN islands with their finite rim and ski
     expect(sorted(islands[0].rim)).toEqual([10, 15, 20, 23, 27, 28]);
     expect(sorted(islands[1].rim)).toEqual([19, 24, 26, 31]);
 });
+
+test('enclosedIslands joins runs that meet only in a later row, and drops a set that reaches an edge there', () => {
+    // A U at (1, 1)–(3, 3): its arms are separate runs until row 3 joins them. An L at (1, 5)–(2, 7)
+    // reaches the right edge only through row 2, after its first run is labelled.
+    // prettier-ignore
+    const data = new Float32Array([
+        S, S, S, S, S, S, S, S,
+        S, N, S, N, S, N, S, S,
+        S, N, S, N, S, N, N, N,
+        S, N, N, N, S, S, S, S,
+        S, S, S, S, S, S, S, S,
+    ]);
+    const islands = enclosedIslands({ width: 8, height: 5, data });
+
+    expect(islands.map((island) => [...island.pixels].sort((a, b) => a - b))).toEqual([
+        [9, 11, 17, 19, 25, 26, 27],
+    ]);
+});
