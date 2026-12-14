@@ -9,18 +9,10 @@ const GUTTER_PX = 1i;
 // mosaicOverlay.constants
 const SAT_FULL_PX: f32 = 0.7071067811865476;
 const SAT_FEATHER_PX: f32 = 1.5;
-const SCREEN_MAX = 0.999;
 const LUMA = vec3f(0.2126, 0.7152, 0.0722);
-const LUMA_MIN = 0.00001;
 const CHROMA_SNR_CAP: f32 = 100;
-const CONTRAST_PIVOT = 0.5;
-const CHROMA_MAX = 0.33;
-const CORE_WHITE_LUMA_LOW: f32 = 0.8;
-const CORE_WHITE_LUMA_HIGH: f32 = 0.95;
 
 // utils/display: display.constants, frame/frame.constants
-const LOCAL_CONTRAST_FLOOR: f32 = 0.0001;
-const BALANCE_MIN_SPAN: f32 = 0.0001;
 const COVERAGE_LOW: f32 = 0.5;
 const COVERAGE_FULL: f32 = 0.99;
 const LOCAL_CONTRAST_PAD_SIGMAS: f32 = 3;

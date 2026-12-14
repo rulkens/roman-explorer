@@ -24,16 +24,8 @@ export const COMBINE_CODES: Record<MosaicDisplay['combine'], number> = {
     add: 1,
     screen: 2,
 };
-/** Screen's cap on W · s before −ln(1 − x): 1 would be +Infinity, which the half-float pair cannot sum. */
-export const SCREEN_MAX = 0.999;
 /** Rec. 709 luma of display-referred linear rgb: the luminance step sets it and keeps the chromaticity. */
 export const LUMA: Vec3 = [0.2126, 0.7152, 0.0722];
-/** Below this luma a pixel has no chromaticity to keep, so the luminance step draws it grey. */
-export const LUMA_MIN = 1e-5;
-/** OKLab L the tone step's contrast pivots about: mid-grey, so contrast never moves the middle. */
-export const CONTRAST_PIVOT = 0.5;
-/** OKLab chroma at which vibrance stops lifting: just past sRGB's most saturated primary (blue, C 0.313). */
-export const CHROMA_MAX = 0.33;
 export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'none', number> = {
     none: 0,
     afmhot: 1,
@@ -74,10 +66,6 @@ export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend:
  * past the gutter: a tap the chunk lacks never reaches its samples, so the feather matches across every chunk seam. */
 export const SAT_FULL_PX = Math.SQRT1_2;
 export const SAT_FEATHER_PX = GUTTER_PX + 0.5;
-/** A saturated core whitens only as its finished display-linear luma climbs from LOW to HIGH (display white 1): a core
- * the preset clipped to a colour well under white (the Galactic Centre's orange, luma ~0.4) keeps it. */
-export const CORE_WHITE_LUMA_LOW = 0.8;
-export const CORE_WHITE_LUMA_HIGH = 0.95;
 /** A sample's colour SNR cap (σ): far past any fade, small enough that a group's sum stays finite in half floats. */
 export const CHROMA_SNR_CAP = 100;
 /** Weakest-SNR target: r16float, blend min over the groups' mean colour SNR, cleared to CHROMA_SNR_CAP. */

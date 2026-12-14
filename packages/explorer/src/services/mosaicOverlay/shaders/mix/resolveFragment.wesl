@@ -1,7 +1,7 @@
 // Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, balance, chroma fade and
 // gain, written display-linear into the display target with alpha the coverage, the share of the mix's colour weight
 // with data (balanced weights sum to 1 over the groups; 0 = no data); the output pass finishes.
-import package::lib::constants::{BALANCE_MIN_SPAN, LUMA};
+import package::lib::constants::LUMA;
 import package::lib::display::Display;
 import package::lib::pixel::resolveColour;
 import package::mix::io::FullscreenOut;
@@ -12,6 +12,10 @@ import package::mix::io::FullscreenOut;
 @group(0) @binding(3) var luminance: texture_2d<f32>;
 @group(0) @binding(4) var anchors: texture_2d<f32>;
 @group(0) @binding(5) var weakestSnr: texture_2d<f32>;
+
+// A channel whose white and sky anchors differ by less (display-linear) stays as it is: the balance slope divides
+// by that span, which is about 0 when a filter's anchors are degenerate (p50 ≈ low + spread).
+const BALANCE_MIN_SPAN: f32 = 0.0001;
 
 // Balance per channel (spec "Balance"), piecewise linear through (0, 0), (sky, skyLuma) and (white, whiteLuma): the
 // sky anchor lands on neutral grey at its own luma, the white anchor on neutral at its, and black stays black, so a sky

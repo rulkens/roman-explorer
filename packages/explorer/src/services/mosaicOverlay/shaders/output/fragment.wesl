@@ -3,9 +3,9 @@
 // cores, sRGB, premultiplied by the opacity onto the canvas. Each blurred target is sampled at its own BlurFrame row
 // through the one filtering sampler (formats: blur/io.wesl, mix/io.wesl).
 import package::lib::blur::BlurFrame;
-import package::lib::constants::{CORE_WHITE_LUMA_HIGH, CORE_WHITE_LUMA_LOW, LUMA, LUMA_MIN};
+import package::lib::constants::LUMA;
 import package::lib::display::Display;
-import package::lib::pixel::{confidence, localContrast};
+import package::lib::pixel::{confidence, localContrast, LUMA_MIN};
 import package::output::finish::finish;
 import package::output::io::FullscreenOut;
 
@@ -22,6 +22,11 @@ import package::output::io::FullscreenOut;
 @group(0) @binding(8) var fillBlur: texture_2d<f32>;
 // The main view's luminance target, read for its a: Σ sat.
 @group(0) @binding(9) var luminance: texture_2d<f32>;
+
+// A saturated core whitens only as its finished display-linear luma climbs from LOW to HIGH (display white 1): a core
+// the preset clipped to a colour well under white (the Galactic Centre's orange, luma ~0.4) keeps it.
+const CORE_WHITE_LUMA_LOW: f32 = 0.8;
+const CORE_WHITE_LUMA_HIGH: f32 = 0.95;
 
 // The canvas format is 8-bit unorm (not -srgb), so the transfer curve is applied here.
 fn srgbEncode(colour: vec3f) -> vec3f {

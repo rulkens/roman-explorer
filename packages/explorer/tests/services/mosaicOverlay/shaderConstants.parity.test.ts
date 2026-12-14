@@ -9,25 +9,15 @@ import { describe, expect, it } from 'vitest';
 import { MASK_SATURATED } from '@roman-explorer/data/utils/source/source.constants';
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
 import {
-    CHROMA_MAX,
     CHROMA_SNR_CAP,
     COLORMAP_CODES,
     COMBINE_CODES,
-    CONTRAST_PIVOT,
-    CORE_WHITE_LUMA_HIGH,
-    CORE_WHITE_LUMA_LOW,
     CURVE_CODES,
     LUMA,
-    LUMA_MIN,
     SAT_FEATHER_PX,
     SAT_FULL_PX,
-    SCREEN_MAX,
     SOFTEN_CODES,
 } from '../../../src/services/mosaicOverlay/mosaicOverlay.constants';
-import {
-    BALANCE_MIN_SPAN,
-    LOCAL_CONTRAST_FLOOR,
-} from '../../../src/utils/display/display.constants';
 import {
     COVERAGE_FULL,
     COVERAGE_LOW,
@@ -49,16 +39,8 @@ const rows: [weslFile: string, name: string, tsValue: number | readonly number[]
     [CONSTANTS, 'GUTTER_PX', GUTTER_PX],
     [CONSTANTS, 'SAT_FULL_PX', SAT_FULL_PX],
     [CONSTANTS, 'SAT_FEATHER_PX', SAT_FEATHER_PX],
-    [CONSTANTS, 'SCREEN_MAX', SCREEN_MAX],
     [CONSTANTS, 'LUMA', LUMA],
-    [CONSTANTS, 'LUMA_MIN', LUMA_MIN],
     [CONSTANTS, 'CHROMA_SNR_CAP', CHROMA_SNR_CAP],
-    [CONSTANTS, 'CONTRAST_PIVOT', CONTRAST_PIVOT],
-    [CONSTANTS, 'CHROMA_MAX', CHROMA_MAX],
-    [CONSTANTS, 'CORE_WHITE_LUMA_LOW', CORE_WHITE_LUMA_LOW],
-    [CONSTANTS, 'CORE_WHITE_LUMA_HIGH', CORE_WHITE_LUMA_HIGH],
-    [CONSTANTS, 'LOCAL_CONTRAST_FLOOR', LOCAL_CONTRAST_FLOOR],
-    [CONSTANTS, 'BALANCE_MIN_SPAN', BALANCE_MIN_SPAN],
     [CONSTANTS, 'COVERAGE_LOW', COVERAGE_LOW],
     [CONSTANTS, 'COVERAGE_FULL', COVERAGE_FULL],
     [CONSTANTS, 'LOCAL_CONTRAST_PAD_SIGMAS', LOCAL_CONTRAST_PAD_SIGMAS],

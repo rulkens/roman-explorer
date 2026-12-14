@@ -2,10 +2,17 @@
 // inputs, so both run one implementation.
 import package::lib::constants::{
     COLORMAP_AFMHOT, COLORMAP_GREY, COMBINE_LUPTON, COMBINE_SCREEN, COVERAGE_FULL, COVERAGE_LOW, CURVE_LINEAR, CURVE_LOG,
-    LOCAL_CONTRAST_FLOOR, LUMA, LUMA_MIN, SCREEN_MAX, SOFTEN_NOISE,
+    LUMA, SOFTEN_NOISE,
 };
 import package::lib::display::Display;
 import package::lib::sampling::isFiniteValue;
+
+// Screen's cap on W · s before −ln(1 − x): 1 would be +Infinity, which the half-float pair cannot sum.
+const SCREEN_MAX = 0.999;
+// Below this luma a pixel has no chromaticity to keep, so the luminance step draws it grey.
+const LUMA_MIN = 0.00001;
+// Display luma floor before log2: below 8-bit sRGB's first step (3e-4 linear), so every shown level keeps its log.
+const LOCAL_CONTRAST_FLOOR: f32 = 0.0001;
 
 // 0 at black, 1 at white, clamped. Below black is 0 whatever the curve (log of a negative is NaN). `soft` is the
 // pixel's softness: display.softness, or noiseSigmas of its local noise, averaged over a group (composite).
