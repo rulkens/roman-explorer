@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { PrepStageProgress } from '../../../src/@types/levels/build/PrepStageProgress';
-import { prepTipText } from '../../../src/utils/levels/prepTipText';
+import { prepTipText } from '../../../src/utils/levels/build/prepTipText';
 
 const stage = (patch: Partial<PrepStageProgress>): PrepStageProgress => ({
     stage: 'source',
@@ -11,6 +11,7 @@ const stage = (patch: Partial<PrepStageProgress>): PrepStageProgress => ({
     read: 0,
     total: 0,
     sizesKnown: true,
+    coaddsFailed: 0,
     reason: null,
     ...patch,
 });
@@ -37,10 +38,16 @@ test('pending with nothing past waits', () => {
 test('a failure appends its reason', () => {
     const p = stage({
         status: 'failed',
+        coaddsFailed: 1,
         coaddsPast: 2,
         read: 20e6,
         total: 40e6,
         reason: 'no file',
     });
-    expect(prepTipText(p)).toBe('20 of 40 MB · 2 of 12 coadds · failed: no file');
+    expect(prepTipText(p)).toBe('20 of 40 MB · 2 of 12 coadds · 1 failed: no file');
+});
+
+test('megabytes round to a decimal first, so 9.96 MB reads 10, not 10.0', () => {
+    const p = stage({ read: 9.96e6, total: 20e6 });
+    expect(prepTipText(p)).toBe('10 of 20 MB · 0 of 12 coadds');
 });

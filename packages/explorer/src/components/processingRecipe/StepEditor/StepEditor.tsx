@@ -7,8 +7,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { BUILD_STAGES } from '@roman-explorer/data/devServer/levels.constants';
-import CompactInfoTip from '@roman-explorer/shared/components/common/CompactInfoTip/CompactInfoTip';
-import ProgressRing from '@roman-explorer/shared/components/common/ProgressRing/ProgressRing';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
@@ -21,8 +19,8 @@ import {
     STEP_KINDS,
     STEP_REGISTRY,
 } from '../../../processingRecipes/processingRecipes.constants';
-import { prepTipText } from '../../../utils/levels/prepTipText';
 import { stepChanged } from '../../../utils/processingRecipe/steps/stepChanged';
+import PrepRing from '../PrepRing/PrepRing';
 import StepFields from '../StepFields/StepFields';
 import StepRow from '../StepRow/StepRow';
 import { PREPARE_HEADING, RENDER_HEADING } from './StepEditor.constants';
@@ -78,7 +76,6 @@ function StepEditor({
             </h3>
             {BUILD_STAGES.map((stage) => {
                 const progress = prepStages?.find((p) => p.stage === stage);
-                const text = progress && prepTipText(progress);
                 return (
                     <StepRow
                         key={stage}
@@ -86,15 +83,7 @@ function StepEditor({
                         enabled
                         open={false}
                         lead={
-                            progress && (
-                                <CompactInfoTip label={text} align="start">
-                                    <ProgressRing
-                                        fraction={progress.fraction}
-                                        status={progress.status}
-                                        label={text ?? ''}
-                                    />
-                                </CompactInfoTip>
-                            )
+                            progress && <PrepRing progress={progress} name={PREP_LABELS[stage]} />
                         }
                     />
                 );

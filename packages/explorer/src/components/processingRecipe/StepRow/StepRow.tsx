@@ -1,6 +1,6 @@
 /**
- * StepRow — one step in the step editor: an on/off switch (an empty slot for a step that is always
- * on), its label, and its fields, which expand while open. Escape closes an open row
+ * StepRow — one step in the step editor: a leading slot (the step's on/off switch, or the caller's
+ * content such as a progress ring; empty for a step that is always on), its label, and its fields, which expand while open. Escape closes an open row
  * before the section around it sees the key, and focus returns to the row's toggle so the next key
  * still works. An opened row scrolls into the panel's view once expanded, so its fields
  * never open below the fold. Reset sits over the toggle's middle column, a sibling and not a child (a
