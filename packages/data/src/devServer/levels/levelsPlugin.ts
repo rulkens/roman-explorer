@@ -8,6 +8,7 @@ import type { LevelsPluginOptions } from '../../@types/devServer/LevelsPluginOpt
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 import { buildFinestLevel } from '../../utils/levels/buildFinestLevel';
+import { coaddRefOf } from '../../utils/skycells/coaddRefOf';
 import { buildCoaddLevels } from './buildCoaddLevels';
 import { createBuildBoard } from './buildBoard';
 import { cacheBytes } from './cache/cacheBytes';
@@ -108,18 +109,16 @@ function levelsMiddleware(
                 board.done(fileSetName);
                 return cached;
             }
+            // A stacked preview's full build stacks the same visits; a coadd never built builds alone.
+            const visits = cached ? cached.visits.map(coaddRefOf) : [coadd];
             const manifest = await buildCoaddLevels(
-                [coadd],
+                visits,
                 reader,
                 store,
                 logger,
                 {
-                    stage: (stage) => {
-                        if (live) board.stage(fileSetName, stage);
-                    },
-                    read: (read, total) => {
-                        if (live) board.read(fileSetName, read, total);
-                    },
+                    stage: (stage) => live && board.stage(fileSetName, stage),
+                    read: (read, total) => live && board.read(fileSetName, read, total),
                 },
                 finestLevel,
             );

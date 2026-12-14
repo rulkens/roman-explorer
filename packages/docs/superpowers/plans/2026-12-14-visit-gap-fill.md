@@ -290,9 +290,9 @@ export type GroupedSkycells = { skycells: Skycell[]; dropped: number; visits: Re
   - The file header states the identity rule.
 - **Dev server** (`levelsPlugin.ts`, `build()`): the visits are the current manifest's `visits`, else `[coadd]`. It reads them from the manifest `build()` already reads. A cold coadd with no manifest builds alone.
 
-- [ ] Test `groupSkycells lists every visit of a deepest pair, longest first, and the latest alone for a latest region` (two cells × three rows).
-- [ ] Test `a full build over a stacked preview reads every visit its manifest names` (levelsPlugin: seed the temp cache with a two-visit L3–L5 write; the L0 chunk request's build fetches both visits' URLs).
-- [ ] Verify, commit.
+- [x] Test `groupSkycells lists every visit of a deepest pair, longest first, and the latest alone for a latest region` (two cells × three rows).
+- [x] Test `a full build over a stacked preview reads every visit its manifest names` (levelsPlugin: seed the temp cache with a two-visit L3–L5 write; the L0 chunk request's build fetches both visits' URLs).
+- [x] Verify, commit.
 
 ### Task 10: Rerun on Nexus and check in the browser
 
