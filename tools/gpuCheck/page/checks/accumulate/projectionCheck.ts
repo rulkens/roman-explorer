@@ -14,10 +14,11 @@ import { requestGpuDevice } from '../../../../../packages/explorer/src/services/
 import { packView } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
 import { meshFromSkyVectors } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/meshFromSkyVectors';
 import { viewAnchor } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewAnchor';
-import { viewBasis } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
+import { viewBasis } from '../../../../../packages/explorer/src/utils/sky/viewBasis';
 import { makeOverlayHost } from '../../../../../packages/explorer/src/services/skyAdapter/aladin/overlayHost';
 import { SKY_PROJECTION } from '../../../../../packages/explorer/src/services/skyAdapter/createSkyAdapter.constants';
 import { viewCover } from '../../../../../packages/explorer/src/utils/sky/viewCover';
+import { fullWindow } from '../../../../../packages/explorer/src/utils/display/frame/fullWindow';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import {
     CORNER_FLOATS,
@@ -157,7 +158,7 @@ export async function projectionCheck(): Promise<GpuCheckResult[]> {
             const clip = await projectOnGpu(
                 device,
                 pipeline,
-                packView(m, view),
+                packView(m, view, fullWindow(view)),
                 new Float32Array(records),
             );
             const worst = Math.max(

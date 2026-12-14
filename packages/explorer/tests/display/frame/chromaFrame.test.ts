@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { PixelWindow } from '../../../src/@types/overlay/frame/PixelWindow';
 import type { OverlayView } from '../../../src/@types/overlay/OverlayView';
 import { chromaFrame } from '../../../src/utils/display/frame/chromaFrame';
+import { fullWindow } from '../../../src/utils/display/frame/fullWindow';
 
 const DEG = Math.PI / 180;
 const RADIUS = 0.15;
@@ -15,7 +17,7 @@ const viewAt = (sigmaPx: number): OverlayView => {
 
 describe('chromaFrame', () => {
     it('halves the screen while σ fits', () => {
-        const frame = chromaFrame(viewAt(3), RADIUS);
+        const frame = chromaFrame(viewAt(3), fullWindow(viewAt(3)), RADIUS);
         expect(frame.factor).toBe(2);
         expect(frame.sigmaPx).toBeCloseTo(1.5, 9);
         expect(frame.size).toEqual([864, 500]);
@@ -25,7 +27,7 @@ describe('chromaFrame', () => {
 
     it('coarsens past CHROMA_SIGMA_MAX_PX', () => {
         // 9.6 px, not the plan's 10: 10 sits on the ceil's edge, where float rounding picks 5 or 6.
-        const frame = chromaFrame(viewAt(9.6), RADIUS);
+        const frame = chromaFrame(viewAt(9.6), fullWindow(viewAt(9.6)), RADIUS);
         expect(frame.factor).toBe(5);
         expect(frame.sigmaPx).toBeCloseTo(1.92, 9);
         expect(frame.size).toEqual([346, 200]);
@@ -33,6 +35,39 @@ describe('chromaFrame', () => {
     });
 
     it('at radius 0 is off', () => {
-        expect(chromaFrame(viewAt(3), 0).sigmaPx).toBe(0);
+        expect(chromaFrame(viewAt(3), fullWindow(viewAt(3)), 0).sigmaPx).toBe(0);
+    });
+
+    describe('chromaFrame of a window', () => {
+        const frame: OverlayView = { ...viewAt(3), fovDeg: 0.1, size: [1200, 800], dpr: 1 };
+        const { factor } = chromaFrame(frame, fullWindow(frame), 20);
+
+        it('a frame pixel reads the same coarse coordinate from any snapped window holding it', () => {
+            const tiles: PixelWindow[] = [
+                { origin: [0, 0], size: [700, 500] },
+                { origin: [15 * factor, 9 * factor], size: [1200 - 15 * factor, 800 - 9 * factor] },
+            ];
+            const coordinates = tiles.map((tile) => {
+                const { uvScale, uvOffset, size } = chromaFrame(frame, tile, 20);
+                return [600, 400].map((px, i) => {
+                    // The target covers the window, with less than one texel to spare.
+                    expect(size[i] * factor).toBeGreaterThanOrEqual(tile.size[i]);
+                    expect((size[i] - 1) * factor).toBeLessThan(tile.size[i]);
+                    // On the frame's coarse grid, where texel t spans frame px from t · f.
+                    const uv = (px - tile.origin[i]) * uvScale[i] + uvOffset[i];
+                    return tile.origin[i] / factor + uv * size[i];
+                });
+            });
+            expect(factor).toBeGreaterThan(2);
+            coordinates[0].forEach((c, i) => {
+                expect(Math.abs(c - coordinates[1][i])).toBeLessThan(1e-9);
+                expect(Math.abs(c * factor - [600, 400][i])).toBeLessThan(1e-9);
+            });
+        });
+
+        it('throws for an origin off the coarse grid', () => {
+            const tile: PixelWindow = { origin: [factor + 1, 0], size: [500, 500] };
+            expect(() => chromaFrame(frame, tile, 20)).toThrow();
+        });
     });
 });

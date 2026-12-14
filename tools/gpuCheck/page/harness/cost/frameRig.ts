@@ -7,7 +7,7 @@ import { CLIP_INSPECT_OFF } from '../../../../../packages/explorer/src/utils/mos
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { OverlayView } from '../../../../../packages/explorer/src/@types/overlay/OverlayView';
 import type { RenderFrame } from '../../../../../packages/explorer/src/@types/overlay/frame/RenderFrame';
-import { devicePx } from '../../../../../packages/explorer/src/utils/display/frame/devicePx';
+import { fullWindow } from '../../../../../packages/explorer/src/utils/display/frame/fullWindow';
 import { CHECK_OPACITY } from '../../../gpuCheck.constants';
 import type { AccumulateMember } from '../../../@types/AccumulateMember';
 import { checkDraws } from '../checkDraws';
@@ -24,19 +24,19 @@ export function frameRig(
     view: OverlayView,
     groups: AccumulateMember[],
 ) {
-    const size = devicePx(view);
+    const window = fullWindow(view);
     const renderer = createFrameRenderer(device, format);
     const draws = checkDraws(device, createTextures(device), view, groups);
     const frame: RenderFrame = {
         view,
-        window: { origin: [0, 0], size },
+        window,
         display: shown,
         opacity: CHECK_OPACITY,
         inspect: CLIP_INSPECT_OFF,
     };
     const target = device.createTexture({
         label: 'gpucheck-output-target',
-        size,
+        size: window.size,
         format,
         usage: GPUTextureUsage.RENDER_ATTACHMENT,
     });

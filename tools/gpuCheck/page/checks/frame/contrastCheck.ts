@@ -18,6 +18,7 @@ import { packDisplay } from '../../../../../packages/explorer/src/services/mosai
 import { CLIP_INSPECT_OFF } from '../../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
 import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/frame/contrastFrame';
+import { fullWindow } from '../../../../../packages/explorer/src/utils/display/frame/fullWindow';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OPACITY, CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
 import { blankBlur } from '../../harness/output/blankBlur';
@@ -55,7 +56,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
     const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
-    const frame = contrastFrame(CONTRAST_VIEW, CONTRAST_RADIUS);
+    const frame = contrastFrame(CONTRAST_VIEW, fullWindow(CONTRAST_VIEW), CONTRAST_RADIUS);
     const [width, height] = CONTRAST_VIEW.size;
     const [baseWidth, baseHeight] = frame.view.size;
     const [cx, cy] = [width / 2, height / 2];

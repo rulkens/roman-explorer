@@ -7,7 +7,7 @@ import type { SeamMode } from '../@types/SeamMode';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { drawableLevel } from '../../../packages/explorer/src/services/mosaicOverlay/utils/drawableLevel';
-import { viewBasis } from '../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
+import { viewBasis } from '../../../packages/explorer/src/utils/sky/viewBasis';
 import {
     mixChanged,
     processingRecipeChosen,

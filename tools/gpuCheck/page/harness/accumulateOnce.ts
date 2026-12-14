@@ -6,7 +6,8 @@ import {
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { CLIP_INSPECT_OFF } from '../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { packView } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
-import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
+import { fullWindow } from '../../../../packages/explorer/src/utils/display/frame/fullWindow';
+import { viewBasis } from '../../../../packages/explorer/src/utils/sky/viewBasis';
 import type { AccumulateCase } from '../../@types/AccumulateCase';
 import { CHECK_OPACITY, CHECK_VIEW } from '../../gpuCheck.constants';
 import { checkQuad } from './quad/checkQuad';
@@ -24,7 +25,11 @@ export function accumulateOnce(
     { display: shown, members }: AccumulateCase,
     target: GPUTexture,
 ): void {
-    const view = packView(viewBasis(CHECK_VIEW.centre, CHECK_VIEW.rotationDeg), CHECK_VIEW);
+    const view = packView(
+        viewBasis(CHECK_VIEW.centre, CHECK_VIEW.rotationDeg),
+        CHECK_VIEW,
+        fullWindow(CHECK_VIEW),
+    );
     const { display, layers } = packDisplay(
         shown,
         CHECK_OPACITY,

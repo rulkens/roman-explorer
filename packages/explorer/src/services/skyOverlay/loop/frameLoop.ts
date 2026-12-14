@@ -1,7 +1,6 @@
-import type { PixelWindow } from '../../../@types/overlay/frame/PixelWindow';
 import type { GpuContext } from '../../../@types/overlay/GpuContext';
 import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
-import { devicePx } from '../../../utils/display/frame/devicePx';
+import { fullWindow } from '../../../utils/display/frame/fullWindow';
 import type { createOverlayRenderer } from '../../mosaicOverlay/createOverlayRenderer';
 import type { OverlayState } from '../@types/OverlayState';
 
@@ -23,8 +22,8 @@ export function startFrameLoop(
         const view = host.readView();
         const signature = JSON.stringify(view);
         if (!state.dirty && signature === drawn) return;
-        // The whole frame: the canvas holds all of it.
-        const whole: PixelWindow = { origin: [0, 0], size: devicePx(view) };
+        // The canvas holds the whole frame.
+        const whole = fullWindow(view);
         const [width, height] = whole.size;
         if (width === 0 || height === 0) return;
         if (canvas.width !== width || canvas.height !== height) {

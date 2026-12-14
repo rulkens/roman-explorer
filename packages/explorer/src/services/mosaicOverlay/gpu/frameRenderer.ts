@@ -3,7 +3,6 @@ import type { RenderFrame } from '../../../@types/overlay/frame/RenderFrame';
 import { chromaFrame } from '../../../utils/display/frame/chromaFrame';
 import { contrastFrame } from '../../../utils/display/frame/contrastFrame';
 import { COVERAGE_FILL_ARCSEC } from '../../../utils/display/frame/frame.constants';
-import { devicePx } from '../../../utils/display/frame/devicePx';
 import { LOCAL_CONTRAST_IDENTITY } from '../../../utils/display/display.constants';
 import { frameViews } from '../../../utils/display/frame/frameViews';
 import type { FrameDraws } from '../@types/FrameDraws';
@@ -21,7 +20,7 @@ import {
 import { packBlurFrame } from '../utils/packBlurFrame';
 import { packDisplay } from '../utils/packDisplay';
 import { packView } from '../utils/packView';
-import { viewBasis } from '../utils/viewBasis';
+import { viewBasis } from '../../../utils/sky/viewBasis';
 import { blurPasses } from './passes/blurPasses';
 import type { createHistogramCount } from './passes/createHistogramCount';
 import { createAnchorPass } from './passes/createAnchorPass';
@@ -42,11 +41,11 @@ import {
 import { viewTargets } from './viewTargets';
 
 /**
- * The overlay's one pass list, canvas-free: `render` encodes a frame onto `target` (the caller submits). Each of
- * `frameViews` (the screen's, then local contrast's base view) goes through `encodeFrame`, then `encodeFullscreen`'s
- * tail: the blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the coverage fill always)
- * and the output pass. It owns the targets and buffers, resized and grown here. `outputLayout` is the output pass's
- * group 0, which the count pass shares.
+ * The overlay's one pass list, canvas-free: `render` encodes the frame's `window` onto `target` (the caller submits).
+ * Each of `frameViews` (the screen's, then local contrast's base view), its targets sized by its own window, goes
+ * through `encodeFrame`, then `encodeFullscreen`'s tail: the blur of the base, the chroma blurs of the screen (colour
+ * noise while its σ > 0, the coverage fill always) and the output pass. It owns the targets and buffers, resized and
+ * grown here. `outputLayout` is the output pass's group 0, which the count pass shares.
  */
 export function createFrameRenderer(device: GPUDevice, format: GPUTextureFormat) {
     const accumulate = accumulatePipeline(device, GROUP_TARGET);
@@ -109,18 +108,18 @@ export function createFrameRenderer(device: GPUDevice, format: GPUTextureFormat)
     }
 
     function render<S>(
-        { view, display, opacity, inspect }: RenderFrame,
+        { view, window, display, opacity, inspect }: RenderFrame,
         draws: FrameDraws<S>,
         target: GPUTexture,
         encoder: GPUCommandEncoder,
     ): void {
         const contrast = display?.localContrast ?? LOCAL_CONTRAST_IDENTITY;
-        const views = frameViews(view, contrast);
-        views.forEach((v, k) => resize(k, devicePx(v)));
-        const chroma = chromaFrame(view, display?.chroma.radius ?? 0);
+        const views = frameViews(view, window, contrast);
+        views.forEach((v, k) => resize(k, v.window.size));
+        const chroma = chromaFrame(view, window, display?.chroma.radius ?? 0);
         const rebuilt = [
             chromaBlur.update(chroma, sized[0]),
-            fillBlur.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), sized[0]),
+            fillBlur.update(chromaFrame(view, window, COVERAGE_FILL_ARCSEC), sized[0]),
         ];
         if (rebuilt.some(Boolean)) outputGroup = null;
         outputGroup ??= outputBindGroup(device, outputLayout, displayBuffer, sized[0], sampler, {
@@ -131,11 +130,13 @@ export function createFrameRenderer(device: GPUDevice, format: GPUTextureFormat)
 
         // Both views share the centre and rotation (contrastFrame), so one basis and one anchor per mesh.
         const m = viewBasis(view.centre, view.rotationDeg);
-        views.forEach((v, k) => device.queue.writeBuffer(viewBuffers[k], 0, packView(m, v)));
+        views.forEach((v, k) =>
+            device.queue.writeBuffer(viewBuffers[k], 0, packView(m, v.view, v.window)),
+        );
         device.queue.writeBuffer(
             contrastBuffer,
             0,
-            packBlurFrame(contrastFrame(view, contrast.radius)),
+            packBlurFrame(contrastFrame(view, window, contrast.radius)),
         );
         const plans = views.map((v) => (display ? draws.plan(v, display) : []));
         // Records in pass order: per view, every group's draws.

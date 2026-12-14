@@ -1,9 +1,14 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import { describe, expect, it } from 'vitest';
+import type { PixelWindow } from '../../../src/@types/overlay/frame/PixelWindow';
 import type { OverlayView } from '../../../src/@types/overlay/OverlayView';
 import { contrastFrame } from '../../../src/utils/display/frame/contrastFrame';
-import { LOCAL_CONTRAST_SIZE_STEP } from '../../../src/utils/display/frame/frame.constants';
+import { fullWindow } from '../../../src/utils/display/frame/fullWindow';
+import {
+    LOCAL_CONTRAST_PAD_SIGMAS,
+    LOCAL_CONTRAST_SIZE_STEP,
+} from '../../../src/utils/display/frame/frame.constants';
 
 const DEG = Math.PI / 180;
 // 1728 × 1000 device px; zoomed out, a field of a few cells, one cell's corner.
@@ -44,7 +49,7 @@ function skyToPixel({ fovDeg, size, dpr }: OverlayView, n: Vec3): Vec2 {
 describe('contrastFrame', () => {
     it('contrastFrame maps a screen pixel to the base pixel of the same sky point', () => {
         for (const view of views) {
-            const frame = contrastFrame(view, 20);
+            const frame = contrastFrame(view, fullWindow(view), 20);
             const [bw, bh] = frame.view.size;
             for (const pixel of [[864, 500] as Vec2, [0.5, 0.5] as Vec2]) {
                 const [bx, by] = skyToPixel(frame.view, pixelToSky(view, pixel));
@@ -59,7 +64,7 @@ describe('contrastFrame', () => {
     it('the base pixel is never finer than two screen pixels', () => {
         for (const view of views)
             for (const radius of [2, 20, 120]) {
-                const { uvScale, view: base } = contrastFrame(view, radius);
+                const { uvScale, view: base } = contrastFrame(view, fullWindow(view), radius);
                 // Base pixels per screen pixel.
                 expect(uvScale[0] * base.size[0]).toBeLessThanOrEqual(0.5 + 1e-9);
                 expect(uvScale[1] * base.size[1]).toBeLessThanOrEqual(0.5 + 1e-9);
@@ -68,7 +73,7 @@ describe('contrastFrame', () => {
 
     it('the pad is at least three σ on every side', () => {
         for (const view of views) {
-            const { uvScale, uvOffset, view: base } = contrastFrame(view, 20);
+            const { uvScale, uvOffset, view: base } = contrastFrame(view, fullWindow(view), 20);
             const [bw, bh] = base.size;
             const sigmaPx = 20 / 3600 / (base.fovDeg / bw);
             const pads = [
@@ -89,10 +94,61 @@ describe('contrastFrame', () => {
 
     // The output pass fades the step by clamp(sigmaPx, 0, 1): a σ under two screen px (owner ruling 7) is under one base px.
     it('sigmaPx drops below 1 only when σ is under two screen px', () => {
-        const [wide, mid, close] = views.map((view) => contrastFrame(view, 20).sigmaPx);
+        const [wide, mid, close] = views.map(
+            (view) => contrastFrame(view, fullWindow(view), 20).sigmaPx,
+        );
         // fov 30° is ~62″ per screen px against a 14″ σ; 0.3° and 0.02° are tens of px.
         expect(wide).toBeLessThan(1);
         expect(mid).toBeGreaterThanOrEqual(1);
         expect(close).toBeGreaterThanOrEqual(1);
+    });
+
+    describe('contrastFrame of a window', () => {
+        const frame: OverlayView = { ...views[0], fovDeg: 0.1, size: [1200, 800], dpr: 1 };
+        const tiles: PixelWindow[] = [
+            // Off round numbers, so no edge lands on a base px boundary and floor and ceil differ.
+            { origin: [0, 0], size: [707, 503] },
+            { origin: [517, 311], size: [650, 450] },
+        ];
+        const whole = contrastFrame(frame, fullWindow(frame), 20);
+        /** Frame px `pixel` on the base, through the sky (the AIT maps both views' planes linearly). */
+        const onBase = (pixel: Vec2) => skyToPixel(whole.view, pixelToSky(frame, pixel));
+
+        it('two overlapping tiles read the same base position for a shared frame pixel', () => {
+            const [a, b] = tiles.map((tile) => {
+                const { window, uvScale, uvOffset } = contrastFrame(frame, tile, 20);
+                // Frame pixel (600, 400), window-local, through the uv map into the base window, then onto the base.
+                return [0, 1].map(
+                    (i) =>
+                        window.origin[i] +
+                        (([600, 400][i] - tile.origin[i]) * uvScale[i] + uvOffset[i]) *
+                            window.size[i],
+                );
+            });
+            expect(Math.abs(a[0] - b[0])).toBeLessThan(1e-9);
+            expect(Math.abs(a[1] - b[1])).toBeLessThan(1e-9);
+        });
+
+        it("a tile's base window is its base extent plus the base's own pad, snapped out", () => {
+            const [bw] = whole.view.size;
+            const sigmaPx = 20 / 3600 / (whole.view.fovDeg / bw);
+            // The base's own pad per side: where the frame's top-left corner lands on it.
+            const pad = onBase([0, 0]);
+            for (const tile of tiles) {
+                const { window } = contrastFrame(frame, tile, 20);
+                const near = onBase(tile.origin);
+                const far = onBase([tile.origin[0] + tile.size[0], tile.origin[1] + tile.size[1]]);
+                [0, 1].forEach((i) => {
+                    const [lo, hi] = [window.origin[i], window.origin[i] + window.size[i]];
+                    expect(Number.isInteger(lo)).toBe(true);
+                    expect(lo).toBeLessThanOrEqual(near[i] - LOCAL_CONTRAST_PAD_SIGMAS * sigmaPx);
+                    expect(hi).toBeGreaterThanOrEqual(far[i] + LOCAL_CONTRAST_PAD_SIGMAS * sigmaPx);
+                    expect(lo).toBeLessThanOrEqual(near[i] - pad[i] + 1e-6);
+                    expect(lo).toBeGreaterThan(near[i] - pad[i] - 1);
+                    expect(hi).toBeGreaterThanOrEqual(far[i] + pad[i] - 1e-6);
+                    expect(hi).toBeLessThan(far[i] + pad[i] + 1);
+                });
+            }
+        });
     });
 });
