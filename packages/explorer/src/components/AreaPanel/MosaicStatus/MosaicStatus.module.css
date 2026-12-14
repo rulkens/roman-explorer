@@ -1,6 +1,6 @@
 .root {
     display: grid;
-    gap: var(--space-4);
+    gap: var(--space-3);
 }
 
 .text {
@@ -25,11 +25,6 @@
     border-radius: var(--radius-sm);
     background: var(--color-fg-ghost);
     overflow: hidden;
-    visibility: hidden;
-}
-
-.track[data-active='true'] {
-    visibility: visible;
 }
 
 .fill {

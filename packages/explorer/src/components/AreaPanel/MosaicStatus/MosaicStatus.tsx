@@ -59,26 +59,33 @@ function MosaicStatus({ mosaic, skycellCount, onRetry, onRestart }: MosaicStatus
             ),
     ].filter(Boolean);
     // Nothing to show renders nothing, so the panel's footer collapses (PanelFooter hides when empty).
-    // While shown, counter and bar stay laid out, so a build ending beside a note does not jump; each
-    // note is its own line. The counter changes up to 64 times a build, so it is not a live region:
-    // the bar carries progress, status speaks the note.
+    // Counter and bar exist only while a build runs: once it ends, an empty row and an invisible bar
+    // would leave dead space above the notes, so the footer shrinks once at the end. Each note is its
+    // own line. The counter changes up to 64 times a build, so it is not a live region: the bar
+    // carries progress, status speaks the note.
     if (!loading && notes.length === 0) return null;
     return (
         <div className={styles.root}>
-            <p className={styles.text} aria-hidden="true">
-                {loading && loadingText(done, total)}
-            </p>
-            <div
-                className={styles.track}
-                data-active={loading}
-                role="progressbar"
-                aria-label={PROGRESS_LABEL}
-                aria-valuemin={0}
-                aria-valuemax={total}
-                aria-valuenow={done}
-            >
-                <div className={styles.fill} style={{ '--progress': fraction } as CSSProperties} />
-            </div>
+            {loading && (
+                <>
+                    <p className={styles.text} aria-hidden="true">
+                        {loadingText(done, total)}
+                    </p>
+                    <div
+                        className={styles.track}
+                        role="progressbar"
+                        aria-label={PROGRESS_LABEL}
+                        aria-valuemin={0}
+                        aria-valuemax={total}
+                        aria-valuenow={done}
+                    >
+                        <div
+                            className={styles.fill}
+                            style={{ '--progress': fraction } as CSSProperties}
+                        />
+                    </div>
+                </>
+            )}
             {notes}
         </div>
     );
