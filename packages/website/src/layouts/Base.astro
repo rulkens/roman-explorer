@@ -1,0 +1,39 @@
+---
+/* Every page's document: head, the header trail, the page in `main`, and the footer. */
+import { getCollection } from 'astro:content';
+import '../styles/site.css';
+import type { Crumb } from '../@types/site/Crumb';
+import SiteFooter from '../components/shared/SiteFooter/SiteFooter.tsx';
+import SiteHeader from '../components/shared/SiteHeader/SiteHeader.tsx';
+import { INDEXABLE } from '../site.constants';
+
+type Props = { title: string; description: string; trail: readonly Crumb[] };
+
+const { title, description, trail } = Astro.props;
+const canonical = Astro.site ? new URL(Astro.url.pathname, Astro.site).href : null;
+const latest = (await getCollection('programs'))
+    .map((entry) => entry.data.lastDate)
+    .sort()
+    .at(-1)!;
+---
+
+<!doctype html>
+<html lang="en-GB">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="theme-color" content="#000000" />
+        <title>{title}</title>
+        <meta name="description" content={description} />
+        <link rel="icon" href="data:," />
+        {canonical && <link rel="canonical" href={canonical} />}
+        {!INDEXABLE && <meta name="robots" content="noindex" />}
+    </head>
+    <body>
+        <SiteHeader trail={trail} />
+        <main id="main">
+            <slot />
+        </main>
+        <SiteFooter latest={latest} />
+    </body>
+</html>

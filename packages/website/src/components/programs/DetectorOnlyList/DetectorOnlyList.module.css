@@ -1,0 +1,38 @@
+.root {
+    display: grid;
+    gap: var(--site-space-3);
+}
+
+.heading {
+    composes: label from '../../../styles/type.module.css';
+}
+
+.lead {
+    composes: quiet from '../../../styles/type.module.css';
+    max-inline-size: var(--site-measure);
+}
+
+.list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--site-space-2) var(--site-space-6);
+    padding: 0;
+    list-style: none;
+    font-size: var(--site-text-small);
+}
+
+.item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--site-space-3);
+}
+
+.number {
+    composes: figures quiet from '../../../styles/type.module.css';
+    font-family: var(--font-family-mono);
+}
+
+.dates {
+    composes: figures quiet from '../../../styles/type.module.css';
+    grid-column: 2;
+}

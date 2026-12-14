@@ -1,0 +1,48 @@
+---
+/* The index: what Roman observed, program by program, with a sky map and search over the list. */
+import { getCollection } from 'astro:content';
+import type { ProgramListing } from '../@types/programs/ProgramListing';
+import DetectorOnlyList from '../components/programs/DetectorOnlyList/DetectorOnlyList.tsx';
+import ProgramList from '../components/programs/ProgramList/ProgramList.tsx';
+import ProgramSearch from '../components/programs/ProgramSearch/ProgramSearch.tsx';
+import SkyMap from '../components/programs/SkyMap/SkyMap.tsx';
+import Base from '../layouts/Base.astro';
+import { EXPLORER_PATH } from '../site.constants';
+import styles from '../styles/pages/indexPage.module.css';
+
+const programs = (await getCollection('programs')).map((entry) => entry.data);
+const notes = new Map((await getCollection('programNotes')).map((n) => [n.id, n.data]));
+const listings: ProgramListing[] = programs
+    .filter((program) => program.fields.length > 0)
+    .sort((a, b) => a.id - b.id)
+    .map((program) => ({ program, target: notes.get(String(program.id))?.target ?? null }));
+const detectorOnly = programs.filter((p) => p.fields.length === 0).sort((a, b) => a.id - b.id);
+---
+
+<Base
+    title="Programs · Roman Explorer"
+    description="Every observing program of the Roman Space Telescope so far: where it pointed, in which filters, and a link to see each field in colour."
+    trail={[{ label: 'Roman Explorer', href: EXPLORER_PATH }, { label: 'Programs' }]}
+>
+    <div class={styles.page}>
+        <header class={styles.intro}>
+            <h1>Programs</h1>
+            <p class={styles.lead}>
+                What the Roman Space Telescope has observed, one program at a time. Each field opens
+                in the explorer, in colour.
+            </p>
+        </header>
+        <SkyMap listings={listings} />
+        <section class={styles.programs} aria-labelledby="with-images">
+            <h2 id="with-images" class={styles.heading}>Programs with sky images</h2>
+            <ProgramSearch />
+            <ProgramList listings={listings} />
+        </section>
+        <DetectorOnlyList programs={detectorOnly} />
+    </div>
+</Base>
+
+<script>
+    import { startProgramSearch } from '../scripts/programSearch';
+    startProgramSearch(document.querySelector<HTMLElement>('[data-program-search]')!);
+</script>

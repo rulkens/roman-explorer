@@ -1,0 +1,67 @@
+.root {
+    display: grid;
+    gap: var(--site-space-2);
+    max-inline-size: 36rem;
+}
+
+.label {
+    composes: label from '../../../styles/type.module.css';
+}
+
+.field {
+    display: flex;
+    gap: var(--site-space-2);
+}
+
+.input {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: var(--touch-target);
+    padding-inline: var(--site-space-3);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    background: var(--surface-control);
+    color: var(--color-fg);
+    font: inherit;
+    font-size: var(--font-size-input);
+    transition: border-color var(--duration-fast) var(--ease-standard);
+}
+
+.input::placeholder {
+    color: var(--color-fg-tertiary);
+}
+
+@media (hover: hover) {
+    .input:hover {
+        border-color: var(--border-hover);
+    }
+}
+
+.clear {
+    min-block-size: var(--touch-target);
+    padding-inline: var(--site-space-4);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--color-accent);
+    font: inherit;
+    font-size: var(--site-text-small);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .clear:hover {
+        background: var(--surface-control-hover);
+    }
+}
+
+.clear:active {
+    background: var(--surface-control-active);
+}
+
+.status {
+    composes: quiet from '../../../styles/type.module.css';
+    min-block-size: 1lh;
+    font-size: var(--site-text-small);
+}

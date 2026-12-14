@@ -1,0 +1,30 @@
+.root {
+    border-block-end: 1px solid var(--border-divider);
+}
+
+.wrap {
+    composes: wrap from '../../../styles/layout.module.css';
+    padding-block: var(--site-space-4);
+}
+
+.trail {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--site-space-2);
+    padding: 0;
+    list-style: none;
+    font-size: var(--site-text-small);
+    color: var(--color-fg-tertiary);
+}
+
+.step + .step::before {
+    content: '/';
+    margin-inline-end: var(--site-space-2);
+    color: var(--color-fg-tertiary);
+}
+
+.step:first-child {
+    font-family: var(--font-family-display);
+    font-size: var(--site-text-body);
+    font-weight: 600;
+}

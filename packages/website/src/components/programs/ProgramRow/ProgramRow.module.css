@@ -1,0 +1,64 @@
+.root {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+    row-gap: var(--site-space-2);
+    padding-block: var(--site-space-4);
+    border-block-end: 1px solid var(--border-divider);
+}
+
+.number {
+    composes: figures quiet from '../../../styles/type.module.css';
+    font-family: var(--font-family-mono);
+    font-size: var(--site-text-small);
+}
+
+.name {
+    min-inline-size: 0;
+}
+
+.link {
+    font-weight: 600;
+    color: var(--color-fg);
+    text-decoration: none;
+}
+
+@media (hover: hover) {
+    .link:hover {
+        color: var(--color-accent);
+        text-decoration: underline;
+    }
+}
+
+.title {
+    composes: quiet from '../../../styles/type.module.css';
+    font-size: var(--site-text-small);
+}
+
+.dates {
+    composes: figures quiet from '../../../styles/type.module.css';
+    font-size: var(--site-text-small);
+    white-space: nowrap;
+}
+
+.area {
+    composes: figures quiet from '../../../styles/type.module.css';
+    font-size: var(--site-text-small);
+    white-space: nowrap;
+    text-align: end;
+}
+
+/* Two columns: the number, then the name with everything else stacked under it. */
+@media (max-width: 900px) {
+    .name,
+    .filters,
+    .dates,
+    .area {
+        grid-column: 2;
+    }
+
+    .area {
+        text-align: start;
+    }
+}

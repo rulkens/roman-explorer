@@ -1,0 +1,63 @@
+---
+/* A program's page: its facts, the note when one is written, and its fields with explorer links. */
+import { getCollection, getEntry, render } from 'astro:content';
+import FieldsTable from '../components/program/FieldsTable/FieldsTable.tsx';
+import ProgramFacts from '../components/program/ProgramFacts/ProgramFacts.tsx';
+import Base from '../layouts/Base.astro';
+import { MAST_SEARCH_URL } from '../links.constants';
+import { BASE, EXPLORER_PATH } from '../site.constants';
+import { formatDateRange } from '../utils/format/formatDateRange';
+import styles from '../styles/pages/programPage.module.css';
+
+export async function getStaticPaths() {
+    const programs = await getCollection('programs');
+    return programs
+        .filter((entry) => entry.data.fields.length > 0)
+        .map((entry) => ({ params: { id: entry.id }, props: { program: entry.data } }));
+}
+
+const { program } = Astro.props;
+const note = await getEntry('programNotes', String(program.id));
+const Note = note ? (await render(note)).Content : null;
+const heading = note?.data.target ?? program.title;
+const fields = program.fields.length;
+const description = `Roman program ${program.id}, ${program.title}: ${fields === 1 ? 'one field' : `${fields} fields`} in ${program.elements.join(', ')}, ${formatDateRange(program.firstDate, program.lastDate)}.`;
+---
+
+<Base
+    title={`${heading} · Program ${program.id} · Roman Explorer`}
+    description={description}
+    trail={[
+        { label: 'Roman Explorer', href: EXPLORER_PATH },
+        { label: 'Programs', href: BASE },
+        { label: String(program.id) },
+    ]}
+>
+    <article class={styles.page} data-pagefind-body>
+        <header class={styles.intro}>
+            <p class={styles.eyebrow}>Program {program.id}</p>
+            <h1>{heading}</h1>
+            {note && <p class={styles.subtitle}>{program.title}</p>}
+        </header>
+        <ProgramFacts program={program} />
+        {
+            Note && note && (
+                <section class={styles.note} aria-label="About this program">
+                    <Note />
+                    <p class={styles.source}>
+                        Source: <a href={note.data.sourceUrl}>{note.data.source}</a>, STScI
+                    </p>
+                </section>
+            )
+        }
+        <section class={styles.fields} aria-labelledby="fields">
+            <h2 id="fields" class={styles.heading}>
+                {fields === 1 ? 'Field' : `Fields (${fields})`}
+            </h2>
+            <FieldsTable program={program.id} fields={program.fields} />
+        </section>
+        <p class={styles.mast}>
+            The files: <a href={MAST_SEARCH_URL}>MAST Roman WFI search</a>, program {program.id}
+        </p>
+    </article>
+</Base>

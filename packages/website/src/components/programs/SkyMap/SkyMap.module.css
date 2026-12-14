@@ -1,0 +1,44 @@
+.root {
+    display: grid;
+    gap: var(--site-space-2);
+}
+
+.map {
+    inline-size: 100%;
+    block-size: auto;
+    overflow: visible;
+}
+
+.sky {
+    fill: var(--surface-card-soft);
+    stroke: var(--border-card);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.guide {
+    fill: none;
+    stroke: var(--border-section);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+.dot {
+    fill: var(--color-accent);
+    fill-opacity: 0.8;
+    stroke: var(--color-bg);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+}
+
+@media (hover: hover) {
+    .dot:hover {
+        fill: var(--color-fg);
+        fill-opacity: 1;
+    }
+}
+
+.caption {
+    composes: quiet from '../../../styles/type.module.css';
+    font-size: var(--site-text-small);
+}

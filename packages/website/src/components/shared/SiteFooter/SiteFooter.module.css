@@ -1,0 +1,11 @@
+.root {
+    margin-block-start: var(--site-space-8);
+    border-block-start: 1px solid var(--border-divider);
+    font-size: var(--site-text-small);
+    color: var(--color-fg-tertiary);
+}
+
+.wrap {
+    composes: wrap from '../../../styles/layout.module.css';
+    padding-block: var(--site-space-5) var(--site-space-6);
+}

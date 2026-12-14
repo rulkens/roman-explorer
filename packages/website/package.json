@@ -1,0 +1,27 @@
+{
+    "name": "@roman-explorer/website",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "astro dev",
+        "build": "astro build",
+        "preview": "astro preview",
+        "typecheck": "astro check"
+    },
+    "dependencies": {
+        "@astrojs/mdx": "8.0.2",
+        "@astrojs/react": "7.0.1",
+        "@roman-explorer/data": "*",
+        "@roman-explorer/shared": "*",
+        "astro": "7.3.5",
+        "pagefind": "1.5.2",
+        "react": "19.2.5",
+        "react-dom": "19.2.5"
+    },
+    "devDependencies": {
+        "@astrojs/check": "0.9.10",
+        "@types/react": "19.2.14",
+        "@types/react-dom": "19.2.3",
+        "typescript": "6.0.3"
+    }
+}

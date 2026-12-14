@@ -28,7 +28,8 @@
         "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts",
         "./devServer/levels.constants": "./src/devServer/levels/levels.constants.ts",
         "./devServer/processingRecipesPlugin": "./src/devServer/processingRecipes/processingRecipesPlugin.ts",
-        "./@types/programs/*": "./src/@types/programs/*.ts"
+        "./@types/programs/*": "./src/@types/programs/*.ts",
+        "./utils/skycells/*": "./src/utils/skycells/*.ts"
     },
     "dependencies": {
         "@hscmap/healpix": "1.4.12",

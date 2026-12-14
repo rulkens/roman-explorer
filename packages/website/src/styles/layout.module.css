@@ -1,0 +1,7 @@
+/* layout.module.css — the page column. A vocabulary: `composes: wrap from '…/styles/layout.module.css'`. */
+
+/* One centred column at most --site-wrap wide, inside the gutter. */
+.wrap {
+    inline-size: min(100% - 2 * var(--site-gutter), var(--site-wrap));
+    margin-inline: auto;
+}
