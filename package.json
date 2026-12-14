@@ -21,7 +21,8 @@
         "format:check": "prettier --check .",
         "shot": "tsx tools/shot/shot.ts",
         "gpu-check": "tsx tools/gpuCheck/gpuCheck.ts",
-        "seam-check": "tsx tools/seamCheck/seamCheck.ts"
+        "seam-check": "tsx tools/seamCheck/seamCheck.ts",
+        "press-bench": "tsx tools/pressBench/pressBench.ts"
     },
     "devDependencies": {
         "@types/node": "25.6.0",
