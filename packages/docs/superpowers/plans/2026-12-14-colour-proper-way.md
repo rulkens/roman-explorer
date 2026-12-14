@@ -514,10 +514,16 @@ The shapes are first guesses; Task 16's by-eye pass tunes them, and their range 
 - Controls: six centred sliders with a tick at 0; labels lead; units only in a tooltip; double-click resets one; the row's `ResetButton` resets all six (Interaction 4). No explanatory text in the row.
 - 400 wide: one column.
 
-- [ ] No unit test (no DOM environment).
-- [ ] Screenshots at 1728 and 400 wide, every state, critiqued against the brief (ui-ux.md steps 6–8).
-- [ ] By-eye gate: on Carina and Orion, push each macro to both ends: each moves the image the way its name says, and the ends give genuinely different moods (darker and moodier, soft or crisp stars, quiet or rich dust). Tune `LOOK_MACROS` constants here.
-- [ ] Verify. Commit.
+*As built:*
+- A `StepRow` variant, no `LookRow`: the look runs the generic path (StepRow, StepFields, StepField). A number `FieldSpec` gains `neutral` (a `TrimSlider`: signed value, a tick at the neutral, double-click restores it) and `hint` (a tip with the unit and range, while enabled); `LOOK_STEP` sets both from `LOOK_MACROS` (`LookMacro.hint`). `StepEditor` opens `look` first (`OPENED_FIRST`); the row's reset is the step reset. `Slider` is unchanged.
+- Disabled: `LOOK_STEP.idle` reads a new `DrawFacts.drawing` (`selectMosaicDrawing`: status loading or ready), so an empty mix or a capped area disables the trims with a tip on the title.
+- Tuned shapes at ±1: Brightness ±2 stops of gain; Contrast ×0.5–×2; Colour ×0.5–×2 (kept); Background ±0.06 % of the span (0.012 at white 20); Star softness knee ×2^∓1.5; Nebula detail ×0.5–×2 with compress ±0.5. The first guesses' Background (1 %) blacked out all but Orion's core and Carina's brightest dust at +1; Star softness and Nebula detail at ±1 were near invisible.
+- Fornax A: Background +1 alone takes the sky to black (sky L* 34 → 7, the tone curve's floor) and keeps the halo and shells (L* between the shells 53 → 46; with Contrast +0.5 too, 41 and the shells crisper); the outer halo ends in a hard edge with an orange speckled rim. On the way (+0.3 to +0.8) the sky passes through red, magenta and green speckle: the noise's colour above black (Lupton). Brightness −1 (sky 22, halo 34) or Contrast +1 (sky 19, halo 44) alone keep a grey sky. On Carina, Background +1 also turns the faint dust blue-violet, the same Lupton hue.
+
+- [x] No unit test (no DOM environment).
+- [x] Screenshots at 1728 and 400 wide, every state, critiqued against the brief (ui-ux.md steps 6–8).
+- [x] By-eye gate: on Carina and Orion, push each macro to both ends: each moves the image the way its name says, and the ends give genuinely different moods (darker and moodier, soft or crisp stars, quiet or rich dust). Tune `LOOK_MACROS` constants here.
+- [x] Verify. Commit.
 
 ---
 

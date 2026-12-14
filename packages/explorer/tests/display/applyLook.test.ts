@@ -62,19 +62,19 @@ describe('applyLook', () => {
         }
     });
 
-    it('brightness 1 multiplies gain by 2^1.5', () => {
-        expect(applyLook(row, { ...NEUTRAL, brightness: 1 }).gain).toBeCloseTo(2.8284271, 6);
+    it('brightness 1 multiplies gain by 2^2', () => {
+        expect(applyLook(row, { ...NEUTRAL, brightness: 1 }).gain).toBe(4);
     });
 
-    it('stars 1 under noise softening halves noiseSigmas and leaves softness', () => {
+    it('stars 1 under noise softening divides noiseSigmas by 2^1.5 and leaves softness', () => {
         const { stretch } = applyLook(row, { ...NEUTRAL, stars: 1 });
-        expect(stretch.noiseSigmas).toBe(10);
+        expect(stretch.noiseSigmas).toBeCloseTo(7.0710678, 6);
         expect(stretch.softness).toBe(0.15);
     });
 
-    it('nebula 1 over an off local contrast step gives detail 2^0.6 and compress 0.3', () => {
+    it('nebula 1 over an off local contrast step gives detail 2 and compress 0.5', () => {
         const { localContrast } = applyLook(row, { ...NEUTRAL, nebula: 1 });
-        expect(localContrast.detail).toBeCloseTo(1.5157166, 6);
-        expect(localContrast.compress).toBeCloseTo(0.3, 9);
+        expect(localContrast.detail).toBe(2);
+        expect(localContrast.compress).toBe(0.5);
     });
 });

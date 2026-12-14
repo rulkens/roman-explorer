@@ -21,6 +21,10 @@ export type FieldSpec =
           showWhen?: { key: string; equals: string };
           /** A tip on the field while it is disabled: why it does nothing, and what draws instead. */
           disabledNote?: string;
+          /** A trim's identity: the slider shows a signed value and a tick here, and a double-click returns to it. */
+          neutral?: number;
+          /** A tip on the slider while it is enabled: its unit and range. */
+          hint?: string;
       }
     | {
           type: 'choice';

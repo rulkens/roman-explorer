@@ -296,14 +296,14 @@ export type LookStep = {
 
 | Macro | Label | Moves (MosaicDisplay) | Shape |
 | --- | --- | --- | --- |
-| brightness | Brightness | gain | × 2^(1.5 v), ±1.5 stops |
-| contrast | Contrast | tone.contrast | × 2^(0.6 v) |
+| brightness | Brightness | gain | × 2^(2 v), ±2 stops |
+| contrast | Contrast | tone.contrast | × 2^v |
 | colour | Colour | saturation.saturation | × 2^v |
-| background | Background | stretch.black | + v · 1 % of (white − black); positive is darker |
-| stars | Star softness | the stretch knee: `STAR_KNEE_FIELD[stretch.soften]` (softness, or noiseSigmas) | × 2^(−v); positive is a lower knee, softer and larger stars |
-| nebula | Nebula detail | localContrast.detail, compress | detail × 2^(0.6 v), compress + 0.3 v, clamped 0–1 |
+| background | Background | stretch.black | + v · 0.06 % of (white − black); positive is darker |
+| stars | Star softness | the stretch knee: `STAR_KNEE_FIELD[stretch.soften]` (softness, or noiseSigmas) | × 2^(−1.5 v); positive is a lower knee, softer and larger stars |
+| nebula | Nebula detail | localContrast.detail, compress | detail × 2^v, compress + 0.5 v, clamped 0–1 |
 
-The constants are first guesses, tuned by eye on the before/after shots, with the bench watching for defects. Star softness also lifts faint nebulosity, because the knee is shared. Brightness balances that, and the coupling is the physics of the asinh knee, not an accident of storage.
+The constants were tuned by eye on Carina and Orion (plan Task 16), with the bench watching for defects. Star softness also lifts faint nebulosity, because the knee is shared. Brightness balances that, and the coupling is the physics of the asinh knee, not an accident of storage.
 
 **UI (ui-ux.md).**
 - Six sliders (`Slider` with `FilterNumbers`-style typing), centred, each with a tick at 0.

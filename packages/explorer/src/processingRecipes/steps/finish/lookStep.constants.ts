@@ -2,19 +2,22 @@ import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpe
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 import { LOOK_MACROS } from '../../look.constants';
 
+/** Every trim's identity: the tuned steps as they are. */
+const NEUTRAL_TRIM = 0;
+
 export const LOOK_STEP: StepDef<'look'> = {
     required: true,
     label: 'Look',
     defaults: {
         kind: 'look',
-        brightness: 0,
-        contrast: 0,
-        colour: 0,
-        background: 0,
-        stars: 0,
-        nebula: 0,
+        brightness: NEUTRAL_TRIM,
+        contrast: NEUTRAL_TRIM,
+        colour: NEUTRAL_TRIM,
+        background: NEUTRAL_TRIM,
+        stars: NEUTRAL_TRIM,
+        nebula: NEUTRAL_TRIM,
     },
-    fields: Object.entries(LOOK_MACROS).map(([key, { label }]): FieldSpec => ({
+    fields: Object.entries(LOOK_MACROS).map(([key, { label, hint }]): FieldSpec => ({
         type: 'number',
         key,
         label,
@@ -22,5 +25,8 @@ export const LOOK_STEP: StepDef<'look'> = {
         max: 1,
         step: 0.05,
         scale: 'linear',
+        neutral: NEUTRAL_TRIM,
+        hint,
     })),
+    idle: (_, f) => (f.drawing ? null : 'needs a mosaic on the sky'),
 };

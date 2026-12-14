@@ -2,8 +2,9 @@
  * StepField — one editable field of a processing recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
  * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
- * A disabled number field says why in a tip on its slider (`disabledNote`); a choice whose value is not
- * among the options offered, in a tip on its closed control (`unlistedNote`).
+ * A disabled number field says why in a tip on its slider (`disabledNote`), an enabled one its unit (`hint`); a trim
+ * (`neutral`) rides a TrimSlider. A choice whose value is not among the options offered says so in a tip on its closed
+ * control (`unlistedNote`).
  */
 
 import { useId } from 'react';
@@ -13,6 +14,7 @@ import Select from '@roman-explorer/shared/components/common/Select/Select';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
 import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpec';
 import CurveField from '../CurveField/CurveField';
+import TrimSlider from '../TrimSlider/TrimSlider';
 import { toThreeSignificant } from '../../../utils/processingRecipe/editor/toThreeSignificant';
 import { LOG_DISPLAYED, LOG_SLIDER_STEPS } from './StepField.constants';
 import styles from './StepField.module.css';
@@ -74,7 +76,18 @@ function StepField({ spec, value, onChange, disabled = false }: StepFieldProps):
     const min = Math.log10(spec.min);
     const max = Math.log10(spec.max);
     const slider =
-        spec.scale === 'linear' ? (
+        spec.neutral !== undefined ? (
+            <TrimSlider
+                label={spec.label}
+                value={value}
+                min={spec.min}
+                max={spec.max}
+                step={spec.step}
+                neutral={spec.neutral}
+                onChange={onChange}
+                disabled={disabled}
+            />
+        ) : spec.scale === 'linear' ? (
             <Slider
                 label={spec.label}
                 value={value}
@@ -98,9 +111,10 @@ function StepField({ spec, value, onChange, disabled = false }: StepFieldProps):
                 disabled={disabled}
             />
         );
-    if (!disabled || !spec.disabledNote) return slider;
+    const note = disabled ? spec.disabledNote : spec.hint;
+    if (!note) return slider;
     return (
-        <CompactInfoTip label={spec.disabledNote} align="start">
+        <CompactInfoTip label={note} align="start">
             {slider}
         </CompactInfoTip>
     );
