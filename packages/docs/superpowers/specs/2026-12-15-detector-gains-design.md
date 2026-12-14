@@ -140,8 +140,8 @@ The ideal shape: an input's gain comes from its member name, gains are one more 
 | `LEVEL_BUILD_FIELDS`, `LevelManifest` | build fields decide staleness | grows: `gains`, version 8 |
 | one-visit read | `['data']` at `stackVisits.ts:106` | grows: `data` and `context` |
 
-1. **The context readers get their own folder.** `contextInputs` and `contextKey` move from `utils/stack/` to `utils/context/` (8 importers). No behaviour change.
-2. **The combination lookup is its own function.** `comboLookup` in `utils/context/` resolves a pixel's per-combination value with the cache and the one-plane shortcut from `addVisit.ts:20-42`, and `addVisit` uses it. No behaviour change.
+1. **The context readers get their own folder.** `contextInputs` and `contextKey` move from `utils/stack/` into `utils/stack/context/` (8 importers). No behaviour change. *(Nested, not `utils/context/`: `utils/` already holds 12 entries; gains nest as `utils/stack/gains/` for the same reason.)*
+2. **The combination lookup is its own function.** `comboLookup` in `utils/stack/context/` resolves a pixel's per-combination value with the cache and the one-plane shortcut from `addVisit.ts:20-42`, and `addVisit` uses it. No behaviour change.
 3. **One decode per visit.** `visitScience(visit)` gives the decoded data, context and planes. `stackVisits`' two passes use it, and the one-visit path joins in the feature, when it reads the context. `samplesOf` stays private: it verifies `weight` too, which the measure pass never reads, so the measure pass composes `visitScience` and `skySamples` itself. No behaviour change. *(Changed from the checkpoint, which also moved `samplesOf`.)*
 4. **Shared samples are their own function.** `pairedSamples(a, b)` gives the samples of each combination pair two visits share. `skyOffsets` uses it. No behaviour change.
 5. **The difference solver says no unit.** `SkyEdge` → `DifferenceEdge` and `solveSkyEdges` → `solveDifferences`, with docs that name no unit. No behaviour change.
@@ -157,7 +157,7 @@ The ideal shape: an input's gain comes from its member name, gains are one more 
  stackVisits.ts:106  visits.length === 1 ? ['data'] : STACK_ARRAYS   →   visits.length === 1 ? SCIENCE_ARRAYS : STACK_ARRAYS
 ```
 
-**Growth, in one line:** `AsdfTree.inputs` · `utils/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairRatio`) · `@types/gains/` · `detectorGains.json` · `measureGains.ts`, `solveGains.ts` · `LEVEL_BUILD_FIELDS.gains` · `LevelsPluginOptions.plan`. `addVisit`, `skyOffsets`, `levelStore` and `buildPreviews`' skip are untouched by the feature.
+**Growth, in one line:** `AsdfTree.inputs` · `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairRatio`) · `@types/gains/` · `detectorGains.json` · `measureGains.ts`, `solveGains.ts` · `LEVEL_BUILD_FIELDS.gains` · `LevelsPluginOptions.plan`. `addVisit`, `skyOffsets`, `levelStore` and `buildPreviews`' skip are untouched by the feature.
 
 ## Decisions
 

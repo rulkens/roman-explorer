@@ -16,7 +16,7 @@
 
 | File | Tasks |
 | --- | --- |
-| `src/utils/context/{contextInputs,contextKey,comboLookup}.ts`, `context.constants.ts` | 1, 2 |
+| `src/utils/stack/context/{contextInputs,contextKey,comboLookup}.ts`, `context.constants.ts` | 1, 2 |
 | `src/utils/stack/{addVisit,skySamples,skyOffsets,pairedSamples,stack.constants}.ts` | 1, 2, 4, 5 |
 | `src/utils/stack/solveDifferences.ts`, `src/@types/stack/DifferenceEdge.ts` (renamed) | 5 |
 | `src/devServer/visits/{visitScience,readVisitPlan,stackVisits}.ts` | 3, 6, 10 |
@@ -24,7 +24,7 @@
 | `src/buildIndex.ts`, `src/buildPreviews.ts` | 6 |
 | `src/devServer/levels/{levelsPlugin,levels.constants}.ts`, `src/@types/devServer/LevelsPluginOptions.ts` | 7 |
 | `src/utils/asdf/parseAsdfTree.ts`, `src/@types/asdf/AsdfTree.ts`, `tests/fixtures/asdf/ngc2862-head-excerpt.yaml` | 8 |
-| `src/utils/gains/{gainKeyOf,inputGains,divideByGain,pairRatio,solveGains}.ts`, `gains.constants.ts` | 9, 10, 11 |
+| `src/utils/stack/gains/{gainKeyOf,inputGains,divideByGain,pairRatio,solveGains}.ts`, `gains.constants.ts` | 9, 10, 11 |
 | `src/@types/gains/{DetectorGains,InputGains,GainObservation,PairRatio}.ts` | 9, 10, 11 |
 | `detectorGains.json`, `src/utils/levels/levels.constants.ts`, `src/@types/levels/LevelManifest.ts`, `tsconfig.json` | 10 |
 | `src/measureGains.ts`, `src/solveGains.ts`, `package.json`, `README.md` | 12 |
@@ -33,7 +33,7 @@
 
 ### Task 1: The context readers get their own folder · prep
 
-**Files:** `src/utils/stack/contextInputs.ts` → `src/utils/context/contextInputs.ts`, `src/utils/stack/contextKey.ts` → `src/utils/context/contextKey.ts`, `src/utils/context/context.constants.ts` (create, takes `CONTEXT_PLANE_BITS` from `src/utils/stack/stack.constants.ts`), and every importer (`src/utils/stack/skySamples.ts`, `src/utils/stack/addVisit.ts`, the tests that import them). Fix the doc references in `src/@types/asdf/AsdfTree.ts`, `src/@types/stack/SkySamples.ts` and `src/@types/stack/VisitOffsets.ts` if their wording names the old folder.
+**Files:** `src/utils/stack/contextInputs.ts` → `src/utils/stack/context/contextInputs.ts`, `src/utils/stack/contextKey.ts` → `src/utils/stack/context/contextKey.ts`, `src/utils/stack/context/context.constants.ts` (create, takes `CONTEXT_PLANE_BITS` from `src/utils/stack/stack.constants.ts`), and every importer (`src/utils/stack/skySamples.ts`, `src/utils/stack/addVisit.ts`, the tests that import them). Fix the doc references in `src/@types/asdf/AsdfTree.ts`, `src/@types/stack/SkySamples.ts` and `src/@types/stack/VisitOffsets.ts` if their wording names the old folder.
 
 - [ ] Move with `git mv`, then fix the imports.
 - [ ] No new test: a move. The suite passes unchanged, including `tests/conventions`.
@@ -41,7 +41,7 @@
 
 ### Task 2: The combination lookup is its own function · prep
 
-**Files:** `src/utils/context/comboLookup.ts` (create), `src/utils/stack/addVisit.ts`, `tests/context/comboLookup.test.ts` (create).
+**Files:** `src/utils/stack/context/comboLookup.ts` (create), `src/utils/stack/addVisit.ts`, `tests/stack/context/comboLookup.test.ts` (create).
 
 **Signature:**
 ```ts
@@ -180,7 +180,7 @@ export type LevelsPluginOptions = {
 
 ### Task 9: An input's gain, and dividing it out
 
-**Files:** `src/utils/gains/gainKeyOf.ts`, `src/utils/gains/inputGains.ts`, `src/utils/gains/divideByGain.ts`, `src/@types/gains/InputGains.ts` (create all), `tests/gains/gains.test.ts` (create).
+**Files:** `src/utils/stack/gains/gainKeyOf.ts`, `src/utils/stack/gains/inputGains.ts`, `src/utils/stack/gains/divideByGain.ts`, `src/@types/gains/InputGains.ts` (create all), `tests/stack/gains/gains.test.ts` (create).
 
 **Contract:**
 ```ts
@@ -202,7 +202,7 @@ export function divideByGain(science: VisitScience, gains: readonly number[]): v
 
 ### Task 10: Builds divide by the committed gains · review: yes
 
-**Files:** `detectorGains.json` (create), `src/@types/gains/DetectorGains.ts` (create), `src/utils/gains/gains.constants.ts` (create), `tsconfig.json` (`"resolveJsonModule": true`), `src/devServer/visits/stackVisits.ts`, `src/utils/stack/stack.constants.ts`, `src/utils/levels/levels.constants.ts`, `src/@types/levels/LevelManifest.ts`, `tests/devServer/helpers/syntheticCoadd.ts`, `tests/devServer/buildCoaddLevels.test.ts`, the tests that pin `version: 7`.
+**Files:** `detectorGains.json` (create), `src/@types/gains/DetectorGains.ts` (create), `src/utils/stack/gains/gains.constants.ts` (create), `tsconfig.json` (`"resolveJsonModule": true`), `src/devServer/visits/stackVisits.ts`, `src/utils/stack/stack.constants.ts`, `src/utils/levels/levels.constants.ts`, `src/@types/levels/LevelManifest.ts`, `tests/devServer/helpers/syntheticCoadd.ts`, `tests/devServer/buildCoaddLevels.test.ts`, the tests that pin `version: 7`.
 
 **Contract:**
 ```ts
@@ -214,7 +214,7 @@ export type DetectorGains = { id: string; gains: Record<string, number> };
 // stack.constants.ts: export const SCIENCE_ARRAYS: readonly VisitArray[] = ['data', 'context'];
 ```
 **Behaviour:**
-- The table has one home: `src/utils/gains/gains.constants.ts` (created here; Task 11 adds its `GAIN_*` constants) exports `DETECTOR_GAINS: DetectorGains`, from `import table from '../../../detectorGains.json' with { type: 'json' }`. `levels.constants.ts` (for the id) and `stackVisits` (for the gains) import `DETECTOR_GAINS` from there, never the JSON. Check the explorer bundle: `npm run build`, then grep `packages/explorer/dist` for `"gains"`. The table must not ship. If it does, move `LEVEL_BUILD_FIELDS` out of the file the explorer imports.
+- The table has one home: `src/utils/stack/gains/gains.constants.ts` (created here; Task 11 adds its `GAIN_*` constants) exports `DETECTOR_GAINS: DetectorGains`, from `import table from '../../../../detectorGains.json' with { type: 'json' }`. `levels.constants.ts` (for the id) and `stackVisits` (for the gains) import `DETECTOR_GAINS` from there, never the JSON. Check the explorer bundle: `npm run build`, then grep `packages/explorer/dist` for `"gains"`. The table must not ship. If it does, move `LEVEL_BUILD_FIELDS` out of the file the explorer imports.
 - Per visit, `inputGains(visit.tree.inputs, DETECTOR_GAINS.gains)`. A private `gainedScience(visit, gains)` = `visitScience` + `divideByGain`, called in pass 1, in pass 2 and on the one-visit path. The one-visit path reads `SCIENCE_ARRAYS`, and its `report.stage` order is unchanged.
 - Once per build, if any key is missing: `levels: <coadd fileSetName> no gain for <keys joined by ', '>`.
 - The `STACK_ARRAYS` doc: "a one-visit build reads `SCIENCE_ARRAYS`".
@@ -227,7 +227,7 @@ export type DetectorGains = { id: string; gains: Record<string, number> };
 
 ### Task 11: A pair's ratio, and the solve
 
-**Files:** `src/utils/gains/pairRatio.ts`, `src/utils/gains/solveGains.ts`, `src/utils/gains/gains.constants.ts` (add the `GAIN_*` constants), `src/@types/gains/PairRatio.ts`, `src/@types/gains/GainObservation.ts` (create all), `tests/gains/pairRatio.test.ts`, `tests/gains/solveGains.test.ts` (create).
+**Files:** `src/utils/stack/gains/pairRatio.ts`, `src/utils/stack/gains/solveGains.ts`, `src/utils/stack/gains/gains.constants.ts` (add the `GAIN_*` constants), `src/@types/gains/PairRatio.ts`, `src/@types/gains/GainObservation.ts` (create all), `tests/stack/gains/pairRatio.test.ts`, `tests/stack/gains/solveGains.test.ts` (create).
 
 **Contract:**
 ```ts
@@ -272,7 +272,7 @@ export function solveGains(observations: readonly GainObservation[]): { gains: R
 
 ## Definition of Done
 
-- **Deliverables:** `utils/context/`, `comboLookup`, `visitScience`, `pairedSamples`, `solveDifferences`/`DifferenceEdge`, `readVisitPlan`, `parseBuildArgs`; `AsdfTree.inputs`; `utils/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairRatio`, `solveGains`); `detectorGains.json` (`id: none`); `LEVEL_MANIFEST_VERSION` 8 with `gains` in `LEVEL_BUILD_FIELDS`; `measure-gains` and `solve-gains` scripts; the README's Nexus section.
+- **Deliverables:** `utils/stack/context/`, `comboLookup`, `visitScience`, `pairedSamples`, `solveDifferences`/`DifferenceEdge`, `readVisitPlan`, `parseBuildArgs`; `AsdfTree.inputs`; `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairRatio`, `solveGains`); `detectorGains.json` (`id: none`); `LEVEL_MANIFEST_VERSION` 8 with `gains` in `LEVEL_BUILD_FIELDS`; `measure-gains` and `solve-gains` scripts; the README's Nexus section.
 - **Observable behaviours:**
   - A stale stacked set rebuilds from the rule's visits, and the test proves it failed before the fix.
   - A build with the empty table gives today's pixels: seam-check at the prep HEAD and at the feature HEAD, each on a copy of the seam sets, equals the baseline.
