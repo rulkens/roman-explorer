@@ -21,7 +21,7 @@ import {
  * One TIFF's fixed bytes (header, IFD, out-of-line values) and where its pixel data starts.
  * A byte-layout contract, per the spec's TIFF table: little-endian, 14 entries in tag order, one
  * strip per `rowsPerStrip` rows, values over 4 bytes out of line at even offsets, the profile last.
- * Offsets are u32: a file over 2³² − 1 bytes is refused before it is written (FILE_SIZE_CAP).
+ * Offsets are u32: a file over 2³² − 1 bytes is refused before it is written (FILE_SIZE_CAP in encoding.constants.ts).
  */
 export function tiffLayout(
     [width, height]: Vec2,
