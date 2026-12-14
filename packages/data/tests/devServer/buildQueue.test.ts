@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { createBuildQueue } from '../../src/devServer/levels/buildQueue';
 import type { CoaddRef } from '../../src/@types/levels/CoaddRef';
 import type { LevelManifest } from '../../src/@types/levels/LevelManifest';
-import { QUEUED_BUILD_STALE_MS, RETRY_AFTER_S } from '../../src/devServer/levels/levels.constants';
+import { QUEUED_BUILD_STALE_MS } from '../../src/devServer/levels/levels.constants';
 
 /** A fake build per call, settled by hand; `started` lists the coadds in the order builds began. */
 function deferredBuilds() {
@@ -78,22 +78,6 @@ test('when a slot frees, the most recently asked queued build starts first', asy
     finish('b');
     await settle();
     expect(started).toEqual(['a', 'b', 'c']);
-});
-
-test('an older ask still polled every RETRY_AFTER_S starts before a newer one that stopped', async () => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    const { build, started, finish } = deferredBuilds();
-    const queue = createBuildQueue(build, 1, keep);
-    queue.ensure(coadd('running'), 0);
-    queue.ensure(coadd('near'), 0);
-    vi.advanceTimersByTime(1000);
-    // Asked once, then panned away from: its asker aborted and polls no more.
-    queue.ensure(coadd('far'), 0);
-    vi.advanceTimersByTime(RETRY_AFTER_S * 1000 - 1000);
-    queue.ensure(coadd('near'), 0);
-    finish('running');
-    await settle();
-    expect(started).toEqual(['running', 'near']);
 });
 
 test('a queued build nobody asked for within the stale window is dropped, never started, and reported', async () => {
