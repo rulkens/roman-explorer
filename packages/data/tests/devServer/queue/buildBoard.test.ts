@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { createBuildBoard } from '../../src/devServer/levels/buildBoard';
-import type { CoaddBuild } from '../../src/@types/levels/build/CoaddBuild';
+import { createBuildBoard } from '../../../src/devServer/levels/buildBoard';
+import type { CoaddBuild } from '../../../src/@types/levels/build/CoaddBuild';
 
 const name = 'r00001_p_v01001001001_r274dp63x31y80_f158';
 

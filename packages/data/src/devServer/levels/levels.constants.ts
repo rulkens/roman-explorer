@@ -75,6 +75,13 @@ export const IDLE_BUILD: Omit<CoaddBuild, 'fileSetName'> = {
 
 export const BUILD_LIMIT = 3;
 /**
+ * Visits all running builds may hold at once; a build costs one slot a visit (`createLimiter`). Pass 1 keeps
+ * each visit's compressed science, weight and context, ~123 MB, so 24 visits hold ~3 GB; pass 2 adds ~0.65 GB
+ * a build (two f32 accumulators, one visit decoded, featherWeights' distances and gap mask), ~2 GB for
+ * BUILD_LIMIT builds: ~5 GB at peak, where three 15-visit Galactic Centre pairs would take ~7.5 GB.
+ */
+export const VISIT_BUDGET = 24;
+/**
  * A queued build not asked for in this long is dropped before it starts: far over the explorer's poll gap
  * (RETRY_AFTER_S, never backed off), so a waiter still polling never loses its place.
  */

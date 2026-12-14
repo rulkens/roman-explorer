@@ -15,6 +15,7 @@ import { cacheBytes } from './cache/cacheBytes';
 import { gitCommonDir } from './cache/gitCommonDir';
 import { levelsCacheRoot } from './cache/levelsCacheRoot';
 import { createBuildQueue } from './buildQueue';
+import { createLimiter } from './createLimiter';
 import { createHttpRangeReader } from './httpRangeReader';
 import { parseLevelRoute } from './levelRoutes';
 import { progressRoute } from './progressRoute';
@@ -25,6 +26,7 @@ import {
     FINEST_QUERY,
     LEVELS_ROUTE_PREFIX,
     RETRY_AFTER_S,
+    VISIT_BUDGET,
 } from './levels.constants';
 import { createLevelStore } from './levelStore';
 import { memoryLine } from './memoryLine';
@@ -77,6 +79,7 @@ function levelsMiddleware(
     const store = createLevelStore(root);
     const readOf = { chunk: store.readChunk, mask: store.readMask };
     const board = createBuildBoard();
+    const visitBudget = createLimiter(VISIT_BUDGET);
     // Per coadd, the paths its failure has been answered 500 on: delivery bookkeeping, so the
     // route keeps it, not the board.
     const answered = new Map<string, Set<string>>();
@@ -101,17 +104,21 @@ function levelsMiddleware(
             }
             // A stacked preview's full build stacks the same visits; a coadd never built builds alone.
             const visits = cached ? cached.visits.map(coaddRefOf) : [coadd];
-            const manifest = await buildCoaddLevels(
-                visits,
-                reader,
-                store,
-                logger,
-                {
-                    stage: (stage) => live && board.stage(fileSetName, stage),
-                    read: (read, total) => live && board.read(fileSetName, read, total),
-                    step: (done, total) => live && board.step(fileSetName, done / total),
-                },
-                finestLevel,
+            const manifest = await visitBudget(
+                () =>
+                    buildCoaddLevels(
+                        visits,
+                        reader,
+                        store,
+                        logger,
+                        {
+                            stage: (stage) => live && board.stage(fileSetName, stage),
+                            read: (read, total) => live && board.read(fileSetName, read, total),
+                            step: (done, total) => live && board.step(fileSetName, done / total),
+                        },
+                        finestLevel,
+                    ),
+                visits.length,
             );
             board.done(fileSetName);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);

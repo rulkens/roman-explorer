@@ -150,8 +150,12 @@ All three keep the pair's D1 row and folder on the rule's first visit (its `file
 
 **Memory.**
 - Pass 1 keeps each visit's compressed blocks, about 123 MB a visit: about 0.5 GB for an Orion pair (3–4 visits), and up to 1.8 GB for the Galactic Centre's 15-visit pairs.
-- Pass 2 holds two f32 accumulators, plus one visit's decoded data, weight and context: about 0.5 GB.
+- Pass 2 holds about 0.65 GB a build: two f32 accumulators (200 MB), one visit's decoded data, weight and context (300 MB), and `featherWeights`' squared distances (100 MB), gap mask (25 MB) and run labels.
 - *Controller's call:* keep the bytes rather than re-read them. The re-read costs another ~63 MB a visit of network; on a dev machine that is the scarcer of the two.
+- **The visit budget (`VISIT_BUDGET` = 24).** A build costs one slot a visit, from a budget shared by every running build, in `build-previews` and in the dev server's builds alike (`createLimiter` with costs).
+  - Derivation: 24 visits × 123 MB ≈ 3 GB of pass-1 bytes, plus BUILD_LIMIT (3) × 0.65 GB ≈ 2 GB of pass 2: about 5 GB at peak.
+  - Without it, three 15-visit Galactic Centre pairs at once hold 45 × 123 MB ≈ 5.5 GB, plus 2 GB: about 7.5 GB.
+  - A pair of more than 24 visits runs alone. First come, first served: a waiting costly build holds back the cheap ones behind it, so it is never starved.
 
 **Cost of the rerun.**
 - 2,470 pairs, about 1.0 TB read on Nexus. At the local 125 MB/s cap (24 parts) that is about 2.2 h of transfer.

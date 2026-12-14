@@ -14,7 +14,7 @@ import { INVENTORY, REGIONS } from './buildIndex.constants';
 import { buildCoaddLevels } from './devServer/levels/buildCoaddLevels';
 import { createHttpRangeReader } from './devServer/levels/httpRangeReader';
 import { createLimiter } from './devServer/levels/createLimiter';
-import { BUILD_LIMIT } from './devServer/levels/levels.constants';
+import { BUILD_LIMIT, VISIT_BUDGET } from './devServer/levels/levels.constants';
 import { gitCommonDir } from './devServer/levels/cache/gitCommonDir';
 import { levelsCacheRoot } from './devServer/levels/cache/levelsCacheRoot';
 import { createLevelStore } from './devServer/levels/levelStore';
@@ -76,6 +76,8 @@ const reader = createHttpRangeReader();
 const logger: BuildLogger = console;
 const silent = { stage: () => {}, read: () => {}, step: () => {} };
 const limited = createLimiter(BUILD_LIMIT);
+// Memory, not builds: a 15-visit pair holds as much as 15 one-visit ones (VISIT_BUDGET).
+const visitBudget = createLimiter(VISIT_BUDGET);
 let built = 0;
 let failed = 0;
 let restacked = 0;
@@ -83,13 +85,18 @@ await Promise.all(
     todo.map(({ fileSetName, hasPreview }) =>
         limited(async () => {
             try {
-                await buildCoaddLevels(
-                    plannedOf(fileSetName),
-                    reader,
-                    store,
-                    logger,
-                    silent,
-                    PREVIEW_FINEST_LEVEL,
+                const planned = plannedOf(fileSetName);
+                await visitBudget(
+                    () =>
+                        buildCoaddLevels(
+                            planned,
+                            reader,
+                            store,
+                            logger,
+                            silent,
+                            PREVIEW_FINEST_LEVEL,
+                        ),
+                    planned.length,
                 );
                 built++;
                 if (hasPreview) restacked++;
