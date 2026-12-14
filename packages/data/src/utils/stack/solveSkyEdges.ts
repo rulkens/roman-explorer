@@ -1,28 +1,5 @@
 import type { SkyEdge } from '../../@types/stack/SkyEdge';
-
-/** Solves the dense `a · x = b` in place by Gaussian elimination with partial pivoting. */
-function solve(a: number[][], b: number[]): number[] {
-    const n = b.length;
-    for (let col = 0; col < n; col++) {
-        let pivot = col;
-        for (let row = col + 1; row < n; row++)
-            if (Math.abs(a[row][col]) > Math.abs(a[pivot][col])) pivot = row;
-        [a[col], a[pivot]] = [a[pivot], a[col]];
-        [b[col], b[pivot]] = [b[pivot], b[col]];
-        for (let row = col + 1; row < n; row++) {
-            const f = a[row][col] / a[col][col];
-            for (let k = col; k < n; k++) a[row][k] -= f * a[col][k];
-            b[row] -= f * b[col];
-        }
-    }
-    const x = new Array<number>(n).fill(0);
-    for (let row = n - 1; row >= 0; row--) {
-        let sum = b[row];
-        for (let k = row + 1; k < n; k++) sum -= a[row][k] * x[k];
-        x[row] = sum / a[row][row];
-    }
-    return x;
-}
+import { solveLinear } from './solveLinear';
 
 /**
  * Each node's offset, and its degree (the samples it shares): the weighted least-squares solve of `edges`, one node per connected component pinned
@@ -50,7 +27,7 @@ export function solveSkyEdges(count: number, edges: readonly SkyEdge[]) {
             if (j >= 0) [lhs[j][j], rhs[j]] = [lhs[j][j] + w, rhs[j] - w * d];
             if (i >= 0 && j >= 0) [lhs[i][j], lhs[j][i]] = [lhs[i][j] - w, lhs[j][i] - w];
         }
-        const x = size > 0 ? solve(lhs, rhs) : [];
+        const x = size > 0 ? solveLinear(lhs, rhs) : [];
         let [sum, weight] = [0, 0];
         nodes.forEach((n, i) => {
             const w = degrees[n];

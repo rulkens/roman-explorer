@@ -1,16 +1,9 @@
 import type { SkyEdge } from '../../@types/stack/SkyEdge';
 import type { SkySamples } from '../../@types/stack/SkySamples';
 import type { VisitOffsets } from '../../@types/stack/VisitOffsets';
-import { sortFloats } from '../noise/sortFloats';
+import { median } from '../noise/median';
 import { NODE_KEY_BASE } from './stack.constants';
 import { solveSkyEdges } from './solveSkyEdges';
-
-/** The middle of `values` (the mean of the two middles when even). */
-function median(values: number[]): number {
-    const sorted = sortFloats(Float32Array.from(values));
-    const mid = sorted.length >> 1;
-    return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
 
 /**
  * Each visit's offsets, one per input combination: for every pair of (visit, combination) nodes sharing at

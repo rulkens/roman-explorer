@@ -5,7 +5,7 @@ import { BLOCK_PREAMBLE_BYTES } from '../../utils/asdf/asdf.constants';
 import { decodeLz4Chunks } from '../../utils/asdf/decodeLz4Chunks';
 import { parseBlockHeader } from '../../utils/asdf/parseBlockHeader';
 import { SOURCE_COMPRESSION } from '../levels/levels.constants';
-import { blockMd5 } from '../levels/blockMd5';
+import { blockMd5 } from './blockMd5';
 
 /** Checks the block's MD5 (a block without one only logs) and lz4-decodes it: little-endian raw bytes. */
 export function decodeVisitBlock(

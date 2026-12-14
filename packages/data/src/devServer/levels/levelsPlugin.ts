@@ -21,25 +21,15 @@ import { progressRoute } from './progressRoute';
 import {
     BUILD_LIMIT,
     BYTES_PER_GB,
-    BYTES_PER_MB,
     CACHE_LABEL,
     FINEST_QUERY,
     LEVELS_ROUTE_PREFIX,
     RETRY_AFTER_S,
 } from './levels.constants';
 import { createLevelStore } from './levelStore';
+import { memoryLine } from './memoryLine';
 
 const gzipAsync = promisify(gzip);
-
-/**
- * macOS RSS keeps freed malloc pages, so RSS alone reads like a leak; the heap and the
- * ArrayBuffer total show what is still alive.
- */
-function memoryLine(): string {
-    const { rss, heapUsed, arrayBuffers } = process.memoryUsage();
-    const mb = (bytes: number) => (bytes / BYTES_PER_MB).toFixed(0);
-    return `rss ${mb(rss)} MB, heap ${mb(heapUsed)} MB, arrayBuffers ${mb(arrayBuffers)} MB`;
-}
 
 async function send(
     req: IncomingMessage,
