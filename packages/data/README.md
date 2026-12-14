@@ -23,3 +23,15 @@ macOS Keychain.
    - `get-tree <path>` downloads a directory recursively.
 
 If the server is not running, start it in the browser.
+
+## Detector gains on Nexus
+
+`detectorGains.json` holds one gain per program, filter and detector; every build divides each input by its gain. Measuring it streams every stacked pair (~1 GB in memory, nothing on disk), so it runs on the Nexus server, in a clone of this branch with `packages/data/mast/inventory.jsonl` present.
+
+1. Measure, 8 shards in parallel (a rerun skips the pairs already done; observations land in `packages/data/build/gains/`):
+   `npm run measure-gains -w @roman-explorer/data -- --shard=k/8` for k = 0…7.
+2. Solve and commit: `npm run solve-gains -w @roman-explorer/data`. Check the printed ratios (raw F062 wfi16/wfi18 near 0.941, corrected within 0.005 of 1), then commit `packages/data/detectorGains.json`.
+3. Rebuild: `npm run build-previews -w @roman-explorer/data -- --shard=k/8` for k = 0…7. The new table id makes every set stale.
+4. Sync: copy the Nexus `.data-cache/levels` over the local shared cache (`scripts/nexus.py get-tree`), then merge. Until then, no session may run a dev server on the shared cache.
+
+Changing a `GAIN_*` constant or `SKY_MATCH_STRIDE` makes `measure-gains` refuse the old files: delete them first.

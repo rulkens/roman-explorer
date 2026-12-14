@@ -1,3 +1,4 @@
+import { SKY_MATCH_STRIDE } from '../stack.constants';
 import table from '../../../../detectorGains.json' with { type: 'json' };
 import type { DetectorGains } from '../../../@types/gains/DetectorGains';
 
@@ -14,3 +15,12 @@ export const GAIN_BIN_MIN_SAMPLES = 30;
 export const GAIN_MIN_BINS = 3;
 /** A detector pair sharing fewer samples than this is not measured. */
 export const GAIN_MIN_SHARED = 1000;
+
+/** What a measurement depends on, written at the top of each observations file: files measured with different values never mix. */
+export const GAIN_MEASURE_CONSTANTS = {
+    GAIN_BIN_EDGES,
+    GAIN_BIN_MIN_SAMPLES,
+    GAIN_MIN_BINS,
+    GAIN_MIN_SHARED,
+    SKY_MATCH_STRIDE,
+};
