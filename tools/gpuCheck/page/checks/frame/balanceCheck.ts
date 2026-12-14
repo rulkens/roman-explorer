@@ -61,11 +61,13 @@ export async function balanceCheck(): Promise<GpuCheckResult[]> {
         ['balance-sky-neutral', sky, offNeutral(sky, BALANCE_SKY_LUMA)],
         ['balance-white-neutral', white, offNeutral(white, BALANCE_WHITE_LUMA)],
         ['balance-sky-neutral-mixed', mixed, offNeutral(mixed, MIXED_SKY_LUMA)],
-        // No lift and no NaN: a NaN fails every comparison, so it is counted as off by Infinity.
+        // A bicolour sky as neutral as a three-hue one; a NaN fails every comparison, so it counts as off by Infinity.
         [
-            'balance-two-hues-green-identity',
+            'balance-two-hues-bicolour',
             twoHues,
-            twoHues.every(Number.isFinite) ? Math.abs(twoHues[1]) : Infinity,
+            twoHues.every(Number.isFinite)
+                ? Math.max(Math.abs(twoHues[0] - twoHues[1]), Math.abs(twoHues[1] - twoHues[2]))
+                : Infinity,
         ],
         [
             'balance-absent-identity',

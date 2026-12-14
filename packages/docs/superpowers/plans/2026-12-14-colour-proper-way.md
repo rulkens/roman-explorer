@@ -209,12 +209,12 @@ export function layerGroups(colours: Record<FilterId, Vec3>, mix: MixLayer[]): L
 
 **Behaviour:** after linearising, a component no group feeds gets, in each group, the mean of that group's fed components; then every component is normalised to sum 1 across groups. Signature unchanged. The doc's "a blue + red pair gives magenta-white" becomes the bicolour rule. `BALANCE_MIN_SPAN`'s comment loses "green in a blue + red mix" (it now guards only a channel whose anchors coincide).
 
-- [ ] Test `a blue + red pair synthesises green as their mean` ([0,0,1], [1,0,0] → [0, 0.5, 1], [1, 0.5, 0]).
-- [ ] Test `one fed channel draws grey` ([[1,0,0]] → [[1,1,1]]).
-- [ ] Test `three primaries are unchanged` (identity weights).
-- [ ] GPU: `balance-two-hues-green-identity` becomes `balance-two-hues-bicolour`: blue and red at their medians → the sky neutral (r = g = b, 1e-3), green no longer 0.
-- [ ] By-eye gate: a two-filter area under Spread hues (spec `F0F.png`: F106/F129): magenta → bicolour.
-- [ ] Verify. Commit.
+- [x] Test `a blue + red pair synthesises green as their mean` ([0,0,1], [1,0,0] → [0, 0.5, 1], [1, 0.5, 0]).
+- [x] Test `one fed channel draws grey` ([[1,0,0]] → [[1,1,1]]).
+- [x] Test `three primaries are unchanged` (identity weights).
+- [x] GPU: `balance-two-hues-green-identity` becomes `balance-two-hues-bicolour`: blue and red at their medians → the sky neutral (r = g = b, 1e-3), green no longer 0.
+- [x] By-eye gate: a two-filter area under Spread hues (spec `F0F.png`: F106/F129): magenta → bicolour.
+- [x] Verify. Commit.
 
 ### Task 7: A luminance filter the area lacks is substituted
 

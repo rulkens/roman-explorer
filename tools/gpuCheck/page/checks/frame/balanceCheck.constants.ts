@@ -39,13 +39,14 @@ export const BALANCE_SKY_RGB: Vec3 = [0.150512, 0.180133, 0.201127];
 export const BALANCE_SKY_LUMA = 0.175351;
 export const BALANCE_WHITE_LUMA = 0.855309;
 
-/** Blue and red only: no group carries green, so both anchors' green is 0 and the channel must stay as it is. */
+/** Blue and red only: no group carries green, so each gets green at its fed channels' mean (balanceWeights of the
+ * pair) and the sky must still come out neutral. */
 export const TWO_HUE_DISPLAY: MosaicDisplay = {
     ...BALANCE_DISPLAY,
     layers: [BALANCE_DISPLAY.layers[0], { ...BALANCE_DISPLAY.layers[2], group: 1 }],
     groupWeights: [
-        [0, 0, 1],
-        [1, 0, 0],
+        [0, 0.5, 1],
+        [1, 0.5, 0],
     ],
     balance: [BALANCE_ANCHORS[0], { ...BALANCE_ANCHORS[2], group: 1 }],
 };

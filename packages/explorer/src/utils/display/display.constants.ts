@@ -36,7 +36,7 @@ export const LOCAL_CONTRAST_IDENTITY: LocalContrastStep = {
 export const LOCAL_CONTRAST_FLOOR = 1e-4;
 /** Balance's sky anchor is each filter's pooled median, whatever `normalise.low` sets the sky's level to. */
 export const ANCHOR_SKY_PERCENT = 50;
-/** A channel whose white and sky anchors differ by less (display-linear) has no signal to balance and stays as it is:
- * green in a blue + red mix. Under Lupton with black ≠ 0 such a channel carries black's lift, which differs between
+/** A channel whose white and sky anchors differ by less (display-linear) has no signal to balance and stays as it is.
+ * Under Lupton with black ≠ 0 such a channel carries black's lift, which differs between
  * the anchors, so it is balanced like the others: that lift is a grey the pixel does show. */
 export const BALANCE_MIN_SPAN = 1e-4;
