@@ -53,9 +53,9 @@ function block(used: Uint8Array): Uint8Array {
  * The fixture's YAML head, then its blocks (hashing past `usedSize` fails on the padding), then the block
  * index naming them. By default only the science block, `[1, 2, 3, 4]` along each row: all a one-visit
  * build reads. A `science` value makes a stackable visit instead: the image constant at that value, a
- * weight of 1, and every pixel made by input 0 alone (blocks 0, 1 and 2, as the head names them).
+ * constant `weight`, and every pixel made by input 0 alone (blocks 0, 1 and 2, as the head names them).
  */
-export function syntheticAsdf(science?: number): Uint8Array {
+export function syntheticAsdf(science?: number, weight = 1): Uint8Array {
     const head = readFileSync(
         new URL('../../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
     );
@@ -64,7 +64,7 @@ export function syntheticAsdf(science?: number): Uint8Array {
             ? [block(lz4Chunk(SCIENCE_PATTERN))]
             : [
                   block(lz4Chunk(new Float32Array(4).fill(science))),
-                  block(lz4Chunk(new Float32Array(4).fill(1))),
+                  block(lz4Chunk(new Float32Array(4).fill(weight))),
                   block(lz4Chunk(new Uint32Array(4).fill(1))),
               ];
     const offsets: number[] = [];

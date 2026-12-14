@@ -162,7 +162,8 @@ const donor = { program: 1020, fileSetName: 'r01020_p_v04003001006001_142p27x59y
 test('a two-visit build stacks its visits after the sky match', async () => {
     const root = tempRoot();
     const store = createLevelStore(root);
-    const reader = fakeReader(syntheticAsdf(1), [[donor, syntheticAsdf(3)]]);
+    // Weights 1 and 3: unmatched, the stack would be (1·1 + 3·3) / 4 = 2.5 (f16 0x4100).
+    const reader = fakeReader(syntheticAsdf(1, 1), [[donor, syntheticAsdf(3, 3)]]);
     const manifest = await buildCoaddLevels([coadd, donor], reader, store, logger, silentReport, 5);
 
     expect(manifest.visits).toEqual([coadd.fileSetName, donor.fileSetName]);

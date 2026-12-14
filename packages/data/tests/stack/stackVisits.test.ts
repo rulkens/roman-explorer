@@ -57,19 +57,25 @@ test('a visit offset by a constant leaves no step across the blend band after th
         for (let x = 1; x < WIDTH; x++) expect(Math.abs(row[x] - row[x - 1])).toBeLessThan(1e-5);
 });
 
-test('a ramp stays monotone across the blend band', () => {
+test('a residual the sky match leaves is blended in by smoothstep over the band', () => {
+    // B differs from A by 2.7, and by 1 more from x = 70: the median over the overlap (40–79) sees 2.7, so
+    // the offsets are ∓1.35 and A sits at 1.35, B at 1.35 up to x = 69 and at 2.35 from x = 70.
     const image = stackOf([
         visit(
             (x) => x < 80,
-            (x) => 0.01 * x,
+            () => 0,
         ),
         visit(
             (x) => x >= 40,
-            (x) => 0.01 * x + 2.7,
+            (x) => 2.7 + (x >= 70 ? 1 : 0),
         ),
     ]);
+    const smoothstep = (t: number) => t * t * (3 - 2 * t);
+    // A fades out towards its gap at x = 80: weight smoothstep((80 − x) / 8) from x = 73.
+    const weightA = (x: number) => (x >= 80 ? 0 : smoothstep(Math.min(1, (80 - x) / MARGIN)));
     for (const row of rows(image))
-        for (let x = 1; x < WIDTH; x++) expect(row[x]).toBeGreaterThan(row[x - 1]);
+        for (let x = 70; x < 90; x++)
+            expect(row[x]).toBeCloseTo((weightA(x) * 1.35 + 2.35) / (weightA(x) + 1), 5);
 });
 
 test("a pixel NaN in every visit stays NaN, and one NaN in one visit takes the other's value", () => {
