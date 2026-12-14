@@ -2,8 +2,8 @@
  * Runs in the page (imported through Vite by gpuCheck.ts): what the colour noise blur costs a drawn frame. A whole
  * frame (`frameRig`: encodeFrame, the chroma passes, the fill, the output pass) at 3456 × 2000 device px, at fov 0.5°
  * and zoomed in to 0.05°, timed by timestamp-query over FRAME_COST_FRAMES frames with the step on and off; reports
- * each median and the difference. Then `histogram-count-cost`: a read frame's extra, one poll's encoder (clear, count
- * pass) over the drawn fov 0.5° frame, chroma on.
+ * each median and the difference. Then `histogram-count-cost`: a read frame's extra, one poll's count pass (the
+ * bins' clear and the staging copy sit outside any pass, so untimed) over the drawn fov 0.5° frame, chroma on.
  * Report-only: it never fails on the number, and a device without timestamp-query is a SKIP.
  */
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
@@ -84,7 +84,7 @@ export async function frameCostCheck(): Promise<GpuCheckResult[]> {
         pass: !error,
         detail: error
             ? error.message
-            : `3456 x 2000 at fov ${FRAME_COST_VIEW.fovDeg}, chroma on, median of ${FRAME_COST_FRAMES}: one poll's clear and count pass ${count.toFixed(3)} ms (report-only; a read frame's extra, at most every READBACK_INTERVAL_MS)`,
+            : `3456 x 2000 at fov ${FRAME_COST_VIEW.fovDeg}, chroma on, median of ${FRAME_COST_FRAMES}: one poll's count pass ${count.toFixed(3)} ms (report-only; a read frame's extra, at most every READBACK_INTERVAL_MS)`,
     });
     return results;
 }

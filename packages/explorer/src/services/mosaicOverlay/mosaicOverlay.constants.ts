@@ -52,8 +52,8 @@ export const HISTOGRAM_CLIP_WORDS: Record<ClipSide, number> = {
     shadows: 3 * HISTOGRAM_LEVELS,
     highlights: 3 * HISTOGRAM_LEVELS + 1,
 };
-/** The count pass's tile, px a side: one workgroup's shared bins cover it, so a flat screen merges one word per tile
- * into the global bins instead of one per pixel. A multiple of the 16 × 16 workgroup (histogram/compute.wesl). */
+/** The count pass's tile, px a side: one workgroup's shared bins cover it, so a flat tile merges a few words into the
+ * global bins instead of ~5 per pixel. A multiple of the 16 × 16 workgroup (histogram/compute.wesl). */
 export const HISTOGRAM_TILE_PX = 64;
 /** The least time between histogram readbacks: a chart reads well at 4 Hz, and each read is a copy, a map and a store put. */
 export const READBACK_INTERVAL_MS = 250;

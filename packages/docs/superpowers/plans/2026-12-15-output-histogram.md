@@ -159,7 +159,7 @@ export type HistogramGeometry = { readonly width: number; readonly height: numbe
 
 **Files:** create `services/mosaicOverlay/gpu/histogramReadback.ts`, `services/mosaicOverlay/utils/outputHistogramOf.ts`, `tests/overlay/outputHistogramOf.test.ts`.
 
-**Labels:** `output-histogram-bins`, `output-histogram-staging`, `output-histogram-copy` (the copy's encoder).
+**Labels:** `output-histogram-bins`, `output-histogram-staging`, `output-histogram-copy` (the copy's encoder; Task 5 supersedes it with `output-histogram-count`, and `clear` with `markDrawn`).
 
 **Contract:**
 ```ts

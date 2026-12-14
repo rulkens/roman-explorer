@@ -1,8 +1,9 @@
 // The output histogram's count pass, run only when the readback will read (owner ruling 6): it recounts the screen's
 // output colour through outputColour, the fragment's own function, so the counts are the bytes the screen shows.
 // Group 0 is the output pass's group, the table in gpu/passes/outputGroupLayout.ts's doc comment; group 1 the bins
-// (layout: outputHistogramOf). Each workgroup counts one HISTOGRAM_TILE_PX² tile into shared bins, then adds each
-// non-zero word to the global bins once: a flat field costs one global atomic per tile, not one per pixel.
+// (outputHistogramOf decodes them): words 0–255 red's pixels per level, 256–511 green's, 512–767 blue's, 768 the
+// pixels with any channel at level 0, 769 at level 255. Each workgroup counts one HISTOGRAM_TILE_PX² tile into shared
+// bins, then adds each non-zero word to the global bins once: a flat tile merges a few words, not ~5 per pixel.
 import package::lib::blur::BlurFrame;
 import package::lib::constants::{HISTOGRAM_HIGHLIGHTS_WORD, HISTOGRAM_LEVELS, HISTOGRAM_SHADOWS_WORD, HISTOGRAM_TILE_PX, HISTOGRAM_WORDS};
 import package::lib::display::Display;

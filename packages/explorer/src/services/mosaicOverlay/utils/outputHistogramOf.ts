@@ -2,7 +2,7 @@ import type { OutputHistogram } from '../../../@types/overlay/histogram/OutputHi
 import { HISTOGRAM_LEVELS } from '../../../utils/mosaic/histogram/histogram.constants';
 import { HISTOGRAM_CLIP_WORDS } from '../mosaicOverlay.constants';
 
-/** The bins buffer's words (layout: shaders/output/fragment.wesl) as a histogram; shares are 0 when no pixel was counted. */
+/** The bins buffer's words (layout: shaders/histogram/compute.wesl) as a histogram; shares are 0 when no pixel was counted. */
 export function outputHistogramOf(words: readonly number[]): OutputHistogram {
     const channel = (index: number) =>
         words.slice(index * HISTOGRAM_LEVELS, (index + 1) * HISTOGRAM_LEVELS);
