@@ -24,13 +24,15 @@ import { withManifests } from './utils/withManifests';
  * capped or empty plan clears the overlay. `resident` follows every overlay change here, whether or not a stream
  * runs, or a later scene would skip chunks whose textures are gone. `known` keeps the manifests of the area's
  * coadds, filters off included, so the scene draws their floats at once.
- * The builds of the coadds it streams are followed for the scene's life; any other scene watches none.
+ * The builds of the coadds a full-resolution scene streams are followed for its life; any other scene watches none.
  */
 export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known: KnownManifests) {
     const overlay = yield* contextSaga('mosaicOverlay');
     const levelSource = yield* contextSaga('levelSource');
     const streams = Boolean(overlay && levelSource);
-    const watched = streams ? planCoadds(plan).map(({ fileSetName }) => fileSetName) : [];
+    // A preview scene reads levels already built, and may hold more coadds than the progress stream takes.
+    const builds = streams && plan.status === 'ok' && plan.finestLevel === 0;
+    const watched = builds ? planCoadds(plan).map(({ fileSetName }) => fileSetName) : [];
     yield fork(followBuildsSaga, watched);
     if (plan.status === 'capped' || plan.tiles.length === 0) {
         if (overlay) yield call(overlay.clear);

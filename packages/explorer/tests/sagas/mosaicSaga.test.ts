@@ -45,7 +45,7 @@ const manifestOf = (coadd: CoaddRef): LevelManifest =>
         wcs: { crval: [9.95, 0.05], crpix: [2399.5, 2399.5], cd: [-1e-4, 0, 0, 1e-4] },
     }) as unknown as LevelManifest;
 
-const cellsOf = (n: number, filters = ['F129']): Skycell[] =>
+const cellsOf = (n: number, filters = ['F129'], hasPreview = false): Skycell[] =>
     Array.from({ length: n }, (_, i) => ({
         name: `c${i}`,
         corners: [
@@ -60,7 +60,7 @@ const cellsOf = (n: number, filters = ['F129']): Skycell[] =>
             program: 1,
             fileSetName: `c${i}_${filter}`,
             exposureTime: 100,
-            hasPreview: false,
+            hasPreview,
         })),
     }));
 
@@ -131,7 +131,7 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null, view = VIEW 
 
 /** The finest chunk level a selection of `n` skycells requests once every manifest, edge and chunk answers at once. */
 async function finestRequested(n: number) {
-    const { task, levelSource, select } = start(cellsOf(n), { view: ZOOMED });
+    const { task, levelSource, select } = start(cellsOf(n, ['F129'], true), { view: ZOOMED });
     vi.mocked(levelSource.manifest).mockImplementation(async (coadd) => manifestOf(coadd));
     vi.mocked(levelSource.edges).mockResolvedValue({
         width: 0,
@@ -239,6 +239,13 @@ test('Retry restarts an unchanged plan that left tiles failed, a cache merge doe
 
 test('a capped scene watches nothing', async () => {
     const { task, actions, select } = start(cellsOf(MAX_MOSAIC_SKYCELLS + 1));
+    await select();
+    expect(actions).toContainEqual(buildsWatched([]));
+    task.cancel();
+});
+
+test('a preview scene watches nothing: its levels are built already', async () => {
+    const { task, actions, select } = start(cellsOf(17, ['F129'], true));
     await select();
     expect(actions).toContainEqual(buildsWatched([]));
     task.cancel();

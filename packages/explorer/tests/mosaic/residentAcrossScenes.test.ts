@@ -13,7 +13,7 @@ import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
 import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { selectionChanged } from '../../src/store/selection/actions';
 
-// The stream is faked: it records the resident list it is handed, then "uploads" a level-0 and a level-3 chunk per coadd.
+// Every pair is previewed, so 17 tiles still draw. The stream is faked: it records the resident list it is handed, then "uploads" a level-0 and a level-3 chunk per coadd.
 const stream = vi.hoisted(() => ({ handed: [] as string[][] }));
 const selected = vi.hoisted(() => ({ cells: [] as unknown[] }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
@@ -45,7 +45,7 @@ const cellsOf = (n: number): Skycell[] =>
                 program: 1,
                 fileSetName: `c${i}_F129`,
                 exposureTime: 100,
-                hasPreview: false,
+                hasPreview: true,
             },
         ],
     }));
@@ -91,8 +91,8 @@ function start() {
 test('chunks dropped by a cleared overlay are fetched again; ones a larger scene kept are not', async () => {
     const { task, select } = start();
     await select(cellsOf(2));
-    // 65 cells cap the plan, which clears the overlay and every texture with it.
-    await select(cellsOf(65));
+    // 257 cells cap the plan, which clears the overlay and every texture with it.
+    await select(cellsOf(257));
     await select(cellsOf(2));
     expect(stream.handed.at(-1)).toEqual([]);
 

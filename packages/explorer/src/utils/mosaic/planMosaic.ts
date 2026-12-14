@@ -8,19 +8,35 @@ import { MAX_FULL_RES_TILES, MAX_MOSAIC_SKYCELLS } from './mosaic.constants';
 /**
  * Which coadds to draw for these skycells, one per mixed filter, and from which level; over MAX_MOSAIC_SKYCELLS
  * there is no mosaic. A skycell with none of the filters gets no tile, and only tiles count toward the level.
+ * Above MAX_FULL_RES_TILES only previewed pairs are drawn: a skycell left with none is striped instead.
  */
 export function planMosaic(skycells: Skycell[], filters: FilterId[]): MosaicPlan {
     if (skycells.length > MAX_MOSAIC_SKYCELLS) return { status: 'capped', count: skycells.length };
-    const layers = (cell: Skycell): MosaicLayer[] =>
-        filters.flatMap((filter) => {
-            const entry = cell.filters.find((f) => f.filter === filter);
-            return entry
-                ? [{ filter, coadd: { program: entry.program, fileSetName: entry.fileSetName } }]
-                : [];
-        });
-    const tiles = skycells
-        .map((cell) => ({ name: cell.name, corners: cell.corners, layers: layers(cell) }))
-        .filter((tile) => tile.layers.length > 0);
-    const finestLevel = tiles.length > MAX_FULL_RES_TILES ? PREVIEW_FINEST_LEVEL : 0;
-    return { status: 'ok', finestLevel, tiles };
+    const candidates = skycells
+        .map((cell) => ({
+            cell,
+            pairs: filters.flatMap((filter) => {
+                const entry = cell.filters.find((f) => f.filter === filter);
+                return entry ? [{ filter, entry }] : [];
+            }),
+        }))
+        .filter(({ pairs }) => pairs.length > 0);
+    const preview = candidates.length > MAX_FULL_RES_TILES;
+    const all = candidates.map(({ cell, pairs }) => ({
+        cell,
+        layers: pairs
+            .filter(({ entry }) => !preview || entry.hasPreview)
+            .map(({ filter, entry: { program, fileSetName } }): MosaicLayer => ({
+                filter,
+                coadd: { program, fileSetName },
+            })),
+    }));
+    return {
+        status: 'ok',
+        finestLevel: preview ? PREVIEW_FINEST_LEVEL : 0,
+        tiles: all
+            .filter(({ layers }) => layers.length > 0)
+            .map(({ cell, layers }) => ({ name: cell.name, corners: cell.corners, layers })),
+        striped: all.filter(({ layers }) => layers.length === 0).map(({ cell }) => cell),
+    };
 }

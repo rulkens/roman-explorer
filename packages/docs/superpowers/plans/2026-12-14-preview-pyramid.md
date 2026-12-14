@@ -315,10 +315,10 @@ export type MosaicPlan =
 - `MAX_MOSAIC_SKYCELLS` rises from 64 to 256 (**owner**, ask Uam8), so a whole press field (116–227 skycells) fits one selection. It still caps first: a capped plan draws and stripes nothing. At that size the drawn level is about L5, roughly 30 MB for 227 skycells × 4 filters.
 - `mosaicSignature` adds the striped names. Without them, two all-striped selections both sign `''` and the second never redraws.
 
-- [ ] Test `planMosaic above 16 keeps previewed pairs and stripes skycells with none`: 17 hand-built skycells, where 10 are fully previewed, 1 has F158 only, and 6 have none. Expect 11 tiles, the partial one with only F158, and 6 striped. This is a region border cutting a selection (Review Focus 1).
-- [ ] Test `planMosaic at 16 draws every pair, previewed or not`.
-- [ ] Test `two all-striped plans over different skycells sign differently`.
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Test `planMosaic above 16 keeps previewed pairs and stripes skycells with none`: 17 hand-built skycells, where 10 are fully previewed, 1 has F158 only, and 6 have none. Expect 11 tiles, the partial one with only F158, and 6 striped. This is a region border cutting a selection (Review Focus 1).
+- [x] Test `planMosaic at 16 draws every pair, previewed or not`.
+- [x] Test `two all-striped plans over different skycells sign differently`.
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 12: Striped skycells · review: yes
 
