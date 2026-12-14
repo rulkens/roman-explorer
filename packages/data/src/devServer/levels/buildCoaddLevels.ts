@@ -125,11 +125,16 @@ async function readSource(
 }
 
 /**
- * Chunks and measures each level as it is binned, keeping only the one the next `binLevel` reads.
- * Each level's σ is measured on its own pixels: drizzle correlates neighbours, so σ_0 / 2^k
- * would come out too small.
+ * Measures each level as it is binned and chunks those from `finestLevel` up, keeping only the
+ * level the next `binLevel` reads. Each level's σ is measured on its own pixels: drizzle
+ * correlates neighbours, so σ_0 / 2^k would come out too small.
  */
-function pyramidOf(source: CoreAndEdges, fileSetName: string, report: BuildReporter) {
+function pyramidOf(
+    source: CoreAndEdges,
+    fileSetName: string,
+    finestLevel: number,
+    report: BuildReporter,
+) {
     report.stage('bin');
     const chunks: LevelChunk[] = [];
     const sigma: SigmaGrid = { cells: SIGMA_GRID, levels: [] };
@@ -138,7 +143,8 @@ function pyramidOf(source: CoreAndEdges, fileSetName: string, report: BuildRepor
     let level = source.core;
     for (let k = 0; k < LEVEL_COUNT; k++) {
         if (k > 0) level = binLevel(level);
-        chunks.push(...chunkLevel(level, fileSetName, k, CHUNK_PX, GUTTER_PX));
+        if (k >= finestLevel)
+            chunks.push(...chunkLevel(level, fileSetName, k, CHUNK_PX, GUTTER_PX));
         if (k === HISTOGRAM_LEVEL) histogram = levelHistogram(level);
         const started = performance.now();
         sigma.levels.push(sigmaGrid(level, SIGMA_GRID, SIGMA_SAMPLE_MAX, SIGMA_MIN_COUNT));
@@ -156,6 +162,7 @@ function pyramidOf(source: CoreAndEdges, fileSetName: string, report: BuildRepor
  * The block runs to the next one's offset, or to the file end when it is the last (the extra
  * index bytes are cut off by `usedSize`).
  * `report` hears each stage as it starts; `bin` runs on through the disk write.
+ * Levels finer than `finestLevel` are measured for the manifest but never chunked or written.
  */
 export async function buildCoaddLevels(
     coadd: CoaddRef,
@@ -163,6 +170,7 @@ export async function buildCoaddLevels(
     store: LevelStore,
     logger: BuildLogger,
     report: BuildReporter,
+    finestLevel = 0,
 ): Promise<LevelManifest> {
     const { program, fileSetName } = coadd;
     report.stage('source');
@@ -191,6 +199,7 @@ export async function buildCoaddLevels(
     const { edges, chunks, histogram, sigma, sigmaMs } = pyramidOf(
         await readSource(reader, block, logger, report),
         fileSetName,
+        finestLevel,
         report,
     );
     logger.info(`levels: ${fileSetName} σ grids ${sigmaMs.toFixed(0)} ms`);

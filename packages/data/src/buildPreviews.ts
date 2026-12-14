@@ -7,7 +7,6 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
-import type { LevelStore } from './@types/devServer/LevelStore';
 import type { Shard } from './@types/skycells/Shard';
 import type { BuildLogger } from './@types/devServer/BuildLogger';
 import { INVENTORY, REGIONS } from './buildIndex.constants';
@@ -23,19 +22,6 @@ import { groupSkycells } from './utils/skycells/groupSkycells';
 import { parseRegions } from './utils/skycells/parseRegions';
 import { parseShard } from './utils/skycells/parseShard';
 import { regionOf } from './utils/skycells/regionOf';
-
-/** L0–L2 are built anyway (the histogram reads L2) but held in memory only, never written to be deleted. */
-function previewWrites(store: LevelStore): LevelStore {
-    return {
-        ...store,
-        write: (manifest, chunks, edges) =>
-            store.write(
-                manifest,
-                chunks.filter((chunk) => chunk.key.level >= PREVIEW_FINEST_LEVEL),
-                edges,
-            ),
-    };
-}
 
 const regions = parseRegions(JSON.parse(await readFile(REGIONS, 'utf8')));
 const args = process.argv.slice(2);
@@ -58,7 +44,6 @@ const wanted = new Set(asked.length ? asked : regions.map((region) => region.nam
 
 const root = levelsCacheRoot(execFileSync('git', GIT_COMMON_DIR_ARGS, { encoding: 'utf8' }).trim());
 const store = createLevelStore(root);
-const previewStore = previewWrites(store);
 // The store, not D1, is the record of which pairs are done: the seed copies it from here.
 const previewed = await store.coaddsWithLevel(PREVIEW_FINEST_LEVEL);
 const { rows } = await readInventory(INVENTORY);
@@ -88,12 +73,14 @@ await Promise.all(
     todo.map(({ program, fileSetName }) =>
         limited(async () => {
             try {
+                // L0–L2 are binned and measured (the histogram reads L2) but never chunked or written.
                 await buildCoaddLevels(
                     { program, fileSetName },
                     reader,
-                    previewStore,
+                    store,
                     logger,
                     silent,
+                    PREVIEW_FINEST_LEVEL,
                 );
                 built++;
                 console.log(`built ${fileSetName} (${built + failed}/${todo.length})`);

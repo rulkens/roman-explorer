@@ -81,6 +81,34 @@ test('a build writes every chunk, the edges and the manifest', async () => {
     expect(await store.readManifest(coadd.fileSetName)).toEqual(manifest);
 });
 
+test("a build from a finest level writes only the levels from it up, with the full build's manifest", async () => {
+    const full = await buildCoaddLevels(
+        coadd,
+        fakeReader(syntheticAsdf()),
+        createLevelStore(tempRoot()),
+        logger,
+        silentReport,
+    );
+    const root = tempRoot();
+    const preview = await buildCoaddLevels(
+        coadd,
+        fakeReader(syntheticAsdf()),
+        createLevelStore(root),
+        logger,
+        silentReport,
+        3,
+    );
+
+    expect(readdirSync(join(root, coadd.fileSetName)).sort()).toEqual([
+        'L3',
+        'L4',
+        'L5',
+        'edges.f32.gz',
+        'manifest.json',
+    ]);
+    expect(preview).toEqual(full);
+});
+
 // The first literal float sits past the chunk's 8 framing bytes and its 2 token bytes.
 const FIRST_LITERAL = 54 + 10;
 
