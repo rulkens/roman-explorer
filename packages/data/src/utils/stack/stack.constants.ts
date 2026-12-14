@@ -4,7 +4,7 @@ export const CONTEXT_PLANE_BITS = 32;
 export const SKY_MATCH_STRIDE = 31;
 /** The shared samples a pair of inputs needs: IQR ~0.13 MJy/sr (measured) → median error ~0.005. */
 export const SKY_MATCH_MIN_SAMPLES = 1000;
-/** Spreads (visit, input) into one number key; an input index is a u16. */
+/** Spreads (visit, input combination) into one number key; a combination id is a u16. */
 export const NODE_KEY_BASE = 65536;
 /**
  * px. In Orion 083m06x39y56 F158 a donor's residual near the chosen visit's coverage edge is biased up to

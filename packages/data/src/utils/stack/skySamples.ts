@@ -1,9 +1,10 @@
 import type { SkySamples } from '../../@types/stack/SkySamples';
-import { CONTEXT_PLANE_BITS } from './stack.constants';
+import { contextInputs } from './contextInputs';
+import { contextKey } from './contextKey';
 
 /**
- * Samples `data` at every `stride`-th pixel that exactly one input made and that is finite. `context` is
- * `planes` planes of the image, input `i` at bit `i % 32` of plane `Math.floor(i / 32)`.
+ * Samples `data` at every `stride`-th pixel that is finite and that some input made, with the input
+ * combination that made it. `context` is `planes` planes of the image.
  */
 export function skySamples(
     data: Float32Array,
@@ -13,32 +14,35 @@ export function skySamples(
 ): SkySamples {
     const n = data.length;
     const cap = Math.ceil(n / stride);
-    const pixels = new Uint32Array(cap);
-    const values = new Float32Array(cap);
-    const inputs = new Uint16Array(cap);
+    const [pixels, values, combos] = [
+        new Uint32Array(cap),
+        new Float32Array(cap),
+        new Uint16Array(cap),
+    ];
+    const keys: string[] = [];
+    const inputs: number[][] = [];
+    const idOf = new Map<string, number>();
     let kept = 0;
     for (let p = 0; p < n; p += stride) {
         if (!Number.isFinite(data[p])) continue;
-        let input = -1;
-        for (let plane = 0; plane < planes; plane++) {
-            const bits = context[plane * n + p];
-            if (bits === 0) continue;
-            // A second set bit, in this plane or an earlier one, makes it a multi-input pixel.
-            if (input >= 0 || (bits & (bits - 1)) !== 0) {
-                input = -2;
-                break;
-            }
-            input = plane * CONTEXT_PLANE_BITS + 31 - Math.clz32(bits);
+        const key = contextKey(context, planes, n, p);
+        let id = idOf.get(key);
+        if (id === undefined) {
+            const made = contextInputs(context, planes, n, p);
+            if (made.length === 0) continue;
+            id = keys.length;
+            idOf.set(key, id);
+            keys.push(key);
+            inputs.push(made);
         }
-        if (input < 0) continue;
-        pixels[kept] = p;
-        values[kept] = data[p];
-        inputs[kept] = input;
+        [pixels[kept], values[kept], combos[kept]] = [p, data[p], id];
         kept++;
     }
     return {
         pixels: pixels.slice(0, kept),
         values: values.slice(0, kept),
-        inputs: inputs.slice(0, kept),
+        combos: combos.slice(0, kept),
+        keys,
+        inputs,
     };
 }

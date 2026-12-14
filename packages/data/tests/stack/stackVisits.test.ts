@@ -105,3 +105,23 @@ test('a one-visit stack is the visit', () => {
         else expect(value).toBe(v.data[p]);
     });
 });
+
+test('a combination no sample matched takes the mean of its inputs’ offsets', () => {
+    const stack: VisitStack = {
+        width: 2,
+        height: 1,
+        sum: new Float32Array(2),
+        weight: new Float32Array(2),
+    };
+    const offsets = { combos: new Map([['1', 1]]), inputs: [1, 3] };
+    // Pixel 0 is input 0 alone (matched: 1), pixel 1 inputs 0 and 1 (never matched: (1 + 3) / 2).
+    addVisit(
+        stack,
+        new Float32Array([5, 5]),
+        new Float32Array([1, 1]),
+        new Uint32Array([1, 3]),
+        1,
+        offsets,
+    );
+    expect([...stackedImage(stack).data]).toEqual([4, 3]);
+});

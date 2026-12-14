@@ -6,6 +6,7 @@ import type { LevelImage } from '../../@types/levels/LevelImage';
 import type { SkySamples } from '../../@types/stack/SkySamples';
 import type { StackedSource } from '../../@types/stack/StackedSource';
 import type { VisitBlocks } from '../../@types/stack/VisitBlocks';
+import type { VisitOffsets } from '../../@types/stack/VisitOffsets';
 import type { VisitStack } from '../../@types/stack/VisitStack';
 import { SMALL_HOLE_MAX_PX } from '../../utils/source/source.constants';
 import { addVisit } from '../../utils/stack/addVisit';
@@ -34,7 +35,12 @@ function samplesOf(visit: VisitBlocks, logger: BuildLogger): SkySamples {
 }
 
 /** Pass 2 for one visit: decoded, its weight feathered, added to `stack`. Its ~300 MB die at this return. */
-function addDecoded(stack: VisitStack, visit: VisitBlocks, offsets: number[], logger: BuildLogger) {
+function addDecoded(
+    stack: VisitStack,
+    visit: VisitBlocks,
+    offsets: VisitOffsets,
+    logger: BuildLogger,
+) {
     const image: LevelImage = {
         width: stack.width,
         height: stack.height,
@@ -55,10 +61,10 @@ function stackBlocks(
     const samples = visits.map((visit) => samplesOf(visit, logger));
     report.stage('stack');
     const offsets = skyOffsets(samples, SKY_MATCH_MIN_SAMPLES);
-    const listed = visits.map(
-        ({ coadd }, i) =>
-            `${coadd.fileSetName} [${offsets[i].map((o) => o.toFixed(3)).join(', ')}]`,
-    );
+    const listed = visits.map(({ coadd }, i) => {
+        const combos = [...offsets[i].combos].map(([key, o]) => `${key}: ${o.toFixed(3)}`);
+        return `${coadd.fileSetName} {${combos.join(', ')}}`;
+    });
     logger.info(`levels: stacking ${visits.length} visits, offsets ${listed.join('; ')}`);
     const [rows, cols] = visits[0].tree.shape;
     const stack: VisitStack = {

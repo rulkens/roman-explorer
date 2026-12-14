@@ -164,6 +164,8 @@ export type AsdfTree = { blocks: Record<VisitArray, number>; contextPlanes: numb
 
 **Files:** `src/@types/stack/SkySamples.ts`, `src/utils/stack/{skySamples,skyOffsets,stack.constants}.ts` (create), `tests/stack/skyOffsets.test.ts` (create).
 
+> **As built (deviation, found on the real-data trial):** nodes are (visit, input combination), not (visit, input). `SkySamples` keeps every made pixel with its combination (`combos`, `keys`, `inputs`), `skyOffsets` returns `VisitOffsets[]` (`combos` by `contextKey`, `inputs` as the fallback) and `addVisit` takes one `VisitOffsets`. The solver moved to `solveSkyEdges`. Why: the spec's Sky match section.
+
 **Contract:**
 ```ts
 /** One visit's pixels at every `stride`-th index where exactly one input made the pixel: index, value (MJy/sr) and input. */
@@ -332,6 +334,6 @@ export type GroupedSkycells = { skycells: Skycell[]; dropped: number; visits: Re
 - **Deferred:**
   - Stacking outside curated regions (the dev server has no inventory).
   - Stacking the LMC's epochs (open decision 3).
-  - Per-input drizzle weights inside multi-input pixels.
+  - Drizzle weights inside a combination that matched nothing (it takes the mean of its inputs' offsets).
   - Fixing internal steps of one-visit pairs.
   - A client view of a pair's visits.

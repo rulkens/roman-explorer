@@ -100,17 +100,21 @@ All three keep the pair's D1 row and folder on the rule's first visit (its `file
    - For each visit: its tree, then its science, `context` and `weight` blocks.
    - Every visit must have the first visit's shape and WCS, or the build throws.
    - Then the MD5s are checked.
-   - From every `SKY_MATCH_STRIDE`-th pixel where a visit has exactly one input, the build keeps the pixel index, the value and the input.
+   - From every `SKY_MATCH_STRIDE`-th pixel some input made, the build keeps the pixel index, the value and the input combination (its context word).
    - The compressed blocks are kept in memory for pass 2. The decoded arrays die.
 2. **Stack** (a new stage `stack`, between `verify` and `mask`).
-   - **Solve the offsets:** `skyOffsets` solves one offset per (visit, input) node.
-   - **Decode and weight each visit:** decode it, subtract each pixel's offset (the mean of its inputs' offsets), feather its weight, and add it into running `Σ w·x` and `Σ w`.
+   - **Solve the offsets:** `skyOffsets` solves one offset per (visit, input combination) node.
+   - **Decode and weight each visit:** decode it, subtract its combination's offset (for a combination that matched nothing, the mean of its inputs' offsets), feather its weight, and add it into running `Σ w·x` and `Σ w`.
    - The stacked image is `Σ w·x / Σ w`, NaN where `Σ w` is 0.
    - Then the build runs on as today: hole pass, crop, edges, bin.
 
 **Sky match** (`skyOffsets`).
-- For every node pair with at least `SKY_MATCH_MIN_SAMPLES` shared single-input samples: `d = median(x_a − x_b)`.
-- A least-squares solve of `o_a − o_b = d`, weighted by the shared count, with the count-weighted sum of each connected component's offsets at 0. A node that overlaps nothing gets 0.
+- A node is a visit's input combination: one input alone, or several drizzled together.
+  - *Builder's call, found on the trial:* the plan's single-input nodes, with a multi-input pixel taking the mean of its inputs' offsets, left an imprint of 006 on the stack of 0.54 MJy/sr over 13% of the pixels and 1.2 over 0.7%.
+  - Two causes: an input never alone (006's input 1, always with input 2) took 0, and drizzle weighs each input per pixel (006's pixels of inputs 0, 2 and 4 sit 2 MJy/sr off the mean of the three inputs' offsets).
+  - With one node per combination every imprint is under 0.06, bar a 0.1% class at 0.16.
+- For every node pair with at least `SKY_MATCH_MIN_SAMPLES` shared samples: `d = median(x_a − x_b)`.
+- A least-squares solve of `o_a − o_b = d`, weighted by the shared count, with the count-weighted sum of each connected component's offsets at 0. A combination that matches nothing takes the mean of its inputs' offsets: a single-input node's where one matched, else its visit's sample-weighted mean (0 when nothing of the visit matched).
 - *Controller's call:* zero-sum, not anchored on the first visit. In x39y58 the first visit is the outlier.
 - The client's seam offsets (`pairOffset`) still level the pair against its neighbours.
 
@@ -206,10 +210,7 @@ The from-scratch shape: a pair is an ordered list of visits, the build reads a l
 ## Left out
 
 - Stacking outside the curated regions.
-- Per-input drizzle weights inside a multi-input pixel: a pixel's offset is the plain mean of its inputs' offsets.
-  - That is exact where the inputs agree (006's inputs 1 + 2: 12% of its pixels).
-  - Where they disagree (006's inputs 2 + 4: 0.7% of its pixels) it can be off by about 1 MJy/sr.
-  - The context does not say how much each input weighed in a pixel.
+- A combination with too few shared samples to match (fewer than `SKY_MATCH_MIN_SAMPLES` at the stride) takes the mean of its inputs' offsets, which drizzle weights can put off by up to ~1 MJy/sr. On x39y58 that is 0.1% of the pixels.
 - A client view of which visits a pair used.
 - Re-sky-matching single-visit pairs.
 
