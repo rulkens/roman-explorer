@@ -9,7 +9,8 @@
             "color": [0, 0, 1]
         },
         {
-            "filter": "F146"
+            "filter": "F146",
+            "color": [0, 1, 0]
         },
         {
             "filter": "F158",
@@ -58,6 +59,11 @@
             "kind": "luminance",
             "filter": "F146",
             "amount": 1
+        },
+        {
+            "kind": "chroma",
+            "radius": 1.5,
+            "fade": 0
         },
         {
             "kind": "balance"

@@ -381,9 +381,13 @@ export const COVERAGE_FULL = 0.99;
 - Orion tries `luminance: { filter: 'mix', amount: 1 }`; it stays only if its before/after reads better.
 - MAST-like and Spread hues change nothing.
 
-- [ ] No test: data.
-- [ ] By-eye gate over every preset in the spec's table, before (`main`) and after (this commit). The verdict per preset (kept, tuned, reverted) goes in the commit message.
-- [ ] Verify. Commit.
+*As built:*
+- The registry default becomes `{ radius: 1.5, fade: 0 }`. At 0.15″ Orion's yellow speckles survived; 1.5″ takes their colour and keeps the stars' (4″ turns stars pink). Any fade above 0 greys real dust, because the SNR it reads is per pixel: fade 3 turns Orion's grain view nearly grey, and 0.3 still greys the big scene's left lane. Measuring SNR at the blur's scale is a follow-up. seam-check's `chroma` mode keeps fade 3 (`SEAM_CHROMA_FADE`) so the σ path stays covered.
+- Before is the pre-Task-12 head (batch A plus Tasks 9–11), not `main`: the change is the presets. The press bench's baseline covers `main` for Orion and Fornax A.
+
+- [x] No test: data.
+- [x] By-eye gate over every preset in the spec's table, before (`main`) and after (this commit). The verdict per preset (kept, tuned, reverted) goes in the commit message.
+- [x] Verify. Commit.
 
 ---
 

@@ -38,6 +38,8 @@ export const SEAM_ZOOMS: SeamZoom[] = [
     { name: 'coarse', fovDeg: 0.4, minLevel: 3, maxLevel: 5 },
     { name: 'fine', fovDeg: 0.1, minLevel: 0, maxLevel: 1 },
 ];
+/** The chroma mode's fade: the presets leave it at 0, but it reads each level's σ, so the mode keeps it on. */
+export const SEAM_CHROMA_FADE = 3;
 /** Each mode runs every zoom and the level switch: softness and the fade read σ, so each must hold at every line.
  * Local contrast at detail 1.2 amplifies any step already in its input (NGC 2862's visit line, spec Risks). Balance
  * maps every channel by its anchors' slope, which can exceed 1 and so amplify a step too. The chroma fade greys by
@@ -61,7 +63,7 @@ export const SEAM_MODES: SeamMode[] = [
         fade: null,
         contrast: null,
         balance: false,
-        chroma: { radius: CHROMA_STEP.defaults.radius, fade: CHROMA_STEP.defaults.fade },
+        chroma: { radius: CHROMA_STEP.defaults.radius, fade: SEAM_CHROMA_FADE },
     },
 ];
 /** The level-switch partner of the fine zoom: the same regions one level coarser. */

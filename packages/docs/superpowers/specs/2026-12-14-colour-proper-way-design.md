@@ -217,7 +217,7 @@ export type LuminanceStep = { kind: 'luminance'; filter: FilterId | 'mix'; amoun
 export type ChromaStep = { kind: 'chroma'; radius: number; fade: number };
 ```
 
-`STEP_REGISTRY` gains `chroma` after `luminance` (optional, defaults `{ radius: 0.15, fade: 3 }`). `LUMINANCE_STEP.defaults.filter` becomes `'mix'`. (The `steps/` subfolders come from the folder-room prep.)
+`STEP_REGISTRY` gains `chroma` after `luminance` (optional, defaults `{ radius: 1.5, fade: 0 }`: Task 12's by-eye pass; a fade above 0 greys real dust, see the plan). `LUMINANCE_STEP.defaults.filter` becomes `'mix'`. (The `steps/` subfolders come from the folder-room prep.)
 
 ### Background removal (research "gradient", C9, C10)
 
@@ -523,7 +523,7 @@ Each row is judged first as an image; the expected change is what to check is th
 
 - **Footprint luma steps:** the coverage fill makes a sliver's hue continuous but keeps its own brightness, so a sliver lit by fewer filters can still read as a faint band. The by-eye pass on Orion judges it; feathering luma is a follow-up only if it does.
 
-- **Halo bleed:** luma-weighted chroma carries a bright star's colour up to about 2σ into faint sky. At 0.15″ that is about 5 L0 px. The bench's star-ring ΔE watches it.
+- **Halo bleed:** luma-weighted chroma carries a bright star's colour up to about 2σ into faint sky. At the default 1.5″ that is about 3″. The bench's star-ring ΔE watches it.
 - **Plane fit:** in a small selection on a big galaxy (Fornax A at ≤ 16 skycells), a halo that survives the start mask can tilt the plane. It is opt-in, and the bench's background slope shows a tilt.
 - **Screen edge:** the chroma blur is one-sided within 3σ_s of the screen edge, so colour there can shift slightly while panning at high magnification (σ_s up to tens of px).
 - **Grey sky:** with `'mix'` luminance and the fade at k 3, faint coloured nebulosity can go grey. The fade is per preset, and 0 is off.

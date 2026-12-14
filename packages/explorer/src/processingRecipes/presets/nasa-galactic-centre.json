@@ -69,6 +69,11 @@
             "mode": "screen"
         },
         {
+            "kind": "chroma",
+            "radius": 1.5,
+            "fade": 0
+        },
+        {
             "kind": "tone",
             "contrast": 1,
             "curve": [0, 0.32, 0.6, 0.74, 0.76]
