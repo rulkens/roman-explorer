@@ -323,7 +323,7 @@ every stage's every band cover every byte of every file exactly once.
 | --- | --- |
 | 0 | `II`, 42 (u16), IFD offset 8 (u32) |
 | 8 | IFD: count (u16), 14 entries of 12 B in tag order, next IFD 0 (u32) |
-| after IFD | out-of-line values, each at an even offset: BitsPerSample `[16,16,16]` (RGB only), XResolution, YResolution, StripOffsets[n], StripByteCounts[n], the ICC profile (`SRGB_ICC`'s bytes) |
+| after IFD | out-of-line values in tag order, each at an even offset: BitsPerSample `[16,16,16]` (RGB only), XResolution, YResolution, StripOffsets[n], StripByteCounts[n], the ICC profile (`SRGB_ICC`'s bytes) |
 | data | rows top to bottom, uncompressed, chunky; one strip per band (`RowsPerStrip` = `tilePx`) |
 
 Entries: ImageWidth 256 LONG, ImageLength 257 LONG, BitsPerSample 258 SHORT (1 or 3), Compression 259 = 1,

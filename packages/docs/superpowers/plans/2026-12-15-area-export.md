@@ -355,13 +355,13 @@ filter TIFF as a layer (Screen), adds a solid-colour fill of its hue clipped to 
 moves the composite layer to the top and hides it. It assigns no profile: the TIFFs carry sRGB. It finds its files beside itself
 (`File($.fileName).parent`). Hues go in as 0–255 numbers from `StackLayer.rgb`.
 
-- [ ] Test `tiffSetEncoder writes every byte of every file exactly once` (`coverOnce`): a 5 × 3 frame, tilePx 2, two filters.
-- [ ] Test `tiff: a grey 3 × 2 file reads back as 16-bit greyscale`: an independent IFD reader in the test reads width 3, height 2, BitsPerSample 16, SamplesPerPixel 1, Photometric 1, Compression 1, and strip offsets/counts that sum to 12 bytes from `dataStart`. A slice of known samples reads back at those offsets, little-endian.
-- [ ] Test `tiff: the composite reads back as 16-bit RGB with BitsPerSample [16, 16, 16]`.
-- [ ] Test `tiff: tag 34675 holds the sRGB profile`: in both a grey and an RGB file, the independent reader finds tag 34675, type UNDEFINED, count `SRGB_ICC.length`, and the bytes at its offset equal `SRGB_ICC`. The coverage test above already counts those bytes once.
-- [ ] Test `photoshopScript names the filter files bottom to top in mix order and the composite once`: string order of the file names, and each hue's 0–255 triple appears.
+- [x] Test `tiffSetEncoder writes every byte of every file exactly once` (`coverOnce`): a 5 × 3 frame, tilePx 2, two filters.
+- [x] Test `tiff: a grey 3 × 2 file reads back as 16-bit greyscale`: an independent IFD reader in the test reads width 3, height 2, BitsPerSample 16, SamplesPerPixel 1, Photometric 1, Compression 1, and strip offsets/counts that sum to 12 bytes from `dataStart`. A slice of known samples reads back at those offsets, little-endian.
+- [x] Test `tiff: the composite reads back as 16-bit RGB with BitsPerSample [16, 16, 16]`.
+- [x] Test `tiff: tag 34675 holds the sRGB profile`: in both a grey and an RGB file, the independent reader finds tag 34675, type UNDEFINED, count `SRGB_ICC.length`, and the bytes at its offset equal `SRGB_ICC`. The coverage test above already counts those bytes once.
+- [x] Test `photoshopScript names the filter files bottom to top in mix order and the composite once`: string order of the file names, and each hue's 0–255 triple appears.
 - [ ] Owner step (in Task 15's smoke): the script builds the stack in Photoshop.
-- [ ] Verify. Commit.
+- [x] Verify. Commit.
 
 ### Task 9: The PSB · review: yes
 
