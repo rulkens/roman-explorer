@@ -17,20 +17,26 @@ import {
     BLEND_MARGIN_PX,
     SKY_MATCH_MIN_SAMPLES,
     SKY_MATCH_STRIDE,
+    STACK_ARRAYS,
 } from '../../utils/stack/stack.constants';
 import { stackedImage } from '../../utils/stack/stackedImage';
 import { decodeVisitBlock } from './decodeVisitBlock';
 import { readVisitBlocks } from './readVisitBlocks';
+import { verifyVisitBlock } from './verifyVisitBlock';
 
 const f32 = (raw: Uint8Array) =>
     new Float32Array(raw.buffer, raw.byteOffset, raw.length / Float32Array.BYTES_PER_ELEMENT);
 const u32 = (raw: Uint8Array) =>
     new Uint32Array(raw.buffer, raw.byteOffset, raw.length / Uint32Array.BYTES_PER_ELEMENT);
 
-/** Pass 1 for one visit: its single-input samples. The decoded data and context die at this return. */
+/**
+ * Pass 1 for one visit: every block's MD5 checked (the only check), and its samples with their input
+ * combinations. The decoded data and context die at this return.
+ */
 function samplesOf(visit: VisitBlocks, logger: BuildLogger): SkySamples {
-    const data = f32(decodeVisitBlock(visit, 'data', logger));
-    const context = u32(decodeVisitBlock(visit, 'context', logger));
+    for (const array of STACK_ARRAYS) verifyVisitBlock(visit, array, logger);
+    const data = f32(decodeVisitBlock(visit, 'data'));
+    const context = u32(decodeVisitBlock(visit, 'context'));
     return skySamples(data, context, visit.tree.contextPlanes, SKY_MATCH_STRIDE);
 }
 
@@ -44,10 +50,10 @@ function addDecoded(
     const image: LevelImage = {
         width: stack.width,
         height: stack.height,
-        data: f32(decodeVisitBlock(visit, 'data', logger)),
+        data: f32(decodeVisitBlock(visit, 'data')),
     };
-    const weight = f32(decodeVisitBlock(visit, 'weight', logger));
-    const context = u32(decodeVisitBlock(visit, 'context', logger));
+    const weight = f32(decodeVisitBlock(visit, 'weight'));
+    const context = u32(decodeVisitBlock(visit, 'context'));
     featherWeights(image, weight, BLEND_MARGIN_PX, SMALL_HOLE_MAX_PX);
     addVisit(stack, image.data, weight, context, visit.tree.contextPlanes, offsets);
 }
@@ -95,15 +101,16 @@ export async function stackVisits(
         visits,
         reader,
         report,
-        visits.length === 1 ? ['data'] : ['data', 'context', 'weight'],
+        visits.length === 1 ? ['data'] : STACK_ARRAYS,
     );
     report.stage('verify');
     const { shape, wcs } = blocks[0].tree;
     if (blocks.length > 1) return { image: stackBlocks(blocks, logger, report), wcs };
+    verifyVisitBlock(blocks[0], 'data', logger);
     const image = {
         width: shape[1],
         height: shape[0],
-        data: f32(decodeVisitBlock(blocks[0], 'data', logger)),
+        data: f32(decodeVisitBlock(blocks[0], 'data')),
     };
     report.stage('stack');
     return { image, wcs };

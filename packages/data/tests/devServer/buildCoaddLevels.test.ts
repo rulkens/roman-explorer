@@ -211,3 +211,17 @@ test("a build throws when a visit's WCS differs from the first's, and writes not
     ).rejects.toThrow(/grid differs/);
     expect(await store.readManifest(coadd.fileSetName)).toBeNull();
 });
+
+test("a stacked build checks every visit's weight block, though only the stack pass decodes it", async () => {
+    const store = createLevelStore(tempRoot());
+    const file = syntheticAsdf(3);
+    const magic = Buffer.from([0xd3, 0x42, 0x4c, 0x4b]);
+    const weightBlock = Buffer.from(file).indexOf(magic, Buffer.from(file).indexOf(magic) + 1);
+    file[weightBlock + FIRST_LITERAL] ^= 1;
+    const reader = fakeReader(syntheticAsdf(1), [[donor, file]]);
+
+    await expect(
+        buildCoaddLevels([coadd, donor], reader, store, logger, silentReport, 5),
+    ).rejects.toThrow(/block 1 MD5 mismatch/);
+    expect(await store.readManifest(coadd.fileSetName)).toBeNull();
+});

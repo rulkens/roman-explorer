@@ -1,3 +1,5 @@
+import type { VisitArray } from '../../@types/asdf/VisitArray';
+
 /** Inputs per context plane: input `i` is bit `i % 32` of plane `Math.floor(i / 32)`. */
 export const CONTEXT_PLANE_BITS = 32;
 /** Odd, so no column repeats; ~800 k samples of a 25 M px visit. */
@@ -17,3 +19,5 @@ export const BLEND_MARGIN_PX = 32;
  * it pulls a node by about Δ · weight / (its samples), under 1e-5 MJy/sr at 1000 samples.
  */
 export const SKY_TIE_WEIGHT = 1e-3;
+/** The blocks a stacked build reads of each visit; a one-visit build reads `data` alone. */
+export const STACK_ARRAYS: readonly VisitArray[] = ['data', 'context', 'weight'];
