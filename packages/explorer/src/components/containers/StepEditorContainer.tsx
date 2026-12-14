@@ -8,6 +8,7 @@ import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectAreaMix } from '../../store/@global/selectors/selectAreaMix';
 import { selectDrawnRecipe } from '../../store/@global/selectors/selectDrawnRecipe';
+import { selectPrepStages } from '../../store/builds/selectors';
 import { selectMosaic } from '../../store/mosaic/selectors';
 import {
     stepEnabled,
@@ -33,6 +34,7 @@ function StepEditorContainer(): ReactNode {
     const processingRecipe = useAppSelector(selectCurrentProcessingRecipe);
     const source = useAppSelector(selectSourceProcessingRecipe);
     const drawn = useAppSelector(selectDrawnRecipe);
+    const prepStages = useAppSelector(selectPrepStages);
     const { stats, sigmas } = useAppSelector(selectMosaic);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
     const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
@@ -82,6 +84,7 @@ function StepEditorContainer(): ReactNode {
             sigmaAvailable={sigmaAvailable}
             idles={idles}
             hidden={hidden}
+            prepStages={prepStages}
             onEnable={onEnable}
             onField={onField}
             onFilterNumber={onFilterNumber}

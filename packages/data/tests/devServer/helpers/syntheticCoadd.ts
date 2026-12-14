@@ -1,8 +1,9 @@
 /** Test-only: the NGC 2862 F158 coadd as a synthetic ASDF, served by a fake S3 range reader. */
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import type { RangeReader } from '../../src/@types/devServer/RangeReader';
-import type { CoaddRef } from '../../src/@types/levels/CoaddRef';
+import type { BuildReporter } from '../../../src/@types/devServer/BuildReporter';
+import type { RangeReader } from '../../../src/@types/devServer/RangeReader';
+import type { CoaddRef } from '../../../src/@types/levels/CoaddRef';
 
 export const coadd: CoaddRef = {
     program: 1020,
@@ -37,7 +38,7 @@ function lz4Chunk(): Uint8Array {
  */
 export function syntheticAsdf(): Uint8Array {
     const head = readFileSync(
-        new URL('../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
+        new URL('../../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
     );
     const used = lz4Chunk();
     const header = new Uint8Array(54);
@@ -59,18 +60,25 @@ export function syntheticAsdf(): Uint8Array {
     return file;
 }
 
-/** Serves the file only at the coadd's S3 URL and refuses ranges past either end, as S3 would. */
+/**
+ * Serves the file only at the coadd's S3 URL and refuses ranges past either end, as S3 would.
+ * A read reports its whole length at once.
+ */
 export function fakeReader(file: Uint8Array): RangeReader {
     const check = (at: string) => {
         if (at !== url) throw new Error(`unexpected url ${at}`);
     };
     return {
         size: async (at) => (check(at), file.length),
-        read: async (at, start, end) => {
+        read: async (at, start, end, onRead) => {
             check(at);
             if (start < 0 || end >= file.length || end < start)
                 throw new Error(`bad range ${start}-${end}`);
+            onRead?.(end - start + 1);
             return file.subarray(start, end + 1);
         },
     };
 }
+
+/** A reporter that drops everything, for tests that do not look at progress. */
+export const silentReport: BuildReporter = { stage() {}, read() {} };

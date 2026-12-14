@@ -7,7 +7,9 @@ import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
-import { coadd, fakeReader, syntheticAsdf } from './syntheticCoadd';
+import type { BuildReporter } from '../../src/@types/devServer/BuildReporter';
+import type { BuildStage } from '../../src/@types/levels/build/BuildStage';
+import { coadd, fakeReader, silentReport, syntheticAsdf } from './helpers/syntheticCoadd';
 
 const gunzipped = (bytes: Uint8Array) => new Uint8Array(gunzipSync(bytes)).buffer;
 
@@ -24,7 +26,13 @@ afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true
 test('a build writes every chunk, the edges and the manifest', async () => {
     const root = tempRoot();
     const store = createLevelStore(root);
-    const manifest = await buildCoaddLevels(coadd, fakeReader(syntheticAsdf()), store, logger);
+    const manifest = await buildCoaddLevels(
+        coadd,
+        fakeReader(syntheticAsdf()),
+        store,
+        logger,
+        silentReport,
+    );
 
     const dir = join(root, coadd.fileSetName);
     const counts = [0, 1, 2, 3, 4, 5].map(
@@ -73,8 +81,41 @@ test('a block whose bytes differ from its MD5 fails the build and writes no mani
     const file = syntheticAsdf();
     file[Buffer.from(file).indexOf(Buffer.from([0xd3, 0x42, 0x4c, 0x4b])) + FIRST_LITERAL] ^= 1;
 
-    await expect(buildCoaddLevels(coadd, fakeReader(file), store, logger)).rejects.toThrow(
-        /MD5 mismatch/,
-    );
+    await expect(
+        buildCoaddLevels(coadd, fakeReader(file), store, logger, silentReport),
+    ).rejects.toThrow(/MD5 mismatch/);
     expect(await store.readManifest(coadd.fileSetName)).toBeNull();
+});
+
+/** Records every report, in order. */
+function recordingReport() {
+    const stages: BuildStage[] = [];
+    const reads: [number, number][] = [];
+    const report: BuildReporter = {
+        stage: (stage) => stages.push(stage),
+        read: (read, total) => reads.push([read, total]),
+    };
+    return { report, stages, reads };
+}
+
+test('buildCoaddLevels reports every stage in order', async () => {
+    const { report, stages } = recordingReport();
+    await buildCoaddLevels(
+        coadd,
+        fakeReader(syntheticAsdf()),
+        createLevelStore(tempRoot()),
+        logger,
+        report,
+    );
+    expect(stages).toEqual(['source', 'verify', 'mask', 'crop', 'bin']);
+});
+
+test('buildCoaddLevels reports reads ending at the block size', async () => {
+    const file = syntheticAsdf();
+    const { report, reads } = recordingReport();
+    await buildCoaddLevels(coadd, fakeReader(file), createLevelStore(tempRoot()), logger, report);
+    // The one block is the last, so its read runs to the file end, block index included.
+    const size = file.length - Buffer.from(file).indexOf(Buffer.from([0xd3, 0x42, 0x4c, 0x4b]));
+    expect(reads[0]).toEqual([0, size]);
+    expect(reads.at(-1)).toEqual([size, size]);
 });

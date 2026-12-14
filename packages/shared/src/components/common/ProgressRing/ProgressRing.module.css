@@ -1,0 +1,71 @@
+/* 16 px (--space-8): the height of a switch, so a row holds either at one rhythm. */
+.root {
+    display: inline-flex;
+    flex-shrink: 0;
+    inline-size: var(--space-8);
+    block-size: var(--space-8);
+    border-radius: 50%;
+    position: relative;
+}
+
+/* Grows the hover and tap target to 24 px (ui-ux) without growing the ring. */
+.root::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--space-2));
+}
+
+.root:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: var(--space-1);
+}
+
+.svg {
+    inline-size: 100%;
+    block-size: 100%;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.track {
+    stroke: var(--border-control);
+}
+
+/* The arc starts at twelve o'clock; the dash pattern is the whole ring (pathLength 100). */
+.arc {
+    stroke: var(--color-accent);
+    stroke-dasharray: 100;
+    stroke-dashoffset: calc(100 * (1 - var(--progress)));
+    transform: rotate(-90deg);
+    transform-origin: center;
+    transition: stroke-dashoffset var(--duration-base) var(--ease-standard);
+}
+
+.mark {
+    animation: fadeIn var(--duration-base) var(--ease-standard);
+}
+
+.done .mark {
+    stroke: var(--color-status-good);
+}
+
+.failed .mark {
+    stroke: var(--color-status-bad);
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .arc {
+        transition: none;
+    }
+
+    .mark {
+        animation: none;
+    }
+}

@@ -1,12 +1,13 @@
 /*
- * Plain absolute-inside-relative label. Reveal is entirely self-contained —
- * `.root:hover .tip` / `.root:focus-within .tip` — so a consumer adds no
- * reveal selectors of its own, only the wrapper.
+ * The tip is a manual popover (top layer), shown from code. Anchor positioning
+ * pins it to the wrapper's per-instance `--tip-anchor` name; margins flip with the
+ * block-axis fallback, so the gap stays on the wrapper's side. Browsers without
+ * anchor positioning show the popover's default centred box instead.
  */
 
 .root {
-    position: relative;
     display: inline-flex;
+    anchor-name: var(--tip-anchor);
 }
 
 /* The wrapped control fills the wrapper when a layout stretches it (a grid cell, a full-width row). */
@@ -15,17 +16,12 @@
 }
 
 .tip {
-    position: absolute;
-    inset-inline-start: 50%;
-    inset-block-end: calc(100% + var(--space-2));
-    transform: translateX(-50%);
-    z-index: 10;
+    overflow: visible;
 
     white-space: normal;
     inline-size: max-content;
     max-inline-size: 260px; /* geometry: the tip's measure */
     pointer-events: none;
-    opacity: 0;
 
     background: var(--surface-card-strong);
     -webkit-backdrop-filter: blur(var(--blur-card));
@@ -35,43 +31,48 @@
     box-shadow: var(--shadow-card);
     padding: var(--space-2) var(--space-4);
 
-    /* Own font-family, no inheritance: the tip span sits OUTSIDE the wrapped
-   * button, so in a font-less region (the top-bar pills) it would fall through
-   * to the browser's default serif. Mono matches the rest of the HUD chrome
-   * (panels, readouts). */
+    /* Own font-family, no inheritance: the tip sits OUTSIDE the wrapped button, so
+   * in a font-less region (the top-bar pills) it would fall through to the browser's
+   * default serif. Mono matches the rest of the HUD chrome. */
     font-family: var(--font-family-mono);
     font-size: var(--font-size-lg);
     line-height: var(--line-height-tight);
     color: var(--color-fg-muted);
 
-    transition: opacity var(--duration-fast) ease-out;
+    /* `display` joins the transition so the fade-out runs before the popover leaves layout. */
+    opacity: 0;
+    transition:
+        opacity var(--duration-fast) ease-out,
+        overlay var(--duration-fast) allow-discrete,
+        display var(--duration-fast) allow-discrete;
 }
 
-/* Hover-capable pointers only: a tap sets :hover and focus, and the tip would stay up. */
-@media (hover: hover) {
-    .root:hover .tip,
-    .root:focus-within .tip {
-        opacity: 1;
+.tip:popover-open {
+    opacity: 1;
+
+    @starting-style {
+        opacity: 0;
     }
 }
 
-.tipBottom {
-    inset-block: calc(100% + var(--space-2)) auto;
-}
+@supports (anchor-name: --x) {
+    .tip {
+        /* Reset the popover's UA box (centred, auto margins) only where anchoring replaces it. */
+        inset: auto;
+        margin: 0;
+        position-anchor: var(--tip-anchor);
+        position-try-fallbacks: flip-block;
+        inset-block-end: anchor(start);
+        margin-block-end: var(--space-2);
+    }
 
-/* A scrolling ancestor (e.g. ControlsPanel's `.scroll`) forces its computed
- * overflow-x to auto alongside overflow-y, so it clips on both axes. A
- * centre-anchored tip on a trigger near the container's left edge overflows
- * that clip; start/end anchor the tip off one edge of its trigger instead of
- * straddling it, so it grows into the panel's content column. */
-.tipStart {
-    inset-inline: 0 auto;
-    transform: none;
-}
+    .start {
+        inset-inline-start: anchor(start);
+    }
 
-.tipEnd {
-    inset-inline: auto 0;
-    transform: none;
+    .end {
+        inset-inline-end: anchor(end);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {

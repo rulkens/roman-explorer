@@ -1,3 +1,6 @@
+import type { BuildStage } from '../../@types/levels/build/BuildStage';
+import type { CoaddBuild } from '../../@types/levels/build/CoaddBuild';
+
 /** MAST's public S3 bucket; a coadd is `<base>/<program>/L3/<fileSetName>_coadd.asdf`. */
 export const COADD_BASE_URL = 'https://stpubdata.s3.us-east-1.amazonaws.com/roman/public';
 /** The `#ASDF BLOCK INDEX` sits in the file's last bytes; 16 KB covers it (measured on real coadds). */
@@ -25,6 +28,33 @@ export const PROGRAM_PATTERN = /^\d{1,6}$/;
 export const FILE_SET_PATTERN = /^r(\d{5})_[a-z]_v\d+_\w+_f\d{3}$/;
 export const LEVEL_PATTERN = /^\d$/;
 export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
+
+/**
+ * `GET /levels/progress?coadds=<fileSetName>,…` streams server-sent `build` events, each one
+ * coadd's whole `CoaddBuild` as JSON: a snapshot per coadd on connect, then every change.
+ */
+export const PROGRESS_SEGMENT = 'progress';
+export const PROGRESS_QUERY = 'coadds';
+export const PROGRESS_SEPARATOR = ',';
+export const PROGRESS_EVENT = 'build';
+/** A guard on the query, not the client's cap. */
+export const MAX_PROGRESS_COADDS = 128;
+/** Byte counts change per network chunk; a stage or phase change goes out at once. */
+export const PROGRESS_THROTTLE_MS = 250;
+/** A comment line now and then keeps proxies and the browser from dropping an idle stream. */
+export const PROGRESS_KEEPALIVE_MS = 15_000;
+
+/** A build's stages in run order; the explorer shows one Prepare row per stage, in this order. */
+export const BUILD_STAGES: readonly BuildStage[] = ['source', 'verify', 'mask', 'crop', 'bin'];
+
+/** A coadd the board has no entry for: not cached, not asked for. */
+export const IDLE_BUILD: Omit<CoaddBuild, 'fileSetName'> = {
+    phase: 'idle',
+    stage: null,
+    read: 0,
+    total: 0,
+    reason: null,
+};
 
 export const BUILD_LIMIT = 3;
 /**

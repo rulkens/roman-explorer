@@ -1,3 +1,4 @@
+import type { BuildStage } from '@roman-explorer/data/@types/levels/build/BuildStage';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
 import type { StepDef } from '../@types/processingRecipe/StepDef';
 import { BACKGROUND_STEP } from './steps/backgroundStep.constants';
@@ -32,8 +33,14 @@ export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
 /** Kinds in step order, the order a processing recipe's steps always come out in. */
 export const STEP_KINDS = Object.keys(STEP_REGISTRY) as StepKind[];
 
-/** Fixed prep labels, shown always on above the steps; not part of a processing recipe. */
-export const PREP_ROWS = ['Source', 'Verify', 'Mask', 'Crop', 'Bin'];
+/** The Prepare rows' labels, one per build stage, shown above the steps; not part of a processing recipe. */
+export const PREP_LABELS: Record<BuildStage, string> = {
+    source: 'Source',
+    verify: 'Verify',
+    mask: 'Mask',
+    crop: 'Crop',
+    bin: 'Bin',
+};
 
 export const DEFAULT_PROCESSING_RECIPE_ID = 'spread-hues';
 

@@ -1,6 +1,6 @@
 # Build progress per Prepare step Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../../conventions/plan-style.md): contract code yes, implementation code no.
 
 **Goal:** each Prepare row (Source, Verify, Mask, Crop, Bin) in the step editor shows a ring with the selected area's progress through that step, summed over the area's coadds, a subtle green check when done, and a tooltip with MB / coadd counts / failure reason. The dev server streams per-coadd build state over server-sent events.
 
@@ -8,14 +8,14 @@
 
 **Tech stack:** present only (React 19.2, TS, Redux Toolkit, redux-saga, vitest). No new dependencies. No DOM test environment: pure helpers, sagas and the dev-server harness get tests; components are checked in the browser (Task 14).
 
-**Spec:** [`../specs/2026-12-13-build-progress-design.md`](../specs/2026-12-13-build-progress-design.md). Its "Ground preparation" section lists Tasks 1–4, each its own commit, before the feature.
+**Spec:** [`../../specs/completed/2026-12-13-build-progress-design.md`](../../specs/completed/2026-12-13-build-progress-design.md). Its "Ground preparation" section lists Tasks 1–4, each its own commit, before the feature.
 
 ## Global constraints
 
 - Starts after today's uncommitted UI work on `main` is committed (Panel, StepRow switches, step `enabled` flag, reset icons, CSS audit). Task 3 edits `StepRow` and must start from its landed shape.
-- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Comments per [`comments.md`](../conventions/comments.md). Store layout per `tests/conventions/` (actions, sagas and named selectors by slice; `store/` holds 11 entries, `builds/` makes 12, the limit).
-- Components: load the `create-component` skill first; read [`ui-ux.md`](../conventions/ui-ux.md) before Tasks 4, 12, 13. Tokens only, logical properties, `style` only for `--*`.
-- Tests per [`testing.md`](../conventions/testing.md): hand-computed expectations, no restated constants. Data tests in `packages/data/tests/devServer/`, explorer tests in `packages/explorer/tests/<area>/`. `npx vitest run <path>` for one file; `npm test` for all (two devServer tests can time out under full-suite load: rerun alone).
+- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Comments per [`comments.md`](../../conventions/comments.md). Store layout per `tests/conventions/` (actions, sagas and named selectors by slice; `store/` holds 11 entries, `builds/` makes 12, the limit).
+- Components: load the `create-component` skill first; read [`ui-ux.md`](../../conventions/ui-ux.md) before Tasks 4, 12, 13. Tokens only, logical properties, `style` only for `--*`.
+- Tests per [`testing.md`](../../conventions/testing.md): hand-computed expectations, no restated constants. Data tests in `packages/data/tests/devServer/`, explorer tests in `packages/explorer/tests/<area>/`. `npx vitest run <path>` for one file; `npm test` for all (two devServer tests can time out under full-suite load: rerun alone).
 - Shared types for the wire live in `packages/data/src/@types/levels/` (exported as `@roman-explorer/data/@types/levels/*`); stage constants in `packages/data/src/devServer/levels/levels.constants.ts` (exported as `@roman-explorer/data/devServer/levels.constants`).
 - Screenshots headless with GPU Chromium (`npm run shot`, or a scratch Playwright script that dispatches `selectionChanged` through the app's live store module URL). Leave the dev server running.
 
@@ -23,7 +23,7 @@
 
 ```
 packages/data/src/
-  @types/levels/{BuildStage,BuildPhase,CoaddBuild}.ts                      (new)
+  @types/levels/build/{BuildStage,BuildPhase,CoaddBuild}.ts                (new)
   @types/devServer/{BuildBoard,BuildReporter}.ts                           (new)
   @types/devServer/{RangeReader,LevelRoute}.ts                             (modify)
   devServer/levels/levels.constants.ts                                     (modify: BUILD_STAGES, progress constants)
@@ -32,21 +32,27 @@ packages/data/src/
 packages/shared/src/components/common/
   CompactInfoTip/{CompactInfoTip.tsx,CompactInfoTip.module.css}            (modify)
   ProgressRing/{ProgressRing.tsx,ProgressRing.module.css}                  (new)
+@types/progress/ProgressStatus.ts                                          (new)
 packages/explorer/src/
   processingRecipes/processingRecipes.constants.ts                         (modify: PREP_ROWS → PREP_LABELS)
   components/processingRecipe/StepRow/StepRow.tsx                          (modify)
   components/processingRecipe/StepEditor/StepEditor.tsx                    (modify)
+  components/processingRecipe/PrepRing/PrepRing.tsx                        (new: ring + tip + name)
   components/containers/StepEditorContainer.tsx                            (modify)
   components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts              (modify: Drawing)
-  @types/levels/{BuildProgressSource,PrepStageProgress}.ts                 (new)
-  @types/store/{BuildsState,SagaContext,RootState}.ts                      (new / modify)
+  @types/levels/build/{BuildProgressSource,PrepStageProgress}.ts           (new)
+  @types/store/{BuildsState,SagaContext}.ts                                (new / modify)
+  @types/levels/LevelSource.ts                                             (modify)
+  store/mosaic/mosaicSaga/utils/nextRequests.constants.ts                  (modify)
   services/buildProgressSource/{buildProgressSource.ts,buildProgressSource.constants.ts} (new)
   services/levelSource/levelSource.ts                                      (modify)
-  store/builds/{buildsSlice,actions,selectors}.ts                          (new)
+  store/builds/{buildsSlice,actions,selectors,builds.constants}.ts                          (new)
   store/builds/followBuildsSaga.ts                                         (new)
   store/mosaic/mosaicSaga/showPlanSaga.ts                                  (modify)
   store/store.ts                                                           (modify)
-  utils/levels/{stageFraction,prepStages,prepTipText,planCoadds}.ts        (new)
+  utils/levels/{stageFraction,prepStages}.ts                               (new)
+  utils/levels/build/{prepTipText,prepTipText.constants}.ts                (new; utils/levels is at the folder limit)
+  utils/mosaic/planCoadds.ts                                               (new)
 ```
 
 ---
@@ -55,7 +61,7 @@ packages/explorer/src/
 
 ### Task 1: Prep stages become shared data
 
-**Files:** `packages/data/src/@types/levels/BuildStage.ts` (create), `packages/data/src/devServer/levels/levels.constants.ts` (modify), `packages/explorer/src/processingRecipes/processingRecipes.constants.ts` (modify), `packages/explorer/src/components/processingRecipe/StepEditor/StepEditor.tsx` (modify)
+**Files:** `packages/data/src/@types/levels/build/BuildStage.ts` (create), `packages/data/src/devServer/levels/levels.constants.ts` (modify), `packages/explorer/src/processingRecipes/processingRecipes.constants.ts` (modify), `packages/explorer/src/components/processingRecipe/StepEditor/StepEditor.tsx` (modify)
 
 **Contract:**
 ```ts
@@ -64,13 +70,13 @@ export const BUILD_STAGES: readonly BuildStage[] = ['source', 'verify', 'mask', 
 export const PREP_LABELS: Record<BuildStage, string> = { source: 'Source', verify: 'Verify', mask: 'Mask', crop: 'Crop', bin: 'Bin' };
 ```
 
-- [ ] Replace `PREP_ROWS` with `PREP_LABELS`; `StepEditor` maps `BUILD_STAGES` to rows keyed by stage. Delete `PREP_ROWS`.
-- [ ] No new test (a constant move; the compiler checks the Record).
-- [ ] The Prepare rows look exactly as before in the browser. Commit.
+- [x] Replace `PREP_ROWS` with `PREP_LABELS`; `StepEditor` maps `BUILD_STAGES` to rows keyed by stage. Delete `PREP_ROWS`.
+- [x] No new test (a constant move; the compiler checks the Record).
+- [x] The Prepare rows look exactly as before in the browser. Commit.
 
 ### Task 2: One build board replaces `failures` · review: yes
 
-**Files:** `packages/data/src/@types/levels/{BuildPhase,CoaddBuild}.ts` (create), `packages/data/src/@types/devServer/BuildBoard.ts` (create), `packages/data/src/devServer/levels/buildBoard.ts` (create), `packages/data/src/devServer/levels/levelsPlugin.ts` (modify), `packages/data/src/devServer/levels/buildQueue.ts` (modify if the running signal needs a hook), `packages/data/tests/devServer/buildBoard.test.ts` (create)
+**Files:** `packages/data/src/@types/levels/build/{BuildPhase,CoaddBuild}.ts` (create), `packages/data/src/@types/devServer/BuildBoard.ts` (create), `packages/data/src/devServer/levels/buildBoard.ts` (create), `packages/data/src/devServer/levels/levelsPlugin.ts` (modify), `packages/data/src/devServer/levels/buildQueue.ts` (modify if the running signal needs a hook), `packages/data/tests/devServer/buildBoard.test.ts` (create)
 
 **Contract:**
 ```ts
@@ -97,10 +103,10 @@ export type BuildBoard = {
 
 **Behaviour:** `queued` resets an entry (read/total 0, stage/reason null). `running` sets phase only. `stage` sets `stage`, phase `running`. `failed` keeps the current `stage`. `subscribe` calls the listener after every change with the new entry. The middleware drops its `failures` map: `ensure` → `queued`; the build wrapper → `running` on entry, `done`/`failed(reasonOf(error))` on settle. The manifest route keeps a route-local `Set<string>` of failures it has answered: board `failed` and not in the set → add, 500 with `reason`; in the set → delete, `ensure` → 202.
 
-- [ ] Test `buildBoard queued resets a failed entry` and `buildBoard failed keeps the stage it stopped in` (hand cases).
-- [ ] Test `buildBoard notifies subscribers with the whole entry`.
-- [ ] Existing `levelsPlugin.test.ts` cases (202 → 200, failure → one 500 → rebuild) pass unchanged.
-- [ ] Commit.
+- [x] Test `buildBoard queued resets a failed entry` and `buildBoard failed keeps the stage it stopped in` (hand cases).
+- [x] Test `buildBoard notifies subscribers with the whole entry`.
+- [x] Existing `levelsPlugin.test.ts` cases (202 → 200, failure → one 500 → rebuild) pass unchanged.
+- [x] Commit.
 
 ### Task 3: StepRow's leading slot gets one owner
 
@@ -109,23 +115,24 @@ export type BuildBoard = {
 **Contract:** the slot props become a union, so a row has the switch or caller content, never both:
 ```ts
 type StepRowLead =
-    | { readonly onEnable: (on: boolean) => void; readonly enableNote?: string | null; readonly lead?: never }
-    | { readonly lead?: ReactNode; readonly onEnable?: never; readonly enableNote?: never };
+    | { readonly onEnable: (on: boolean) => void; readonly lead?: never }
+    | { readonly lead?: ReactNode; readonly onEnable?: never };
 export type StepRowProps = StepRowLead & { /* label, enabled, open, idleNote, onToggle, reset…, children: unchanged */ };
 ```
 Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
-- [ ] No new test (a props-shape change; the compiler enforces it).
-- [ ] Render and prep rows look as before. Commit.
+- [x] No new test (a props-shape change; the compiler enforces it).
+- [x] Render and prep rows look as before (browser, Task 14).
+- [x] Commit.
 
 ### Task 4: CompactInfoTip renders in the top layer
 
 **Files:** `packages/shared/src/components/common/CompactInfoTip/CompactInfoTip.tsx` (modify), `CompactInfoTip.module.css` (modify)
 
-**Behaviour:** the tip is a `popover="manual"` element shown on the wrapper's pointer enter / focus-in and hidden on leave / focus-out / Escape, positioned with CSS anchor positioning (a per-instance `anchor-name` from `useId` as a `--*` custom property; `position-area` from `placement`/`align`; `position-try-fallbacks: flip-block`). Same look and props. Pattern to follow: `packages/explorer/src/components/FilterChart/FilterColourMenu/FilterColourMenu.module.css` (anchor) and skymap's `src/components/InfoTip/InfoTip.module.css` (fallback cells, `@starting-style` fade).
+**Behaviour:** the tip is a `popover="manual"` element shown on the wrapper's pointer enter / focus-in and hidden on leave / focus-out / Escape, a hovered tip also closes on Escape wherever focus is (a capture-phase document listener while open), positioned with CSS anchor positioning (a per-instance `anchor-name` from `useId` as a `--*` custom property; `anchor()` insets from `align`; above the control, `position-try-fallbacks: flip-block`). Same look and props. As landed: the deletion audit at `/feature-done` dropped `placement` and centre alignment (no caller set them); `align` is now required, `start` or `end`. Pattern to follow: `packages/explorer/src/components/FilterChart/FilterColourMenu/FilterColourMenu.module.css` (anchor) and skymap's `src/components/InfoTip/InfoTip.module.css` (fallback cells, `@starting-style` fade).
 
-- [ ] No unit test (no DOM env). In the browser: Slider's value tip looks as before; a tip on a control at the top edge of a scrolled `PanelContent` is not clipped. Screenshot both.
-- [ ] Commit.
+- [x] No unit test (no DOM env). In the browser (Task 14): Slider never used CompactInfoTip, so its own popover is untouched; checked a base-branch CompactInfoTip (Luminance's Filter select) instead; a tip on a control at the top edge of a scrolled `PanelContent` is not clipped. Screenshot both.
+- [x] Commit.
 
 ---
 
@@ -137,9 +144,9 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 **Contract:** `read(url: string, start: number, endInclusive: number, onRead?: (read: number) => void): Promise<Uint8Array>`; `read` is the bytes held across all parts, absolute; a retried part restarts its own count at 0.
 
-- [ ] Test `onRead ends at the range length` (multi-part read against the existing fake).
-- [ ] Test `onRead falls back when a part is retried, then reaches the length` (fake that fails one part once).
-- [ ] Commit.
+- [x] Test `onRead ends at the range length` (multi-part read against the existing fake).
+- [x] Test `onRead falls back when a part is retried, then reaches the length` (fake that fails one part once).
+- [x] Commit.
 
 ### Task 6: The build reports its stages · review: yes
 
@@ -149,9 +156,9 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 **Stage boundaries (in order):** `source` before the size/tail/tree reads; `read(0, total)` once the block is known, then the science read's `onRead`; `verify` before the MD5 (lz4 decode belongs to verify); `mask` before the saturation pass; `crop` before `cropCore`/`cutEdges`; `bin` before the pyramid (the disk write belongs to bin). Keep the one-buffer-per-frame memory rule in the function's header comment intact.
 
-- [ ] Test `buildCoaddLevels reports every stage in order` (recording reporter, `syntheticCoadd.ts`): `['source','verify','mask','crop','bin']`.
-- [ ] Test `buildCoaddLevels reports reads ending at the block size`.
-- [ ] Commit.
+- [x] Test `buildCoaddLevels reports every stage in order` (recording reporter, `syntheticCoadd.ts`): `['source','verify','mask','crop','bin']`.
+- [x] Test `buildCoaddLevels reports reads ending at the block size`.
+- [x] Commit.
 
 ### Task 7: The progress stream · review: yes
 
@@ -171,15 +178,15 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 `LevelRoute` gains `{ kind: 'progress' }`.
 
-- [ ] Test `parseLevelRoute reads /levels/progress`.
-- [ ] Test `progress snapshot says done for a cached coadd and idle for an unknown one` (harness with temp cache).
-- [ ] Test `progress streams a cold build's stages in order and its reads up to the total` (fake S3; collect events until `done`).
-- [ ] Test `progress answers 400 for a bad name`.
-- [ ] Commit.
+- [x] Test `parseLevelRoute reads /levels/progress`.
+- [x] Test `progress snapshot says done for a cached coadd and idle for an unknown one` (harness with temp cache).
+- [x] Test `progress streams a cold build's stages in order and its reads up to the total` (fake S3; collect events until `done`).
+- [x] Test `progress answers 400 for a bad name`.
+- [x] Commit.
 
 ### Task 8: Client progress source
 
-**Files:** `packages/explorer/src/@types/levels/BuildProgressSource.ts` (create), `packages/explorer/src/services/buildProgressSource/buildProgressSource.ts` (+ `.constants.ts`) (create), `packages/explorer/src/@types/store/SagaContext.ts` (modify), `packages/explorer/src/store/store.ts` (modify)
+**Files:** `packages/explorer/src/@types/levels/build/BuildProgressSource.ts` (create), `packages/explorer/src/services/buildProgressSource/buildProgressSource.ts` (+ `.constants.ts`) (create), `packages/explorer/src/@types/store/SagaContext.ts` (modify), `packages/explorer/src/store/store.ts` (modify)
 
 **Contract:**
 ```ts
@@ -188,22 +195,25 @@ export type BuildProgressSource = {
     whenSettled(fileSetName: string, signal: AbortSignal): Promise<void>; // resolves on phase done | failed
 };
 ```
-One `EventSource` per `subscribe`; `whenSettled` resolves from the latest subscription's events (or at once if already settled) and rejects on abort. `SagaContext.buildProgressSource: BuildProgressSource | null`, `import.meta.env.DEV ? createBuildProgressSource() : null` beside `levelSource`.
+One `EventSource` per `subscribe`; `whenSettled` resolves on a `done`/`failed` event that arrives after the call (one seen before is stale: the caller just got a 202) and rejects on abort; a settle during a poll's fetch round trip waits for the timer. `SagaContext.buildProgressSource: BuildProgressSource | null`, `import.meta.env.DEV ? createBuildProgressSource() : null` beside `levelSource`.
 
-- [ ] No unit test for the `EventSource` wrapper (no DOM env); covered by Tasks 10 and 14.
-- [ ] Commit.
+- [x] No unit test for the `EventSource` wrapper (no DOM env); covered by Tasks 10 and 14.
+- [x] Commit.
 
 ### Task 9: `builds` slice and the stage sums · review: yes
 
-**Files:** `packages/explorer/src/@types/store/BuildsState.ts`, `@types/levels/PrepStageProgress.ts`, `store/builds/{buildsSlice,actions,selectors}.ts`, `utils/levels/{stageFraction,prepStages,planCoadds}.ts` (create); `@types/store/RootState.ts`, `store/store.ts` (modify); tests `packages/explorer/tests/levels/{stageFraction,prepStages,planCoadds}.test.ts` (create)
+**Files:** `packages/explorer/src/@types/store/BuildsState.ts`, `@types/levels/build/PrepStageProgress.ts`, `store/builds/{buildsSlice,actions,selectors,builds.constants}.ts`, `utils/levels/{stageFraction,prepStages}.ts`, `utils/mosaic/planCoadds.ts` (create); `store/store.ts` (modify; `RootState` is inferred from it, so untouched); tests `packages/explorer/tests/levels/build/{stageFraction,prepStages}.test.ts`, `tests/mosaic/planCoadds.test.ts` (create); `tests/levels/levelSource.test.ts` moves to `tests/services/` (folder-size limit)
 
 **Contract:**
 ```ts
 export type BuildsState = Record<string, CoaddBuild>; // keys: the watched coadds
-// actions: buildsWatched(fileSetNames: string[]) → one idle entry each, replacing the slice; buildArrived(CoaddBuild) → replaces one entry, ignored if not watched
+// actions: buildsWatched(fileSetNames: string[]) → keeps the entry of a name still watched, an idle entry for a new one, drops the rest; buildArrived(CoaddBuild) → replaces one entry, ignored if not watched
 export type PrepStageProgress = {
-    stage: BuildStage; fraction: number; status: 'pending' | 'running' | 'done' | 'failed';
-    coaddsPast: number; coaddsTotal: number; read: number; total: number; reason: string | null;
+    stage: BuildStage; fraction: number; status: ProgressStatus;
+    coaddsPast: number; coaddsTotal: number; read: number; total: number;
+    sizesKnown: boolean; // every build done or with total > 0 (a cached coadd is done with total 0)
+    coaddsFailed: number; // builds that failed at this stage (stage null counts as source)
+    reason: string | null; // the first failure's
 };
 export function stageFraction(build: CoaddBuild, stage: BuildStage): number;
 export function prepStages(builds: CoaddBuild[]): PrepStageProgress[] | null; // null for []
@@ -213,23 +223,23 @@ export const selectPrepStages: (state: RootState) => PrepStageProgress[] | null;
 
 **Rules:** `stageFraction` = 1 when `phase === 'done'` or the build's `stage` comes after this one in `BUILD_STAGES`; `read / total` when running this stage and it is `source` (0 when `total` is 0); else 0 (failed at this stage → 0). `fraction` = mean of `stageFraction` over builds. `coaddsPast` = builds with fraction 1 for the stage. `read`/`total` = sums over builds (Source tooltip). `status`: any build failed with `stage` = this → `failed`; else `fraction === 1` → `done`; else any build running this stage → `running`; else `pending`. `reason`: the first failed build's reason at this stage.
 
-- [ ] Test `stageFraction is 1 past a stage, a byte fraction in source, 0 before` (hand cases incl. `total` 0).
-- [ ] Test `prepStages averages over coadds and marks a stage done only at 1` (one done + one at 50 % source → source 0.75, verify 0.5).
-- [ ] Test `prepStages marks a stage failed and carries the reason`.
-- [ ] Test `prepStages is null for no coadds`.
-- [ ] Test `planCoadds dedupes a coadd two tiles share`.
-- [ ] Commit.
+- [x] Test `stageFraction is 1 past a stage, a byte fraction in source, 0 before` (hand cases incl. `total` 0).
+- [x] Test `prepStages averages over coadds and marks a stage done only at 1` (one done + one at 50 % source → source 0.75, verify 0.5).
+- [x] Test `prepStages marks a stage failed and carries the reason`.
+- [x] Test `prepStages is null for no coadds`.
+- [x] Test `planCoadds dedupes a coadd two tiles share`.
+- [x] Commit.
 
 ### Task 10: `followBuildsSaga`, forked per scene · review: yes
 
-**Files:** `packages/explorer/src/store/builds/followBuildsSaga.ts` (create), `packages/explorer/src/store/mosaic/mosaicSaga/showPlanSaga.ts` (modify), root saga only if sagas register by slice (check `rootSaga`), `packages/explorer/tests/sagas/followBuildsSaga.test.ts` (create)
+**Files:** `packages/explorer/src/store/builds/followBuildsSaga.ts` (create), `packages/explorer/src/store/mosaic/mosaicSaga/showPlanSaga.ts` (modify), root saga only if sagas register by slice (check `rootSaga`), `packages/explorer/tests/store/followBuildsSaga.test.ts` (create; `tests/sagas/` is at the folder-size limit), `tests/sagas/mosaicSaga.test.ts` (modify)
 
 **Behaviour:** `followBuildsSaga(coadds: string[])` puts `buildsWatched(coadds)`; with names and a non-null `buildProgressSource` it subscribes through an `eventChannel`, puts each `buildArrived`, and unsubscribes in `finally` (cancellation). `showPlanSaga` forks it first thing for every plan: names = `planCoadds(plan)` fileSetNames when the plan streams floats and `levelSource` exists, else `[]` (so capped, empty and previews-only scenes clear the slice). `mosaicSaga`'s cancel of the run closes the stream.
 
-- [ ] Test `followBuildsSaga watches the plan's coadds and forwards events` (fake source: emit two events → two `buildArrived`).
-- [ ] Test `cancelling followBuildsSaga unsubscribes` (fake source records the unsubscribe).
-- [ ] Test `a previews-only scene watches nothing` (through `showPlanSaga` with the existing mosaic saga harness, `buildsWatched([])`).
-- [ ] Commit.
+- [x] Test `followBuildsSaga watches the plan's coadds and forwards events` (fake source: emit two events → two `buildArrived`).
+- [x] Test `cancelling followBuildsSaga unsubscribes` (fake source records the unsubscribe).
+- [x] Test `a previews-only scene watches nothing` (through `showPlanSaga` with the existing mosaic saga harness, `buildsWatched([])`).
+- [x] Commit.
 
 ### Task 11: The manifest wait ends on settled
 
@@ -237,8 +247,8 @@ export const selectPrepStages: (state: RootState) => PrepStageProgress[] | null;
 
 **Contract:** `createLevelSource(fetcher = fetch, settled?: (fileSetName: string, signal: AbortSignal) => Promise<void>)`; between 202 polls the wait is `race(timer(backoff), settled(fileSetName))`, the timer unchanged as the fallback.
 
-- [ ] Test `manifest polls again as soon as settled resolves` (fake fetcher 202 then 200; `settled` resolves before the backoff → the second fetch happens before the timer).
-- [ ] Commit.
+- [x] Test `manifest polls again as soon as settled resolves` (fake fetcher 202 then 200; `settled` resolves before the backoff → the second fetch happens before the timer).
+- [x] Commit.
 
 ### Task 12: `ProgressRing` (shared)
 
@@ -248,20 +258,21 @@ export const selectPrepStages: (state: RootState) => PrepStageProgress[] | null;
 ```ts
 export type ProgressRingProps = {
     readonly fraction: number; // 0–1
-    readonly status: 'pending' | 'running' | 'done' | 'failed';
+    readonly status: ProgressStatus; // shared/@types/progress/ProgressStatus: 'pending' | 'running' | 'done' | 'failed'
+    readonly name: string;     // aria-label: what is progressing, e.g. the step's label
     readonly label: string;    // aria-valuetext, e.g. the tooltip text
 };
 ```
-**Look and behaviour:** SVG track + arc, as tall as the step switch; the arc's `stroke-dashoffset` reads `--progress` (set via `style` as a custom property) and transitions over `--duration-base`, none under `prefers-reduced-motion`. `done`: arc replaced by a small check in `--color-status-good`, faded in. `failed`: "!" in `--color-status-bad`. `pending`: track only. `role="progressbar"`, `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow={Math.round(fraction * 100)}`, `aria-valuetext={label}`, `tabIndex={0}`, visible `:focus-visible` ring. Tokens only.
+**Look and behaviour:** SVG track + arc, 16 px (the switch's height), its hover and tap target grown to 24 px; the arc's `stroke-dashoffset` reads `--progress` (set via `style` as a custom property) and transitions over `--duration-base`, none under `prefers-reduced-motion`. `done`: arc replaced by a small check in `--color-status-good`, faded in. `failed`: "!" in `--color-status-bad`. `pending`: track only. `role="progressbar"`, `aria-label={name}`, `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow={Math.round(fraction * 100)}`, `aria-valuetext={label}`, `tabIndex={0}`, visible `:focus-visible` ring. Tokens only.
 
-- [ ] No unit test (presentational, no DOM env); checked in Task 14.
-- [ ] Commit.
+- [x] No unit test (presentational, no DOM env); checked in Task 14.
+- [x] Commit.
 
 ### Task 13: Rings in the Prepare rows; footer copy
 
-**Files:** `packages/explorer/src/utils/levels/prepTipText.ts` (create), `packages/explorer/tests/levels/prepTipText.test.ts` (create), `components/processingRecipe/StepEditor/StepEditor.tsx` (modify), `components/containers/StepEditorContainer.tsx` (modify), `components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts` (modify)
+**Files:** `packages/explorer/src/utils/levels/build/{prepTipText,prepTipText.constants}.ts` (create), `packages/explorer/tests/levels/build/prepTipText.test.ts` (create), `components/processingRecipe/PrepRing/PrepRing.tsx` (create), `components/processingRecipe/StepEditor/StepEditor.tsx` (modify), `components/containers/StepEditorContainer.tsx` (modify), `components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts` (modify)
 
-**Contract:** `prepTipText(p: PrepStageProgress): string`; StepEditor prop `prepStages: PrepStageProgress[] | null` (container: `useAppSelector(selectPrepStages)`); each prep row gets `lead={<CompactInfoTip label={text}><ProgressRing … label={text} /></CompactInfoTip>}` when non-null, nothing otherwise.
+**Contract:** `prepTipText(p: PrepStageProgress): string`; StepEditor prop `prepStages: PrepStageProgress[] | null` (container: `useAppSelector(selectPrepStages)`); each prep row gets `lead={<PrepRing progress name={PREP_LABELS[stage]} />}` when non-null, nothing otherwise. `PrepRing` builds the text once and renders a `CompactInfoTip` (`align="start"`) around a `ProgressRing`.
 
 **Tip text (hand-checked in tests; MB = bytes / 1e6, one decimal under 10, else whole):**
 - source, all totals known: `120 of 340 MB · 3 of 12 coadds`
@@ -272,17 +283,17 @@ export type ProgressRingProps = {
 
 Footer: `loadingText` → `Drawing ${done} of ${total} tiles · previews shown`; `PROGRESS_LABEL` → `Drawing tiles`. `RETRY_LABEL` stays.
 
-- [ ] Tests for each tip-text case above.
-- [ ] Commit.
+- [x] Tests for each tip-text case above.
+- [x] Commit.
 
 ### Task 14: Browser check
 
 **Files:** none (scratch script in the session scratchpad)
 
-- [ ] At 1728 and 400, with an area selected, screenshot: a cold area mid-download (Source arc partial, tooltip with MB), all done (five checks), a cached area (checks at once), a failure (point a coadd at a missing file via a fake, or note if unreachable), previews-only (more than 16 skycells: no rings), the tooltip on the Source row with the step list scrolled (not clipped).
-- [ ] Keyboard: Tab reaches each ring and shows its tip; Escape hides it.
-- [ ] Reduced motion: the arc jumps without transition.
-- [ ] The image appears within about a second of the last check (the settled wake-up).
+- [x] At 1728 and 400, with an area selected, screenshot: a cold area mid-download (Source arc partial, tooltip with MB), all done (five checks), a cached area (checks at once), a failure (point a coadd at a missing file via a fake, or note if unreachable — unreachable: the live dev server has no fake, so the "!" state is unshot), previews-only (more than 16 skycells: no rings), the tooltip on the Source row with the step list scrolled (not clipped).
+- [x] Keyboard: Tab reaches each ring and shows its tip; Escape hides it.
+- [x] Reduced motion: the arc jumps without transition.
+- [x] The image appears within about a second of the last check (the settled wake-up).
 
 ## Definition of Done
 

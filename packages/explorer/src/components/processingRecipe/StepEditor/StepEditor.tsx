@@ -6,18 +6,21 @@
 
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { BUILD_STAGES } from '@roman-explorer/data/devServer/levels.constants';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
 import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
+import type { PrepStageProgress } from '../../../@types/levels/build/PrepStageProgress';
 import type { MeasuredRange } from '../../../@types/processingRecipe/MeasuredRange';
 import {
-    PREP_ROWS,
+    PREP_LABELS,
     STEP_KINDS,
     STEP_REGISTRY,
 } from '../../../processingRecipes/processingRecipes.constants';
 import { stepChanged } from '../../../utils/processingRecipe/steps/stepChanged';
+import PrepRing from '../PrepRing/PrepRing';
 import StepFields from '../StepFields/StepFields';
 import StepRow from '../StepRow/StepRow';
 import { PREPARE_HEADING, RENDER_HEADING } from './StepEditor.constants';
@@ -38,6 +41,8 @@ export type StepEditorProps = {
     readonly idles: Partial<Record<StepKind, string>>;
     /** Steps the recipe makes inert (a colour map's Combine, Luminance, Balance): no row, their values kept. */
     readonly hidden: StepKind[];
+    /** The selected area's progress per Prepare step; null where nothing is prepared for it: no rings. */
+    readonly prepStages: PrepStageProgress[] | null;
     readonly onEnable: (kind: StepKind, on: boolean) => void;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
@@ -56,6 +61,7 @@ function StepEditor({
     sigmaAvailable,
     idles,
     hidden,
+    prepStages,
     onEnable,
     onField,
     onFilterNumber,
@@ -68,9 +74,20 @@ function StepEditor({
             <h3 className={styles.heading}>
                 <span className={styles.headingText}>{PREPARE_HEADING}</span>
             </h3>
-            {PREP_ROWS.map((label) => (
-                <StepRow key={label} label={label} enabled open={false} />
-            ))}
+            {BUILD_STAGES.map((stage) => {
+                const progress = prepStages?.find((p) => p.stage === stage);
+                return (
+                    <StepRow
+                        key={stage}
+                        label={PREP_LABELS[stage]}
+                        enabled
+                        open={false}
+                        lead={
+                            progress && <PrepRing progress={progress} name={PREP_LABELS[stage]} />
+                        }
+                    />
+                );
+            })}
             <h3 className={styles.heading}>
                 <span className={styles.headingText}>{RENDER_HEADING}</span>
             </h3>

@@ -1,6 +1,6 @@
 /**
- * StepRow — one step in the step editor: an on/off switch (an empty slot for a step that is always
- * on), its label, and its fields, which expand while open. Escape closes an open row
+ * StepRow — one step in the step editor: a leading slot (the step's on/off switch, or the caller's
+ * content such as a progress ring; empty for a step that is always on), its label, and its fields, which expand while open. Escape closes an open row
  * before the section around it sees the key, and focus returns to the row's toggle so the next key
  * still works. An opened row scrolls into the panel's view once expanded, so its fields
  * never open below the fold. Reset sits over the toggle's middle column, a sibling and not a child (a
@@ -18,8 +18,13 @@ import styles from './StepRow.module.css';
 /**
  * Props of one step's row in the step editor.
  * `children` are the step's fields: mounted while given, so closing animates; shown while `open`.
+ * The leading slot has one owner: the step's switch (`onEnable`) or the caller's content (`lead`,
+ * e.g. a progress ring), never both. Neither: the slot stays empty, the step always on.
  */
-export type StepRowProps = {
+export type StepRowProps = (
+    | { readonly onEnable: (on: boolean) => void; readonly lead?: never }
+    | { readonly lead?: ReactNode; readonly onEnable?: never }
+) & {
     readonly label: string;
     readonly enabled: boolean;
     readonly open: boolean;
@@ -27,8 +32,6 @@ export type StepRowProps = {
     readonly idleNote?: string;
     /** Absent when there is nothing to edit: a step with no fields. */
     readonly onToggle?: () => void;
-    /** Absent for a step that is always on (a required step, the fixed prep): no switch shows. */
-    readonly onEnable?: (on: boolean) => void;
     /** Absent for a step with nothing to reset (no fields, the fixed prep): no reset shows. */
     readonly onReset?: () => void;
     /** A reset would change the step; the reset is disabled otherwise. */
@@ -43,6 +46,7 @@ function StepRow({
     idleNote,
     onToggle,
     onEnable,
+    lead,
     onReset,
     changed = false,
     children,
@@ -102,7 +106,7 @@ function StepRow({
                 </label>
             ) : (
                 <span className={styles.mark}>
-                    <span className={styles.unseen}>{REQUIRED_LABEL}</span>
+                    {lead ?? <span className={styles.unseen}>{REQUIRED_LABEL}</span>}
                 </span>
             )}
             {onToggle ? (

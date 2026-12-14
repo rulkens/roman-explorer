@@ -36,3 +36,8 @@ test('the manifest, a chunk and the edges paths parse', () => {
     });
     expect(parseLevelRoute(`${base}/edges`)).toEqual({ kind: 'edges', coadd });
 });
+
+test('parseLevelRoute reads /levels/progress', () => {
+    expect(parseLevelRoute('/levels/progress')).toEqual({ kind: 'progress' });
+    expect(parseLevelRoute('/levels/progress/extra')).toBeNull();
+});

@@ -12,7 +12,7 @@
     border-block-start: 1px solid var(--border-divider);
 }
 
-/* The switch is 16 px tall; the label around it is the 24 px target. An always-on step leaves it empty. */
+/* The leading slot holds the 16 px switch or the caller's content (a ring); the 24 px box is the target. An always-on step leaves it empty. */
 .mark {
     position: relative;
     display: inline-grid;

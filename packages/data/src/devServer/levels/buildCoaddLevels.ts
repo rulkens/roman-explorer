@@ -1,5 +1,6 @@
 import type { BlockHeader } from '../../@types/asdf/BlockHeader';
 import type { BuildLogger } from '../../@types/devServer/BuildLogger';
+import type { BuildReporter } from '../../@types/devServer/BuildReporter';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoreAndEdges } from '../../@types/devServer/CoreAndEdges';
@@ -80,8 +81,15 @@ async function readFull(
     reader: RangeReader,
     block: SourceBlock,
     logger: BuildLogger,
+    report: BuildReporter,
 ): Promise<LevelImage> {
-    return decodeSource(await reader.read(block.url, block.start, block.end - 1), block, logger);
+    const total = block.end - block.start;
+    report.read(0, total);
+    const bytes = await reader.read(block.url, block.start, block.end - 1, (read) =>
+        report.read(read, total),
+    );
+    report.stage('verify');
+    return decodeSource(bytes, block, logger);
 }
 
 /**
@@ -93,9 +101,12 @@ async function readSource(
     reader: RangeReader,
     block: SourceBlock,
     logger: BuildLogger,
+    report: BuildReporter,
 ): Promise<CoreAndEdges> {
-    const full = await readFull(reader, block, logger);
+    const full = await readFull(reader, block, logger, report);
+    report.stage('mask');
     for (const p of saturatedPixels(full)) full.data[p] = Infinity;
+    report.stage('crop');
     return { core: cropCore(full, CROP_PX), edges: cutEdges(full, OVERLAP_PX, EDGE_BIN) };
 }
 
@@ -104,7 +115,8 @@ async function readSource(
  * Each level's σ is measured on its own pixels: drizzle correlates neighbours, so σ_0 / 2^k
  * would come out too small.
  */
-function pyramidOf(source: CoreAndEdges, fileSetName: string) {
+function pyramidOf(source: CoreAndEdges, fileSetName: string, report: BuildReporter) {
+    report.stage('bin');
     const chunks: LevelChunk[] = [];
     const sigma: SigmaGrid = { cells: SIGMA_GRID, levels: [] };
     let sigmaMs = 0;
@@ -129,14 +141,17 @@ function pyramidOf(source: CoreAndEdges, fileSetName: string) {
  * argument slot keeps it for `pyramidOf`'s run.
  * The block runs to the next one's offset, or to the file end when it is the last (the extra
  * index bytes are cut off by `usedSize`).
+ * `report` hears each stage as it starts; `bin` runs on through the disk write.
  */
 export async function buildCoaddLevels(
     coadd: CoaddRef,
     reader: RangeReader,
     store: LevelStore,
     logger: BuildLogger,
+    report: BuildReporter,
 ): Promise<LevelManifest> {
     const { program, fileSetName } = coadd;
+    report.stage('source');
     const url = `${COADD_BASE_URL}/${program}/L3/${fileSetName}_coadd.asdf`;
     const size = await reader.size(url);
     const offsets = parseBlockIndex(
@@ -160,8 +175,9 @@ export async function buildCoaddLevels(
         shape: tree.shape,
     };
     const { edges, chunks, histogram, sigma, sigmaMs } = pyramidOf(
-        await readSource(reader, block, logger),
+        await readSource(reader, block, logger, report),
         fileSetName,
+        report,
     );
     logger.info(`levels: ${fileSetName} σ grids ${sigmaMs.toFixed(0)} ms`);
     const manifest: LevelManifest = {

@@ -137,3 +137,36 @@ test('a 404 is not retried', async () => {
     await expect(createHttpRangeReader(0).read(URL_, 0, THREE_PARTS)).rejects.toThrow(/HTTP 404/);
     expect(requests).toHaveLength(3);
 });
+
+test('onRead ends at the range length', async () => {
+    fakeFetch();
+    const reads: number[] = [];
+    await createHttpRangeReader(0).read(URL_, 0, THREE_PARTS, (read) => reads.push(read));
+    expect(reads.at(-1)).toBe(THREE_PARTS + 1);
+});
+
+/** Half the part's bytes, then a network error mid-body (queued chunks would be lost to an immediate error). */
+function breaksMidway(bytes: Uint8Array<ArrayBuffer>): Response {
+    let sent = false;
+    const body = new ReadableStream<Uint8Array>({
+        pull(controller) {
+            if (sent) return controller.error(new TypeError('terminated'));
+            sent = true;
+            controller.enqueue(bytes.subarray(0, bytes.length / 2));
+        },
+    });
+    return new Response(body, { status: 206 });
+}
+
+test('onRead falls back when a part is retried, then reaches the length', async () => {
+    let broken = false;
+    fakeFetch((start, bytes) => {
+        if (broken || start !== RANGE_PART_MIN_BYTES) return bytes;
+        broken = true;
+        return breaksMidway(bytes);
+    });
+    const reads: number[] = [];
+    await createHttpRangeReader(0).read(URL_, 0, THREE_PARTS, (read) => reads.push(read));
+    expect(reads.some((read, i) => read < reads[i - 1])).toBe(true);
+    expect(reads.at(-1)).toBe(THREE_PARTS + 1);
+});
