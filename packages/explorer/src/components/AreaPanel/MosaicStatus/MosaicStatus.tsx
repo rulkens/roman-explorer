@@ -61,7 +61,7 @@ function MosaicStatus({ mosaic, skycellCount, onRetry, onRestart }: MosaicStatus
     // Nothing to show renders nothing, so the panel's footer collapses (PanelFooter hides when empty).
     // Counter and bar exist only while a build runs: once it ends, an empty row and an invisible bar
     // would leave dead space above the notes, so the footer shrinks once at the end. Each note is its
-    // own line. The counter changes up to 64 times a build, so it is not a live region: the bar
+    // own line. The counter changes many times a build, so it is not a live region: the bar
     // carries progress, status speaks the note.
     if (!loading && notes.length === 0) return null;
     return (
