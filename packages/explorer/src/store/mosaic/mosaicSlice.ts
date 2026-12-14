@@ -1,5 +1,5 @@
 import { createSlice } from '@reduxjs/toolkit';
-import type { PayloadAction } from '@reduxjs/toolkit';
+import type { Draft, PayloadAction } from '@reduxjs/toolkit';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { BackgroundPlane } from '../../@types/mosaic/BackgroundPlane';
 import type { MeasuredPools } from '../../@types/mosaic/MeasuredPools';
@@ -51,9 +51,8 @@ export const mosaicSlice = createSlice({
         gpuStatusChanged(state, action: PayloadAction<GpuStatus>) {
             state.gpu = action.payload;
         },
-        // A new state, not a draft write: the histogram's readonly arrays do not fit immer's mutable draft type.
-        histogramMeasured(state, action: PayloadAction<OutputHistogram>): MosaicState {
-            return { ...state, histogram: action.payload };
+        histogramMeasured(state, action: PayloadAction<OutputHistogram>) {
+            state.histogram = action.payload as Draft<OutputHistogram>; // immer's castDraft: readonly arrays in a draft
         },
         clipInspectSet(state, action: PayloadAction<ClipInspect>) {
             state.clipInspect = action.payload;
