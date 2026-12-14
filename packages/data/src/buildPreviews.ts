@@ -4,6 +4,7 @@
  * regions; no name builds all. `--shard=k/n` builds only every n-th pair (offset k), so n processes
  * can share the work. A coadd whose set already holds L3 is skipped, so a rerun carries on.
  * Order: `build-previews`, then `build-index`, then `npm run seed`: the seed records only what is on disk.
+ * After a LEVEL_MANIFEST_VERSION bump, run all three again: older sets read as absent until rebuilt.
  */
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';

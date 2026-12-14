@@ -34,7 +34,8 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     const overlay = yield* contextSaga('mosaicOverlay');
     const levelSource = yield* contextSaga('levelSource');
     const streams = Boolean(overlay && levelSource);
-    // A preview scene reads levels already built, and may hold more coadds than the progress stream takes.
+    // A preview scene expects build-previews to have built its levels (a seed older than a
+    // LEVEL_MANIFEST_VERSION bump breaks that), and may hold more coadds than the progress stream takes.
     const builds = streams && plan.status === 'ok' && plan.finestLevel === 0;
     const watched = builds ? planCoadds(plan).map(({ fileSetName }) => fileSetName) : [];
     yield fork(followBuildsSaga, watched);
