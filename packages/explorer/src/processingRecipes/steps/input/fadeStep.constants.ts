@@ -1,6 +1,7 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
 export const FADE_STEP: StepDef<'fade'> = {
+    type: 'input',
     required: false,
     label: 'Fade',
     defaults: { kind: 'fade', k: 2 },

@@ -8,6 +8,7 @@ export const IDENTITY_CURVE = Array.from({ length: CURVE_KNOTS }, (_, k) => k / 
 export const CURVE_KNOT_DECIMALS = 3;
 
 export const TONE_STEP: StepDef<'tone'> = {
+    type: 'finish',
     required: false,
     label: 'Tone',
     defaults: { kind: 'tone', contrast: 1, curve: IDENTITY_CURVE },

@@ -1,6 +1,7 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
 export const CHROMA_STEP: StepDef<'chroma'> = {
+    type: 'colour',
     required: false,
     label: 'Colour noise',
     defaults: { kind: 'chroma', radius: 1.5, fade: 0 },

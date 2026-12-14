@@ -6,6 +6,7 @@ import { LOOK_MACROS } from '../../look.constants';
 const NEUTRAL_TRIM = 0;
 
 export const LOOK_STEP: StepDef<'look'> = {
+    type: 'quick',
     required: true,
     label: 'Look',
     defaults: {

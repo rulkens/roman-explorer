@@ -1,6 +1,7 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
 export const COMBINE_STEP: StepDef<'combine'> = {
+    type: 'colour',
     required: true,
     label: 'Combine',
     defaults: { kind: 'combine', mode: 'lupton' },

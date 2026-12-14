@@ -1,6 +1,7 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
 export const GRADIENT_STEP: StepDef<'gradient'> = {
+    type: 'input',
     required: false,
     label: 'Flatten gradient',
     defaults: { kind: 'gradient' },

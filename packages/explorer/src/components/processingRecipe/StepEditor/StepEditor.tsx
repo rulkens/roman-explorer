@@ -1,11 +1,11 @@
 /**
  * StepEditor — the processing recipe's steps in run order: the fixed prep, always on, then each render step
- * from the registry, less those the recipe makes inert (`hidden`). One row is open at a time, the look's at first,
- * showing that step's fields; a step switched off opens too, its fields muted, so it can be set up before it is
- * switched on.
+ * from the registry under its type's heading, less those the recipe makes inert (`hidden`). One row is open
+ * at a time, the look's at first, showing that step's fields; a step switched off opens too, its fields
+ * muted, so it can be set up before it is switched on.
  */
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BUILD_STAGES } from '@roman-explorer/data/devServer/levels.constants';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
@@ -24,7 +24,13 @@ import { stepChanged } from '../../../utils/processingRecipe/steps/stepChanged';
 import PrepRing from '../PrepRing/PrepRing';
 import StepFields from '../StepFields/StepFields';
 import StepRow from '../StepRow/StepRow';
-import { OPENED_FIRST, PREPARE_HEADING, RENDER_HEADING } from './StepEditor.constants';
+import {
+    OPENED_FIRST,
+    PREPARE_HEADING,
+    RENDER_HEADING,
+    STEP_TYPE_HEADINGS,
+    STEP_TYPES,
+} from './StepEditor.constants';
 import styles from './StepEditor.module.css';
 
 /**
@@ -69,6 +75,40 @@ function StepEditor({
     onReset,
 }: StepEditorProps): ReactNode {
     const [openKind, setOpenKind] = useState<StepKind | null>(OPENED_FIRST);
+    const visible = STEP_KINDS.filter((kind) => !hidden.includes(kind));
+    const renderStep = (kind: StepKind): ReactNode => {
+        const { label, required, fields: specs } = STEP_REGISTRY[kind];
+        const step = steps.find((s) => s.kind === kind);
+        const enabled = step?.enabled ?? false;
+        const editable = step !== undefined && specs.length > 0;
+        const open = editable && openKind === kind;
+        return (
+            <StepRow
+                key={kind}
+                label={label}
+                enabled={enabled}
+                open={open}
+                idleNote={idles[kind]}
+                onToggle={editable ? () => setOpenKind(open ? null : kind) : undefined}
+                onEnable={required ? undefined : (on) => onEnable(kind, on)}
+                onReset={specs.length > 0 ? () => onReset(kind) : undefined}
+                changed={step !== undefined && stepChanged(step, source)}
+            >
+                {editable && (
+                    <StepFields
+                        step={step}
+                        filters={filters}
+                        measured={measured}
+                        sigmaAvailable={sigmaAvailable}
+                        idle={idles[kind] !== undefined}
+                        muted={!enabled}
+                        onField={onField}
+                        onFilterNumber={onFilterNumber}
+                    />
+                )}
+            </StepRow>
+        );
+    };
 
     return (
         <div className={styles.root}>
@@ -92,37 +132,18 @@ function StepEditor({
             <h3 className={styles.heading}>
                 <span className={styles.headingText}>{RENDER_HEADING}</span>
             </h3>
-            {STEP_KINDS.filter((kind) => !hidden.includes(kind)).map((kind) => {
-                const { label, required, fields: specs } = STEP_REGISTRY[kind];
-                const step = steps.find((s) => s.kind === kind);
-                const enabled = step?.enabled ?? false;
-                const editable = step !== undefined && specs.length > 0;
-                const open = editable && openKind === kind;
+            {STEP_TYPES.map((type) => {
+                const kinds = visible.filter((kind) => STEP_REGISTRY[kind].type === type);
+                const heading = STEP_TYPE_HEADINGS[type];
                 return (
-                    <StepRow
-                        key={kind}
-                        label={label}
-                        enabled={enabled}
-                        open={open}
-                        idleNote={idles[kind]}
-                        onToggle={editable ? () => setOpenKind(open ? null : kind) : undefined}
-                        onEnable={required ? undefined : (on) => onEnable(kind, on)}
-                        onReset={specs.length > 0 ? () => onReset(kind) : undefined}
-                        changed={step !== undefined && stepChanged(step, source)}
-                    >
-                        {editable && (
-                            <StepFields
-                                step={step}
-                                filters={filters}
-                                measured={measured}
-                                sigmaAvailable={sigmaAvailable}
-                                idle={idles[kind] !== undefined}
-                                muted={!enabled}
-                                onField={onField}
-                                onFilterNumber={onFilterNumber}
-                            />
+                    <Fragment key={type}>
+                        {heading && kinds.length > 0 && (
+                            <h4 className={styles.subheading}>
+                                <span className={styles.headingText}>{heading}</span>
+                            </h4>
                         )}
-                    </StepRow>
+                        {kinds.map(renderStep)}
+                    </Fragment>
                 );
             })}
         </div>

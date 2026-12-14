@@ -3,6 +3,7 @@ import { IMAGING_FILTERS } from '../../../utils/filters/filters.constants';
 import { widestFilter } from '../../../utils/filters/widestFilter';
 
 export const LUMINANCE_STEP: StepDef<'luminance'> = {
+    type: 'colour',
     required: false,
     label: 'Luminance',
     defaults: { kind: 'luminance', filter: 'mix', amount: 1 },

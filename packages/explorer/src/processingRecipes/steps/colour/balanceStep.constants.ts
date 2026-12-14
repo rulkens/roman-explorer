@@ -1,6 +1,7 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
 export const BALANCE_STEP: StepDef<'balance'> = {
+    type: 'colour',
     required: false,
     label: 'Balance',
     defaults: { kind: 'balance' },
