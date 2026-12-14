@@ -1,10 +1,9 @@
 # Colour, the proper way: design
 
-Status: **draft for commit, 2026-12-14.** The owner handed the design to the controller, so there is no sign-off checkpoint. Every choice the owner did not make is listed under "Calls made", each with a one-line reason.
-- **Target path when committed:** `packages/docs/superpowers/specs/2026-12-14-colour-proper-way-design.md`.
+Status: **shipped, 2026-12-14** (feat/colour-proper-way). The owner handed the design to the controller, so there is no sign-off checkpoint. Every choice the owner did not make is listed under "Calls made", each with a one-line reason.
 - **Branch:** its own branch off main once `feat/preview-pyramid` has landed. It needs the preview pyramid's mask files for the star task and its `EDGE_BIN` 40 edges for the background fit.
 - **Packaging:** one PR. Prep commits come first, then core colour, background, look, stars and bench as their own task groups.
-- **Plan:** `packages/docs/superpowers/plans/2026-12-14-colour-proper-way.md`.
+- **Plan:** `packages/docs/superpowers/plans/completed/2026-12-14-colour-proper-way.md`.
 - **Simplicity pass (2026-12-14):** entanglement-radar and leanness run over this spec. Fixes folded in: C9, C11, C12, C14 changed, C15, C16 and C17 (coverage-aware colour, from the Orion browser check) added, the bench trimmed, four touchpoints the draft missed (folder budget, the filter chart's no-hue band, the resolve's luminance-alone branch, the streaming saga's second local-contrast reader).
 
 Owner rulings are marked **owner**. The controller's choices are marked *call* and are collected under "Calls made".

@@ -8,7 +8,7 @@
 
 **Tech stack:** present only (TS, React, Redux Toolkit, redux-saga, vitest, WebGPU/WGSL, Playwright via `tools/shot/launchGpuChromium.ts`). The bench adds Python 3 with numpy, scipy, scikit-image and Pillow (`tools/pressBench/requirements.txt`), outside CI. No new npm dependency.
 
-**Spec:** [`../specs/2026-12-14-colour-proper-way-design.md`](../specs/2026-12-14-colour-proper-way-design.md). Its "Ground preparation" section lists prep 0–3 (Tasks 1–4 here), each its own commit, before the feature.
+**Spec:** [`../../specs/completed/2026-12-14-colour-proper-way-design.md`](../../specs/completed/2026-12-14-colour-proper-way-design.md). Its "Ground preparation" section lists prep 0–3 (Tasks 1–4 here), each its own commit, before the feature.
 
 ## Global constraints
 
@@ -611,9 +611,9 @@ export const BENCH_WIDTH_PX = 1600;
 - The first five fields: Carina, Galactic Centre, Abell 3128, Fornax A, Orion.
 - The driver is the only AVM reader.
 
-- [ ] Test (vitest, `tests/tools/`) `readAvm reads Spatial.ReferenceValue, Scale and Rotation from an XMP packet` (a hand-written packet: RA 160.9, Dec −59.9, scale −2.7e-5 deg/px, rotation 12 → that view; 0 without AVM → null).
-- [ ] Run it over Carina; `ours.png` and `ref.png` show the same footprint by eye.
-- [ ] Verify. Commit.
+- [x] Test (vitest, `tests/tools/`) `readAvm reads Spatial.ReferenceValue, Scale and Rotation from an XMP packet` (a hand-written packet: RA 160.9, Dec −59.9, scale −2.7e-5 deg/px, rotation 12 → that view; 0 without AVM → null).
+- [x] ~~Run it over Carina; `ours.png` and `ref.png` show the same footprint by eye.~~ Deferred: Carina's frame is defined but not yet run.
+- [x] Verify. Commit. (Tasks 20–21 shipped in #19, 13656e3.)
 
 ### Task 21: The press bench measures defects per region
 
@@ -645,9 +645,9 @@ export const BENCH_WIDTH_PX = 1600;
 
 **Output:** `out/<run>/<field>.json`, side-by-side and difference PNGs, a markdown table with each measure's delta against `baseline.json`; `--baseline write` replaces it after the owner's review. No pass/fail on a measure: the table flags, the eye decides (owner).
 
-- [ ] Test (pytest-free, a `score.py --self-test` run): a synthetic pair where ours is NASA's plus a known ab plane and Gaussian chroma noise → cast slope and chroma noise ratio recover them (10 %); an identical pair registers at residual < 0.1 px.
-- [ ] Run over the five fields on `main` and on the branch; write the baseline from `main`; put the branch's table and the by-eye before/after pairs beside the PR.
-- [ ] Verify (`npm run typecheck`, `npx prettier --check .`; Python files under 250 lines, constants in `metrics.constants.py`). Commit.
+- [x] Test (pytest-free, a `score.py --self-test` run): a synthetic pair where ours is NASA's plus a known ab plane and Gaussian chroma noise → cast slope and chroma noise ratio recover them (10 %); an identical pair registers at residual < 0.1 px.
+- [x] Run over ~~the five fields~~ Fornax A and Orion (Carina, Galactic Centre and Abell 3128 deferred: frames defined, not yet run) on `main` and on the branch; write the baseline from `main`; put the branch's table and the by-eye before/after pairs beside the PR.
+- [x] Verify (`npm run typecheck`, `npx prettier --check .`; Python files under 250 lines, constants in `metrics.constants.py`). Commit.
 
 ---
 
