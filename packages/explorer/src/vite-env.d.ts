@@ -23,3 +23,9 @@ declare const GPUShaderStage: {
     readonly FRAGMENT: number;
 };
 declare const GPUMapMode: { readonly READ: number };
+
+// A `.wesl` module linked by tools/vite/weslStaticPlugin into one flat WGSL string.
+declare module '*.wesl?static' {
+    const wgsl: string;
+    export default wgsl;
+}

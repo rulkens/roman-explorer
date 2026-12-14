@@ -1,0 +1,15 @@
+# WESL linker configuration, read by tools/vite/weslStaticPlugin.ts (`include` and `root`).
+#
+# - `edition`: `unstable_2025` is the pre-1.0 edition; bump it (and audit syntax) when WESL stabilises.
+# - `include`: globs, relative to this file, for the `.wesl` sources.
+# - `root`: base of the module paths. The import prefix is the literal `package::`
+#   (`import package::lib::pixel::stretch;`), never the npm package name.
+#
+# Why `?static`, not `?link`: `?static` links at build time into a flat WGSL string, the same
+# shape as a `?raw` import, with no runtime cost; compile errors point at the linked output.
+# `?link` links at runtime, which buys conditional compilation we don't need and ships the
+# linker's JS in the bundle.
+
+edition = "unstable_2025"
+include = ["src/services/mosaicOverlay/shaders/**/*.wesl"]
+root = "src/services/mosaicOverlay/shaders"

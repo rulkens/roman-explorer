@@ -156,9 +156,9 @@ Registration:
 
 Port the toml's header comment (why `?static`, not `?link`) trimmed to the budget.
 
-- [ ] Port skymap's three plugin tests unchanged in substance: `links a ?static import with its package:: imports under the toml root`, `leaves every other id to the rest of the pipeline`, `relinks with a changed dependency once it is told the file changed`.
-- [ ] `npm install` with the three exact pins. The lockfile changes.
-- [ ] Gates (no shader imports `?static` yet, so gpu/seam must match trivially). Commit.
+- [x] Port skymap's three plugin tests unchanged in substance: `links a ?static import with its package:: imports under the toml root`, `leaves every other id to the rest of the pipeline`, `relinks with a changed dependency once it is told the file changed`.
+- [x] `npm install` with the three exact pins. The lockfile changes.
+- [x] Gates (no shader imports `?static` yet, so gpu/seam must match trivially). Commit.
 
 ### Task 2: Compile logger and labels everywhere
 
