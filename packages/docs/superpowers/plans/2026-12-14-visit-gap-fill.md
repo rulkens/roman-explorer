@@ -230,15 +230,15 @@ export function stackedImage(stack: VisitStack): LevelImage;
 ```
 
 The owner's blend requirement is pinned by the first two tests. They run `skySamples` → `skyOffsets` → `featherWeights` → `addVisit` → `stackedImage` on noise-free synthetic visits, margin 8, stride 1, `minShared` 1:
-- [ ] Test `a visit offset by a constant leaves no step across the blend band after the sky match`. On 16×120:
+- [x] Test `a visit offset by a constant leaves no step across the blend band after the sky match`. On 16×120:
   - visit A covers x < 80 at value 5 (input 0);
   - visit B covers x ≥ 40 at 5 + 2.7 (input 0);
   - both have weight 1.
   - Every row's neighbouring values differ by less than 1e-5.
-- [ ] Test `a ramp stays monotone across the blend band`: the same coverage, both sampling 0.01·x, with B +2.7. Every row strictly increases.
-- [ ] Test `a pixel NaN in every visit stays NaN, and one NaN in one visit takes the other's value` (no feather: a 1-px speck).
-- [ ] Test `a one-visit stack is the visit` (data with NaN and varied weight → equal, NaN where NaN).
-- [ ] Verify, commit.
+- [x] Test `a ramp stays monotone across the blend band`: the same coverage, both sampling 0.01·x, with B +2.7. Every row strictly increases.
+- [x] Test `a pixel NaN in every visit stays NaN, and one NaN in one visit takes the other's value` (no feather: a 1-px speck).
+- [x] Test `a one-visit stack is the visit` (data with NaN and varied weight → equal, NaN where NaN).
+- [x] Verify, commit.
 
 ### Task 8: A build stacks its visits · review: yes
 

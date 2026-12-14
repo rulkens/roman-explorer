@@ -1,0 +1,107 @@
+import { expect, test } from 'vitest';
+import type { VisitStack } from '../../src/@types/stack/VisitStack';
+import { addVisit } from '../../src/utils/stack/addVisit';
+import { featherWeights } from '../../src/utils/stack/featherWeights';
+import { skyOffsets } from '../../src/utils/stack/skyOffsets';
+import { skySamples } from '../../src/utils/stack/skySamples';
+import { stackedImage } from '../../src/utils/stack/stackedImage';
+
+const [WIDTH, HEIGHT, MARGIN, SPECK] = [120, 16, 8, 6];
+
+/** A one-input visit over the columns `covers` picks, sampling `value(x)` there, weight 1. */
+function visit(covers: (x: number) => boolean, value: (x: number) => number) {
+    const data = new Float32Array(WIDTH * HEIGHT).fill(NaN);
+    const context = new Uint32Array(WIDTH * HEIGHT);
+    for (let p = 0; p < data.length; p++) {
+        if (!covers(p % WIDTH)) continue;
+        data[p] = value(p % WIDTH);
+        context[p] = 1;
+    }
+    return { data, context, weight: new Float32Array(WIDTH * HEIGHT).fill(1) };
+}
+
+/** The whole pipeline a build runs: sample, solve, then feather and add each visit. */
+function stackOf(visits: ReturnType<typeof visit>[]) {
+    const offsets = skyOffsets(
+        visits.map((v) => skySamples(v.data, v.context, 1, 1)),
+        1,
+    );
+    const stack: VisitStack = {
+        width: WIDTH,
+        height: HEIGHT,
+        sum: new Float32Array(WIDTH * HEIGHT),
+        weight: new Float32Array(WIDTH * HEIGHT),
+    };
+    visits.forEach((v, i) => {
+        featherWeights({ width: WIDTH, height: HEIGHT, data: v.data }, v.weight, MARGIN, SPECK);
+        addVisit(stack, v.data, v.weight, v.context, 1, offsets[i]);
+    });
+    return stackedImage(stack).data;
+}
+
+const rows = (data: Float32Array) =>
+    Array.from({ length: HEIGHT }, (_, y) => [...data.subarray(y * WIDTH, (y + 1) * WIDTH)]);
+
+test('a visit offset by a constant leaves no step across the blend band after the sky match', () => {
+    const image = stackOf([
+        visit(
+            (x) => x < 80,
+            () => 5,
+        ),
+        visit(
+            (x) => x >= 40,
+            () => 5 + 2.7,
+        ),
+    ]);
+    for (const row of rows(image))
+        for (let x = 1; x < WIDTH; x++) expect(Math.abs(row[x] - row[x - 1])).toBeLessThan(1e-5);
+});
+
+test('a ramp stays monotone across the blend band', () => {
+    const image = stackOf([
+        visit(
+            (x) => x < 80,
+            (x) => 0.01 * x,
+        ),
+        visit(
+            (x) => x >= 40,
+            (x) => 0.01 * x + 2.7,
+        ),
+    ]);
+    for (const row of rows(image))
+        for (let x = 1; x < WIDTH; x++) expect(row[x]).toBeGreaterThan(row[x - 1]);
+});
+
+test("a pixel NaN in every visit stays NaN, and one NaN in one visit takes the other's value", () => {
+    const a = visit(
+        () => true,
+        () => 2,
+    );
+    const b = visit(
+        () => true,
+        () => 4,
+    );
+    const [both, onlyB] = [5 * WIDTH + 10, 5 * WIDTH + 50];
+    for (const v of [a, b]) [v.data[both], v.context[both]] = [NaN, 0];
+    [a.data[onlyB], a.context[onlyB]] = [NaN, 0];
+    const image = stackOf([a, b]);
+    expect(image[both]).toBeNaN();
+    // Both visits level at 3 after the sky match: b's 4 less its offset of 1.
+    expect(image[onlyB]).toBeCloseTo(3, 6);
+    expect(image[onlyB + 1]).toBeCloseTo(3, 6);
+});
+
+test('a one-visit stack is the visit', () => {
+    const v = visit(
+        () => true,
+        (x) => Math.sin(x),
+    );
+    // Isolated NaN pixels (specks, so nothing feathers), and powers of two that keep w·x / w exact in f32.
+    for (let p = 0; p < v.data.length; p += 37) [v.data[p], v.context[p]] = [NaN, 0];
+    v.weight.forEach((_, p) => (v.weight[p] = 2 ** ((p % 4) - 1)));
+    const image = stackOf([v]);
+    image.forEach((value, p) => {
+        if (Number.isNaN(v.data[p])) expect(value).toBeNaN();
+        else expect(value).toBe(v.data[p]);
+    });
+});
