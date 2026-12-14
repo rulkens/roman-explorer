@@ -12,8 +12,9 @@ import { MASK_FILLED } from './source.constants';
 export function fillHoles({ width, height, data }: LevelImage, mask: Uint8Array): void {
     const done = new Uint8Array(width * height);
     const stack: number[] = [];
-    for (let start = 0; start < mask.length; start++) {
-        if (!(mask[start] & MASK_FILLED) || done[start]) continue;
+    // A loop body whose locals a closure captures allocates a context each pass: 25 M of them, if the hole's
+    // work sat in the scan loop itself.
+    const fill = (start: number) => {
         const hole: number[] = [];
         let x0 = width;
         let x1 = -1;
@@ -67,5 +68,7 @@ export function fillHoles({ width, height, data }: LevelImage, mask: Uint8Array)
                 runs++;
             }
         hole.forEach((p, k) => (data[p] = sums[k] / runs));
-    }
+    };
+    for (let start = 0; start < mask.length; start++)
+        if (mask[start] & MASK_FILLED && !done[start]) fill(start);
 }
