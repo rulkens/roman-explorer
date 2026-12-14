@@ -23,6 +23,7 @@ export const PAGE_CHECKS = [
     'accumulate/saturationCheck',
     'accumulate/satSeamCheck',
     'cost/frameCostCheck',
+    'tile/tileSeamCheck',
 ];
 
 /** A row-major 2x2 chunk core: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
