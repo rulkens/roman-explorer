@@ -53,6 +53,7 @@ React + Redux Toolkit + redux-saga (RTK and saga are not installed yet). npm wor
 
 ## Reply shape
 
+- **Be succinct: default to 1–3 short lines.** One callout per reply at most unless asked; no explaining your reasoning or calls unless asked. Fragments over full sentences.
 - **Be concise.** Lead with the outcome, in as few words as carry it. No preamble, no recap of the request, no narration of steps, no closing summary. Say a thing once. Full detail only when I ask.
 - Replies longer than ~15 lines open with a `> [!TLDR]` of at most 3 lines: the outcome, not the process.
 - Mark what a reader scans for with GitHub alert blockquotes, one idea each. The `>` is required:
