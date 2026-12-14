@@ -23,11 +23,10 @@ import { stackedImage } from '../../utils/stack/stackedImage';
 import { decodeVisitBlock } from './decodeVisitBlock';
 import { readVisitBlocks } from './readVisitBlocks';
 import { verifyVisitBlock } from './verifyVisitBlock';
+import { visitScience } from './visitScience';
 
 const f32 = (raw: Uint8Array) =>
     new Float32Array(raw.buffer, raw.byteOffset, raw.length / Float32Array.BYTES_PER_ELEMENT);
-const u32 = (raw: Uint8Array) =>
-    new Uint32Array(raw.buffer, raw.byteOffset, raw.length / Uint32Array.BYTES_PER_ELEMENT);
 
 /**
  * Pass 1 for one visit: every block's MD5 checked (the only check), and its samples with their input
@@ -35,22 +34,17 @@ const u32 = (raw: Uint8Array) =>
  */
 function samplesOf(visit: VisitBlocks, logger: BuildLogger): SkySamples {
     for (const array of STACK_ARRAYS) verifyVisitBlock(visit, array, logger);
-    const data = f32(decodeVisitBlock(visit, 'data'));
-    const context = u32(decodeVisitBlock(visit, 'context'));
-    return skySamples(data, context, visit.tree.contextPlanes, SKY_MATCH_STRIDE);
+    const { data, context, planes } = visitScience(visit);
+    return skySamples(data, context, planes, SKY_MATCH_STRIDE);
 }
 
 /** Pass 2 for one visit: decoded, its weight feathered, added to `stack`. Its ~300 MB die at this return. */
 function addDecoded(stack: VisitStack, visit: VisitBlocks, offsets: VisitOffsets) {
-    const image: LevelImage = {
-        width: stack.width,
-        height: stack.height,
-        data: f32(decodeVisitBlock(visit, 'data')),
-    };
+    const { data, context, planes } = visitScience(visit);
+    const image: LevelImage = { width: stack.width, height: stack.height, data };
     const weight = f32(decodeVisitBlock(visit, 'weight'));
-    const context = u32(decodeVisitBlock(visit, 'context'));
     featherWeights(image, weight, BLEND_MARGIN_PX, SMALL_HOLE_MAX_PX);
-    addVisit(stack, image.data, weight, context, visit.tree.contextPlanes, offsets);
+    addVisit(stack, image.data, weight, context, planes, offsets);
 }
 
 /** Both passes over the visits' compressed blocks, which die when this returns. */
