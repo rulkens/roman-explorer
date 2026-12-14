@@ -228,8 +228,8 @@ export const EXPORT_MAX_EDGE_PX = 32768;      // one composite band at 2048 rows
 export const STAGE_CHANNELS: Record<RenderStage['kind'], 1 | 3> = { filter: 1, composite: 3 };
 ```
 
-- [ ] No test: types and constants.
-- [ ] Verify. Commit.
+- [x] No test: types and constants.
+- [x] Verify. Commit.
 
 ### Task 5: The planner and the solo row · review: yes
 
@@ -237,7 +237,7 @@ export const STAGE_CHANNELS: Record<RenderStage['kind'], 1 | 3> = { filter: 1, c
 
 **Contract:**
 ```ts
-export function selectionOutline(selection: Selection, skycells: Skycell[]): Vec2[]; // area: its polygon; skycells: every cell's corners; none: []
+export function selectionOutline(selection: Selection, skycells: Skycell[]): Vec2[]; // area: its polygon densified along great circles (densifyPolygon, EXPORT_EDGE_SAMPLES); skycells: every cell's corners; none: []
 export function exportFrame(outline: Vec2[], pixelDeg: number, level: number): OverlayView; // pixelDeg: the coadds' L0 pixel
 export function planExport(request: ExportRequest, outline: Vec2[], pixelDeg: number, mixFilters: FilterId[]): ExportPlan;
 export function stackLayers(plan: ExportPlan, colours: Record<FilterId, Vec3>): StackLayer[];
@@ -263,17 +263,17 @@ export function stageDisplay(display: MosaicDisplay, stage: RenderStage): Mosaic
   `monotoneTangents`, `SATURATION_IDENTITY`, `LOCAL_CONTRAST_IDENTITY`, `CHROMA_IDENTITY`), gain 1. The kept layer:
   that filter's `LayerParams` with `group: 0, luminance: 0`.
 
-- [ ] Test `exportFrame: an equatorial box is 0.055″ per px at its centre at L0, 0.44″ at L3`: pixelDeg 1.5277777e-5 (the skycell cdelt), the four corners of a 0.1° box centred on (ra 10, dec 0). At L0 the size is 6546 × 6546 (0.1 / 1.5277777e-5 = 6545.5, rounded up); at L3, 819 × 819. The frame pixel next to the centre is 0.055″ (L3: 0.44″) from it, hand-computed through the AIT to 1e-6″.
-- [ ] Test `exportFrame: north is up and east is left`: the outline vertex with the largest dec lands in the top row half and the one with the largest ra in the left half.
-- [ ] Test `planExport: stages are the unskipped filters in mix order, then the composite`: mix `[F062, F106, F158]`, skipped `[F106]` → `[F062, F158, composite]`.
-- [ ] Test `planExport: skipping every filter leaves the composite`.
-- [ ] Test `bandTiles: the tiles of every band cover a 5000 × 3000 frame exactly once`: tilePx 2048, a coverage grid counts 1 everywhere.
-- [ ] Test `toPixelBlock quantises and clamps`: values `[0, 1, 0.5, −0.2, NaN, 1.3]` → `[0, 65535, 32768, 0, 0, 65535]`; one channel reads r only (g and b set to 0.9 change nothing).
-- [ ] Test `soloDisplay keeps the filter's input fields`: from a two-filter row with a background offset, a plane, fade 2 and a stretch, the solo of F158 keeps `stretch`, `offsets`, `planes`, `fade`, and F158's `sky`, `spread`, `gain`, `sigmas`, `measured`.
-- [ ] Test `soloDisplay is one white group with the finish at identity`: `layers` is F158 alone with group 0, luminance 0; `groupWeights` `[[1, 1, 1]]`; `colormap` null; `balance` null; `gain` 1; `tone.contrast` 1 with a straight curve; `saturation` (1, 0); `localContrast` compress 0, detail 1; `chroma.radius` 0.
-- [ ] Test `soloDisplay is idempotent`.
-- [ ] No test for `selectionOutline`, `stackLayers`, `stageDisplay`: one-line selections the saga test exercises.
-- [ ] Verify. Commit.
+- [x] Test `exportFrame: an equatorial box is 0.055″ per px at its centre at L0, 0.44″ at L3`: pixelDeg 1.5277777e-5 (the skycell cdelt), the four corners of a 0.1° box centred on (ra 10, dec 0). At L0 the size is 6546 × 6546 (0.1 / 1.5277777e-5 = 6545.5, rounded up); at L3, 819 × 819. The frame pixel next to the centre is 0.055″ (L3: 0.44″) from it, hand-computed through the AIT to 1e-6″.
+- [x] Test `exportFrame: north is up and east is left`: the outline vertex with the largest dec lands in the top row half and the one with the largest ra in the left half.
+- [x] Test `planExport: stages are the unskipped filters in mix order, then the composite`: mix `[F062, F106, F158]`, skipped `[F106]` → `[F062, F158, composite]`.
+- [x] Test `planExport: skipping every filter leaves the composite`.
+- [x] Test `bandTiles: the tiles of every band cover a 5000 × 3000 frame exactly once`: tilePx 2048, a coverage grid counts 1 everywhere.
+- [x] Test `toPixelBlock quantises and clamps`: values `[0, 1, 0.5, −0.2, NaN, 1.3]` → `[0, 65535, 32768, 0, 0, 65535]`; one channel reads r only (g and b set to 0.9 change nothing).
+- [x] Test `soloDisplay keeps the filter's input fields`: from a two-filter row with a background offset, a plane, fade 2 and a stretch, the solo of F158 keeps `stretch`, `offsets`, `planes`, `fade`, and F158's `sky`, `spread`, `gain`, `sigmas`, `measured`.
+- [x] Test `soloDisplay is one white group with the finish at identity`: `layers` is F158 alone with group 0, luminance 0; `groupWeights` `[[1, 1, 1]]`; `colormap` null; `balance` null; `gain` 1; `tone.contrast` 1 with a straight curve; `saturation` (1, 0); `localContrast` compress 0, detail 1; `chroma.radius` 0.
+- [x] Test `soloDisplay is idempotent`.
+- [x] No test for `selectionOutline`, `stackLayers`, `stageDisplay`: one-line selections the saga test exercises.
+- [x] Verify. Commit.
 
 ### Task 6: Tile margins and tile chunks · review: yes
 

@@ -65,7 +65,8 @@ The owner chose **A and B, as two options of one dialog**. They share everything
    from the first manifest that arrives (`pixelDeg`), so the estimate and the export read one home. The coadds draw
    from the chosen level.
 2. **The frame's extent** is the bounding box, in the export frame, of the selection's own outline: the drawn box's
-   vertices for an `area` selection, the clicked skycells' corners for a `skycells` one (`selectionOutline`).
+   polygon densified along its great-circle edges (`EXPORT_EDGE_SAMPLES` per edge, since near a pole an edge bows past
+   its corners) for an `area` selection, the clicked skycells' corners for a `skycells` one (`selectionOutline`).
 3. **Filter layers carry the stretch only.** A filter layer is a solo render: the frozen display row reduced to that
    one filter, coloured white, every finish field at its identity, so it renders grey (`soloDisplay`, below). The
    composite is the frozen row unchanged and draws every filter of the recipe, exported or not.
