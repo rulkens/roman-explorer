@@ -39,6 +39,19 @@ test('parseAsdfTree rejects members that do not fill the context planes', () => 
     );
 });
 
+test('parseAsdfTree throws, fast, when the resample block names no members', () => {
+    const deep = `${'            nested: value\n'.repeat(40)}`;
+    const noMembers = yaml.replace(/^ {4}resample:\n(?: {6}.*\n)+/m, `    resample:\n${deep}`);
+    expect(noMembers).not.toContain('members:');
+    expect(() => parseAsdfTree(noMembers, 100, ALL)).toThrow(/meta.resample.members not found/);
+});
+
+test('parseAsdfTree treats an empty members list as not found', () => {
+    const empty = yaml.replace(/members: \[[^\]]*\]/, 'members: []');
+    expect(empty).not.toBe(yaml);
+    expect(() => parseAsdfTree(empty, 100, ALL)).toThrow(/meta.resample.members not found/);
+});
+
 test('parseAsdfTree rejects a weight that is not little-endian float32', () => {
     const weightAt = yaml.indexOf('  weight: !core');
     const big =

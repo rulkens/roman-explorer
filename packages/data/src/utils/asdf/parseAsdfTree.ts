@@ -34,17 +34,19 @@ function arrayFields(yaml: string, name: VisitArray): Map<string, string> {
 }
 
 /**
- * `meta.resample.members`, in order: member i is context id i (romancal adds the inputs in index order and
- * appends each name as it goes). A flow sequence that wraps over lines, so split on commas, not lines.
+ * `meta.resample.members`, in order: member i is context id i (romancal adds the inputs in index
+ * order and appends each name as it goes). A flow sequence that wraps over lines, so split on
+ * commas, not lines. `members: []` counts as not found. Each skipped line has one way to match, so
+ * a miss fails fast.
  */
 function resampleMembers(yaml: string, planes: number): string[] {
     const [list] = capture(
         yaml,
-        /^ {4}resample:\n(?: {6,}.*\n)*? {6}members: \[([^\]]*)\]/m,
+        /^ {4}resample:\n(?: {6}.*\n)*? {6}members: \[([^\]\s][^\]]*)\]/m,
         'meta.resample.members',
     );
     const members = list.split(',').map((name) => name.trim());
-    // The layout guard: an older romancal (the data's) or a future one must still give one bit per member.
+    // The layout guard: an older romancal (the data's) or a newer one must give one bit per member.
     if (members.length <= 32 * (planes - 1) || members.length > 32 * planes)
         throw new Error(
             `ASDF tree: ${members.length} members do not fill ${planes} context plane(s)`,
@@ -56,10 +58,11 @@ const blockOf = (fields: Map<string, string>, name: VisitArray) =>
     Number(capture(fields.get('source') ?? '', /^(\d+)$/, `roman.${name} source`)[0]);
 
 /**
- * Reads the block index of the science array and of each other of `arrays`, the science shape, the context's
- * planes and inputs (0 and [] unless asked for) and the TAN WCS shifted by `cropPx` onto the core. Throws unless each array read
- * is little-endian in the type the build decodes, and the weight and context cover the science image. An array
- * not asked for is not looked at: a one-visit build reads only the science.
+ * Reads the block index of the science array and of each other of `arrays`, the science shape,
+ * the context's planes and inputs (0 and [] unless asked for) and the TAN WCS shifted by `cropPx`
+ * onto the core. Throws unless each array read is little-endian in the type the build decodes, and
+ * the weight and context cover the science image. An array not asked for is not looked at: a
+ * one-visit build reads only the science.
  */
 export function parseAsdfTree(
     yaml: string,
