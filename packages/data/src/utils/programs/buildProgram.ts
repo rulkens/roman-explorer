@@ -16,7 +16,7 @@ import {
 
 /**
  * One program's record from all its inventory rows. Visits and exposures count L1/L2 file sets
- * (an exposure repeats once per detector); fields come from its L3 coadds, best coadd per filter.
+ * (an exposure repeats once per detector); fields come from its L3 coadds, the longest exposure per filter.
  */
 export function buildProgram(id: number, rows: readonly InventoryRow[]): Program {
     const visits = new Set<string>();
@@ -33,7 +33,9 @@ export function buildProgram(id: number, rows: readonly InventoryRow[]): Program
         .sort();
     const elements = new Set(rows.map((row) => row.optical_element).filter(Boolean));
     const crawled = rows.find((row) => row.program_category);
-    const fields = groupFields(groupSkycells([...rows]).skycells, FIELD_LINK_DEG).map(buildField);
+    // No regions: a field's thumbnail is the longest exposure, whatever the seed's visit rules pick.
+    const { skycells } = groupSkycells([...rows], [], new Set());
+    const fields = groupFields(skycells, FIELD_LINK_DEG).map(buildField);
     const area = fields.reduce((sum, field) => sum + field.areaDeg2, 0);
     return {
         id,

@@ -24,6 +24,7 @@ export function squareSkycell(
             fileSetName: `${name}_${filter.toLowerCase()}`,
             program: 1,
             exposureTime: 100,
+            hasPreview: false,
         })),
     };
 }

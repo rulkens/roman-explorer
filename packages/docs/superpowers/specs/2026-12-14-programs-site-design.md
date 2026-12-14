@@ -130,7 +130,7 @@ packages/website/dist/programs/   static pages + pagefind index (+ sitemap when 
 | `footprint` | Footprint | `{ size: Vec2, path: string }`: grid columns × rows and an SVG path in grid units |
 
 - **Thumbnail pick:** the first filter present in the order F158, F146, F129, F106, F184, F087, F213, F062 (mid-band
-  first), then the skycell with that filter nearest the field centre, then its best coadd (`groupSkycells`' pick).
+  first), then the skycell with that filter nearest the field centre, then its longest exposure (`groupSkycells` with no regions).
 - **Footprint:** skycells projected gnomonically about the field centre, east to the left, north up, rasterised on a grid
   whose cell is the larger of half a skycell and the field's extent / 64; a cell is filled when a skycell's projected box
   covers the cell centre, or holds the skycell's centre. Rows of filled cells become `M x y h n v1 h-n z` runs. This
