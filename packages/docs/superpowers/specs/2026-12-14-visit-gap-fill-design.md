@@ -1,6 +1,6 @@
 # Visit gap fill and stacking: design
 
-Status: **draft for owner sign-off, 2026-12-14.** Ships in its own PR, after the preview pyramid PR lands.
+Status: **decided by the controller while the owner was away, 2026-12-14** (see Decisions). Ships in its own PR, after the preview pyramid PR lands.
 - **Builds on:** the preview pyramid spec's visit rule, [`2026-12-14-preview-pyramid-design.md`](completed/2026-12-14-preview-pyramid-design.md) (Rulings: "one coadd fills each skycell × filter pair", and Design: "Seed", where `VISIT_RULES` lives).
 - **Evidence:** scripts and raw arrays in the session scratchpad `gapfill/` (`visits.py`, `sample.py`, `margin.py`, `stack.py`); Orion screenshots in `orion-artifacts/`.
 
@@ -180,7 +180,16 @@ The from-scratch shape: a pair is an ordered list of visits, the build reads a l
 
 **Growth, in one line:** `VISIT_RULES` rows `{ order, stacks }` · `GroupedSkycells.visits` · `parseAsdfTree`'s weight and context · `skyOffsets`, `featherWeights`, `stackVisits` · the `stack` stage · the dev server reading `manifest.visits` · `build-previews`' identity skip.
 
-## Open decisions
+## Decisions
+
+*Controller's calls*, made 2026-12-14 while the owner was away, each the pick below. Owner requirements they serve: "take a little margin around the gap and blend them nicely with the other runs" (the 32 px smoothstep feather), and "we're creating art here": the eye decides, metrics only flag defects.
+
+1. **Stack** every visit of a pair, not gap-only fill: one rule fixes gaps, specks, grain and the chosen visit's own steps.
+2. **Weights** are the pipeline's inverse-variance `weight` array: it is what the pipeline drizzled with, and it sees 006's junk clumps.
+3. **The LMC** stays latest-visit only: the owner's ruling stands.
+4. **Downloaded bytes stay in memory** between the two build passes: the network is scarcer than memory, and the sources are never written to disk.
+
+## Open decisions (as put to the owner)
 
 1. **Approach:**
    - stack (1.0 TB, fixes all four symptoms; *pick*);

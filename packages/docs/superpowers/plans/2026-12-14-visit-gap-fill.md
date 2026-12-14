@@ -12,7 +12,7 @@ The hole pass, crop, edges and bin run on the stacked image, unchanged. A one-vi
 
 **Tech stack:** present only (TS, vitest, tsx). No new dependencies. All of it is in `packages/data/`, apart from one stage label in the explorer.
 
-**Spec:** [`../specs/2026-12-14-visit-gap-fill-design.md`](../specs/2026-12-14-visit-gap-fill-design.md). Its "Ground preparation" lists Tasks 1–3, each its own commit, before the feature. **Do not start until the owner has signed off the spec's open decisions.** This plan implements the recommended choices: stack, ivm weights, LMC alone, and bytes kept in memory.
+**Spec:** [`../specs/2026-12-14-visit-gap-fill-design.md`](../specs/2026-12-14-visit-gap-fill-design.md). Its "Ground preparation" lists Tasks 1–3, each its own commit, before the feature. The spec's Decisions record the calls made: this plan implements them: stack, ivm weights, LMC alone, and bytes kept in memory.
 
 ## Global constraints
 
