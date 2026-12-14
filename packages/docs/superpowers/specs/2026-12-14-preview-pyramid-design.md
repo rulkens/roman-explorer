@@ -152,6 +152,29 @@ Signed off at the ground check (ask UV2b). Each prep is its own commit, landing 
 - **Cap measured:** on 4 coadds (Orion and Carina, F158 and F213), the p99 core diameter is 13–28 px. 256 px covers about 95% of islands on all four (`scratchpad/cores/`). The largest cores (400–1400 px) are the brightest stars; they stay +Infinity and draw white.
 - **Left out:** the mask route and client texture; 2-bit packing; per-filter caps; skipping empty mask files; storing the original values of filled pixels.
 
+## Big scenes build missing previews (added 2026-12-14)
+
+**Owner (ask vzrK):** a selection above `MAX_FULL_RES_TILES` builds the previews it lacks, with progress on the area panel's Prepare rows. Until now (Task 11) those pairs were dropped from the plan and striped, and nothing built, so the rows showed nothing. **Owner:** "the data download should prioritize the cells that are in view, perhaps in a circular radius": builds and downloads go nearest the view centre first, and re-order as the view moves.
+
+**Supersedes:** "outside curated regions, a selection above 16 skycells shows the coverage outline only", and the anti-goal "a store that grows without someone deciding to add a region". A big selection anywhere now adds L3–L5 sets (about 0.5 MB a pair) to the dev cache. Regions still decide what `build-previews` builds ahead and which visit fills a pair.
+
+- **Plan:** above 16 tiles a tile keeps every mix pair, previewed or not. The plan lists `toBuild`, the pairs the scene may have to build: every pair at finest level 0, the unpreviewed ones above. `striped` is as before: the skycells with no previewed pair.
+- **Request:** a manifest request carries the finest level the scene draws (`manifest.json?finest=<level>`). Which levels are wanted stays the client's choice; the request names a level, not a kind.
+- **Build depth:** a cold build asked for a level ≥ `PREVIEW_FINEST_LEVEL` builds down to `PREVIEW_FINEST_LEVEL` only (the fast preview build of 644ef44). One asked for a finer level builds from L0.
+  - So the store holds two shapes only, and `hasLevel(fileSetName, finest)` stays the one test of "built far enough" for both the skip and the start.
+  - The store's write rule already keeps a fuller set over a partial one.
+  - A queued build that has not started, asked again for a finer level, builds down to it.
+- **Stripes mean "not here yet":** a striped skycell keeps its hatch until a manifest of one of its pairs lands, then it draws. A pair whose build fails stays striped. `has_preview` stays as seeded: a preview built locally answers its manifest 200 at once, so it draws without a reseed.
+- **Progress:** the scene follows the builds of `toBuild` on the progress stream.
+  - At `MAX_PROGRESS_COADDS` (128) or fewer it follows all of them, and the set never changes for the scene's life, so the rows count up.
+  - Above that it follows the 128 nearest the view centre whose manifest has not landed. It picks again when the view settles, or when every followed build has settled (done or failed).
+- **Nearest first, client:** one pure ordering ranks cells by the angle between the view centre and the cell's corner centroid. It orders the manifest requests (as today, now through the shared helper) and the followed builds. Chunks already go coarsest level first, nearest first.
+  - On a settled view, a request still in flight but no longer among the first of its lane is aborted. A 202 poll for a coadd that panned away gives its slot to a nearer one.
+- **Nearest first, server:** *controller's call:* the build queue starts the most recently asked queued build first, and drops a queued build nobody asked for in `QUEUED_BUILD_STALE_MS` (40 s, over twice the client's longest poll gap of 16 s). A running build always finishes. A dropped build goes back to idle on the board.
+  - **Why not an angular sort on the server:** the server knows neither the view nor a cold coadd's position. It would need the view centre on every request and poll, and a rank goes stale between polls anyway.
+  - The client asks nearest first and keeps only its nearest requests alive, so the freshest ask is a near one.
+- **Left out:** a request waiting on a build still holds its lane slot (2 for manifests). Previewed manifests queue behind cold ones, and one tab builds two at a time. Fixing that needs the level source to report a 202 to the stream; it waits for a measured need.
+
 ## Left to the builder
 
 - **Where the stripes are drawn.** Aladin's `graphicOverlay` polygons draw no fill, so the stripes may belong in the WebGPU overlay instead.

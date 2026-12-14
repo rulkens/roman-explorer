@@ -366,8 +366,8 @@ setStripes(skycells: Skycell[]): void;
 - Headless, metal GPU flags, 1728 × 1117. Log the WebGL renderer.
 
 - [ ] **Curated big selection:** the whole Fornax A field (127 skycells). A screenshot shows colour across the area. The network log has only L3–L5 chunk requests and no 202.
-- [ ] **Big selection outside the regions:** outlines and stripes, no `/levels/` request. Screenshot.
-- [ ] **Selection on Fornax A's border:** tiles inside, stripes outside. Screenshot.
+- [ ] **Big selection outside the regions** (Task 17): stripes first; the manifests ask `?finest=3`; the server log shows preview builds (no L0 written), nearest the view centre first; the Prepare rows count up; each skycell unstripes as it lands. Pan away mid-build: the builds follow the view. Screenshots before and after.
+- [ ] **Selection on Fornax A's border:** tiles inside draw at once, the outside starts striped and builds. Screenshot.
 - [ ] **Small curated selection:** 16 skycells or fewer inside Fornax A, zoomed in. The L2 requests answer 202, the full builds run, and the view reaches L0. Screenshot the detail.
 - [ ] **LMC pick:** after building one LMC skycell, `wrangler d1 execute roman-index --local --command "SELECT file_set_name FROM coadd WHERE skycell = '<name>'"` names the latest visit in `inventory.jsonl`, not the longest exposure.
 - [ ] **No other stray requests:** no request to MAST's preview host anywhere in the session.
@@ -417,15 +417,92 @@ Spec: "Core fill and saturation mask". Three commits: the prep first, then the h
 - [x] Test `the store writes a .mask.gz beside every chunk, and a preview write only L3–L5 of both`.
 - [x] Implement, verify, commit. Then tick Task 4's Rebuild box only after the overnight run.
 
+## Big scenes build missing previews (added 2026-12-14)
+
+Spec: "Big scenes build missing previews". Owner rulings (ask vzrK): a selection above 16 tiles builds the previews it lacks, with progress on the Prepare rows; builds and downloads go nearest the view centre first and re-order as the view moves. It supersedes Task 11's "drop the unpreviewed pairs" and Task 12's "outside the regions, stripes only".
+
+### Task 17: Big scenes build missing previews, nearest first · review: yes
+
+Four commits, in this order: build depth, the queue, nearest first on the client, the big scene.
+
+**Files:**
+- data: `src/utils/levels/buildFinestLevel.ts` (create), `src/devServer/levels/{levelsPlugin,buildQueue,buildBoard,levels.constants}.ts`, `src/@types/devServer/{BuildQueue,BuildBoard}.ts`, `src/@types/levels/build/QueuedBuild.ts` (create; `@types/devServer/` is full). Tests: `tests/devServer/{levelsPlugin,buildQueue,buildBoard}.test.ts`.
+- explorer: `src/utils/sky/nearestFirst.ts`, `src/utils/mosaic/{watchedBuilds,pendingStripes}.ts`, `src/store/mosaic/mosaicSaga/{watchBuildsSaga,followStripesSaga}.ts` (create); `src/@types/mosaic/MosaicPlan.ts`, `src/@types/levels/LevelSource.ts`, `src/utils/mosaic/{planMosaic,mosaicSignature}.ts`, `src/services/levelSource/levelSource.ts`, `src/services/buildProgressSource/{buildProgressSource,buildProgressSource.constants}.ts`, `src/store/mosaic/mosaicSaga/{showPlanSaga,streamLevelsSaga}.ts`, `src/store/mosaic/mosaicSaga/utils/levelWants.ts` (modify); delete `src/utils/mosaic/planCoadds.ts` and `tests/mosaic/planCoadds.test.ts` (`toBuild` replaces it). Tests: `tests/sky/nearestFirst.test.ts`, `tests/mosaic/{watchedBuilds,pendingStripes}.test.ts` (create); `tests/mosaic/{planMosaic,mosaicSignature}.test.ts`, `tests/services/levelSource.test.ts`, `tests/sagas/{mosaicSaga,streamLevelsSaga}.test.ts`.
+
+**Contract, data:**
+```ts
+/** The finest level a cold build asked for `asked` builds down to: PREVIEW_FINEST_LEVEL from there up, else 0. */
+export function buildFinestLevel(asked: number): number;
+// levels.constants (devServer)
+export const FINEST_QUERY = 'finest'; // manifest.json?finest=<level>; absent or not a number is 0
+export const QUEUED_BUILD_STALE_MS = 40_000;
+export const SETTLED_BUILD_PHASES: readonly BuildPhase[] = ['done', 'failed']; // moved up from buildProgressSource.constants
+// BuildQueue
+ensure(coadd: CoaddRef, finestLevel: number): Promise<LevelManifest>;
+export function createBuildQueue(
+    build: (coadd: CoaddRef, finestLevel: number) => Promise<LevelManifest>,
+    limit: number,
+    dropped: (fileSetName: string) => void,
+): BuildQueue;
+// BuildBoard
+dropped(fileSetName: string): void; // a queued entry goes back to idle, fields cleared
+```
+
+**Rules, data:**
+- The manifest route reads `FINEST_QUERY` and, for an absent manifest, cold-builds with `buildFinestLevel(asked)`. The chunk route cold-builds a lacking level with `buildFinestLevel(level)`.
+- `build(coadd, finestLevel)` skips when the manifest is current and `store.hasLevel(fileSetName, finestLevel)`; the chunk route starts a build only when that same test fails (`whole` becomes `holds(fileSetName, finestLevel)`). Then `buildCoaddLevels(…, finestLevel)`.
+- The queue keeps one entry per coadd: its finest level, its last ask (`Date.now()`), and whether it started. Every `ensure` refreshes the ask; on an entry not started it also lowers the finest level to the smaller of the two. When a slot is free, entries not started whose last ask is older than `QUEUED_BUILD_STALE_MS` are dropped (their promise rejects, `dropped(fileSetName)` is called), then the most recently asked starts. A started build always finishes; a settled entry leaves, so the next ask builds again.
+- The plugin passes `board.dropped` as `dropped`. Without it a dropped coadd stays `queued`, `building()` stays true, and its missing pieces answer 202 forever.
+
+**Contract, explorer:**
+```ts
+export type MosaicPlan =
+    | { status: 'capped'; count: number }
+    | { status: 'ok'; finestLevel: number; tiles: PlannedTile[]; striped: Skycell[]; toBuild: string[] };
+// LevelSource
+manifest(coadd: CoaddRef, finestLevel: number, signal: AbortSignal): Promise<LevelManifest>;
+/** `items` by the angle from `centre` to each one's corner centroid, nearest first; a new array. */
+export function nearestFirst<T extends { corners: readonly Vec2[] }>(items: readonly T[], centre: Vec2): T[];
+/** All of `plan.toBuild` when it fits `cap`; else the `cap` nearest `centre` whose manifest `known` lacks. Nearest first. */
+export function watchedBuilds(plan: OkMosaicPlan, centre: Vec2, known: KnownManifests['byFileSet'], cap: number): string[];
+/** `plan.striped` less every skycell whose tile has a coadd in `known`; none for a capped plan. */
+export function pendingStripes(plan: MosaicPlan, known: KnownManifests['byFileSet']): Skycell[];
+```
+
+**Rules, explorer:**
+- `planMosaic` above `MAX_FULL_RES_TILES`: tiles keep every pair; `striped` is the tiles' skycells with no previewed pair; `toBuild` is the unpreviewed pairs. At or below: `toBuild` is every pair, `striped` empty. `toBuild` is deduped, in tile order.
+- `mosaicSignature` signs `toBuild` in place of `striped` (it implies `striped`, and a reseed that previews one pair of a partial skycell changes only `toBuild`). The empty plan is `''` when it has no tiles.
+- `levelSource.manifest` asks `…/manifest.json?finest=<finestLevel>`; `streamLevelsSaga` passes the plan's `finestLevel`.
+- `levelWants` orders cells through `nearestFirst`.
+- `streamLevelsSaga`: on `viewSettled` only, it aborts in-flight requests outside `nextRequests(wants, new Map())` (the first of each lane), then fills as usual. After any other wake it aborts only the unwanted, so a manifest arriving never aborts a chunk mid-flight.
+- `showPlanSaga` forks `followStripesSaga(plan, known)` and `watchBuildsSaga(plan, known)` in place of its `setStripes` call and its `followBuildsSaga` fork, before the capped / empty branch.
+  - `followStripesSaga` sets `pendingStripes`, then after each `levelManifestArrived` sets it again when it shrank; it ends when none are left.
+  - `watchBuildsSaga` forks `followBuildsSaga(watchedBuilds(…, MAX_PROGRESS_COADDS))`. It picks again on `viewSettled`, or once every watched build in the builds slice is in `SETTLED_BUILD_PHASES`, and re-forks only when the picked set changed. When the pick did not change and all of it has settled, it waits for `viewSettled` alone (no busy loop over an all-failed set). A capped or empty plan watches `[]`.
+- `MAX_PROGRESS_COADDS`' comment: it is now also the client's cap.
+
+- [ ] Test `a cold manifest asked for finest 3 builds L3–L5 only; its L0 chunk then builds the whole pyramid` (levelsPlugin: no `L0` folder after the first build; the L0 chunk answers 202, then 200).
+- [ ] Tests `when a slot frees, the most recently asked queued build starts first`, `a queued build nobody asked for within the stale window is dropped, never started, and reported`, `asking again keeps a queued build in line`, `a queued build asked again for a finer level builds down to it; a running one keeps its own` (buildQueue; `vi.useFakeTimers({ toFake: ['Date'] })`). Move the existing three onto the new signature.
+- [ ] Test `dropped puts a queued entry back to idle, so building() is false` (buildBoard).
+- [ ] Test `nearestFirst orders by angle from the centre, across RA 0`: centre [0.05, 0]; cells centred at RA 359.95, 0.5 and 2 → that order.
+- [ ] Tests `watchedBuilds follows every pair to build when they fit the cap` and `watchedBuilds over the cap follows the nearest pairs whose manifest has not landed`.
+- [ ] Test `pendingStripes drops a skycell once one of its manifests is known`.
+- [ ] Test `planMosaic above 16 keeps every pair, lists the unpreviewed to build and stripes skycells with none previewed` (replaces Task 11's: 10 full, 1 partial, 6 bare → 17 tiles, the partial with both filters, `toBuild` = the partial's F106 + the 6 bare, 6 striped). Update `planMosaic at 16 …` to assert `toBuild` holds all 32 pairs.
+- [ ] Test `a plan signs which pairs it has to build`: same tiles, `toBuild` differs → signatures differ.
+- [ ] Test `manifest asks for the scene's finest level` (levelSource: the fetcher sees `…/manifest.json?finest=3`).
+- [ ] Test `a settled view aborts an in-flight manifest that fell out of its lane and asks the nearest instead` (streamLevelsSaga; three cells, manifests never answer, the view moves to the third).
+- [ ] Tests (mosaicSaga harness) `a big selection with no previews stripes every skycell, asks each manifest for finest 3 and watches them` (replaces `… fetches no manifest`), `a preview scene watches only its unpreviewed pairs` (replaces `… watches nothing`), and `a striped skycell draws, unstriped, once one of its manifests lands`.
+- [ ] Verify (full vitest, typecheck, `npx prettier --check .`) after each commit.
+
 ## Review Focus
 
-The five failure modes most likely to bite, each pinned to a test in its owning task:
+The six failure modes most likely to bite, each pinned to a test in its owning task:
 
 1. **A region border cuts a selection.** `planMosaic above 16 keeps previewed pairs and stripes skycells with none` (Task 11). Also `regionOf finds a skycell whose centre is inside and not one whose corner alone is` (Task 5).
 2. **A failed preview build reads as previewed.** `coaddsWithLevel lists partial and full sets, not a temp folder nor a stale-version set` (Task 7). Also `groupSkycells marks only the picked coadd previewed` (Task 8).
 3. **The LMC latest visit with tied or mixed-precision timestamps.** `latestVisit breaks a tied start by the longest exposure, then program` and `latestVisit takes the later start whatever its precision` (Task 3).
 4. **A small selection in a curated region never reaches full resolution.** `a chunk of a level a partial pyramid lacks answers 202, then 200 once the whole pyramid is built` (Task 10). It rests on `a full write replaces a partial set; a partial write keeps a full one` (Task 7) and `chunk waits out a 202 and decodes the chunk that follows` (Task 10).
 5. **A hole fill eats real structure, or misses dropouts.** `markHoles flags a bright-rimmed island SAT+FILLED, a dark one FILLED, an over-cap core SAT with +Infinity, and leaves edge-joined NaN at 0`, `markHoles marks an island ringed only by +Infinity as saturated (+Infinity, SAT, not FILLED)` and `fillHoles fills a 1-px hole in a linear ramp to the ramp value` (Task 15).
+6. **A big scene builds full pyramids, or keeps building what panned away.** `a cold manifest asked for finest 3 builds L3–L5 only; its L0 chunk then builds the whole pyramid`, `a queued build nobody asked for within the stale window is dropped, never started, and reported` and `dropped puts a queued entry back to idle, so building() is false` (Task 17).
 
 ## Definition of Done
 
@@ -433,10 +510,13 @@ The five failure modes most likely to bite, each pinned to a test in its owning 
   - The data side: `regions.json` with the six press fields; `Region`, `parseRegions`, `regionOf`; `VISIT_RULES` with `longestExposure` and `latestVisit`; `InventoryRow.exposure_start_time`; `PREVIEW_FINEST_LEVEL`; `EDGE_BIN` 40 and manifest version 5, with the cache migrated and the one-off script retired.
   - The store: `LevelStore.hasLevel` and `coaddsWithLevel`; migration `0002_coadd_has_preview.sql`; `SkycellFilter.hasPreview` end to end (seed, worker, `rowsToSkycells`); the `build-previews` script.
   - The server and client: the chunk route's cold build; `MosaicPlan.finestLevel` and `striped`; `targetLevel`'s clamp; `SkyAdapter.setStripes` with the stripe layer; no quick-look code or test left.
+  - Task 17: `MosaicPlan.toBuild`; the manifest's `finest` query and `buildFinestLevel`; the queue's recency order and stale drop with `BuildBoard.dropped`; `nearestFirst`, `watchedBuilds`, `pendingStripes`, `watchBuildsSaga`, `followStripesSaga`.
 - **Observable behaviours:**
   - A curated big selection draws in colour from L3–L5, with seams matched and the same recipe as full resolution.
-  - A big selection outside the regions shows outlines and stripes and fetches nothing.
-  - A selection on a region's border mixes tiles and stripes.
+  - A big selection outside the regions starts striped, builds its previews nearest the view centre first, and each skycell unstripes as its first preview lands; the Prepare rows count the builds (Task 17).
+  - A selection on a region's border draws its previewed tiles at once and builds the rest.
+  - Panning a big unbuilt selection moves the builds to the new view centre; the server log shows no build of a coadd left far behind once its queue entry went stale.
+  - A failed preview build leaves its skycell striped.
   - A small curated selection zooms to full resolution after a build.
   - LMC pairs show their latest visit.
   - Stripes hide with the coverage toggle.
