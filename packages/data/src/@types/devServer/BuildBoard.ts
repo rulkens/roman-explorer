@@ -6,9 +6,11 @@ import type { CoaddBuild } from '../levels/build/CoaddBuild';
  * `queued` starts a fresh entry (read, total, stage and reason cleared) unless one is already queued
  * or running: every 202 poll asks again, and must not wipe the progress of the build it waits for.
  * `failed` keeps the stage the build stopped in. Subscribers get the whole new entry after every change.
+ * `building` is true while the coadd is queued or running.
  */
 export type BuildBoard = {
     get(fileSetName: string): CoaddBuild | undefined;
+    building(fileSetName: string): boolean;
     queued(fileSetName: string): void;
     running(fileSetName: string): void;
     stage(fileSetName: string, stage: BuildStage): void;

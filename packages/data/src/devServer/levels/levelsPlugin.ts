@@ -135,6 +135,12 @@ function levelsMiddleware(
     }
     const queue = createBuildQueue(build, BUILD_LIMIT);
 
+    /** 202 with `Retry-After`: the client polls. */
+    function wait(req: IncomingMessage, res: ServerResponse) {
+        res.setHeader('Retry-After', RETRY_AFTER_S);
+        return send(req, res, 202, 'text/plain', '');
+    }
+
     /** 202 and a background build, unless the board holds a failure not yet answered on `path`: that goes out 500, once. */
     function coldBuild(coadd: CoaddRef, path: string, req: IncomingMessage, res: ServerResponse) {
         const { fileSetName } = coadd;
@@ -147,8 +153,7 @@ function levelsMiddleware(
         answered.delete(fileSetName);
         board.queued(fileSetName);
         queue.ensure(coadd).catch(() => {}); // the board keeps the reason for the next poll
-        res.setHeader('Retry-After', RETRY_AFTER_S);
-        return send(req, res, 202, 'text/plain', '');
+        return wait(req, res);
     }
 
     async function answer(
@@ -170,12 +175,22 @@ function levelsMiddleware(
             if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
             return coldBuild(route.coadd, path, req, res);
         }
-        if (!(await store.readManifest(fileSetName))) return send(req, res, 404, 'text/plain', '');
-        if (route.kind === 'edges') return sendStored(res, await store.readEdges(fileSetName));
+        // Between `write`'s two renames a building coadd's manifest or files are briefly gone:
+        // that is a wait, not an answer.
+        if (!(await store.readManifest(fileSetName)))
+            return board.building(fileSetName)
+                ? wait(req, res)
+                : send(req, res, 404, 'text/plain', '');
         // A level a partial set lacks is wanted by a small selection: build the whole pyramid.
-        if (!(await store.hasLevel(fileSetName, route.key.level)))
+        if (route.kind === 'chunk' && !(await store.hasLevel(fileSetName, route.key.level)))
             return coldBuild(route.coadd, path, req, res);
-        return sendStored(res, await store.readChunk(route.key));
+        const read =
+            route.kind === 'edges' ? store.readEdges(fileSetName) : store.readChunk(route.key);
+        const bytes = await read.catch((error: NodeJS.ErrnoException) => {
+            if (error.code !== 'ENOENT' || !board.building(fileSetName)) throw error;
+            return null;
+        });
+        return bytes ? sendStored(res, bytes) : wait(req, res);
     }
 
     return (req, res, next) => {

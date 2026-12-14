@@ -82,8 +82,8 @@ export async function progressRoute(
     // A build under way wins over a manifest on disk: a partial set filling in is not done.
     [...names].forEach((fileSetName, i) => {
         const known = board.get(fileSetName);
-        const building = known?.phase === 'queued' || known?.phase === 'running';
-        if (building || !cached[i]) send(known ?? { fileSetName, ...IDLE_BUILD });
+        if (board.building(fileSetName) || !cached[i])
+            send(known ?? { fileSetName, ...IDLE_BUILD });
         else send({ fileSetName, ...IDLE_BUILD, phase: 'done' });
     });
     const unsubscribe = board.subscribe(changed);

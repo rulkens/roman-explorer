@@ -4,6 +4,7 @@ import {
 } from '@roman-explorer/data/utils/codec/codec.constants';
 import { allocChunk } from '@roman-explorer/data/utils/codec/allocChunk';
 import { encodeF16Chunk } from '@roman-explorer/data/utils/codec/encodeF16Chunk';
+import { encodeF32Chunk } from '@roman-explorer/data/utils/codec/encodeF32Chunk';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createLevelSource } from '../../src/services/levelSource/levelSource';
 
@@ -115,4 +116,18 @@ test('chunk waits out a 202 and decodes the chunk that follows', async () => {
     expect([decoded.width, decoded.height]).toEqual([2, 1]);
     // f16 1 and −2.
     expect([...decoded.bits]).toEqual([0x3c00, 0xc000]);
+});
+
+test('edges waits out a 202 and decodes the edges that follow', async () => {
+    const image = { width: 2, height: 1, gutter: 0, data: new Float32Array([1, -2]) };
+    const body = encodeF32Chunk(image).buffer as ArrayBuffer;
+    const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(building())
+        .mockResolvedValueOnce(new Response(body));
+    const edges = createLevelSource(fetcher).edges(coadd, new AbortController().signal);
+
+    await vi.advanceTimersByTimeAsync(2000);
+    const decoded = await edges;
+    expect([decoded.width, decoded.height, ...decoded.data]).toEqual([2, 1, 1, -2]);
 });

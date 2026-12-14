@@ -55,8 +55,8 @@ async function ok(response: Response, path: string): Promise<Response> {
 
 /**
  * The dev server's `/levels` routes (`levelRoutes` in packages/data parses these paths).
- * A manifest or a chunk may answer 202 while a build runs (a cold coadd, or a level a partial
- * pyramid lacks); `settled` ends that wait early; the timer stays as the fallback when the progress stream is down.
+ * Any route may answer 202 while a build runs (a cold coadd, a level a partial pyramid lacks, or
+ * a set mid-swap); `settled` ends that wait early; the timer stays as the fallback when the progress stream is down.
  */
 export function createLevelSource(
     fetcher: typeof fetch = fetch,
@@ -92,9 +92,8 @@ export function createLevelSource(
         },
         async edges(coadd: CoaddRef, signal: AbortSignal) {
             const path = `${base(coadd)}/${EDGES_SEGMENT}`;
-            return decodeF32Chunk(
-                await (await ok(await fetcher(path, { signal }), path)).arrayBuffer(),
-            );
+            const response = await fetchBuilt(path, coadd.fileSetName, signal);
+            return decodeF32Chunk(await response.arrayBuffer());
         },
     };
 }

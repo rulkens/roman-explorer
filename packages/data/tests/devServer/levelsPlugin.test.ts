@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import type { IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
@@ -63,10 +63,10 @@ const builtManifest = (origin: string) =>
 
 test('a cold manifest answers 202, then 200 once built', async () => {
     const { origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    expect((await fetch(`${origin}${base}/5/0_0`)).status).toBe(404);
     const cold = await fetch(`${origin}${base}/manifest.json`);
     expect(cold.status).toBe(202);
     expect(cold.headers.get('retry-after')).toBe('2');
-    expect((await fetch(`${origin}${base}/5/0_0`)).status).toBe(404);
 
     await builtManifest(origin);
     const manifest = await (await fetch(`${origin}${base}/manifest.json`)).json();
@@ -258,4 +258,26 @@ test('a failed build answers every waiting chunk 500, and only a repeated reques
 
     expect((await fetch(paths[0])).status).toBe(202);
     await until(async () => builds === 2);
+});
+
+test('a piece missing while its coadd builds answers 202, as in the swap between two renames', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const inner = fakeReader(syntheticAsdf());
+    const gated: RangeReader = {
+        size: async (url) => (await gate, inner.size(url)),
+        read: inner.read,
+    };
+    const { root, origin } = await serveLevels(gated);
+    await writePreview(root);
+    expect((await fetch(`${origin}${base}/0/0_0`)).status).toBe(202);
+    const dir = join(root, coadd.fileSetName);
+
+    rmSync(join(dir, 'L5', '0_0.f16.gz'));
+    expect((await fetch(`${origin}${base}/5/0_0`)).status).toBe(202);
+    rmSync(join(dir, 'manifest.json'));
+    expect((await fetch(`${origin}${base}/5/0_0`)).status).toBe(202);
+    expect((await fetch(`${origin}${base}/edges`)).status).toBe(202);
+    release();
+    await until(async () => (await fetch(`${origin}${base}/5/0_0`)).status === 200);
 });

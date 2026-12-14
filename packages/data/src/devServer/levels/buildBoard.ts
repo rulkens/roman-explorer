@@ -11,11 +11,15 @@ export function createBuildBoard(): BuildBoard {
         builds.set(fileSetName, build);
         listeners.forEach((listener) => listener(build));
     }
+    function building(fileSetName: string) {
+        const phase = builds.get(fileSetName)?.phase;
+        return phase === 'queued' || phase === 'running';
+    }
     return {
         get: (fileSetName) => builds.get(fileSetName),
+        building,
         queued(fileSetName) {
-            const phase = builds.get(fileSetName)?.phase;
-            if (phase === 'queued' || phase === 'running') return;
+            if (building(fileSetName)) return;
             change(fileSetName, { ...IDLE_BUILD, phase: 'queued' });
         },
         running: (fileSetName) => change(fileSetName, { phase: 'running' }),
