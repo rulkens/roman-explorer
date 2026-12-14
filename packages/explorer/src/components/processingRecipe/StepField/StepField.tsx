@@ -29,12 +29,7 @@ export type StepFieldProps = {
     readonly disabled?: boolean;
 };
 
-function StepField({
-    spec,
-    value,
-    onChange,
-    disabled = false,
-}: StepFieldProps): ReactNode {
+function StepField({ spec, value, onChange, disabled = false }: StepFieldProps): ReactNode {
     const selectId = useId();
     if (spec.type === 'choice') {
         const chosen = String(value);

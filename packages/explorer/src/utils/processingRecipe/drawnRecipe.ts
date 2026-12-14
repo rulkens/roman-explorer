@@ -9,7 +9,10 @@ import { inertSteps } from './inertSteps';
  * meaningless draws. The stored recipe is intent and is never rewritten for context; everything that
  * draws or shows what is drawn reads this. The same object back when nothing changes, for memos.
  */
-export function drawnRecipe(processingRecipe: ProcessingRecipe, areaMix: MixLayer[]): ProcessingRecipe {
+export function drawnRecipe(
+    processingRecipe: ProcessingRecipe,
+    areaMix: MixLayer[],
+): ProcessingRecipe {
     const inert = inertSteps(processingRecipe);
     const steps = processingRecipe.steps.map((step): Step => {
         if (inert.includes(step.kind)) return { ...step, ...COLOUR_MAP_DRAWS[step.kind] } as Step;

@@ -24,12 +24,7 @@ export type MosaicStatusProps = {
     readonly onRestart: () => void;
 };
 
-function MosaicStatus({
-    mosaic,
-    skycellCount,
-    onRetry,
-    onRestart,
-}: MosaicStatusProps): ReactNode {
+function MosaicStatus({ mosaic, skycellCount, onRetry, onRestart }: MosaicStatusProps): ReactNode {
     const { status, done, total, failed, gpu } = mosaic;
     const loading = status === 'loading';
     const fraction = loading && total > 0 ? done / total : 0;

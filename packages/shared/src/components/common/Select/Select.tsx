@@ -99,11 +99,7 @@ function Select<T extends string>({
     );
 
     const optionElement = (value: T): ReactNode => (
-        <option
-            key={value}
-            value={value}
-            className={styles.option}
-        >
+        <option key={value} value={value} className={styles.option}>
             {labels?.[value] ?? value}
         </option>
     );

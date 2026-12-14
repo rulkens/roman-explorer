@@ -62,7 +62,10 @@ function StepFields({
         );
     const mixedOnly = (spec: FieldSpec): FieldSpec =>
         spec.type === 'choice' && spec.mixedOnly
-            ? { ...spec, options: spec.options.filter((o) => filters.includes(o.value as FilterId)) }
+            ? {
+                  ...spec,
+                  options: spec.options.filter((o) => filters.includes(o.value as FilterId)),
+              }
             : spec;
     const { fields, help } = STEP_REGISTRY[step.kind] as StepDef<StepKind>;
     const carried = fields.filter((spec) => spec.key in values && stateOf(spec) !== 'hidden');

@@ -122,9 +122,7 @@ function StepRow({
                     </span>
                 </button>
             ) : (
-                <span className={styles.fixed}>
-                    {title}
-                </span>
+                <span className={styles.fixed}>{title}</span>
             )}
             {onReset && (
                 <span className={styles.reset}>
