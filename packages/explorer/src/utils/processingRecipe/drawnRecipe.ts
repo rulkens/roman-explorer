@@ -20,7 +20,9 @@ export function drawnRecipe(
         // DuJ5: a luminance filter the area lacks draws with the widest mixed filter. Luminance is now a weight
         // on a hued layer, so a stand-in takes no filter out of the colour; off only with nothing mixed.
         const unmixed =
-            step.kind === 'luminance' && !areaMix.some((layer) => layer.filter === step.filter);
+            step.kind === 'luminance' &&
+            step.filter !== 'mix' &&
+            !areaMix.some((layer) => layer.filter === step.filter);
         if (!unmixed || !step.enabled) return step;
         const standIn = widestFilter(areaMix);
         return standIn ? { ...step, filter: standIn } : { ...step, enabled: false };

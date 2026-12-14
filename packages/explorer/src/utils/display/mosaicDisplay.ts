@@ -10,6 +10,7 @@ import { layerColours } from '../color/layerColours';
 import { CURVE_KNOTS } from '../../processingRecipes/steps/finish/toneStep.constants';
 import { layerGroups } from './layerGroups';
 import { localContrastOf } from './localContrastOf';
+import { luminanceWeights } from './luminanceWeights';
 import { measuredRanges } from './measuredRanges';
 import { monotoneTangents } from './monotoneTangents';
 import {
@@ -28,8 +29,8 @@ import { stepOf } from '../processingRecipe/steps/stepOf';
  * The one row the overlay draws from: the processing recipe's steps as the area draws them (drawnRecipe) over its effective `mix`, with each
  * filter's sky and spread from its pooled percentiles unless the processing recipe overrides them, and its pooled σ. Weights
  * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
- * Every mixed filter takes its colour; the luminance step's filter also weighs 1 in the luminance target (amount 0
- * while the step draws off).
+ * Every mixed filter takes its colour and a weight in the luminance target (luminanceWeights; amount 0 while the step
+ * draws off).
  * A tone, saturation or local contrast step that is off draws the identity (display.constants); balance waits until
  * every mixed filter is measured (`anchorLayers`).
  */
@@ -57,7 +58,8 @@ export function mosaicDisplay(
         stats,
     );
 
-    const layers = mix.flatMap(({ filter }): LayerParams[] => {
+    // Luminance weights read each layer's σ, gain and spread, so they fill in once the layers exist.
+    const unweighed = mix.flatMap(({ filter }): LayerParams[] => {
         const group = groups.groupOf[filter];
         const set = perFilter[filter] ?? {};
         const measured = ranges[filter];
@@ -65,7 +67,7 @@ export function mosaicDisplay(
             {
                 filter,
                 group,
-                luminance: filter === luminance?.filter ? 1 : 0,
+                luminance: 0,
                 sky: set.sky ?? measured?.sky ?? UNMEASURED_SKY,
                 spread: set.spread ?? measured?.spread ?? UNMEASURED_SPREAD,
                 gain: set.gain ?? UNSET_GAIN,
@@ -75,6 +77,8 @@ export function mosaicDisplay(
         ];
     });
 
+    const weights = luminanceWeights(luminance, unweighed);
+    const layers = unweighed.map((layer) => ({ ...layer, luminance: weights[layer.filter] }));
     const balanced = enabledStep(processingRecipe, 'balance') !== undefined;
 
     return {

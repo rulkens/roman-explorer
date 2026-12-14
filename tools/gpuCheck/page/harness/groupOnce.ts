@@ -41,8 +41,8 @@ function halfToFloat(bits: number): number {
  * Runs in the page: one frame through the overlay's own `encodeFrame` and output pass, each member a quad over the
  * whole target.
  * `groups` are the colour groups' members (group k's record at k · 256 B).
- * `shown.balance` adds the anchor pass. Returns the composite pair, the resolve's and the output pass's rgb at
- * CHECK_TEXEL.
+ * `shown.balance` adds the anchor pass. Returns the composite pair, the luminance target, the resolve's and the
+ * output pass's rgb at CHECK_TEXEL.
  */
 export async function groupOnce(
     device: GPUDevice,
@@ -60,7 +60,7 @@ export async function groupOnce(
     const members = sized(GROUP_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
     const sums = sized(COMPOSITE_TARGET.format, readable);
     const softnesses = sized(SOFTNESS_TARGET.format, readable);
-    const lit = sized(LUMINANCE_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
+    const lit = sized(LUMINANCE_TARGET.format, readable);
     const resolved = sized(DISPLAY_TARGET.format, readable);
     const target = sized(format, GPUTextureUsage.COPY_SRC);
 
@@ -116,8 +116,8 @@ export async function groupOnce(
     device.queue.submit([encoder.finish()]);
 
     const [tx, ty] = CHECK_TEXEL;
-    const [pair, soft, display, out] = await Promise.all(
-        [sums, softnesses, resolved, target].map((t) => readTexture(device, t)),
+    const [pair, soft, luminance, display, out] = await Promise.all(
+        [sums, softnesses, lit, resolved, target].map((t) => readTexture(device, t)),
     );
     const halves = (bytes: ArrayBuffer, count: number) =>
         Array.from(new Uint16Array(bytes, ty * READBACK_ROW_BYTES + tx * 8, count), halfToFloat);
@@ -125,6 +125,7 @@ export async function groupOnce(
     return {
         rgba: halves(pair, 4),
         softness: halfToFloat(new Uint16Array(soft, ty * READBACK_ROW_BYTES + tx * 2, 1)[0]),
+        luminance: halves(luminance, 4),
         linear: halves(display, 3),
         rgb: Array.from(rgb),
     };

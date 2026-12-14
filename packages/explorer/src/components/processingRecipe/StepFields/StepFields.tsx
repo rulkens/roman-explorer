@@ -15,6 +15,7 @@ import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpe
 import type { MeasuredRange } from '../../../@types/processingRecipe/MeasuredRange';
 import { STEP_REGISTRY } from '../../../processingRecipes/processingRecipes.constants';
 import { drawnStep } from '../../../utils/fields/drawnStep';
+import { IMAGING_FILTERS } from '../../../utils/filters/filters.constants';
 import { fieldState } from '../../../utils/fields/fieldState';
 import FilterNumbers from '../FilterNumbers/FilterNumbers';
 import StepField from '../StepField/StepField';
@@ -64,7 +65,12 @@ function StepFields({
         spec.type === 'choice' && spec.mixedOnly
             ? {
                   ...spec,
-                  options: spec.options.filter((o) => filters.includes(o.value as FilterId)),
+                  // An option that names no filter ('mix') is offered wherever the step is.
+                  options: spec.options.filter(
+                      (o) =>
+                          filters.includes(o.value as FilterId) ||
+                          !IMAGING_FILTERS.some(({ id }) => id === o.value),
+                  ),
               }
             : spec;
     const { fields, help } = STEP_REGISTRY[step.kind] as StepDef<StepKind>;

@@ -35,6 +35,7 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `luminance-weight-amount-1` | two grey groups (W 0.5 each) of one filter each, at n 0.25 and 0.5, the second with luminance weight 1, linear 0 to 1, add, amount 1: its group pass sums the weighted sample into the luminance target, then the resolve and output pass into rgba32float | the luma 0.375 set to 0.5, chromaticity kept: sRGB 0.7354 (1e-3) |
 | `luminance-weight-amount-half` | the same at amount 0.5 | luma mix(0.375, 0.5, 0.5) = 0.4375: sRGB 0.6926 (1e-3) |
 | `luminance-weight-no-data` | the same at amount 1 with the weighted member NaN | no luminance lands; the first group alone, 0.25: sRGB 0.5371 (1e-3) |
+| `luminance-mix-weights` | 'All mixed filters': A at n 0.2 weighing 1.6, B at n 0.6 weighing 0.4 | the luminance target's r / g is their weighted mean, 0.28 (1e-3) |
 | `finish-identity-<rgb>` | the resolve and output pass over a cleared composite texel of seven colours (in range, grey, over range, one channel over, one alone, a negative channel, black), add, every finishing step absent, into rgba32float | the output with no finishing step: the colour over max(1, peak), clamped, sRGB (1e-3) |
 | `finish-identity-gain-0.5` | (2, 1, 0.5) at display gain 0.5 | gain runs before the clip: sRGB of (1, 0.5, 0.25) (1e-3) |
 | `finish-saturation-0` | the same over linear (0.5, 0.2, 0.1) at saturation 0 | grey at its OKLab L 0.6433: 0.6433³ = 0.2662, sRGB 0.5528 (1e-3) |

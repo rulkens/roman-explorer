@@ -257,12 +257,14 @@ export function luminanceWeights(step: LuminanceStep | undefined, layers: LayerP
 - `drawnRecipe` never substitutes `'mix'`.
 - `mosaicDisplay` fills `LayerParams.luminance` from `luminanceWeights(enabledStep(drawn, 'luminance'), layers)`.
 
-- [ ] Test `a named filter weighs 1 and the others 0`.
-- [ ] Test `'mix' weighs each filter by its normalised value's inverse variance, mean 1`: A σ₀ 0.1, spread 1, gain 1; B σ₀ 0.4, spread 4, gain 2 (σ_n 0.2) → A 1.6, B 0.4.
-- [ ] Test `a filter without σ₀ weighs 1`.
-- [ ] Test `'mix' is never substituted` (drawnRecipe).
-- [ ] GPU: `luminance-mix-weights`: A n 0.2 at weight 1.6, B n 0.6 at weight 0.4 → the luminance target's r / g = 0.28 (1e-3).
-- [ ] Verify. Commit.
+*As built:* the gpu-check harness's `groupOnce` also reads back the luminance target (`CompositeTexel.luminance`) for `luminance-mix-weights`. Task 6's single-channel rule made one colour group always balance to white, so `mosaicSaga.test`'s colour-pick case now picks over a pair (folded into Task 6's commit).
+
+- [x] Test `a named filter weighs 1 and the others 0`.
+- [x] Test `'mix' weighs each filter by its normalised value's inverse variance, mean 1`: A σ₀ 0.1, spread 1, gain 1; B σ₀ 0.4, spread 4, gain 2 (σ_n 0.2) → A 1.6, B 0.4.
+- [x] Test `a filter without σ₀ weighs 1`.
+- [x] Test `'mix' is never substituted` (drawnRecipe).
+- [x] GPU: `luminance-mix-weights`: A n 0.2 at weight 1.6, B n 0.6 at weight 0.4 → the luminance target's r / g = 0.28 (1e-3).
+- [x] Verify. Commit.
 
 ### Task 9: Colour fades to grey under the weakest group's SNR · review: yes
 

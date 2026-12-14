@@ -57,6 +57,13 @@ describe('drawnRecipe', () => {
         expect(stepOf(drawnRecipe(named.current, []), 'luminance').enabled).toBe(false);
     });
 
+    it("'mix' is never substituted", () => {
+        const state = reducer(undefined, stepEnabled({ kind: 'luminance', on: true }));
+        const all = reducer(state, stepPatched({ kind: 'luminance', patch: { filter: 'mix' } }));
+        const drawn = stepOf(drawnRecipe(all.current, [mix[0], mix[2]]), 'luminance');
+        expect(drawn).toMatchObject({ enabled: true, filter: 'mix' });
+    });
+
     it('returns the stored recipe itself when nothing draws differently', () => {
         const state = reducer(undefined, processingRecipeChosen('spread-hues'));
         expect(drawnRecipe(state.current, mix)).toBe(state.current);

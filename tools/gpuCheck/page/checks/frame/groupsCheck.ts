@@ -16,6 +16,8 @@ import {
     GROUPS_DISPLAY,
     LUMINANCE_CASES,
     LUMINANCE_DISPLAY,
+    LUMINANCE_MIX_CASE,
+    LUMINANCE_MIX_DISPLAY,
     LUPTON_GROUPS_CASE,
     LUPTON_GROUPS_DISPLAY,
     SCREEN_CASES,
@@ -55,14 +57,24 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
         const groups = values.map((v, k) => [member(shown, v, k)]);
         lit.push((await groupOnce(device, pipelines, shown, groups)).rgb);
     }
+    const mixed = (
+        await groupOnce(
+            device,
+            pipelines,
+            LUMINANCE_MIX_DISPLAY,
+            LUMINANCE_MIX_CASE.values.map((v, k) => [member(LUMINANCE_MIX_DISPLAY, v, k)]),
+        )
+    ).luminance;
     const groupCases = [...GROUPS_CASES, LUPTON_GROUPS_CASE];
     const error = await device.popErrorScope();
     if (error)
-        return [...groupCases, ...SCREEN_CASES, ...LUMINANCE_CASES].map(({ name }) => ({
-            name,
-            pass: false,
-            detail: error.message,
-        }));
+        return [...groupCases, ...SCREEN_CASES, ...LUMINANCE_CASES, LUMINANCE_MIX_CASE].map(
+            ({ name }) => ({
+                name,
+                pass: false,
+                detail: error.message,
+            }),
+        );
 
     const off = (rgb: number[], expected: number) =>
         Math.max(...rgb.map((c) => Math.abs(c - expected)));
@@ -94,5 +106,11 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
             pass: off(lit[k], expected) <= HALF_FLOAT_TOLERANCE,
             detail: `resolved sRGB (${lit[k].join(', ')}), expected ${expected} ±${HALF_FLOAT_TOLERANCE}`,
         })),
+        {
+            name: LUMINANCE_MIX_CASE.name,
+            pass:
+                Math.abs(mixed[0] / mixed[1] - LUMINANCE_MIX_CASE.expected) <= HALF_FLOAT_TOLERANCE,
+            detail: `luminance target r ${mixed[0]}, g ${mixed[1]}: r / g ${mixed[0] / mixed[1]}, expected ${LUMINANCE_MIX_CASE.expected} ±${HALF_FLOAT_TOLERANCE}`,
+        },
     ];
 }

@@ -6,7 +6,7 @@ import { widestFilter } from '../../../utils/filters/widestFilter';
 export const LUMINANCE_STEP: StepDef<'luminance'> = {
     required: false,
     label: 'Luminance',
-    defaults: { kind: 'luminance', filter: 'F146', amount: 1 },
+    defaults: { kind: 'luminance', filter: 'mix', amount: 1 },
     fields: [
         {
             type: 'choice',
@@ -19,7 +19,10 @@ export const LUMINANCE_STEP: StepDef<'luminance'> = {
                     ? `${filter} isn't in this area's mix; ${standIn} stands in`
                     : `${filter} isn't in this area's mix, so luminance is off`;
             },
-            options: IMAGING_FILTERS.map(({ id }) => ({ value: id, label: id })),
+            options: [
+                { value: 'mix', label: 'All mixed filters' },
+                ...IMAGING_FILTERS.map(({ id }) => ({ value: id, label: id })),
+            ],
         },
         {
             type: 'number',
