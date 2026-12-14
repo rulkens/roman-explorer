@@ -2,7 +2,7 @@ import type { DifferenceEdge } from '../../@types/stack/DifferenceEdge';
 import { solveLinear } from './solveLinear';
 
 /**
- * Each node's value (returned as `offsets`), its degree (the summed weight of its edges) and the
+ * Each node's value, its degree (the summed weight of its edges) and the
  * count of connected components: the weighted least-squares solve of `edges`, one node per component
  * pinned at 0 (the Laplacian is singular along each component's constant), then shifted so the
  * component's values, weighted by each node's degree, sum to 0 (the gauge). A node on no edge gets 0.
@@ -11,7 +11,7 @@ export function solveDifferences(count: number, edges: readonly DifferenceEdge[]
     const parent = Array.from({ length: count }, (_, i) => i);
     const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
     for (const { a, b } of edges) parent[root(a)] = root(b);
-    const offsets = new Array<number>(count).fill(0);
+    const values = new Array<number>(count).fill(0);
     const degrees = new Array<number>(count).fill(0);
     const members = new Map<number, number[]>();
     for (let i = 0; i < count; i++) members.set(root(i), [...(members.get(root(i)) ?? []), i]);
@@ -32,10 +32,10 @@ export function solveDifferences(count: number, edges: readonly DifferenceEdge[]
         let [sum, weight] = [0, 0];
         nodes.forEach((n, i) => {
             const w = degrees[n];
-            offsets[n] = i === 0 ? 0 : x[i - 1];
-            [sum, weight] = [sum + w * offsets[n], weight + w];
+            values[n] = i === 0 ? 0 : x[i - 1];
+            [sum, weight] = [sum + w * values[n], weight + w];
         });
-        if (weight > 0) for (const n of nodes) offsets[n] -= sum / weight;
+        if (weight > 0) for (const n of nodes) values[n] -= sum / weight;
     }
-    return { offsets, degrees, components: members.size };
+    return { values, degrees, components: members.size };
 }

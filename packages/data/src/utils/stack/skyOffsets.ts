@@ -46,7 +46,7 @@ export function skyOffsets(samples: readonly SkySamples[], minShared: number): S
     for (const nodes of byVisit.values())
         for (let i = 1; i < nodes.length; i++)
             edges.push({ a: nodes[i - 1], b: nodes[i], w: SKY_TIE_WEIGHT, d: 0 });
-    const { offsets, degrees, components } = solveDifferences(nodeOf.size, edges);
+    const { values: offsets, degrees, components } = solveDifferences(nodeOf.size, edges);
     const visits = samples.map((s, visit): VisitOffsets => {
         const combos = new Map<string, number>();
         const single = new Map<number, number>();
