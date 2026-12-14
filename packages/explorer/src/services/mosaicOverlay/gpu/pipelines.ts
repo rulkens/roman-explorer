@@ -20,7 +20,7 @@ import {
  * The accumulate pipeline into `target` (the overlay's GROUP_TARGET; the GPU check's unblended rgba32float) and
  * LUMINANCE_TARGET.
  * Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'. r16float
- * chunks bind the same way: hardware filtering would bleed NaN, so the shader filters by hand.
+ * chunks bind the same way: hardware filtering would bleed NaN, so the shader filters by hand; their r8uint masks too.
  */
 export function accumulatePipeline(
     device: GPUDevice,
@@ -42,6 +42,7 @@ export function accumulatePipeline(
                 visibility: GPUShaderStage.FRAGMENT,
                 texture: { sampleType: 'unfilterable-float' },
             },
+            { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'uint' } },
         ],
     });
     return device.createRenderPipeline({

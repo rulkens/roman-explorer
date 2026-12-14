@@ -116,7 +116,7 @@ export async function groupOnce(
             memberBindGroup(textures, sources[k], k, accumulate.getBindGroupLayout(1), records),
         sourceMesh: () => quad,
     });
-    outputOnto(device, encoder, output, displayRow, resolved, target);
+    outputOnto(device, encoder, output, displayRow, { display: resolved, luminance: lit }, target);
     device.queue.submit([encoder.finish()]);
 
     const [tx, ty] = CHECK_TEXEL;

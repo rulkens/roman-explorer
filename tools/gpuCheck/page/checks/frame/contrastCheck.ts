@@ -13,6 +13,7 @@ import {
     CHROMA_TARGET,
     LOCAL_CONTRAST_SAMPLER,
     LOCAL_CONTRAST_TARGET,
+    LUMINANCE_TARGET,
 } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packBlurFrame } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packBlurFrame';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
@@ -104,11 +105,17 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
                 usage: GPUTextureUsage.TEXTURE_BINDING,
             }),
         });
+        // Zero-initialised: no saturation.
+        const luminance = device.createTexture({
+            size: [width, height],
+            format: LUMINANCE_TARGET.format,
+            usage: GPUTextureUsage.TEXTURE_BINDING,
+        });
         const group = outputBindGroup(
             device,
             pipelines.output,
             displayRow,
-            screen,
+            { display: screen, luminance },
             device.createSampler(LOCAL_CONTRAST_SAMPLER),
             {
                 contrast: { row: contrastRow, target: blur[1].target },
@@ -119,7 +126,9 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
         const encoder = device.createCommandEncoder();
         encodeFullscreen(encoder, [...blur, { pipeline: pipelines.output, group, target }]);
         device.queue.submit([encoder.finish()]);
-        return new Float32Array(await readTexture(device, target, CONTRAST_ROW_BYTES));
+        const out = new Float32Array(await readTexture(device, target, CONTRAST_ROW_BYTES));
+        luminance.destroy();
+        return out;
     };
     const at = (out: Float32Array, i: number, j: number) =>
         Array.from(out.subarray((j * width + i) * 4, (j * width + i) * 4 + 3));

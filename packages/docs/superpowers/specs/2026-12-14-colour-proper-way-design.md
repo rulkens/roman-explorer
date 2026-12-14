@@ -104,7 +104,7 @@ Owner rulings are marked **owner**. The controller's choices are marked *call* a
   - Reference images are gitignored and downloaded by URL and sha256.
   - **Trimmed (leanness):** one AVM reader (the TS driver; Python starts registration from the identity, so no pyavm), no 2-landmark fallback (a field without AVM carries a hand-set view), no hand-drawn mask override, no `--preset` flag, no SSIM (detail per scale already covers local and global structure). Each can come back when a field needs it.
   - **A guide, not a target (owner, "we're creating art here"):** the metrics flag defects and drift; they never replace the by-eye judgement of a preset.
-- **C14. Saturated means the mask's SAT bit or a +Infinity tap,** whichever filter. The core draws white (the stretch's white times gain, chroma 0) and gives no chroma to the blur, so its neighbours keep the halo's colour.
+- **C14. Saturated means the mask's SAT bit or a +Infinity tap,** whichever filter. The core draws display white once it already nears white, and gives no chroma to the blur, so its neighbours keep the halo's colour.
   - **Why:** the preview pyramid fills most cores by pull-push, so +Infinity alone misses them. The SAT bit is the record of saturation.
   - **One site (radar):** the white mix runs once, in the output pass after the chroma recombine (the identity while chroma is off). The draft mixed in the resolve and again in the output, because the recombine replaced the resolve's chroma: one rule in two passes.
 - **C15. Luminance weights are one rule over a set:** w_f ∝ (spread_f / σ₀_f)² / gain_f, normalised to mean 1 over the set. A named filter is a set of one (weight 1); `'mix'` is every mixed filter. A filter without σ₀ takes weight 1.
@@ -315,9 +315,9 @@ The constants were tuned by eye on Carina and Orion (plan Task 16), with the ben
 ### Stars: white cores, halo colour (C14) (later task)
 
 - **Data:** serve `L<k>/<cx>_<cy>.mask.gz` through the existing `/levels/` route (the preview pyramid wrote them with no reader). Each chunk uploads an r8uint mask texture beside its values; the draw binds it as accumulate g1 b2.
-- **Accumulate:** `sat` = the bilinear weight of the taps that are +Infinity or have the SAT bit. It is added into the luminance target's `a` by every draw, whatever its luminance weight.
+- **Accumulate:** `sat` is feathered: 1 within √½ data px of a tap that is +Infinity or has the SAT bit, falling by a smoothstep to 0 at 1.5 data px (the 1 px gutter plus half a pixel, so the feather matches across chunk seams). It is added into the luminance target's `a` by every draw, whatever its luminance weight.
 - **Chroma:** sat enters the confidence weight every chroma tap already uses (C17), so a core neither greys its halo nor tints it with its one saturated filter's hue.
-- **Output, the one site (C14):** after the chroma recombine, `c = mix(c, vec3(display.gain), min(sat, 1))`. This is STIFF's "white if any channel saturates" at the stretch's white times gain, and it is the identity with no saturation. The output pass binds the main view's luminance target to read `sat`; the resolve is unchanged.
+- **Output, the one site (C14):** after the finish, `f = mix(f, vec3(1), min(sat, 1) · smoothstep(0.8, 0.95, Y(f)))`. This is STIFF's "white if any channel saturates" at display white, gated by the finished luma: after the finish, so a tone curve that tops out under 1 cannot grey a core; gated, so a core the preset clipped to a colour (a white disc on that plateau reads as a sticker) keeps it. It is the identity with no saturation. The output pass binds the main view's luminance target to read `sat`; the resolve is unchanged.
 - **Result:** a white core, its halo in the stars' own colour, the halo's colour carried by the low-resolution chroma. Judged by eye on the before/after; the bench's star-ring colour flags halos that lost their colour or posterised.
 - **Dropout fills** (FILLED without SAT) stay ordinary pixels.
 

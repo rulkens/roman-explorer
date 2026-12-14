@@ -1,4 +1,4 @@
-import { HISTOGRAM_ASINH_MAX } from '@roman-explorer/data/utils/levels/levels.constants';
+import { GUTTER_PX, HISTOGRAM_ASINH_MAX } from '@roman-explorer/data/utils/levels/levels.constants';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { StretchStep } from '@roman-explorer/shared/@types/processingRecipe/steps/input/StretchStep';
@@ -65,12 +65,21 @@ const SUMMED: GPUBlendState = {
 /** Accumulate's target, one colour group at a time: r Σn, g Σ1 over members with a finite sample, b Σsoftness. */
 export const GROUP_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
 /** Every group pass also sums its draws' luminance-weighted samples here (r Σ w·n, g Σ w, b Σ w·softness); the resolve
- * reads it, no composite. */
+ * reads it, no composite. Alpha sums every draw's sat (the feathered core weight), which the chroma taps and the output read. */
 export const LUMINANCE_TARGET = GROUP_TARGET;
 /** The composite's pair, summed over groups: rgb the weighted group values (add: stretched) and alpha the weight, so the resolve
  * can divide by the weight; r16float Σ softness · mean(weight), which the resolve divides by alpha. */
 export const COMPOSITE_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
 export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend: SUMMED };
+/** A saturated core's sat (data px from the nearest saturated tap's centre): 1 out to SAT_FULL_PX, so a point inside a
+ * core's footprint is wholly white, then a smoothstep to 0 at SAT_FEATHER_PX, the core's feathered edge. Half a pixel
+ * past the gutter: a tap the chunk lacks never reaches its samples, so the feather matches across every chunk seam. */
+export const SAT_FULL_PX = Math.SQRT1_2;
+export const SAT_FEATHER_PX = GUTTER_PX + 0.5;
+/** A saturated core whitens only as its finished display-linear luma climbs from LOW to HIGH (display white 1): a core
+ * the preset clipped to a colour well under white (the Galactic Centre's orange, luma ~0.4) keeps it. */
+export const CORE_WHITE_LUMA_LOW = 0.8;
+export const CORE_WHITE_LUMA_HIGH = 0.95;
 /** A sample's colour SNR cap (σ): far past any fade, small enough that a group's sum stays finite in half floats. */
 export const CHROMA_SNR_CAP = 100;
 /** Weakest-SNR target: r16float, blend min over the groups' mean colour SNR, cleared to CHROMA_SNR_CAP. */

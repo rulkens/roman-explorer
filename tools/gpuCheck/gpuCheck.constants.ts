@@ -19,6 +19,8 @@ export const PAGE_CHECKS = [
     'frame/balanceCheck',
     'frame/chromaCheck',
     'accumulate/backgroundCheck',
+    'accumulate/saturationCheck',
+    'accumulate/satSeamCheck',
 ];
 
 /** A row-major 2x2 chunk core: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */

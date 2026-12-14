@@ -34,7 +34,7 @@ export async function resolveTexel(
         b: 0,
         a: 0,
     });
-    // No luminance sample (g 0): the colour stands alone.
+    // No luminance sample (g 0): the colour stands alone; no saturation (a 0).
     const lum = clearedTexture(encoder, device, LUMINANCE_TARGET.format, {
         r: 0,
         g: 0,
@@ -70,7 +70,7 @@ export async function resolveTexel(
         ],
     });
     encodeFullscreen(encoder, [{ pipeline: resolve, group, target: resolved }]);
-    outputOnto(device, encoder, output, displayRow, resolved, target);
+    outputOnto(device, encoder, output, displayRow, { display: resolved, luminance: lum }, target);
     device.queue.submit([encoder.finish()]);
     return readTexture(device, target);
 }

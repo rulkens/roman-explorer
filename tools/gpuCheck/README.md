@@ -10,7 +10,7 @@ npm run gpu-check -- --url http://[::1]:5183
 
 It opens the app origin in headless Chromium on the real GPU (`tools/shot/launchGpuChromium`),
 prints the WebGPU adapter (`requestAdapter().info`) and refuses a software or fallback adapter.
-Then it imports each page check (`PAGE_CHECKS`: `page/checks/accumulate/nanBilinearCheck.ts`, `page/checks/frame/resolveCheck.ts`, `page/checks/accumulate/projectionCheck.ts`, `page/checks/accumulate/noiseCheck.ts`, `page/checks/frame/groupsCheck.ts`, `page/checks/frame/finishCheck.ts`, `page/checks/frame/contrastCheck.ts`, `page/checks/frame/balanceCheck.ts`, `page/checks/frame/chromaCheck.ts`, `page/checks/accumulate/backgroundCheck.ts`; their shared helpers sit in `page/harness/`)
+Then it imports each page check (`PAGE_CHECKS`: `page/checks/accumulate/nanBilinearCheck.ts`, `page/checks/frame/resolveCheck.ts`, `page/checks/accumulate/projectionCheck.ts`, `page/checks/accumulate/noiseCheck.ts`, `page/checks/frame/groupsCheck.ts`, `page/checks/frame/finishCheck.ts`, `page/checks/frame/contrastCheck.ts`, `page/checks/frame/balanceCheck.ts`, `page/checks/frame/chromaCheck.ts`, `page/checks/accumulate/backgroundCheck.ts`, `page/checks/accumulate/saturationCheck.ts`, `page/checks/accumulate/satSeamCheck.ts`; their shared helpers sit in `page/harness/`)
 in the page through Vite (`/@fs/<path>`), so the shader sources, uniform packing and pipelines come
 from the app's own modules, and every member is a level chunk, its f16 bits uploaded through the overlay's own `createTextures` (`page/harness/memberBindGroup.ts`); the shader skips its gutter ring. The groups, screen, luminance, noise and balance cases run a whole frame through the
 overlay's own `encodeFrame` then `encodeFullscreen` (`page/harness/groupOnce.ts`), so they prove the app's pass order, not a
@@ -65,6 +65,14 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `coverage-isolated-neutral` | the varied screen at coverage 0.4 everywhere | no pixel lends a hue: grey at each pixel's own luma (1e-3) |
 | `coverage-hole-rim` | the holed flat field at radius 0 (the fill alone) | no rim pixel is tinted (1e-3) |
 | `coverage-sliver-takes-neighbour-hue` | the flat field with a 6 px band of red-only data at coverage ⅓ | each band pixel's chroma is the field's (2e-2), its luma its own (1e-3) |
+| `sat-infinity-white` | three primary groups (linear 0 to 1, add) through the whole frame and the output pass: green and blue 0.96, every red tap +Infinity | √½ px from each tap, sat 1; red reads white, so (1, 0.96, 0.96), luma 0.9685 past the gate's 0.95: display white (1, 1, 1) (1e-3) |
+| `sat-mask-bit-white` | the same with finite red taps 0.96, each carrying MASK_SATURATED | display white (1, 1, 1): the mask bit alone saturates (1e-3) |
+| `sat-filled-ordinary` | the same with MASK_FILLED alone | an ordinary pixel, however near white: (0.96, 0.96, 0.96) (1e-3) |
+| `sat-far-from-white-keeps-colour` | red 0.9 with MASK_SATURATED, green and blue 0.3 | luma 0.42756, under the gate's 0.8: the colour stays (0.9, 0.3, 0.3), no white disc (1e-3) |
+| `sat-gate-half-way` | every group 0.875, red with MASK_SATURATED | luma 0.875, smoothstep(0.8, 0.95) 0.5: half way to white, 0.9375 (1e-3) |
+| `sat-feather` | a 4 × 4 red chunk of 0.96 with texel (2, 2) +Infinity, 1.06066 px from the sample; green and blue 0.96 | red n 0.9625 (the tap's bilinear weight 0.0625 reads as white), luma past the gate, then sat 1 − smoothstep(√½, 1.5, 1.06066) = 0.58083 of the way to white: (0.98428, 0.98323, 0.98323) (1e-3); a stepped edge fails it |
+| `sat-chunk-seam` | sampleFinite in a compute pass on two neighbouring chunks (2 × 6 px interiors, all 1.0) at the sky point they share: a saturated texel in A's gutter (B's interior), and one in A's interior past B's gutter | both chunks give sat 0.47262 at the gutter tap (1.118 px) and 0 at the far one (1.5 px; a 2 px feather gave A 0.333, B 0) (1e-4) |
+| `sat-halo-keeps-colour` | the flat (0.5, 0.3, 0.1) screen with a 4 × 4 px core of (2, 0.2, 0.1) at sat 1, colour noise radius 3″, through the chroma blurs and the output pass | every pixel outside the core keeps the field's colour: the core left the chroma taps (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

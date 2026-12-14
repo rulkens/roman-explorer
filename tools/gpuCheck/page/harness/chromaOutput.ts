@@ -18,7 +18,8 @@ import { readTexture } from './readTexture';
 /**
  * Runs in the page: the overlay's chroma blurs (`createChromaPasses`: colour noise at `shown.chroma.radius`, the
  * coverage fill at COVERAGE_FILL_ARCSEC) and output pass over a synthetic display target whose texel (i, j) holds
- * `picture(i, j)` (display-linear rgb and the coverage), onto rgba32float. No base view (σ 0). Returns the output's rgba, row-major.
+ * `picture(i, j)` (display-linear rgb and the coverage), and a luminance target whose alpha is `saturation(i, j)`,
+ * onto rgba32float. No base view (σ 0). Returns the output's rgba, row-major.
  */
 export async function chromaOutput(
     device: GPUDevice,
@@ -26,24 +27,33 @@ export async function chromaOutput(
     shown: MosaicDisplay,
     view: OverlayView,
     picture: (i: number, j: number) => number[],
+    saturation: (i: number, j: number) => number = () => 0,
 ): Promise<Float32Array> {
     const [width, height] = view.size;
-    const data = new Float32Array(width * height * 4);
-    for (let j = 0; j < height; j++)
-        for (let i = 0; i < width; i++) data.set(picture(i, j), (j * width + i) * 4);
-    const display = device.createTexture({
-        size: [width, height],
-        format: 'rgba32float',
-        usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
-    });
-    device.queue.writeTexture({ texture: display }, data, { bytesPerRow: width * 16 }, [
-        width,
-        height,
-    ]);
-    const [chroma, fill] = [0, 1].map(() => createChromaPasses(device, pipelines, display));
+    /** An rgba32float texture whose texel (i, j) holds `texel(i, j)`. */
+    const texture = (texel: (i: number, j: number) => number[]) => {
+        const data = new Float32Array(width * height * 4);
+        for (let j = 0; j < height; j++)
+            for (let i = 0; i < width; i++) data.set(texel(i, j), (j * width + i) * 4);
+        const t = device.createTexture({
+            size: [width, height],
+            format: 'rgba32float',
+            usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
+        });
+        device.queue.writeTexture({ texture: t }, data, { bytesPerRow: width * 16 }, [
+            width,
+            height,
+        ]);
+        return t;
+    };
+    const screen = {
+        display: texture(picture),
+        luminance: texture((i, j) => [0, 0, 0, saturation(i, j)]),
+    };
+    const [chroma, fill] = [0, 1].map(() => createChromaPasses(device, pipelines, screen));
     const frame = chromaFrame(view, shown.chroma.radius);
-    chroma.update(frame, display);
-    fill.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), display);
+    chroma.update(frame, screen);
+    fill.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), screen);
     const target = device.createTexture({
         size: [width, height],
         format: 'rgba32float',
@@ -53,7 +63,7 @@ export async function chromaOutput(
         device,
         output,
         gpuBuffer(device, packDisplay(shown, []).display, GPUBufferUsage.UNIFORM),
-        display,
+        screen,
         device.createSampler(LOCAL_CONTRAST_SAMPLER),
         {
             contrast: {

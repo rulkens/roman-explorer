@@ -105,7 +105,7 @@ export function startFrameLoop(
     // The colour noise blur and the coverage fill run the same passes at their own radii (spec C17).
     const chromaPipelines = blurPipelines(device, CHROMA_WGSL, CHROMA_TARGET.format);
     const [chromaBlur, fillBlur] = [0, 1].map(() =>
-        createChromaPasses(device, chromaPipelines, sized[0].display),
+        createChromaPasses(device, chromaPipelines, sized[0]),
     );
     let outputGroup: GPUBindGroup | null = null;
     let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES);
@@ -144,11 +144,11 @@ export function startFrameLoop(
         views.forEach((v, k) => resize(k, devicePx(v)));
         const chroma = chromaFrame(view, display?.chroma.radius ?? 0);
         const rebuilt = [
-            chromaBlur.update(chroma, sized[0].display),
-            fillBlur.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), sized[0].display),
+            chromaBlur.update(chroma, sized[0]),
+            fillBlur.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), sized[0]),
         ];
         if (rebuilt.some(Boolean)) outputGroup = null;
-        outputGroup ??= outputBindGroup(device, output, displayBuffer, sized[0].display, sampler, {
+        outputGroup ??= outputBindGroup(device, output, displayBuffer, sized[0], sampler, {
             contrast: { row: contrastBuffer, target: blur[1].target },
             chroma: chromaBlur,
             fill: fillBlur,

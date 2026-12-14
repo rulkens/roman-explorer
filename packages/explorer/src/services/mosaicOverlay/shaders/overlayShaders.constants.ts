@@ -12,14 +12,15 @@
  *   @16 (constant, d/du, d/dv over the chunk's interior uv, MJy/sr), sky @28, spread @32, filterGain @36,
  *   stretchSigma @40 and fadeSigma @44 (the filter's pooled σ at level 0 and at the drawn level, over the spread;
  *   NaN = none). Accumulate g1 b1: the r16float
- *   chunk values, 'unfilterable-float'. Targets: the group target, rgba16float r Σn, g Σ1 (finite members), b Σsoftness,
- *   a Σ colour SNR (each capped at ±CHROMA_SNR_CAP);
- *   the luminance target, the same sums times each layer's luminance weight w.
+ *   chunk values, 'unfilterable-float'; g1 b2: the r8uint chunk mask, laid out like the values. Targets: the group
+ *   target, rgba16float r Σn, g Σ1 (finite members), b Σsoftness, a Σ colour SNR (each capped at ±CHROMA_SNR_CAP);
+ *   the luminance target, r g b the same sums times each layer's luminance weight w, a Σ sat (every draw's).
  * Group, composite g1 b0, dynamic offset at a 256 B stride (16 B): weight vec3f @0. Composite g0 b1: the group target.
  * Composite targets = resolve g0 b1, g0 b2: rgba16float (weighted rgb, screen: Σ −ln(1 − weighted rgb); alpha the
  *   weight), r16float Σ softness · mean(weight); weakest-SNR target = resolve g0 b5: r16float, blend min over the
  *   groups' mean SNR, cleared to CHROMA_SNR_CAP.
- * Luminance target = resolve g0 b3: rgba16float r Σ w·n, g Σ w, b Σ w·softness, a 0; every group pass sums into it.
+ * Luminance target = resolve g0 b3 (rgb read) = output g0 b9 and chroma-across g0 b3 (a read, the main view's):
+ *   rgba16float r Σ w·n, g Σ w, b Σ w·softness, a Σ sat (sampleFinite's feathered core weight); every group pass sums into it.
  * Anchor, anchor g0 b1, a storage array at a 48 B stride: weight vec3f @0 (its group's), group i32 @12, sky @16,
  *   low @20, spread @24, stretchSigma @28, luminance @32 (its layer's weight). Anchor target = resolve g0 b4: rgba16float
  *   2×1, the sky anchor's display-linear rgb at x 0, the white's at x 1.
@@ -29,11 +30,12 @@
  * BlurFrame, blur g0 b0 (32 B): uvScale vec2f @0, uvOffset vec2f @8, sigmaPx @16; local contrast's row = output g0 b2.
  *   Across sources from g0 b1; across target = down g0 b1. Local contrast's down target = output g0 b3 (sampled
  *   through g0 b4): rg16float r Σ g·w·ℓ, g Σ g·w. Chroma's row = output g0 b5, the fill's g0 b7; each across sources the display target
- *   (g0 b1) and a 16 B row, x the screen px per texel (g0 b2); their down targets = output g0 b6 and g0 b8 (sampled
- *   through g0 b4): rgba16float Σ g·w·(rgb, Y), w the confidence.
+ *   (g0 b1), a 16 B row, x the screen px per texel (g0 b2), and the luminance target (g0 b3); their down targets =
+ *   output g0 b6 and g0 b8 (sampled through g0 b4): rgba16float Σ g·w·(rgb, Y), w the confidence × (1 − min(sat, 1)).
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
+import { MASK_SATURATED } from '@roman-explorer/data/utils/source/source.constants';
 import { BALANCE_MIN_SPAN, LOCAL_CONTRAST_FLOOR } from '../../../utils/display/display.constants';
 import {
     COVERAGE_FULL,
@@ -44,8 +46,12 @@ import {
     CHROMA_MAX,
     CHROMA_SNR_CAP,
     CONTRAST_PIVOT,
+    CORE_WHITE_LUMA_HIGH,
+    CORE_WHITE_LUMA_LOW,
     LUMA,
     LUMA_MIN,
+    SAT_FEATHER_PX,
+    SAT_FULL_PX,
     SCREEN_MAX,
 } from '../mosaicOverlay.constants';
 import accumulate from './accumulate.wgsl?raw';
@@ -66,6 +72,9 @@ import sampling from './sampling.wgsl?raw';
 // The passes share the pixel math and its structs, so every module carries it with the names it reads: WGSL
 // resolves every identifier in every function, called or not.
 const PIXEL_WGSL = [
+    `const MASK_SATURATED: u32 = ${MASK_SATURATED}u;`,
+    `const SAT_FULL_PX: f32 = ${SAT_FULL_PX};`,
+    `const SAT_FEATHER_PX: f32 = ${SAT_FEATHER_PX};`,
     sampling,
     `const SCREEN_MAX = ${SCREEN_MAX};`,
     `const LUMA = vec3f(${LUMA.join(', ')});`,
@@ -106,6 +115,8 @@ export const OUTPUT_WGSL = [
     fullscreen,
     `const CONTRAST_PIVOT = ${CONTRAST_PIVOT};`,
     `const CHROMA_MAX = ${CHROMA_MAX};`,
+    `const CORE_WHITE_LUMA_LOW: f32 = ${CORE_WHITE_LUMA_LOW};`,
+    `const CORE_WHITE_LUMA_HIGH: f32 = ${CORE_WHITE_LUMA_HIGH};`,
     finish,
     output,
 ].join('\n');

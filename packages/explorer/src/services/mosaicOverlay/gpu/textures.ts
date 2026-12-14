@@ -5,7 +5,8 @@ import { LAYER_RECORD_BYTES } from '../mosaicOverlay.constants';
 import { chunkId } from '../../../utils/levels/chunkId';
 
 /**
- * The overlay's textures, keyed by `chunkId`: r16float chunks, their f16 bits uploaded as they arrive.
+ * The overlay's textures, keyed by `chunkId`: r16float chunks, their f16 bits uploaded as they arrive, each with its
+ * r8uint mask beside it.
  * Unbounded: the streaming saga evicts chunks.
  */
 export function createTextures(device: GPUDevice) {
@@ -13,25 +14,42 @@ export function createTextures(device: GPUDevice) {
 
     function drop(id: string): void {
         cache.get(id)?.texture.destroy();
+        cache.get(id)?.mask.destroy();
         cache.delete(id);
     }
 
-    function uploadLevel({ key, width, height, bits }: F16Chunk): void {
-        const id = chunkId(key);
-        drop(id);
+    function upload(
+        format: GPUTextureFormat,
+        data: Uint16Array | Uint8Array,
+        width: number,
+        height: number,
+    ): GPUTexture {
         const texture = device.createTexture({
             size: [width, height],
-            format: 'r16float',
+            format,
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
         });
         // writeTexture, unlike a buffer copy, needs no 256 B row alignment.
         device.queue.writeTexture(
             { texture },
-            bits as ArrayBufferView<ArrayBuffer>,
-            { bytesPerRow: width * bits.BYTES_PER_ELEMENT },
+            data as ArrayBufferView<ArrayBuffer>,
+            { bytesPerRow: width * data.BYTES_PER_ELEMENT },
             [width, height],
         );
-        cache.set(id, { id, owner: key.fileSetName, texture, bindGroup: null, boundTo: null });
+        return texture;
+    }
+
+    function uploadLevel({ key, width, height, bits, mask }: F16Chunk): void {
+        const id = chunkId(key);
+        drop(id);
+        cache.set(id, {
+            id,
+            owner: key.fileSetName,
+            texture: upload('r16float', bits, width, height),
+            mask: upload('r8uint', mask, width, height),
+            bindGroup: null,
+            boundTo: null,
+        });
     }
 
     function dropWhere(gone: (texture: OverlayTexture) => boolean): void {
@@ -53,6 +71,7 @@ export function createTextures(device: GPUDevice) {
                     entries: [
                         { binding: 0, resource: { buffer: layers, size: LAYER_RECORD_BYTES } },
                         { binding: 1, resource: entry.texture.createView() },
+                        { binding: 2, resource: entry.mask.createView() },
                     ],
                 });
                 entry.boundTo = layers;

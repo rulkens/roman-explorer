@@ -1,6 +1,5 @@
 // The frame's last pass, over the resolve's display target: chroma smoothing, local contrast against the blurred base
-// view, finish
-// (tone, saturation), sRGB, premultiplied by the opacity onto the canvas.
+// view, finish (tone, saturation), white cores, sRGB, premultiplied by the opacity onto the canvas.
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var displayLinear: texture_2d<f32>;
 @group(0) @binding(2) var<uniform> contrast: BlurFrame;
@@ -10,6 +9,8 @@
 @group(0) @binding(6) var chromaBlur: texture_2d<f32>;
 @group(0) @binding(7) var<uniform> fill: BlurFrame;
 @group(0) @binding(8) var fillBlur: texture_2d<f32>;
+// The main view's luminance target, read for its a: Σ sat.
+@group(0) @binding(9) var luminance: texture_2d<f32>;
 
 // The canvas format is 8-bit unorm (not -srgb), so the transfer curve is applied here.
 fn srgbEncode(c: vec3f) -> vec3f {
@@ -40,6 +41,13 @@ fn srgbEncode(c: vec3f) -> vec3f {
     if (b.g > 0.0) {
         c = localContrast(c, b.r / b.g, display, clamp(contrast.sigmaPx, 0.0, 1.0));
     }
-    let out = srgbEncode(finish(c, display));
+    // Saturated cores draw display white (STIFF's rule: white if any filter clipped), after the finish, so a tone curve
+    // that tops out under 1 cannot grey them; only where the finished pixel already nears white, because a white disc
+    // on a plateau the preset clipped to a colour reads as a sticker. The chroma taps left the cores out, so their halos
+    // keep the stars' own colour (spec C14).
+    let finished = finish(c, display);
+    let sat = min(textureLoad(luminance, vec2i(pos.xy), 0).a, 1.0);
+    let w = sat * smoothstep(CORE_WHITE_LUMA_LOW, CORE_WHITE_LUMA_HIGH, dot(finished, LUMA));
+    let out = srgbEncode(mix(finished, vec3f(1.0), w));
     return vec4f(out * display.opacity, display.opacity);
 }
