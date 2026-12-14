@@ -4,7 +4,7 @@
 
 **Goal:** a Lightroom-style histogram of the mosaic on screen, counted from the exact finished output colour, in a collapsible panel above Debug; black and white clip triangles with the share of clipped pixels; a clip overlay on the image, pinned by click and previewed by hover.
 
-**Architecture:** the output fragment counts its own encoded colour into a 770-word storage buffer (3 × 256 level bins and two clip counters) after the coverage early-return, then tints clipped pixels when `Display.clipInspect` asks. A readback module clears the bins each drawn frame and, from the frame loop's tick, copies them to one staging buffer and maps it at most every 250 ms, never waiting. The overlay emits plain `OutputHistogram` objects to `subscribe` listeners; `followHistogramSaga` puts them in `store/mosaic`. The clip overlay is view Intent in `store/mosaic` (pins and hover), sent to the overlay's `setInspect` by `followClipInspectSaga`. An SVG panel in the FilterChart style draws it.
+**Architecture:** the output fragment's colour maths becomes one function, `outputColour`, which the fragment calls (then tints clipped pixels when `Display.clipInspect` asks) and a compute pass calls again to count the screen into a 770-word storage buffer (3 × 256 level bins and two clip counters) through per-workgroup bins. The count pass runs only when the readback reads: from the frame loop's tick, at most every 250 ms after a drawn frame, it clears the bins, counts, copies them to one staging buffer and maps it, never waiting; frames between reads cost nothing extra (owner ruling 6). The overlay emits plain `OutputHistogram` objects to `subscribe` listeners; `followHistogramSaga` puts them in `store/mosaic`. The clip overlay is view Intent in `store/mosaic` (pins and hover), sent to the overlay's `setInspect` by `followClipInspectSaga`. An SVG panel in the FilterChart style draws it.
 
 **Tech stack:** present only (TS, React, Redux Toolkit, redux-saga, vitest, WebGPU, WESL after the migration, Playwright via `tools/shot/launchGpuChromium.ts`). No new dependency.
 
@@ -12,11 +12,11 @@
 
 ## Global constraints
 
-- **Shaders are WESL** (landed in `9aa0bb5`). Any task that edits a `.wesl` file **invokes the `wesl-shaders` skill first** (`.claude/skills/wesl-shaders/SKILL.md`). Its rules that bite here: imports at the top of the file, prefix `package::`, the last path segment names a symbol; `lib/` and `output/clip.wesl` hold plain functions with no bindings (an atomic buffer cannot be passed to a function, so the `atomicAdd`s stay in `output/fragment.wesl`); no declared name of 2 characters or fewer (`tests/conventions/weslNames.test.ts`); no TS value injected into a shader: every TS-owned constant is mirrored under its TS name in `lib/constants.wesl` with a row in `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`, and shader-only constants stay beside their code; **every GPU resource gets a `label:`** in kebab-case `<pass>-<role>` (`output-histogram-bins`; tools prefix `gpucheck-`). A clean `tsc` proves nothing for a shader: the link fails only at module creation, so `gpu-check` is the gate. `file:line` citations are as of `9aa0bb5`.
+- **Shaders are WESL** (landed in `9aa0bb5`). Any task that edits a `.wesl` file **invokes the `wesl-shaders` skill first** (`.claude/skills/wesl-shaders/SKILL.md`). Its rules that bite here: imports at the top of the file, prefix `package::`, the last path segment names a symbol; `lib/`, `output/colour.wesl` and `output/clip.wesl` hold plain functions with no bindings (they take textures, the sampler and the rows as parameters; an atomic buffer cannot be passed to a function, so the `atomicAdd`s stay in `histogram/compute.wesl` beside their arrays); no declared name of 2 characters or fewer (`tests/conventions/weslNames.test.ts`); no TS value injected into a shader: every TS-owned constant is mirrored under its TS name in `lib/constants.wesl` with a row in `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`, and shader-only constants stay beside their code; **every GPU resource gets a `label:`** in kebab-case `<pass>-<role>` (`output-histogram-bins`; tools prefix `gpucheck-`). A clean `tsc` proves nothing for a shader: the link fails only at module creation, so `gpu-check` is the gate. `file:line` citations are as of `9aa0bb5`.
 - `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Every new exported type gets its multi-line doc comment ([`comments.md`](../conventions/comments.md)). Store layout per `.claude/rules/store-layout.md`.
-- **Folder cap 12.** Full today, add nothing to them: `src/@types/`, `src/utils/`, `@types/store/`, `@types/mosaic/`, `utils/display/`, `tests/sagas/`, `tools/gpuCheck/page/checks/frame/`. After this plan these sit at exactly 12: `components/containers/`, `@types/overlay/`, `tools/gpuCheck/@types/`. `services/mosaicOverlay/@types/` holds 11 and gains nothing (the readback's type is `ReturnType<typeof createHistogramReadback>`, as `createTextures`' is).
-- **`frameLoop.ts` (238 lines) stays under 250.** Task 1 takes its tail into `encodeOutput`; Task 6 adds only call sites.
-- **Byte layouts live in one place:** the `Display` row's table in `shaders/lib/display.wesl`'s header; the output pass's binding numbers in `shaders/output/fragment.wesl` (its header names `outputBindGroup` as the other side). Task 5 adds row 34 and binding 10 there in the same commit, and `packDisplay.test.ts` pins the word the shader reads.
+- **Folder cap 12.** Full today, add nothing to them: `src/@types/`, `src/utils/`, `@types/store/`, `@types/mosaic/`, `utils/display/`, `tests/sagas/`, `tools/gpuCheck/page/checks/frame/`. After this plan these sit at exactly 12: `components/containers/`, `@types/overlay/`, `tools/gpuCheck/@types/`. `shaders/` goes to 7 (`histogram/`), `gpu/passes/` to 9. `services/mosaicOverlay/@types/` holds 11 and gains nothing (the readback's type is `ReturnType<typeof createHistogramReadback>`, as `createTextures`' is).
+- **`frameLoop.ts` (241 lines after Task 1) stays under 250.** Task 5 adds the shared layout; Task 6 adds only call sites (the count, `markDrawn`, the poll).
+- **Byte layouts live in one place:** the `Display` row's table in `shaders/lib/display.wesl`'s header; the output group's binding numbers in `gpu/passes/outputGroupLayout.ts`'s doc comment (the one layout the output and count pipelines share; the headers of `output/fragment.wesl` and `histogram/compute.wesl` name it). Task 5 adds row 34 and the layout in the same commit, and `packDisplay.test.ts` pins the word the shader reads.
 - Tests per [`testing.md`](../conventions/testing.md): hand-computed expectations, no restated constants, no mirrors. Explorer tests in `packages/explorer/tests/<area>/`; run one file with `npx vitest run <path>`. No DOM test environment: components are checked in the browser.
 - **GPU proof.** `npm run gpu-check -- --url http://[::1]:<port>` is the shaders' test (`tools/gpuCheck/README.md`); a new case goes into the README's table in the same commit. It needs the dev server and a GPU. Leave the dev server running. Browser checks run headless with GPU Chromium and log the renderer.
 - Read [`ui-ux.md`](../conventions/ui-ux.md) before Task 8, and load the `create-component` skill before touching any `components/` file (Tasks 2 and 8).
@@ -44,11 +44,13 @@ packages/explorer/src/
   services/mosaicOverlay/@types/OverlayState.ts                         (modify)
   services/mosaicOverlay/gpu/passes/{blurPasses,createAnchorPass,createChromaPasses,fullscreenPass,encodeFullscreen,outputBindGroup}.ts (moved, Task 1)
   services/mosaicOverlay/gpu/passes/encodeOutput.ts                     (new, Task 1)
+  services/mosaicOverlay/gpu/passes/{outputGroupLayout,createHistogramCount}.ts (new, Task 5)
   services/mosaicOverlay/gpu/{frameLoop,encodeFrame,pipelines}.ts       (modify: imports; frameLoop Tasks 1, 6)
   services/mosaicOverlay/gpu/histogramReadback.ts                       (new)
   services/mosaicOverlay/utils/{packDisplay.ts (modify), outputHistogramOf.ts (new)}
   services/mosaicOverlay/shaders/output/fragment.wesl, lib/display.wesl, lib/constants.wesl (modify)
-  services/mosaicOverlay/shaders/output/clip.wesl                       (new: plain functions)
+  services/mosaicOverlay/shaders/output/{colour,clip}.wesl              (new: plain functions)
+  services/mosaicOverlay/shaders/histogram/compute.wesl                 (new: the count pass)
 packages/explorer/tests/
   overlay/{packDisplay (modify), outputHistogramOf (new)}.test.ts
   mosaic/histogram/{binHeights,clipShare,clippedChannels}.test.ts       (new)
@@ -194,32 +196,51 @@ export function outputHistogramOf(words: readonly number[]): OutputHistogram;
 - [x] No unit test for the readback (it is GPU and timing); Task 5's `histogram-known-counts` reads through it.
 - [x] Verify. Commit.
 
-### Task 5: The output fragment counts and tints · review: yes
+### Task 5: The count pass, the clip tint and the shared output colour · review: yes
 
-**Files:** `services/mosaicOverlay/shaders/output/fragment.wesl` (binding 10, the count, the tint call), create `shaders/output/clip.wesl` (plain functions: `clipLevels`, `clipTint`), `shaders/lib/display.wesl` (`clipInspect` and its layout row), `shaders/lib/constants.wesl` (the mirrors), `gpu/pipelines.ts` (only if the output pipeline's layout must name the storage binding; it is `'auto'` today), `services/mosaicOverlay/utils/packDisplay.ts`, `gpu/passes/outputBindGroup.ts`, `gpu/passes/encodeOutput.ts`, `gpu/frameLoop.ts` (a `readback` parameter, passed to `outputBindGroup` and `encodeOutput`; `packDisplay`'s new argument is `CLIP_INSPECT_OFF` until Task 6), `services/mosaicOverlay/createMosaicOverlay.ts` (creates the readback and passes it to `startFrameLoop`), `tests/overlay/packDisplay.test.ts`, `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`, `tools/gpuCheck/page/harness/output/{outputOnto,chromaOutput}.ts`, `page/harness/cost/frameRig.ts`, every `packDisplay` caller in `tools/gpuCheck/` (`contrastCheck`, `accumulateOnce`, `groupOnce`, `resolveTexel`, `chromaOutput`, `frameRig`), create `tools/gpuCheck/page/checks/output/{histogramCheck,histogramCheck.constants}.ts` and `tools/gpuCheck/@types/HistogramCase.ts`, modify `tools/gpuCheck/gpuCheck.constants.ts` (`PAGE_CHECKS`) and `README.md`. Nothing polls until Task 6.
+Owner ruling 6 (after the first Task 5 measured +2.8 / +5.2 ms at fov 0.5° with `atomicAdd`s in the output fragment): the counting moves to a compute pass that runs only when the readback will read, with per-workgroup bins. Redo from the uncommitted first attempt (its patch: shaders, `packDisplay`, parity rows, gpu-check cases); drop its fragment atomics and binding 10.
+
+**Files:**
+- Shaders: create `output/colour.wesl` (plain function `outputColour`, with `srgbEncode` and the core-white consts moved in from `output/fragment.wesl`), create `output/clip.wesl` (plain functions `clipLevels`, `anyCrushed`, `anyBlown`, `clipTint`), modify `output/fragment.wesl` (calls `outputColour`, then the tint, then the premultiply; no storage binding), create `histogram/compute.wesl` (the count entry), modify `lib/display.wesl` (`clipInspect`, row 34) and `lib/constants.wesl` (the mirrors).
+- TS: create `gpu/passes/outputGroupLayout.ts` and `gpu/passes/createHistogramCount.ts`; modify `gpu/pipelines.ts` (`outputPipeline` takes the shared layout; new `histogramCountPipeline`), `gpu/passes/outputBindGroup.ts` (built against the shared layout), `gpu/histogramReadback.ts` (`clear` becomes `markDrawn`; `poll` encodes the count), `gpu/frameLoop.ts` (creates the shared layout; `packDisplay` gets `CLIP_INSPECT_OFF` until Task 6), `utils/packDisplay.ts`, `mosaicOverlay.constants.ts` (`HISTOGRAM_TILE_PX`). `encodeOutput` stays as Task 1 left it.
+- Tests: `tests/overlay/packDisplay.test.ts`, `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`.
+- gpu-check: `page/harness/output/{outputOnto,chromaOutput}.ts`, `page/harness/cost/frameRig.ts`, every `outputPipeline` / `outputBindGroup` / `packDisplay` caller (`contrastCheck`, `accumulateOnce`, `groupOnce`, `resolveTexel`), create `page/checks/output/{histogramCheck,histogramCheck.constants}.ts`, `@types/HistogramCase.ts`, a report-only `histogram-count-cost` case beside `frame-cost`, `gpuCheck.constants.ts` (`PAGE_CHECKS`), `README.md`. Nothing in the app polls until Task 6.
 
 **Contract:**
 ```ts
-export function packDisplay(display: MosaicDisplay, opacity: number, inspect: ClipInspect, draws: OverlayDraw[]): PackedDisplay;
+/** The output pass's group 0, shared by the output pipeline and the count pipeline (visibility FRAGMENT | COMPUTE),
+ *  so one bind group feeds the screen and its count. Binding numbers: the table in this file's doc comment. */
+export function outputGroupLayout(device: GPUDevice): GPUBindGroupLayout; // label 'output-group-layout'
+export function outputPipeline(device: GPUDevice, format: GPUTextureFormat, layout: GPUBindGroupLayout): GPURenderPipeline;
+/** histogram/compute.wesl: group 0 the output group, group 1 the bins. */
+export function histogramCountPipeline(device: GPUDevice, layout: GPUBindGroupLayout): GPUComputePipeline; // 'histogram-count-pipeline'
 export function outputBindGroup(
     device: GPUDevice,
-    output: GPURenderPipeline,
+    layout: GPUBindGroupLayout, // was the pipeline: its 'auto' layout fitted one pipeline only
     displayBuffer: GPUBuffer,
     screen: Pick<SizedTargets, 'display' | 'luminance'>,
     sampler: GPUSampler,
     blurs: Record<'contrast' | 'chroma' | 'fill', BoundBlur>,
-    bins: GPUBuffer, // binding 10
 ): GPUBindGroup;
-export function encodeOutput(
-    encoder: GPUCommandEncoder,
-    blurs: FullscreenPass[],
-    output: FullscreenPass,
-    readback: Pick<ReturnType<typeof createHistogramReadback>, 'clear'>, // cleared before the output pass
-): void;
-export function startFrameLoop(gpu, host, state, textures, meshes, readback: ReturnType<typeof createHistogramReadback>): () => void;
-/** Runs in the page; now also returns the readback its output pass counted into. */
-export function outputOnto(…as today…): ReturnType<typeof createHistogramReadback>;
+/** The count pass: recounts the screen's output colour into `bins`, one workgroup per HISTOGRAM_TILE_PX² tile. */
+export function createHistogramCount(device: GPUDevice, pipeline: GPUComputePipeline, bins: GPUBuffer): {
+    encode(encoder: GPUCommandEncoder, outputGroup: GPUBindGroup, screen: Vec2): void; // screen: the display target's px
+};
+// createHistogramReadback(device), Task 4's, with `clear` replaced:
+markDrawn(): void; // after each submitted frame: the screen holds counts not yet read
+poll(now: number, encodeCount: (encoder: GPUCommandEncoder) => void): void;
+export function packDisplay(display: MosaicDisplay, opacity: number, inspect: ClipInspect, draws: OverlayDraw[]): PackedDisplay;
+/** Runs in the page; now also returns what a frame loop hands `poll`. */
+export function outputOnto(…as today…): { readback: ReturnType<typeof createHistogramReadback>; encodeCount: (encoder: GPUCommandEncoder) => void };
 ```
+
+**`poll(now, encodeCount)`:** returns at once unless `markDrawn` ran since the last read, `now − last read ≥ READBACK_INTERVAL_MS` and no map is pending. Then one command encoder (label `output-histogram-count`): clear the bins, `encodeCount(encoder)`, copy bins → staging; submit; clear the drawn mark; map as in Task 4. The display target, the blurred targets and the display row still hold the drawn frame (nothing writes them between that frame's submit and the next draw), so the recount is that frame's. Frames between reads run no count pass.
+
+**`output/colour.wesl`:** `outputColour(pixel: vec2f, texel: vec4f, display, contrast, baseLuma, blurSampler, chroma, chromaBlur, fill, fillBlur, luminance) -> vec3f`, the fragment's colour maths moved verbatim (chroma, local contrast, finish, white cores, sRGB), with what it reads as parameters (lib-module rule); `pixel` is the pixel centre (`in.pos.xy` in the fragment, the integer pixel + 0.5 in the compute), `texel` the display target there: each caller loads it and skips the pixel when its alpha is ≤ 0. It already samples with `textureSampleLevel`, which a compute stage allows.
+
+**Output fragment, in order:** the coverage early-return; `out = outputColour(...)`; `clipTint(out, clipLevels(out), display.clipInspect)`; the premultiply. No storage binding, no atomics.
+
+**`histogram/compute.wesl`:** `@workgroup_size(16, 16)`; each invocation covers HISTOGRAM_TILE_PX / 16 pixels a side of its workgroup's tile. A `var<workgroup>` array of `HISTOGRAM_WORDS` atomics is zeroed, then a barrier; each covered pixel inside the target and past the coverage test adds 1 at `levels.r`, `256 + levels.g`, `512 + levels.b`, and at word 768 / 769 when any level is 0 / 255; a barrier; then each non-zero word is added once to the global bins (`@group(1) @binding(0)`). Group 0 declares bindings 0–9 as `output/fragment.wesl` does; both headers name `outputGroupLayout` as the table.
 
 **Display row, after this task** (144 B, size unchanged):
 
@@ -229,34 +250,28 @@ export function outputOnto(…as today…): ReturnType<typeof createHistogramRea
 | **34** | **136** | **clipInspect u32: `shadows` bit 1, `highlights` bit 2 (0 off, 1, 2, 3 both)** |
 | 35 | 140 | padding |
 
-**Output fragment, in order** (`output/fragment.wesl`, the bins declared there as `@group(0) @binding(10) var<storage, read_write> histogram: array<atomic<u32>, HISTOGRAM_WORDS>`; `clipLevels(colour) -> vec3u` and `clipTint(colour, levels, inspect) -> vec3f` in `output/clip.wesl`):
-1. The coverage early-return, unchanged: nothing below runs for a pixel without data.
-2. The colour as today, to the encoded `out`, before the opacity premultiply.
-3. Count: `levels = vec3u(round(clamp(out, 0, 1) × 255))`; `atomicAdd` 1 at `levels.r`, `256 + levels.g`, `512 + levels.b`; `atomicAdd` 1 at word 768 when any level is 0, at word 769 when any is 255.
-4. Tint: with bit 1 of `display.clipInspect` and any level 0, `out` becomes the shadow tint; then, with bit 2 and any level 255, the highlight tint (a pixel clipped at both ends takes the highlight tint).
-5. The premultiply, unchanged.
+**Mirrored constants:** `lib/constants.wesl` gains the TS mirrors, each a row in the parity test: `HISTOGRAM_LEVELS = 256u`, `HISTOGRAM_WORDS = 770u`, `HISTOGRAM_SHADOWS_WORD = 768u` and `HISTOGRAM_HIGHLIGHTS_WORD = 769u` (from `HISTOGRAM_CLIP_WORDS`), `CLIP_INSPECT_SHADOWS = 1u` and `CLIP_INSPECT_HIGHLIGHTS = 2u` (from `CLIP_INSPECT_BITS`), `CLIP_TINT_SHADOWS = vec3f(0.0, 0.0, 1.0)` and `CLIP_TINT_HIGHLIGHTS = vec3f(1.0, 0.0, 0.0)` (from `CLIP_TINTS`), `HISTOGRAM_TILE_PX = 64u` (the dispatch divides the screen by it). Shader-only values (the 255 scale, the workgroup size) stay beside their code.
 
-**Mirrored constants:** `lib/constants.wesl` gains the TS mirrors, each a row in `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`: `HISTOGRAM_LEVELS = 256u`, `HISTOGRAM_WORDS = 770u`, `HISTOGRAM_SHADOWS_WORD = 768u` and `HISTOGRAM_HIGHLIGHTS_WORD = 769u` (from `HISTOGRAM_CLIP_WORDS`), `CLIP_INSPECT_SHADOWS = 1u` and `CLIP_INSPECT_HIGHLIGHTS = 2u` (from `CLIP_INSPECT_BITS`), `CLIP_TINT_SHADOWS = vec3f(0.0, 0.0, 1.0)` and `CLIP_TINT_HIGHLIGHTS = vec3f(1.0, 0.0, 0.0)` (from `CLIP_TINTS`). Shader-only values (the 255 scale) stay beside their code.
-
-**gpu-check cases** (`checks/output/histogramCheck.ts`, through `outputOnto`, onto an `rgba8unorm` target, finish at the identity, opacity 1, read back with `page/harness/readTexture.ts`). The display target is 8 × 8 in four 4 × 4 quadrants: black, white, a colour with exactly one channel at 0, and one at coverage alpha 0. Pick the colour so every channel's level lies at least 0.1 of a level from a rounding tie (the identity finish moves values by about 1e-4), and work its levels out by hand into `histogramCheck.constants.ts`.
+**gpu-check cases** (`checks/output/histogramCheck.ts`, through `outputOnto`, onto an `rgba8unorm` target, finish at the identity, opacity 1, read back with `page/harness/readTexture.ts`; the readback's histogram through `subscribe`, then `poll`, awaited with a timeout). The display target is 8 × 8 in four 4 × 4 quadrants: black, white, a colour with exactly one channel at 0, and one at coverage alpha 0; its levels hand-computed in `histogramCheck.constants.ts`, each at least 0.1 of a level from a rounding tie.
 
 | case | passes when |
 | --- | --- |
-| `histogram-known-counts` | after `readback.poll`, the emitted histogram has `total` 48; each channel holds 16 at each counted quadrant's hand-computed level and 0 elsewhere; `clip` `{ shadows: 32/48, highlights: 16/48 }` (exact) |
-| `histogram-matches-target` | the target's bytes, counted per channel in the check, equal the bins level for level (exact) |
+| `histogram-known-counts` | the emitted histogram has `total` 48; each channel holds 16 at each counted quadrant's level and 0 elsewhere; `clip` `{ shadows: 32/48, highlights: 16/48 }` (exact) |
+| `histogram-matches-target` | the target's bytes, counted per channel in the check, equal the bins level for level (exact): the compute's recount is the fragment's colour |
 | `clip-tint-shadows` | `clipInspect` 1: the black and the one-channel-zero quadrants read (0, 0, 255), the white quadrant its untinted bytes, the bins as in `histogram-known-counts` |
 | `clip-tint-highlights` | `clipInspect` 2: the white quadrant reads (255, 0, 0), the others their untinted bytes |
 | `clip-tint-both-highlights-win` | `clipInspect` 3 over a 1 × 1 target of display-linear (1, 0, 0): it reads (255, 0, 0) |
+| `histogram-count-cost` | report-only: GPU time (`timestamp-query`) of one `poll`'s encoder (clear, count pass, copy) over `frameRig`'s 3456 × 2000 frame at fov 0.5°, median of 60 after 5 warm-up, chroma on; SKIP without `timestamp-query` |
 
 - [ ] Test `packDisplay writes the clip inspect code at word 34 and keeps the row at 144 B`: `{ shadows: true, highlights: false }` → word 34 = 1; `{ false, true }` → 2; both → 3; `CLIP_INSPECT_OFF` → 0; `display.byteLength` 144 in each.
-- [ ] The eight parity rows pass, and `weslNames` and `shaderFolderShape` pass.
-- [ ] `npm run gpu-check`: the five new cases pass and every existing case passes unchanged (they now bind and clear the bins).
-- [ ] `frame-cost` on `main` and on this commit, same machine: record both medians (fov 0.5° and 0.05°) in the task report and later the PR. Over +1 ms at fov 0.5° → stop and report to the coordinator with the numbers (owner ruling 5; the count-word fallback in spec Risks is a contract change).
+- [ ] The nine parity rows pass, and `weslNames` and `shaderFolderShape` pass.
+- [ ] `npm run gpu-check`: the six new cases pass and every existing case passes with its baseline line.
+- [ ] Frame-cost gate (owner ruling 6): `frame-cost` at fov 0.5° within noise of `main` (5.44 ms chroma off, 6.23 ms on; a rerun decides a borderline), and `histogram-count-cost` reported separately as the read frame's extra cost. Record both in the task report and later the PR. A miss → stop and report to the coordinator with the numbers.
 - [ ] Verify. Commit.
 
 ### Task 6: The overlay's `setInspect` and `subscribe` · review: yes
 
-**Files:** `@types/overlay/MosaicOverlay.ts`, `services/mosaicOverlay/createMosaicOverlay.ts`, `services/mosaicOverlay/@types/OverlayState.ts`, `gpu/frameLoop.ts`, the overlay fakes that run `mosaicSaga`: `tests/sagas/mosaicSaga.test.ts`, `tests/mosaic/manifestsAcrossScenes.test.ts`, `tests/mosaic/residentAcrossScenes.test.ts` (and any other the suite names once Task 7 forks the new sagas).
+**Files:** `@types/overlay/MosaicOverlay.ts`, `services/mosaicOverlay/createMosaicOverlay.ts` (creates the readback, passes it to `startFrameLoop`), `services/mosaicOverlay/@types/OverlayState.ts`, `gpu/frameLoop.ts`, the overlay fakes that run `mosaicSaga`: `tests/sagas/mosaicSaga.test.ts`, `tests/mosaic/manifestsAcrossScenes.test.ts`, `tests/mosaic/residentAcrossScenes.test.ts` (and any other the suite names once Task 7 forks the new sagas).
 
 **Contract:**
 ```ts
@@ -271,7 +286,7 @@ export type MosaicOverlay = {
 export type OverlayState = { scene: OverlayScene; display: MosaicDisplay | null; opacity: number; inspect: ClipInspect; dirty: boolean };
 ```
 
-**Behaviour:** `setInspect` sets `state.inspect` and marks dirty, as `setOpacity` does for `state.opacity`. `subscribe` is the readback's. The frame loop passes `state.inspect` to `packDisplay` and calls `readback.poll(performance.now())` in `tick` after `draw()`. Each fake gains `setInspect: vi.fn()` and `subscribe: vi.fn(() => () => {})`; the casts (`as unknown as MosaicOverlay`) hide a missing one from the typecheck, so the suite is the check.
+**Behaviour:** `setInspect` sets `state.inspect` and marks dirty, as `setOpacity` does for `state.opacity`. `subscribe` is the readback's. `startFrameLoop` gains the `readback` parameter; it creates the count (`createHistogramCount(device, histogramCountPipeline(device, layout), readback.bins)`), passes `state.inspect` to `packDisplay`, calls `readback.markDrawn()` after each frame's submit, and in `tick`, after `draw()` and once an output group exists, `readback.poll(performance.now(), (encoder) => count.encode(encoder, outputGroup, screen))` with the screen's display target size. Each fake gains `setInspect: vi.fn()` and `subscribe: vi.fn(() => () => {})`; the casts (`as unknown as MosaicOverlay`) hide a missing one from the typecheck, so the suite is the check.
 
 - [ ] No new test: wiring; `gpu-check` covers the counting and the readback, Task 8's browser check the live path.
 - [ ] `frameLoop.ts` is under 250 lines.
@@ -396,10 +411,10 @@ export function clipShare(share: number): string;
 
 ## Review Focus
 
-1. **The counts drift from the picture.** `histogram-matches-target`, `histogram-known-counts` (Task 5): the bins equal the bytes on the target, the coverage-0 quadrant is uncounted.
+1. **The counts drift from the picture.** `histogram-matches-target`, `histogram-known-counts` (Task 5): the count pass's recount equals the bytes the fragment wrote, the coverage-0 quadrant is uncounted.
 2. **The tint changes the counts, or paints the wrong pixels.** `clip-tint-*` (Task 5).
 3. **The row drifts between `packDisplay` and the shader.** `packDisplay writes the clip inspect code at word 34…` and the parity rows (Task 5).
-4. **The frame stalls or the histogram goes stale.** The readback never awaits and reads from `poll` (Task 4); a still view after a pan shows the last frame's histogram (Task 8's browser check).
+4. **The frame stalls, a frame pays for counting it never reads, or the histogram goes stale.** The readback never awaits and counts only from `poll` (Tasks 4, 5; `frame-cost` within noise of `main`); a still view after a pan shows the last frame's histogram (Task 8's browser check).
 5. **The overlay and the store disagree.** `followClipInspectSaga re-sends the pins when a cleared selection drops the hover`, `mosaicCleared keeps the clip pins…` (Task 7).
 6. **A lost device leaves a stale panel or a dangling channel.** `selectOutputHistogram is null once the GPU is lost`, `followHistogramSaga unsubscribes when the GPU status changes…` (Task 7).
 
@@ -408,11 +423,11 @@ export function clipShare(share: number): string;
 - **Deliverables:**
   - Prep: `services/mosaicOverlay/gpu/passes/` with `encodeOutput`; `components/viewTools/` with `DebugToolbar` and `FilterCountLegend`.
   - Types: `RgbChannel`, `ClipSide`, `ClipInspect`, `OutputHistogram`, `HistogramGeometry`.
-  - GPU: the output fragment's bins, clip counters and tint; `Display.clipInspect` at word 34; binding 10; `createHistogramReadback`; `outputHistogramOf`.
+  - GPU: `outputColour` shared by the output fragment and the count pass; the count pass's bins and clip counters; the fragment's tint; `Display.clipInspect` at word 34; `outputGroupLayout`; `createHistogramCount`; `createHistogramReadback`; `outputHistogramOf`.
   - Overlay: `MosaicOverlay.setInspect`, `MosaicOverlay.subscribe`.
   - Store: `histogram`, `clipInspect`, `clipPreview`; `histogramMeasured`, `clipInspectSet`, `clipPreviewSet`; `selectOutputHistogram`, `selectClipInspect`, `selectShownClip` (the slice's selectors in `selectors/`); `CLIP_WRITERS`; `followHistogramSaga`, `followClipInspectSaga`.
   - UI: `OutputHistogram`, `HistogramChart`, `ClipToggle`, `OutputHistogramContainer`; `binHeights`, `histogramPaths`, `clipShare`, `clippedChannels`; three channel tokens.
-  - Tools: five gpu-check cases in the README's table; `frame-cost` medians for `main` and the branch in the PR.
+  - Tools: six gpu-check cases in the README's table; `frame-cost` medians for `main` and the branch, and `histogram-count-cost`, in the PR.
 - **Observable behaviours:**
   - The panel appears above Debug once a mosaic draws and goes when the selection clears.
   - Three channels overlap additively, grey-white where all three meet; the shape moves live while panning and while a look slider drags, and holds still on a still view.
@@ -425,7 +440,6 @@ export function clipShare(share: number): string;
 - **Deferred:**
   - Recipe rows (separate task).
   - Region drag on the histogram; a clipping shortcut; a luminance or per-filter histogram.
-  - Counting only on read frames (the spec's contention fallback), unless Task 5's `frame-cost` asks for it.
 
 ## Radar (entanglement-radar over the spec and this plan, 2026-12-15)
 
@@ -438,8 +452,9 @@ export function clipShare(share: number): string;
 - **Both-ends tint precedence (spec C5).** Essential: two independent overlays over one pixel need an order wherever their sets meet; with the any-channel rule (C4) a pure red core is in both. The all-channel rule would remove the overlap but leave a lit triangle beside "0 %".
 - **`clipPreview` reset in `selectionReset`, `mosaicCapped`/`mosaicCleared` in `CLIP_WRITERS`.** Essential: hover exists only while the panel does, and the panel's lifetime is the mosaic status; the panel unmounts under the pointer with no pointer-leave. Handled by intent.md #4's one writers list, so the overlay hears every writer.
 - **`total` beside `bins`.** Derivable (the sum of any channel's bins), kept as the shares' named denominator; one pure producer builds the immutable value. `channelClip`, flagged here the same way, was dropped by the owner's ruling 4: `clippedChannels` derives it from the end bins.
+- **Bindings 0–9 declared in two shaders** (`output/fragment.wesl`, `histogram/compute.wesl`). WGSL has no shared binding module (lib modules take parameters); one `outputGroupLayout` and one bind group feed both, so a mismatch fails pipeline creation, and `histogram-matches-target` proves the two read the same pixels.
 - **`clipInspect` in the `Display` row** braids view state into the recipe row's uniform; owner-fixed, and kept apart where it can be: `packDisplay` takes it as its own input and `MosaicDisplay` never carries it.
 
 **Pre-existing knot this work deepens (left alone, backlog; the spec's "Left alone" line):** `selectionReset` resets the slice by spreading `MOSAIC_INITIAL_STATE` and keeps a growing list of session-scoped fields (`stats`, `sigmas`, `gpu`, now `histogram`, `clipInspect`). Selection-scoped and session-scoped fields share one flat state, so each new session field is a must-add to the keep list. Un-braided shape: the session fields in their own sub-object (or slice) that the reset never touches. A follow-up refactor, offered, not in scope.
 
-**Already clean:** the counted colour has one home (the output fragment) and the checks prove the bytes equal the bins; the tint colours have one home (`CLIP_TINTS`, mirrored with a parity row); the readback never waits and owns its own timing; pins and hover are separate Intent with the shown overlay derived (`selectShownClip`, preview ?? inspect); the overlay is reached only through the saga context.
+**Already clean:** the counted colour has one home (`outputColour`, called by the fragment and the count pass) and the checks prove the bytes equal the bins; the tint colours have one home (`CLIP_TINTS`, mirrored with a parity row); the readback never waits and owns its own timing; pins and hover are separate Intent with the shown overlay derived (`selectShownClip`, preview ?? inspect); the overlay is reached only through the saga context.
