@@ -1,6 +1,5 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
-import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import {
     EDGES_SEGMENT,
     LEVELS_ROUTE_PREFIX,
@@ -56,7 +55,8 @@ async function ok(response: Response, path: string): Promise<Response> {
 
 /**
  * The dev server's `/levels` routes (`levelRoutes` in packages/data parses these paths).
- * `settled` ends a 202 wait early; the timer stays as the fallback when the progress stream is down.
+ * A manifest or a chunk may answer 202 while a build runs (a cold coadd, or a level a partial
+ * pyramid lacks); `settled` ends that wait early; the timer stays as the fallback when the progress stream is down.
  */
 export function createLevelSource(
     fetcher: typeof fetch = fetch,
@@ -64,29 +64,37 @@ export function createLevelSource(
 ): LevelSource {
     const base = ({ program, fileSetName }: CoaddRef) =>
         `/${LEVELS_ROUTE_PREFIX}/${program}/${fileSetName}`;
-    const bytes = async (path: string, signal: AbortSignal) =>
-        (await ok(await fetcher(path, { signal }), path)).arrayBuffer();
-
-    async function manifest(coadd: CoaddRef, signal: AbortSignal): Promise<LevelManifest> {
-        const path = `${base(coadd)}/${MANIFEST_SEGMENT}`;
+    /** The response once any build behind it has landed: a 202 is polled with backoff, woken by `settled`. */
+    async function fetchBuilt(
+        path: string,
+        fileSetName: string,
+        signal: AbortSignal,
+    ): Promise<Response> {
         let waitS = 0;
         while (true) {
             const response = await fetcher(path, { signal });
-            if (response.status !== BUILDING_STATUS) return (await ok(response, path)).json();
+            if (response.status !== BUILDING_STATUS) return ok(response, path);
             const retryAfter = Number(response.headers.get('Retry-After')) || DEFAULT_RETRY_AFTER_S;
             waitS = Math.min(MAX_POLL_S, Math.max(retryAfter, waitS * 2));
-            await pause(waitS * MS_PER_S, coadd.fileSetName, signal, settled);
+            await pause(waitS * MS_PER_S, fileSetName, signal, settled);
         }
     }
 
     return {
-        manifest,
+        async manifest(coadd: CoaddRef, signal: AbortSignal) {
+            const path = `${base(coadd)}/${MANIFEST_SEGMENT}`;
+            return (await fetchBuilt(path, coadd.fileSetName, signal)).json();
+        },
         async chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal) {
             const path = `${base(coadd)}/${key.level}/${key.cx}_${key.cy}`;
-            return { ...decodeF16Chunk(await bytes(path, signal)), key };
+            const response = await fetchBuilt(path, coadd.fileSetName, signal);
+            return { ...decodeF16Chunk(await response.arrayBuffer()), key };
         },
         async edges(coadd: CoaddRef, signal: AbortSignal) {
-            return decodeF32Chunk(await bytes(`${base(coadd)}/${EDGES_SEGMENT}`, signal));
+            const path = `${base(coadd)}/${EDGES_SEGMENT}`;
+            return decodeF32Chunk(
+                await (await ok(await fetcher(path, { signal }), path)).arrayBuffer(),
+            );
         },
     };
 }

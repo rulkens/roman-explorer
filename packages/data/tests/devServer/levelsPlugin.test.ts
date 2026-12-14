@@ -14,6 +14,7 @@ import {
 } from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { serveLevels } from './helpers/serveLevels';
+import { writePreview } from './helpers/writePreview';
 import {
     BUILD_TEST_TIMEOUT_MS,
     coadd,
@@ -70,6 +71,31 @@ test('a cold manifest answers 202, then 200 once built', async () => {
     await builtManifest(origin);
     const manifest = await (await fetch(`${origin}${base}/manifest.json`)).json();
     expect(manifest.coadd).toEqual(coadd);
+});
+
+test('a chunk of a level a partial pyramid lacks answers 202, then 200 once the whole pyramid is built', async () => {
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    await writePreview(root);
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
+
+    const cold = await fetch(`${origin}${base}/0/0_0`);
+    expect(cold.status).toBe(202);
+    expect(cold.headers.get('retry-after')).toBe('2');
+    await until(async () => (await fetch(`${origin}${base}/0/0_0`)).status === 200);
+    const finest = decodeF16Chunk(await (await fetch(`${origin}${base}/0/0_0`)).arrayBuffer());
+    // 600 px of core with a 1 px gutter on both sides.
+    expect([finest.width, finest.height]).toEqual([602, 602]);
+});
+
+test('a chunk a partial pyramid holds is served at once, with no read', async () => {
+    const { reader, counter } = countingReader(fakeReader(syntheticAsdf()));
+    const { root, origin } = await serveLevels(reader);
+    await writePreview(root);
+
+    const chunk = await fetch(`${origin}${base}/5/0_0`);
+    expect(chunk.status).toBe(200);
+    expect(decodeF16Chunk(await chunk.arrayBuffer()).width).toBe(152);
+    expect(counter.calls).toBe(0);
 });
 
 test('a second request is served from disk with no read', async () => {
@@ -140,11 +166,12 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     const manifest = await fetch(`${origin}${base}/manifest.json`);
     expect(manifest.status).toBe(500);
     expect(await manifest.text()).toMatch(/json/i);
-    // A current manifest but no chunk, so the read fails with an fs error naming its path.
+    // A current manifest and its L0 folder but no chunk, so the read fails with an fs error naming its path.
     writeFileSync(
         join(root, coadd.fileSetName, 'manifest.json'),
         JSON.stringify(LEVEL_BUILD_FIELDS),
     );
+    mkdirSync(join(root, coadd.fileSetName, 'L0'));
     const chunk = await fetch(`${origin}${base}/0/0_0`);
     expect(chunk.status).toBe(500);
     const reason = await chunk.text();

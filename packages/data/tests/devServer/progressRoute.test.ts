@@ -3,8 +3,10 @@ import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import type { CoaddBuild } from '../../src/@types/levels/build/CoaddBuild';
 import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
+import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { serveLevels } from './helpers/serveLevels';
 import { BUILD_TEST_TIMEOUT_MS, coadd, fakeReader, syntheticAsdf } from './helpers/syntheticCoadd';
+import { writePreview } from './helpers/writePreview';
 
 vi.setConfig({ testTimeout: BUILD_TEST_TIMEOUT_MS });
 
@@ -84,4 +86,26 @@ test("progress streams a cold build's stages in order and its reads up to the to
     const { read, total } = builds.at(-1)!;
     expect(total).toBeGreaterThan(0);
     expect(read).toBe(total);
+});
+
+test('progress says running for a partial pyramid whose full build is under way', async () => {
+    let started!: () => void;
+    let release!: () => void;
+    const reading = new Promise<void>((resolve) => (started = resolve));
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const inner = fakeReader(syntheticAsdf());
+    const gated: RangeReader = {
+        size: async (url) => (started(), await gate, inner.size(url)),
+        read: inner.read,
+    };
+    const { root, origin } = await serveLevels(gated);
+    await writePreview(root);
+    const chunk = `${origin}/levels/${coadd.program}/${coadd.fileSetName}/0/0_0`;
+    expect((await fetch(chunk)).status).toBe(202);
+    await reading;
+
+    const url = `${origin}/levels/progress?coadds=${coadd.fileSetName}`;
+    const [snapshot] = await collect(url, (builds) => builds.length >= 1);
+    release();
+    expect(snapshot.phase).toBe('running');
 });

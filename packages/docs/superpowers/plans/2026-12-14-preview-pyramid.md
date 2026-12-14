@@ -289,11 +289,11 @@ export type LevelStore = {
 - **Progress snapshot:** a board entry that is `queued` or `running` wins over a manifest on disk. A partial set filling in shows its rings, not "done".
 - **Client:** `levelSource.chunk` polls a 202 exactly as `manifest` does (`levelSource.ts:46-63`): one internal `fetchBuilt(path, fileSetName, signal)` with the backoff and the settled wake-up, used by both. Today a 202 is `ok`, so `chunk` would decode an empty body. `LevelSource`'s doc says both wait out a build.
 
-- [ ] Test `a chunk of a level a partial pyramid lacks answers 202, then 200 once the whole pyramid is built`. Seed the temp cache with an L3–L5 write of the synthetic coadd. This is Review Focus 4.
-- [ ] Test `a chunk a partial pyramid holds is served at once, with no read`.
-- [ ] Test `progress says running for a partial pyramid whose full build is under way`.
-- [ ] Test `chunk waits out a 202 and decodes the chunk that follows` (fake fetcher: 202, then 200 with an `encodeF16Chunk` body).
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Test `a chunk of a level a partial pyramid lacks answers 202, then 200 once the whole pyramid is built`. Seed the temp cache with an L3–L5 write of the synthetic coadd. This is Review Focus 4.
+- [x] Test `a chunk a partial pyramid holds is served at once, with no read`.
+- [x] Test `progress says running for a partial pyramid whose full build is under way`.
+- [x] Test `chunk waits out a 202 and decodes the chunk that follows` (fake fetcher: 202, then 200 with an `encodeF16Chunk` body).
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 11: The plan keeps previewed pairs and lists the rest · review: yes
 

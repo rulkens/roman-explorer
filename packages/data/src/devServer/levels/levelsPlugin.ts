@@ -78,10 +78,11 @@ function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
 }
 
 /**
- * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: the
- * manifest request answers 202 at once and the client polls, so neither a slow build nor a
- * client that hangs up ever holds or cancels it. A failed build answers the next manifest
- * request 500 with its reason, once; the request after that builds again.
+ * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: a
+ * manifest request for a cold coadd, or a chunk request for a level a partial set lacks, answers
+ * 202 at once and the client polls, so neither a slow build nor a client that hangs up ever
+ * holds or cancels it. A failed build answers the next such request 500 with its reason, once;
+ * the request after that builds again.
  */
 function levelsMiddleware(
     root: string,
@@ -103,9 +104,10 @@ function levelsMiddleware(
         // land on its failed entry, or on the next build's.
         let live = true;
         try {
-            // A request that saw no manifest just before a build landed it must not start a second one.
+            // A request that saw no full set just before a build landed it must not start a second
+            // one; a partial set (a preview's coarse levels) builds in full.
             const cached = await store.readManifest(fileSetName);
-            if (cached) {
+            if (cached && (await store.hasLevel(fileSetName, 0))) {
                 board.done(fileSetName);
                 return cached;
             }
@@ -132,6 +134,21 @@ function levelsMiddleware(
     }
     const queue = createBuildQueue(build, BUILD_LIMIT);
 
+    /** 202 and a background build, unless the board holds a failure not yet answered: that goes out 500, once. */
+    function coldBuild(coadd: CoaddRef, req: IncomingMessage, res: ServerResponse) {
+        const { fileSetName } = coadd;
+        const known = board.get(fileSetName);
+        if (known?.phase === 'failed' && !answered.has(fileSetName)) {
+            answered.add(fileSetName);
+            return send(req, res, 500, 'text/plain', known.reason ?? '');
+        }
+        answered.delete(fileSetName);
+        board.queued(fileSetName);
+        queue.ensure(coadd).catch(() => {}); // the board keeps the reason for the next poll
+        res.setHeader('Retry-After', RETRY_AFTER_S);
+        return send(req, res, 202, 'text/plain', '');
+    }
+
     async function answer(route: LevelRoute, req: IncomingMessage, res: ServerResponse) {
         // A HEAD would open a stream that never ends.
         if (route.kind === 'progress')
@@ -142,24 +159,16 @@ function levelsMiddleware(
         if (route.kind === 'manifest') {
             // A build that landed since the failure wins: the reason is stale.
             const manifest = await store.readManifest(fileSetName);
+            // A partial manifest answers too, so a big selection never starts a build.
             if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
-            const known = board.get(fileSetName);
-            if (known?.phase === 'failed' && !answered.has(fileSetName)) {
-                answered.add(fileSetName);
-                return send(req, res, 500, 'text/plain', known.reason ?? '');
-            }
-            answered.delete(fileSetName);
-            board.queued(fileSetName);
-            queue.ensure(route.coadd).catch(() => {}); // the board keeps the reason for the next poll
-            res.setHeader('Retry-After', RETRY_AFTER_S);
-            return send(req, res, 202, 'text/plain', '');
+            return coldBuild(route.coadd, req, res);
         }
         if (!(await store.readManifest(fileSetName))) return send(req, res, 404, 'text/plain', '');
-        const gzipped =
-            route.kind === 'chunk'
-                ? await store.readChunk(route.key)
-                : await store.readEdges(fileSetName);
-        return sendStored(res, gzipped);
+        if (route.kind === 'edges') return sendStored(res, await store.readEdges(fileSetName));
+        // A level a partial set lacks is wanted by a small selection: build the whole pyramid.
+        if (!(await store.hasLevel(fileSetName, route.key.level)))
+            return coldBuild(route.coadd, req, res);
+        return sendStored(res, await store.readChunk(route.key));
     }
 
     return (req, res, next) => {

@@ -3,6 +3,7 @@ import {
     F16_CHUNK_MAGIC,
 } from '@roman-explorer/data/utils/codec/codec.constants';
 import { allocChunk } from '@roman-explorer/data/utils/codec/allocChunk';
+import { encodeF16Chunk } from '@roman-explorer/data/utils/codec/encodeF16Chunk';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { createLevelSource } from '../../src/services/levelSource/levelSource';
 
@@ -95,4 +96,23 @@ test('a chunk body decodes to its bits without a copy', async () => {
     // Viewed past the 16-byte header of the fetched buffer itself.
     expect([...chunk.bits]).toEqual(bits);
     expect([chunk.bits.byteOffset, chunk.bits.buffer.byteLength]).toEqual([16, 16 + 4 * 2]);
+});
+
+test('chunk waits out a 202 and decodes the chunk that follows', async () => {
+    const image = { width: 2, height: 1, gutter: 0, data: new Float32Array([1, -2]) };
+    const body = encodeF16Chunk(image).buffer as ArrayBuffer;
+    const fetcher = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(building())
+        .mockResolvedValueOnce(new Response(body));
+    const key = { fileSetName: coadd.fileSetName, level: 0, cx: 0, cy: 0 };
+    const chunk = createLevelSource(fetcher).chunk(coadd, key, new AbortController().signal);
+
+    await vi.advanceTimersByTimeAsync(1999);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    const decoded = await chunk;
+    expect([decoded.width, decoded.height]).toEqual([2, 1]);
+    // f16 1 and −2.
+    expect([...decoded.bits]).toEqual([0x3c00, 0xc000]);
 });

@@ -79,13 +79,13 @@ export async function progressRoute(
         'Cache-Control': 'no-cache',
         Connection: 'keep-alive',
     });
-    [...names].forEach((fileSetName, i) =>
-        send(
-            cached[i]
-                ? { fileSetName, ...IDLE_BUILD, phase: 'done' }
-                : (board.get(fileSetName) ?? { fileSetName, ...IDLE_BUILD }),
-        ),
-    );
+    // A build under way wins over a manifest on disk: a partial set filling in is not done.
+    [...names].forEach((fileSetName, i) => {
+        const known = board.get(fileSetName);
+        const building = known?.phase === 'queued' || known?.phase === 'running';
+        if (building || !cached[i]) send(known ?? { fileSetName, ...IDLE_BUILD });
+        else send({ fileSetName, ...IDLE_BUILD, phase: 'done' });
+    });
     const unsubscribe = board.subscribe(changed);
     const keepalive = setInterval(() => res.write(': keepalive\n\n'), PROGRESS_KEEPALIVE_MS);
     res.on('close', () => {

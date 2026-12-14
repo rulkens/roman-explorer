@@ -6,7 +6,8 @@ import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelMani
 
 /**
  * The float pyramid over HTTP: the dev server's `/levels` routes.
- * `manifest` waits out a build by polling, woken early when the progress stream says it settled.
+ * `manifest` and `chunk` wait out a build by polling, woken early when the progress stream says it settled:
+ * a cold coadd builds behind its manifest, a level a partial pyramid lacks behind its chunk.
  * Every call rejects on abort and on an error status, with the server's reason in the message.
  */
 export type LevelSource = {
