@@ -21,6 +21,8 @@ export const RETIRED_SUFFIX = '.old';
 /** URL patterns of `/levels/:program/:fileSetName/...`; anything else answers 400 before any disk access. */
 export const LEVELS_ROUTE_PREFIX = 'levels';
 export const MANIFEST_SEGMENT = 'manifest.json';
+/** `manifest.json?finest=<level>`: the finest level the asker draws, so a cold build knows how deep to go. */
+export const FINEST_QUERY = 'finest';
 export const EDGES_SEGMENT = 'edges';
 export const PROGRAM_PATTERN = /^\d{1,6}$/;
 /**

@@ -21,8 +21,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 test('two concurrent requests build once', async () => {
     const { build, started, finish } = deferredBuilds();
     const queue = createBuildQueue(build, 3);
-    const first = queue.ensure(coadd('a'));
-    const second = queue.ensure(coadd('a'));
+    const first = queue.ensure(coadd('a'), 0);
+    const second = queue.ensure(coadd('a'), 0);
     await settle();
     expect(started).toEqual(['a']);
     finish('a');
@@ -32,7 +32,7 @@ test('two concurrent requests build once', async () => {
 test('a fourth build waits until one finishes', async () => {
     const { build, started, finish } = deferredBuilds();
     const queue = createBuildQueue(build, 3);
-    ['a', 'b', 'c', 'd'].forEach((name) => queue.ensure(coadd(name)));
+    ['a', 'b', 'c', 'd'].forEach((name) => queue.ensure(coadd(name), 0));
     await settle();
     expect(started).toEqual(['a', 'b', 'c']);
 
@@ -47,7 +47,7 @@ test('a failed build is forgotten, so the next request builds again', async () =
         calls++;
         throw new Error('S3 said no');
     }, 3);
-    await expect(queue.ensure(coadd('a'))).rejects.toThrow('S3 said no');
-    await expect(queue.ensure(coadd('a'))).rejects.toThrow('S3 said no');
+    await expect(queue.ensure(coadd('a'), 0)).rejects.toThrow('S3 said no');
+    await expect(queue.ensure(coadd('a'), 0)).rejects.toThrow('S3 said no');
     expect(calls).toBe(2);
 });

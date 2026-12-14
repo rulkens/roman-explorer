@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import type { IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
@@ -71,6 +71,20 @@ test('a cold manifest answers 202, then 200 once built', async () => {
     await builtManifest(origin);
     const manifest = await (await fetch(`${origin}${base}/manifest.json`)).json();
     expect(manifest.coadd).toEqual(coadd);
+});
+
+test('a cold manifest asked for finest 3 builds L3–L5 only; its L0 chunk then builds the whole pyramid', async () => {
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    const asked = `${origin}${base}/manifest.json?finest=3`;
+    expect((await fetch(asked)).status).toBe(202);
+    await until(async () => (await fetch(asked)).status === 200);
+    const dir = join(root, coadd.fileSetName);
+    expect(existsSync(join(dir, 'L3'))).toBe(true);
+    expect(existsSync(join(dir, 'L2'))).toBe(false);
+
+    expect((await fetch(`${origin}${base}/0/0_0`)).status).toBe(202);
+    await until(async () => (await fetch(`${origin}${base}/0/0_0`)).status === 200);
+    expect(existsSync(join(dir, 'L0'))).toBe(true);
 });
 
 test('a chunk of a level a partial pyramid lacks answers 202, then 200 once the whole pyramid is built', async () => {

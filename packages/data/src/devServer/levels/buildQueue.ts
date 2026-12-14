@@ -9,19 +9,21 @@ import type { LevelManifest } from '../../@types/levels/LevelManifest';
  * the next request after a failure builds again.
  */
 export function createBuildQueue(
-    build: (coadd: CoaddRef) => Promise<LevelManifest>,
+    build: (coadd: CoaddRef, finestLevel: number) => Promise<LevelManifest>,
     limit: number,
 ): BuildQueue {
     const pending = new Map<string, Promise<LevelManifest>>();
     const limited = createLimiter(limit);
-    function run(coadd: CoaddRef): Promise<LevelManifest> {
-        return limited(() => build(coadd)).finally(() => pending.delete(coadd.fileSetName));
+    function run(coadd: CoaddRef, finestLevel: number): Promise<LevelManifest> {
+        return limited(() => build(coadd, finestLevel)).finally(() =>
+            pending.delete(coadd.fileSetName),
+        );
     }
     return {
-        ensure(coadd) {
+        ensure(coadd, finestLevel) {
             const known = pending.get(coadd.fileSetName);
             if (known) return known;
-            const job = run(coadd);
+            const job = run(coadd, finestLevel);
             pending.set(coadd.fileSetName, job);
             return job;
         },
