@@ -37,24 +37,37 @@ const blockOf = (fields: Map<string, string>, name: VisitArray) =>
     Number(capture(fields.get('source') ?? '', /^(\d+)$/, `roman.${name} source`)[0]);
 
 /**
- * Reads the block index of the science, weight and context arrays, their shape, the context's planes and the
- * TAN WCS shifted by `cropPx` onto the core. Throws unless each array is little-endian in the type the build
- * decodes, and the weight and context cover the science image.
+ * Reads the block index of the science array and of each other of `arrays`, the science shape, the context's
+ * planes (0 unless asked for) and the TAN WCS shifted by `cropPx` onto the core. Throws unless each array read
+ * is little-endian in the type the build decodes, and the weight and context cover the science image. An array
+ * not asked for is not looked at: a one-visit build reads only the science.
  */
-export function parseAsdfTree(yaml: string, cropPx: number): AsdfTree {
+export function parseAsdfTree(
+    yaml: string,
+    cropPx: number,
+    arrays: readonly VisitArray[],
+): AsdfTree {
     const data = arrayFields(yaml, 'data');
-    const weight = arrayFields(yaml, 'weight');
-    const context = arrayFields(yaml, 'context');
     const [rows, cols] = capture(data.get('shape') ?? '', /^\[(\d+), (\d+)\]$/, 'roman.data shape');
-    if (weight.get('shape') !== data.get('shape'))
-        throw new Error(
-            `ASDF tree: roman.weight shape ${weight.get('shape')} is not ${data.get('shape')}`,
+    const blocks: AsdfTree['blocks'] = { data: blockOf(data, 'data') };
+    let planes = 0;
+    if (arrays.includes('weight')) {
+        const weight = arrayFields(yaml, 'weight');
+        if (weight.get('shape') !== data.get('shape'))
+            throw new Error(
+                `ASDF tree: roman.weight shape ${weight.get('shape')} is not ${data.get('shape')}`,
+            );
+        blocks.weight = blockOf(weight, 'weight');
+    }
+    if (arrays.includes('context')) {
+        const context = arrayFields(yaml, 'context');
+        const [k] = capture(
+            context.get('shape') ?? '',
+            new RegExp(`^\\[(\\d+), ${rows}, ${cols}\\]$`),
+            `roman.context shape [k, ${rows}, ${cols}]`,
         );
-    const [planes] = capture(
-        context.get('shape') ?? '',
-        new RegExp(`^\\[(\\d+), ${rows}, ${cols}\\]$`),
-        `roman.context shape [k, ${rows}, ${cols}]`,
-    );
+        [planes, blocks.context] = [Number(k), blockOf(context, 'context')];
+    }
     const wcsStart = yaml.indexOf('fitswcs_imaging');
     if (wcsStart < 0) throw new Error('ASDF tree: fitswcs_imaging not found');
     const wcsBlock = yaml.slice(wcsStart);
@@ -82,12 +95,8 @@ export function parseAsdfTree(yaml: string, cropPx: number): AsdfTree {
     const [cdelt0, cdelt1] = vec('cdelt');
     const [crpixX, crpixY] = vec('crpix');
     return {
-        blocks: {
-            data: blockOf(data, 'data'),
-            weight: blockOf(weight, 'weight'),
-            context: blockOf(context, 'context'),
-        },
-        contextPlanes: Number(planes),
+        blocks,
+        contextPlanes: planes,
         shape: [Number(rows), Number(cols)] satisfies Vec2,
         wcs: {
             crval: vec('crval') as Vec2,
