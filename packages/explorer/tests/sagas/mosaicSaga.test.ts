@@ -149,6 +149,7 @@ async function finestRequested(n: number) {
         height: 1,
         gutter: 0,
         bits: new Uint16Array(1),
+        mask: new Uint8Array(1),
     }));
     await select();
     for (let i = 0; i < 50; i++) await tick();

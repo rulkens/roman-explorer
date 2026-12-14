@@ -59,8 +59,8 @@ async function send(
 }
 
 /**
- * A chunk or the edges file as the store holds it, already gzipped: sent whatever `Accept-Encoding` says
- * (every browser takes gzip), never zipped again.
+ * A chunk, its mask or the edges file as the store holds it, already gzipped: sent whatever
+ * `Accept-Encoding` says (every browser takes gzip), never zipped again.
  */
 function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
     res.writeHead(200, {
@@ -72,8 +72,8 @@ function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
 }
 
 /**
- * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: a
- * manifest request for a cold coadd, or a chunk request for a level a partial set lacks, answers
+ * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: a manifest
+ * request for a cold coadd, or a chunk or mask request for a level a partial set lacks, answers
  * 202 at once and the client polls, so neither a slow build nor a client that hangs up ever
  * holds or cancels it. A failed build answers each path that asks next 500 with its reason, once
  * (a coadd has several chunk pollers); that path asking again builds again.
@@ -84,6 +84,7 @@ function levelsMiddleware(
     logger: Logger,
 ): Connect.NextHandleFunction {
     const store = createLevelStore(root);
+    const readOf = { chunk: store.readChunk, mask: store.readMask };
     const board = createBuildBoard();
     // Per coadd, the paths its failure has been answered 500 on: delivery bookkeeping, so the
     // route keeps it, not the board.
@@ -191,13 +192,12 @@ function levelsMiddleware(
                 ? wait(req, res)
                 : send(req, res, 404, 'text/plain', '');
         // A level a partial set lacks is wanted by a small selection: build down to it.
-        const finest = route.kind === 'chunk' ? buildFinestLevel(route.key.level) : 0;
-        const lacks =
-            route.kind === 'chunk' && !(await store.hasLevel(fileSetName, route.key.level));
+        const keyed = route.kind !== 'edges';
+        const finest = keyed ? buildFinestLevel(route.key.level) : 0;
+        const lacks = keyed && !(await store.hasLevel(fileSetName, route.key.level));
         if (lacks && !(await store.hasLevel(fileSetName, finest)))
             return coldBuild(route.coadd, finest, path, req, res);
-        const read =
-            route.kind === 'edges' ? store.readEdges(fileSetName) : store.readChunk(route.key);
+        const read = keyed ? readOf[route.kind](route.key) : store.readEdges(fileSetName);
         const bytes = await read.catch((error: NodeJS.ErrnoException) => {
             if (error.code !== 'ENOENT' || !board.building(fileSetName)) throw error;
             return null;

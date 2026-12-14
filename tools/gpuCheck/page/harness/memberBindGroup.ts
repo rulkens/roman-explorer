@@ -17,6 +17,8 @@ export function memberBindGroup(
     const side = Math.sqrt(values.length);
     const key = { fileSetName: CHECK_FILE_SET_NAME, level: draw.level, cx: k, cy: 0 };
     const bits = new Uint16Array(new Float16Array(values).buffer);
-    textures.uploadLevel({ key, width: side, height: side, gutter: 0, bits });
+    // No case flags a pixel yet: an all-zero mask, every pixel ordinary.
+    const mask = new Uint8Array(values.length);
+    textures.uploadLevel({ key, width: side, height: side, gutter: 0, bits, mask });
     return textures.bindGroup(chunkId(key), layout, records);
 }

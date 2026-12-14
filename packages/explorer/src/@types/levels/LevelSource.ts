@@ -11,6 +11,8 @@ import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelMani
  * set being swapped in hides its chunks and edges for a moment.
  * Every call rejects on abort and on an error status, with the server's reason in the message.
  * `manifest` names the finest level the scene draws, so a cold build goes no deeper.
+ * `chunk` fetches the values and the mask together and rejects if either fails or their sizes differ.
+ * A chunk is two requests, so a lane cap counts chunk requests at half.
  */
 export type LevelSource = {
     manifest(coadd: CoaddRef, finestLevel: number, signal: AbortSignal): Promise<LevelManifest>;

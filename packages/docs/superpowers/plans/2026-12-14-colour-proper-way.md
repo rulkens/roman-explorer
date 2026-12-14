@@ -543,11 +543,13 @@ export type F16Chunk = { key: ChunkKey; width: number; height: number; gutter: n
 ```
 **Behaviour:** the mask route serves `L<k>/<cx>_<cy>.mask.gz` as the chunk route serves values (gzipped, whatever `Accept-Encoding` says), and a level a partial set lacks starts the same cold build. `levelSource.chunk` fetches values and mask together and fails as one.
 
-- [ ] Test `decodeMaskChunk reads back what encodeMaskChunk wrote`.
-- [ ] Test `parseLevelRoute reads a mask path`.
-- [ ] Test (levelsPlugin) `a mask answers with the chunk's RXM1 bytes`.
-- [ ] Test (levelSource) `chunk returns the values and the mask of one chunk`.
-- [ ] Verify. Commit.
+- [x] Test `decodeMaskChunk reads back what encodeMaskChunk wrote`.
+- [x] Test `parseLevelRoute reads a mask path`.
+- [x] Test (levelsPlugin) `a mask answers with the chunk's RXM1 bytes`.
+- [x] Test (levelSource) `chunk returns the values and the mask of one chunk`.
+- [x] Verify. Commit.
+
+*As built:* `LevelStore` gains `readMask` and `levels.constants` `MASK_SEGMENT_SUFFIX` (the one place `.mask` is spelled, for the route and the client); `decodeMaskChunk` returns `Pick<F16Chunk, 'width' | 'height' | 'mask'>` (no inline types) and `decodeF16Chunk` now `Omit<F16Chunk, 'key' | 'mask'>`. The plugin test also covers a mask of a level a preview lacks (202, then 200); levelSource gains `chunk rejects when its mask fails, though its values arrived`, `a failed path stops its sibling polling 202s` (an inner AbortController joined to the caller's signal) and `chunk rejects a mask whose size differs from its values`. The gpu-check harness (`memberBindGroup`) uploads an all-zero mask. Every cached v7 set holds a `.mask.gz` beside each `.f16.gz` (30 033 of each, checked), so no fallback: a mask missing beside its chunk is a corrupt set and answers 500 like a missing chunk.
 
 ### Task 18: Saturated cores draw white · review: yes
 

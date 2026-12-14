@@ -8,6 +8,7 @@ import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
+import { decodeMaskChunk } from '../../src/utils/codec/decodeMaskChunk';
 import {
     LEVEL_BUILD_FIELDS,
     LEVEL_MANIFEST_VERSION,
@@ -142,6 +143,25 @@ test('a chunk and the edges file are served as stored, gzip-encoded, never zippe
     expect(edges.body.equals(readFileSync(join(dir, 'edges.f32.gz')))).toBe(true);
     expect(decodeF16Chunk(new Uint8Array(gunzipSync(chunk.body)).buffer).width).toBe(152);
     expect(decodeF32Chunk(new Uint8Array(gunzipSync(edges.body)).buffer).width).toBe(125);
+});
+
+test("a mask answers with the chunk's RXM1 bytes", async () => {
+    const { root, port, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    await writePreview(root);
+    const dir = join(root, coadd.fileSetName);
+
+    const held = await rawGet(port, `${base}/5/0_0.mask`);
+    expect(held.headers['content-encoding']).toBe('gzip');
+    expect(held.body.equals(readFileSync(join(dir, 'L5', '0_0.mask.gz')))).toBe(true);
+    const mask = decodeMaskChunk(new Uint8Array(gunzipSync(held.body)).buffer);
+    // 150 px of core with a 1 px gutter on both sides; the synthetic coadd has no hole to flag.
+    expect([mask.width, mask.height]).toEqual([152, 152]);
+    expect(mask.mask.every((bits) => bits === 0)).toBe(true);
+
+    // A level the preview lacks builds, as the chunk route does.
+    expect((await fetch(`${origin}${base}/0/0_0.mask`)).status).toBe(202);
+    await until(async () => (await fetch(`${origin}${base}/0/0_0.mask`)).status === 200);
+    expect(existsSync(join(dir, 'L0', '0_0.mask.gz'))).toBe(true);
 });
 
 test('an aborted request still finishes its build', async () => {

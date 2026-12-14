@@ -64,6 +64,7 @@ export function createLevelStore(root: string): LevelStore {
     return {
         readManifest,
         readChunk: async (key) => readFile(chunkPath(dirOf(key.fileSetName), key)),
+        readMask: async (key) => readFile(chunkPath(dirOf(key.fileSetName), key, MASK_EXTENSION)),
         readEdges: async (fileSetName) => readFile(join(dirOf(fileSetName), EDGES_FILE)),
         hasLevel,
         async coaddsWithLevel(level) {
