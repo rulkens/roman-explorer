@@ -6,6 +6,7 @@ import type { ChunkKey } from '../../@types/levels/ChunkKey';
 import type { LevelStore } from '../../@types/devServer/LevelStore';
 import { encodeF16Chunk } from '../../utils/codec/encodeF16Chunk';
 import { encodeF32Chunk } from '../../utils/codec/encodeF32Chunk';
+import { encodeMaskChunk } from '../../utils/codec/encodeMaskChunk';
 import { LEVEL_BUILD_FIELDS } from '../../utils/levels/levels.constants';
 import {
     CHUNK_EXTENSION,
@@ -13,6 +14,7 @@ import {
     FILE_SET_PATTERN,
     LEVEL_DIR_PREFIX,
     MANIFEST_FILE,
+    MASK_EXTENSION,
     RETIRED_SUFFIX,
     TEMP_SUFFIX,
 } from './levels.constants';
@@ -27,9 +29,9 @@ const ignoring =
     };
 
 /**
- * `<root>/<fileSetName>/manifest.json`, `…/edges.f32.gz`, `…/L<k>/<cx>_<cy>.f16.gz`. The routes validate
- * names first; the store still refuses any name that resolves outside `root` (defence in depth). Files are
- * encoded and gzipped one at a time, so a build holds one chunk's f16 and gzip bytes, never a level's.
+ * `<root>/<fileSetName>/manifest.json`, `…/edges.f32.gz`, `…/L<k>/<cx>_<cy>.f16.gz` and its `….mask.gz`.
+ * The routes validate names first; the store still refuses any name that resolves outside `root` (defence in
+ * depth). Files are encoded and gzipped one at a time, so a build holds one chunk's bytes, never a level's.
  */
 export function createLevelStore(root: string): LevelStore {
     const dirOf = (fileSetName: string) => {
@@ -38,8 +40,8 @@ export function createLevelStore(root: string): LevelStore {
             throw new Error(`level store: '${fileSetName}' resolves outside ${root}`);
         return dir;
     };
-    const chunkPath = (dir: string, { level, cx, cy }: ChunkKey) =>
-        join(dir, `${LEVEL_DIR_PREFIX}${level}`, `${cx}_${cy}${CHUNK_EXTENSION}`);
+    const chunkPath = (dir: string, { level, cx, cy }: ChunkKey, extension = CHUNK_EXTENSION) =>
+        join(dir, `${LEVEL_DIR_PREFIX}${level}`, `${cx}_${cy}${extension}`);
     // Only a missing file is absent; a corrupt one throws so its reason reaches the client.
     async function readManifest(fileSetName: string) {
         const path = join(dirOf(fileSetName), MANIFEST_FILE);
@@ -90,11 +92,16 @@ export function createLevelStore(root: string): LevelStore {
             try {
                 for (const levelDir of new Set(chunks.map((c) => dirname(chunkPath(temp, c.key)))))
                     await mkdir(levelDir, { recursive: true });
+                // A chunk's two files gzip on the thread pool side by side: the masks cost no extra wall time.
                 for (const chunk of chunks)
-                    await writeFile(
-                        chunkPath(temp, chunk.key),
-                        await gzipAsync(encodeF16Chunk(chunk)),
-                    );
+                    await Promise.all([
+                        gzipAsync(encodeF16Chunk(chunk)).then((bytes) =>
+                            writeFile(chunkPath(temp, chunk.key), bytes),
+                        ),
+                        gzipAsync(encodeMaskChunk(chunk)).then((bytes) =>
+                            writeFile(chunkPath(temp, chunk.key, MASK_EXTENSION), bytes),
+                        ),
+                    ]);
                 const edgesBytes = encodeF32Chunk({ ...edges, gutter: 0 });
                 await writeFile(join(temp, EDGES_FILE), await gzipAsync(edgesBytes));
                 await writeFile(join(temp, MANIFEST_FILE), JSON.stringify(manifest));

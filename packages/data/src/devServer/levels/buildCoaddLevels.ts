@@ -111,9 +111,10 @@ async function readSource(
     fillHoles(full, mask);
     let filled = 0;
     let saturated = 0;
-    for (const bits of mask) {
-        if (bits & MASK_FILLED) filled++;
-        if (bits & MASK_SATURATED) saturated++;
+    // Indexed: a for-of over the 25 M px mask takes five times as long.
+    for (let p = 0; p < mask.length; p++) {
+        if (mask[p] & MASK_FILLED) filled++;
+        if (mask[p] & MASK_SATURATED) saturated++;
     }
     logger.info(`levels: ${block.fileSetName} filled ${filled} px, ${saturated} px saturated`);
     report.stage('crop');
@@ -134,7 +135,7 @@ function pyramidOf(source: CoreAndEdges, fileSetName: string, report: BuildRepor
     const sigma: SigmaGrid = { cells: SIGMA_GRID, levels: [] };
     let sigmaMs = 0;
     let histogram: Histogram | undefined;
-    let level: LevelImage = source.core;
+    let level = source.core;
     for (let k = 0; k < LEVEL_COUNT; k++) {
         if (k > 0) level = binLevel(level);
         chunks.push(...chunkLevel(level, fileSetName, k, CHUNK_PX, GUTTER_PX));

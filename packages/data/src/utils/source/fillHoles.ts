@@ -12,7 +12,7 @@ export function fillHoles({ width, height, data }: LevelImage, mask: Uint8Array)
     const done = new Uint8Array(width * height);
     const stack: number[] = [];
     for (let start = 0; start < mask.length; start++) {
-        if (done[start] || !(mask[start] & MASK_FILLED)) continue;
+        if (!(mask[start] & MASK_FILLED) || done[start]) continue;
         const hole: number[] = [];
         let x0 = width;
         let x1 = -1;

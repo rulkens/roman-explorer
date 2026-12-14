@@ -1,9 +1,12 @@
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { gunzipSync } from 'node:zlib';
 import { afterEach, expect, test } from 'vitest';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import type { LevelManifest } from '../../src/@types/levels/LevelManifest';
+import { CHUNK_HEADER_BYTES } from '../../src/utils/codec/codec.constants';
+import { readChunkHeader } from '../../src/utils/codec/readChunkHeader';
 import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
 
 const chunkOf = (fileSetName: string, cx: number, values = 1) => ({
@@ -12,6 +15,7 @@ const chunkOf = (fileSetName: string, cx: number, values = 1) => ({
     height: 1,
     gutter: 0,
     data: new Float32Array(values),
+    mask: new Uint8Array(1),
 });
 const edges = { width: 1, height: 1, data: new Float32Array(1) };
 
@@ -48,7 +52,7 @@ test('a version-3 manifest counts as absent; the rebuild leaves no v3 file', asy
     } as LevelManifest;
     await store.write(manifest, [chunkOf(fileSetName, 0)], edges);
     expect(readdirSync(dir).sort()).toEqual(['L0', 'edges.f32.gz', 'manifest.json']);
-    expect(readdirSync(join(dir, 'L0'))).toEqual(['0_0.f16.gz']);
+    expect(readdirSync(join(dir, 'L0')).sort()).toEqual(['0_0.f16.gz', '0_0.mask.gz']);
 });
 
 test('a write that fails part-way leaves nothing behind', async () => {
@@ -154,4 +158,36 @@ test('coaddsWithLevel lists partial and full sets, not a temp folder nor a stale
 
     expect(await store.coaddsWithLevel(3)).toEqual(new Set([full, partial]));
     expect(await store.coaddsWithLevel(0)).toEqual(new Set([full]));
+});
+
+test('the store writes a .mask.gz beside every chunk, and a preview write only L3–L5 of both', async () => {
+    parent = mkdtempSync(join(tmpdir(), 'rx-store-'));
+    const fileSetName = 'r01020_p_v04003001005001_142p27x59y40_f158';
+    const store = createLevelStore(parent);
+    // What build-previews hands the store: L0–L2 filtered out, each chunk carrying its mask.
+    const chunks = [3, 4, 5].map((level) => ({
+        key: { fileSetName, level, cx: 0, cy: 0 },
+        width: 2,
+        height: 1,
+        gutter: 0,
+        data: new Float32Array([1, Infinity]),
+        mask: new Uint8Array([level, 3]),
+    }));
+
+    await store.write(manifestOf(fileSetName, 'preview'), chunks, edges);
+
+    const dir = join(parent, fileSetName);
+    expect(readdirSync(dir).sort()).toEqual(['L3', 'L4', 'L5', 'edges.f32.gz', 'manifest.json']);
+    for (const level of [3, 4, 5]) {
+        expect(readdirSync(join(dir, `L${level}`)).sort()).toEqual(['0_0.f16.gz', '0_0.mask.gz']);
+        const bytes = new Uint8Array(
+            gunzipSync(readFileSync(join(dir, `L${level}`, '0_0.mask.gz'))),
+        );
+        expect(readChunkHeader(bytes.buffer, 'RXM1', 1)).toEqual({
+            width: 2,
+            height: 1,
+            gutter: 0,
+        });
+        expect(Array.from(bytes.subarray(CHUNK_HEADER_BYTES))).toEqual([level, 3]);
+    }
 });

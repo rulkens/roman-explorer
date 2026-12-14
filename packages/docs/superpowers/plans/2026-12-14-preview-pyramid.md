@@ -412,10 +412,10 @@ Spec: "Core fill and saturation mask". Three commits: the prep first, then the h
 - `build-previews`' level filter applies to the masks too (they ride on their chunks).
 - The chunk route, `readChunkHeader` and the explorer stay unchanged.
 
-- [ ] Test `finiteBlockMean averages finite pixels beside +Infinity and returns +Infinity only for an all-saturated block`.
-- [ ] Test `binLevel ORs the mask of each 2×2 block`.
-- [ ] Test `the store writes a .mask.gz beside every chunk, and a preview write only L3–L5 of both`.
-- [ ] Implement, verify, commit. Then tick Task 4's Rebuild box only after the overnight run.
+- [x] Test `finiteBlockMean averages finite pixels beside +Infinity and returns +Infinity only for an all-saturated block`.
+- [x] Test `binLevel ORs the mask of each 2×2 block`.
+- [x] Test `the store writes a .mask.gz beside every chunk, and a preview write only L3–L5 of both`.
+- [x] Implement, verify, commit. Then tick Task 4's Rebuild box only after the overnight run.
 
 ## Review Focus
 

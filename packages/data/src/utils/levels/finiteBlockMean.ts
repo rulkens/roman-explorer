@@ -1,6 +1,7 @@
 /**
- * Mean of the finite values in the `size`×`size` block at (`row0`,`col0`); NaN when none are, +Infinity
- * when any value is +Infinity (saturated, see `saturatedPixels`): a saturated core stays saturated at every level.
+ * Mean of the finite values in the `size`×`size` block at (`row0`,`col0`). +Infinity (saturated) has weight 0,
+ * so a core does not grow a coarse pixel per level; the mask carries saturation instead. With no finite value
+ * the block is +Infinity if any value is, so an unfilled core stays white at every level, and NaN otherwise.
  */
 export function finiteBlockMean(
     data: Float32Array,
@@ -11,17 +12,18 @@ export function finiteBlockMean(
 ): number {
     let sum = 0;
     let count = 0;
+    let saturated = false;
     for (let r = row0; r < row0 + size; r++) {
         const base = r * stride;
         for (let c = col0; c < col0 + size; c++) {
             const v = data[base + c];
-            if (v === Infinity) return Infinity;
+            if (v === Infinity) saturated = true;
             // NaN and -Infinity give NaN here: no data.
-            if (v - v === 0) {
+            else if (v - v === 0) {
                 sum += v;
                 count++;
             }
         }
     }
-    return count ? sum / count : NaN;
+    return count ? sum / count : saturated ? Infinity : NaN;
 }

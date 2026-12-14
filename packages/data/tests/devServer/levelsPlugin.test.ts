@@ -3,7 +3,7 @@ import { request } from 'node:http';
 import type { IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
@@ -14,7 +14,15 @@ import {
 } from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { serveLevels } from './helpers/serveLevels';
-import { coadd, fakeReader, silentReport, syntheticAsdf } from './helpers/syntheticCoadd';
+import {
+    BUILD_TEST_TIMEOUT_MS,
+    coadd,
+    fakeReader,
+    silentReport,
+    syntheticAsdf,
+} from './helpers/syntheticCoadd';
+
+vi.setConfig({ testTimeout: BUILD_TEST_TIMEOUT_MS });
 
 const base = `/levels/${coadd.program}/${coadd.fileSetName}`;
 

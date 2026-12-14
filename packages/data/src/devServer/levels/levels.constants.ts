@@ -12,6 +12,8 @@ export const MANIFEST_FILE = 'manifest.json';
 export const EDGES_FILE = 'edges.f32.gz';
 export const LEVEL_DIR_PREFIX = 'L';
 export const CHUNK_EXTENSION = '.f16.gz';
+/** A chunk's mask sits beside it: `L<k>/<cx>_<cy>.mask.gz`, RXM1. */
+export const MASK_EXTENSION = '.mask.gz';
 /** A write builds in `<fileSetName>.tmp<random>` and moves the folder it replaces to that name plus `.old`. */
 export const TEMP_SUFFIX = '.tmp';
 export const RETIRED_SUFFIX = '.old';

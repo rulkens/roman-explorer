@@ -31,7 +31,12 @@ test('sigmaGrid strides over the finite pixels, so a half-NaN cell keeps its ful
 });
 
 test('σ halves per 2×2 bin on independent noise', () => {
-    const image = { width: 240, height: 240, data: seededGaussian(240 * 240, 1) };
+    const image = {
+        width: 240,
+        height: 240,
+        data: seededGaussian(240 * 240, 1),
+        mask: new Uint8Array(240 * 240),
+    };
     const ratio =
         mean(sigmaGrid(binLevel(image), 6, 40_000, 100)) / mean(sigmaGrid(image, 6, 40_000, 100));
     expect(ratio).toBeGreaterThan(0.47);

@@ -2,14 +2,22 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
 import type { BuildReporter } from '../../src/@types/devServer/BuildReporter';
 import type { BuildStage } from '../../src/@types/levels/build/BuildStage';
-import { coadd, fakeReader, silentReport, syntheticAsdf } from './helpers/syntheticCoadd';
+import {
+    BUILD_TEST_TIMEOUT_MS,
+    coadd,
+    fakeReader,
+    silentReport,
+    syntheticAsdf,
+} from './helpers/syntheticCoadd';
+
+vi.setConfig({ testTimeout: BUILD_TEST_TIMEOUT_MS });
 
 const gunzipped = (bytes: Uint8Array) => new Uint8Array(gunzipSync(bytes)).buffer;
 

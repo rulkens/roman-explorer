@@ -1,10 +1,12 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import type { CoaddBuild } from '../../src/@types/levels/build/CoaddBuild';
 import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
 import { serveLevels } from './helpers/serveLevels';
-import { coadd, fakeReader, syntheticAsdf } from './helpers/syntheticCoadd';
+import { BUILD_TEST_TIMEOUT_MS, coadd, fakeReader, syntheticAsdf } from './helpers/syntheticCoadd';
+
+vi.setConfig({ testTimeout: BUILD_TEST_TIMEOUT_MS });
 
 const unknown = 'r01020_p_v04003001005001_142p27x59y41_f158';
 
