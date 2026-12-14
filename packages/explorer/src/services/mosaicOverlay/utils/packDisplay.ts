@@ -16,7 +16,7 @@ import { MIN_FILTER_GAIN } from '../../../utils/display/display.constants';
 
 /**
  * The display row every pass but the blur binds, one Layer record per draw and one Group record (its weight) per colour group,
- * each at the dynamic-offset stride (layouts: overlayShaders.constants). σ goes over the MJy/sr spread, so it is
+ * each at the dynamic-offset stride (layouts: shaders/lib/display.wesl, accumulate/io.wesl, mix/io.wesl). σ goes over the MJy/sr spread, so it is
  * normalised like n. `planDraws` plans no draw whose filter has no layer; the guard below only narrows the type. `anchors`
  * holds one Anchor record per balance anchor, packed tight (a storage array), its group's weight beside it.
  * `opacity` is the viewer's (`setOpacity`), not the recipe's, so it comes beside the row, not in it.

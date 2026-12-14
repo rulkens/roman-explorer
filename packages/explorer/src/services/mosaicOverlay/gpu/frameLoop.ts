@@ -14,14 +14,12 @@ import type { SizedTargets } from '../@types/SizedTargets';
 import {
     BLUR_FRAME_BYTES,
     BLUR_SAMPLER,
-    LOCAL_CONTRAST_TARGET,
     DISPLAY_BYTES,
     GROUP_TARGET,
     INITIAL_DRAW_CAPACITY,
     RECORD_STRIDE_BYTES,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
-import { LOCAL_CONTRAST_WGSL } from '../shaders/overlayShaders.constants';
 import { drawBackground } from '../utils/drawBackground';
 import { packBlurFrame } from '../utils/packBlurFrame';
 import { packDisplay } from '../utils/packDisplay';
@@ -38,9 +36,9 @@ import { encodeFullscreen } from './encodeFullscreen';
 import {
     accumulatePipeline,
     anchorPipeline,
-    blurPipelines,
     chromaPipelines,
     compositePipeline,
+    localContrastPipelines,
     outputPipeline,
     resolvePipeline,
 } from './pipelines';
@@ -67,7 +65,7 @@ export function startFrameLoop(
     const composite = compositePipeline(device);
     const resolve = resolvePipeline(device);
     const output = outputPipeline(device, format);
-    const blurs = blurPipelines(device, LOCAL_CONTRAST_WGSL, LOCAL_CONTRAST_TARGET.format);
+    const blurs = localContrastPipelines(device);
     const uniform = (size: number, label: string) =>
         device.createBuffer({
             label,

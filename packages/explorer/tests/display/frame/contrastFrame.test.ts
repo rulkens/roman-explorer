@@ -15,7 +15,7 @@ const views: OverlayView[] = [30, 0.3, 0.02].map((fovDeg) => ({
     dpr: 2,
 }));
 
-// projection.wgsl in f64, in view space (both views share the basis, so the sky point is its view vector).
+// lib/projection.wesl in f64, in view space (both views share the basis, so the sky point is its view vector).
 const aitoffRef = (lam: number) => (2 * Math.sin(0.5 * lam)) / Math.sqrt(1 + Math.cos(0.5 * lam));
 function aitoff([x, y, z]: Vec3): Vec2 {
     const cphi = Math.hypot(x, y);

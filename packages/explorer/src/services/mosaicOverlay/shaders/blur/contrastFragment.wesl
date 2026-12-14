@@ -1,10 +1,14 @@
 // Local contrast's across blur: the base view's coverage-weighted log2 luma (Σ w·ℓ, Σ w), read from its display
-// target (alpha the coverage w), 0 past its edge, cut at the base's pad (BLUR_REACH_SIGMAS σ), so r / g is the
-// base's normalised convolution.
+// target (alpha the coverage w), 0 past its edge, cut at the base's pad (LOCAL_CONTRAST_PAD_SIGMAS σ), so r / g is
+// the base's normalised convolution.
+import package::blur::io::FullscreenOut;
+import package::lib::blur::{BlurFrame, blurReach, gaussianWeight, outsideTexture};
+import package::lib::pixel::logLuma;
+
 @group(0) @binding(0) var<uniform> frame: BlurFrame;
 @group(0) @binding(1) var source: texture_2d<f32>;
 
-fn blurTap(at: vec2i) -> vec4f {
+fn logLumaTap(at: vec2i) -> vec4f {
     if (outsideTexture(source, at)) {
         return vec4f(0.0);
     }
@@ -18,7 +22,7 @@ fn blur(pos: vec2f, along: vec2i) -> vec4f {
     let reach = blurReach(sigma);
     var sum = vec4f(0.0);
     for (var i = -reach; i <= reach; i++) {
-        sum += gaussianWeight(i, sigma) * blurTap(at + along * i);
+        sum += gaussianWeight(i, sigma) * logLumaTap(at + along * i);
     }
     return sum;
 }

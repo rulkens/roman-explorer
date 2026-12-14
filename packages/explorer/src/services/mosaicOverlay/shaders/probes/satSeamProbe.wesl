@@ -1,5 +1,8 @@
-// Runs sampleFinite (sampling.wgsl, carried by ACCUMULATE_WGSL, which satSeamCheck prepends) on two neighbouring
-// chunks at the one sky point where they meet: chunk A at uv x 1, chunk B at uv x 0, at two heights.
+// Runs lib/sampling.wesl's sampleFinite on two neighbouring chunks at the one sky point where they meet: chunk A at
+// uv x 1, chunk B at uv x 0, at two heights.
+import package::lib::constants::GUTTER_PX;
+import package::lib::sampling::sampleFinite;
+
 @group(0) @binding(10) var chunkA: texture_2d<f32>;
 @group(0) @binding(11) var maskA: texture_2d<u32>;
 @group(0) @binding(12) var chunkB: texture_2d<f32>;
@@ -9,7 +12,7 @@
 
 @compute @workgroup_size(1) fn probe() {
     for (var k = 0; k < 2; k++) {
-        sats[2 * k] = sampleFinite(chunkA, maskA, vec2f(1.0, heights[k]), CHUNK_GUTTER, 1.0).z;
-        sats[2 * k + 1] = sampleFinite(chunkB, maskB, vec2f(0.0, heights[k]), CHUNK_GUTTER, 1.0).z;
+        sats[2 * k] = sampleFinite(chunkA, maskA, vec2f(1.0, heights[k]), GUTTER_PX, 1.0).z;
+        sats[2 * k + 1] = sampleFinite(chunkB, maskB, vec2f(0.0, heights[k]), GUTTER_PX, 1.0).z;
     }
 }

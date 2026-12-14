@@ -16,7 +16,7 @@ export const MIN_SPREAD = Math.sinh(HISTOGRAM_ASINH_MAX) / HALF_FLOAT_MAX;
 /** white - black floor (normalised units): the stretch divides by the span. */
 export const MIN_STRETCH_SPAN = 1e-6;
 
-/** The u32 words of the display row (overlayShaders.constants holds the layout). */
+/** The u32 words of the display row (layout: shaders/lib/display.wesl; mirrored in shaders/lib/constants.wesl). */
 export const CURVE_CODES: Record<StretchStep['curve'], number> = { asinh: 0, linear: 1, log: 2 };
 export const SOFTEN_CODES: Record<StretchStep['soften'], number> = { fixed: 0, noise: 1 };
 export const COMBINE_CODES: Record<MosaicDisplay['combine'], number> = {
@@ -40,7 +40,7 @@ export const COLORMAP_CODES: Record<NonNullable<MosaicDisplay['colormap']> | 'no
     grey: 2,
 };
 
-/** Uniform sizes in bytes (overlayShaders.constants). A draw's record sits at the dynamic-offset alignment WebGPU guarantees. */
+/** Uniform sizes in bytes (layouts: the .wesl declaring each struct). A draw's record sits at the dynamic-offset alignment WebGPU guarantees. */
 export const VIEW_BYTES = 64;
 export const DISPLAY_BYTES = 144;
 export const BLUR_FRAME_BYTES = 32;
@@ -98,7 +98,7 @@ export const DISPLAY_TARGET: GPUColorTargetState = { format: 'rgba16float' };
  * 8-bit step at the sky, so full floats would buy nothing. */
 export const ANCHOR_TARGET: GPUColorTargetState = { format: 'rgba16float' };
 export const ANCHOR_TARGET_SIZE: Vec2 = [2, 1];
-/** The base view's blur targets, unblended: r Σ g·w·ℓ, g Σ g·w (contrast.wgsl). Filterable, so the output pass samples
+/** The base view's blur targets, unblended: r Σ g·w·ℓ, g Σ g·w (blur/contrastFragment.wesl). Filterable, so the output pass samples
  * the base bilinearly with the hardware. */
 export const LOCAL_CONTRAST_TARGET: GPUColorTargetState = { format: 'rg16float' };
 /** The output pass's sampler over the base, chroma and fill blurs: clamped, so the base's outermost texels stand past its edge. */

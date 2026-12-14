@@ -53,7 +53,7 @@ const display: MosaicDisplay = {
 };
 const f32 = (values: number[]) => values.map(Math.fround);
 
-// Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, luminance weight 3, background
+// Positions from the WGSL table (shaders/accumulate/io.wesl, mix/io.wesl), in floats. Layer: anchor 0-2, luminance weight 3, background
 // 4-6, sky 7, spread 8, filterGain 9, stretchSigma 10, fadeSigma 11. Group: weight 0-2. Display: three u32 words,
 // then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11, lumAmount 12, curveY 16-19,
 // curveM 20-23, curveY4 24, curveM4 25, contrast 26, saturation 27, vibrance 28, contrastCompress 30,

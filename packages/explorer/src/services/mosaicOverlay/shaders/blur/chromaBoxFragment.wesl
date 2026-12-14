@@ -4,7 +4,12 @@
 // tints it with its one clipped filter's hue; 0 off the screen. The weight is per texel, so the block sum separates:
 // across means f texels of a row into a ⌈W/f⌉ × H strip, down f strip texels into the coarse target, so no fragment
 // loops more than f (a single f² loop cost 60 ms at fov 0.1°). The mean is the magnitude the output's B.a > LUMA_MIN
-// and the fill's neutral test read. The generic blur then runs over it with texelTap.wesl.
+// and the fill's neutral test read. The generic blur then runs over it with texelFragment.wesl.
+import package::blur::io::FullscreenOut;
+import package::lib::blur::outsideTexture;
+import package::lib::constants::LUMA;
+import package::lib::pixel::confidence;
+
 // x: the screen device px one coarse texel spans (ChromaFrame.factor).
 @group(0) @binding(0) var<uniform> coarse: vec4f;
 // Across: the main view's display target; down: the strip.

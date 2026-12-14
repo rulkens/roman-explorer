@@ -1,15 +1,10 @@
 // The anchor pass (2×1, only with balance): the sky anchor at x = 0 and the white at x = 1, through the functions the
 // main view's passes call, so both anchors land where a pixel of those values would. Gain 1, no background, no fade:
 // anchors must be the same for every tile and level. Writes display-linear rgb (resolveColour) for the resolve.
-struct Anchor {
-    weight: vec3f,
-    group: i32,
-    sky: f32,
-    low: f32,
-    spread: f32,
-    stretchSigma: f32,
-    luminance: f32,
-};
+import package::lib::display::Display;
+import package::lib::pixel::{groupContribution, memberSample, normalisedSample, resolveColour};
+import package::mix::io::{Anchor, FullscreenOut};
+
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var<storage, read> anchors: array<Anchor>;
 

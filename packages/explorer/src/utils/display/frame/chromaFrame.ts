@@ -6,7 +6,7 @@ import { devicePx } from './devicePx';
 import { ARCSEC_PER_DEG, CHROMA_FRAME_OFF, CHROMA_SIGMA_MAX_PX } from './frame.constants';
 
 /**
- * A chroma blur's frame for `view`: σ_s, the radius in device px at the centre (measured in projection.wgsl's AIT
+ * A chroma blur's frame for `view`: σ_s, the radius in device px at the centre (measured in lib/projection.wesl's AIT
  * plane, as contrastFrame does); factor f = max(2, ⌈σ_s / CHROMA_SIGMA_MAX_PX⌉); target ⌈screen / f⌉; σ = σ_s / f.
  * uvScale takes a screen pixel to the target's uv (texel t spans the screen from t · f); radius 0 is off.
  */

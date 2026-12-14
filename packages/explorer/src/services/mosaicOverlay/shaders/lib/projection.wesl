@@ -1,3 +1,5 @@
+// Byte-layout contract with packView: View, bound at accumulate g0 b0 and the projection probe's g0 b0 (64 B):
+//   m mat3x3f @0 (three columns, each padded to 16 B), p vec4f @48.
 // m: viewBasis (sky unit vector to view space: centre +x, east +y, north +z, Aladin's roll applied), built in f64.
 // p: (fov rad, 0, width CSS px, height CSS px).
 struct View { m: mat3x3f, p: vec4f };

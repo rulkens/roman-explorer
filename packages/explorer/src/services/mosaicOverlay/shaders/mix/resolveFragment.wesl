@@ -1,6 +1,11 @@
 // Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, balance, chroma fade and
 // gain, written display-linear into the display target with alpha the coverage, the share of the mix's colour weight
 // with data (balanced weights sum to 1 over the groups; 0 = no data); the output pass finishes.
+import package::lib::constants::{BALANCE_MIN_SPAN, LUMA};
+import package::lib::display::Display;
+import package::lib::pixel::resolveColour;
+import package::mix::io::FullscreenOut;
+
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var summed: texture_2d<f32>;
 @group(0) @binding(2) var softnesses: texture_2d<f32>;

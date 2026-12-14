@@ -1,51 +1,11 @@
-// The per-pixel math on values, not textures: the passes call it on their texels, and an anchor pass can call it on
-// uniform inputs, so both run one implementation. The display row is one uniform buffer every pass but the blur
-// binds (byte layout: overlayShaders.constants). Names it needs (isFiniteValue, SCREEN_MAX, LUMA, LUMA_MIN,
-// LOCAL_CONTRAST_FLOOR, COVERAGE_LOW, COVERAGE_FULL) come before it.
-struct Display {
-    curve: u32,
-    combine: u32,
-    colormap: u32,
-    black: f32,
-    white: f32,
-    softness: f32,
-    gain: f32,
-    opacity: f32,
-    soften: u32,
-    noiseSigmas: f32,
-    fade: u32,
-    fadeK: f32,
-    lumAmount: f32,
-    curveY: vec4f,
-    curveM: vec4f,
-    curveY4: f32,
-    curveM4: f32,
-    toneContrast: f32,
-    saturation: f32,
-    vibrance: f32,
-    balanceOn: f32,
-    contrastCompress: f32,
-    contrastKnee: f32,
-    contrastDetail: f32,
-    chromaFade: f32,
+// The per-pixel math on values, not textures: the passes call it on their texels, and the anchor pass on uniform
+// inputs, so both run one implementation.
+import package::lib::constants::{
+    COLORMAP_AFMHOT, COLORMAP_GREY, COMBINE_LUPTON, COMBINE_SCREEN, COVERAGE_FULL, COVERAGE_LOW, CURVE_LINEAR, CURVE_LOG,
+    LOCAL_CONTRAST_FLOOR, LUMA, LUMA_MIN, SCREEN_MAX, SOFTEN_NOISE,
 };
-
-// A blur's row (the blur passes and the output): a screen pixel p reads the blurred target at uv p · uvScale +
-// uvOffset; σ in target pixels.
-struct BlurFrame {
-    uvScale: vec2f,
-    uvOffset: vec2f,
-    sigmaPx: f32,
-};
-
-const CURVE_LINEAR = 1u;
-const CURVE_LOG = 2u;
-const COMBINE_LUPTON = 0u;
-const COMBINE_SCREEN = 2u;
-const COLORMAP_AFMHOT = 1u;
-const COLORMAP_GREY = 2u;
-const SOFTEN_NOISE = 1u;
-const FADE_ON = 1u;
+import package::lib::display::Display;
+import package::lib::sampling::isFiniteValue;
 
 // 0 at black, 1 at white, clamped. Below black is 0 whatever the curve (log of a negative is NaN). `soft` is the
 // pixel's softness: display.softness, or noiseSigmas of its local noise, averaged over a group (composite).

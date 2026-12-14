@@ -1,3 +1,5 @@
+import package::lib::constants::{MASK_SATURATED, SAT_FEATHER_PX, SAT_FULL_PX};
+
 // NaN is no data, +Infinity saturated (packages/data saturatedPixels). Compared by bits: a fast-math compiler
 // may fold `x != x` to false and assume no infinities.
 fn isFiniteValue(x: f32) -> bool {

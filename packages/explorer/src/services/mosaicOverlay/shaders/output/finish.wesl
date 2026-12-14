@@ -1,5 +1,7 @@
 // The tone and saturation steps on display-referred linear sRGB, in OKLab (Ottosson 2020). Identity uniforms
 // (contrast 1, straight curve, saturation 1, vibrance 0) give back the input clipped to [0, 1], hue kept.
+import package::lib::constants::{CHROMA_MAX, CONTRAST_PIVOT};
+import package::lib::display::Display;
 
 // Rows of Ottosson's M1 (linear sRGB -> LMS) and M2 (cube-rooted LMS -> Lab), and of their inverses; `v * M`
 // dots v with each constructor argument, so these read as the published row-major matrices.

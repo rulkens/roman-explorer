@@ -7,10 +7,9 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { MASK_SATURATED } from '@roman-explorer/data/utils/source/source.constants';
 import { createShaderModuleWithDevLog } from '@roman-explorer/shared/services/gpu/shaderCompileLogger';
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import { ACCUMULATE_WGSL } from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { gpuBuffer } from '../../harness/gpuBuffer';
-import probe from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/probes/satSeamProbe.wesl?raw';
+import probe from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/probes/satSeamProbe.wesl?static';
 import {
     SEAM_CHUNK_SIZE,
     SEAM_EXPECTED,
@@ -54,11 +53,7 @@ export async function satSeamCheck(): Promise<GpuCheckResult[]> {
         label: 'gpucheck-sat-seam-pipeline',
         layout: 'auto',
         compute: {
-            module: createShaderModuleWithDevLog(
-                device,
-                [ACCUMULATE_WGSL, probe].join('\n'),
-                'gpucheck-sat-seam-probe',
-            ),
+            module: createShaderModuleWithDevLog(device, probe, 'probes/satSeamProbe'),
             entryPoint: 'probe',
         },
     });

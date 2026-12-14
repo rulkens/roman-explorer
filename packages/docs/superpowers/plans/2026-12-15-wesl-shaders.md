@@ -272,9 +272,9 @@ No new test: gpu-check is the test.
 
 Watch for the WESL parser rejecting today's `};` after a struct. If it does, drop the `;`, which means nothing in WGSL.
 
-- [ ] Split, link, delete, sweep. `grep -rn "wgsl\|overlayShaders\|?raw" packages/explorer/src tools` returns only prose meaning the language.
-- [ ] A dev-mode typo in one `.wesl` shows `[<folder>/<file>] WGSL COMPILE ERROR …` in the page console. Revert the typo.
-- [ ] Gates. Commit.
+- [x] Split, link, delete, sweep. `grep -rn "wgsl\|overlayShaders\|?raw" packages/explorer/src tools` returns only prose meaning the language.
+- [x] A dev-mode typo in one `.wesl` shows `[<folder>/<file>] WGSL COMPILE ERROR …` in the page console. Revert the typo.
+- [x] Gates. Commit.
 
 ## Constants, names, guards
 

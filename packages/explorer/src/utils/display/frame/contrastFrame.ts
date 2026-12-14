@@ -13,7 +13,7 @@ import { devicePx } from './devicePx';
 
 /**
  * Local contrast's base view for `view`: same centre and rotation, its pixel max(σ / LOCAL_CONTRAST_TAPS, LOCAL_CONTRAST_MIN_PX
- * screen px), padded by LOCAL_CONTRAST_PAD_SIGMAS σ per side. Worked in projection.wgsl's AIT plane, where clip space is
+ * screen px), padded by LOCAL_CONTRAST_PAD_SIGMAS σ per side. Worked in lib/projection.wesl's AIT plane, where clip space is
  * linear for every fov and a unit is √2 rad at the centre; aitoffRef(fov / 2) there is 2√2 sin(fov / 8), the
  * view's half width in plane units, so the base's fov follows in closed form and the uv map is exact.
  */

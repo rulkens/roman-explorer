@@ -4,7 +4,8 @@ import { fullscreenPass } from './fullscreenPass';
 
 /**
  * The base view's two blur passes over its `source` (the display target), at its size: across into one target, down
- * into the next, whose texture the output pass samples. Both bind the frame row at 0. Pipelines: `blurPipelines`.
+ * into the next, whose texture the output pass samples. Both bind the frame row at 0.
+ * Pipelines: `localContrastPipelines`.
  */
 export function blurPasses(
     device: GPUDevice,

@@ -1,4 +1,7 @@
 // The down passes' and chroma's across blur: the source texel as it is, 0 past its edge.
+import package::blur::io::FullscreenOut;
+import package::lib::blur::{BlurFrame, blurReach, gaussianWeight, texelOrZero};
+
 @group(0) @binding(0) var<uniform> frame: BlurFrame;
 @group(0) @binding(1) var source: texture_2d<f32>;
 

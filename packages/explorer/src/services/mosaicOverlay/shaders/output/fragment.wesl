@@ -1,7 +1,18 @@
-// The frame's last pass, over the resolve's display target: chroma smoothing, local contrast against the blurred base
-// view, finish (tone, saturation), white cores, sRGB, premultiplied by the opacity onto the canvas.
+// Byte-layout contract with outputBindGroup: the binding numbers below. The frame's last pass, over the resolve's
+// display target: chroma smoothing, local contrast against the blurred base view, finish (tone, saturation), white
+// cores, sRGB, premultiplied by the opacity onto the canvas. Each blurred target is sampled at its own BlurFrame row
+// through the one filtering sampler (formats: blur/io.wesl, mix/io.wesl).
+import package::lib::blur::BlurFrame;
+import package::lib::constants::{CORE_WHITE_LUMA_HIGH, CORE_WHITE_LUMA_LOW, LUMA, LUMA_MIN};
+import package::lib::display::Display;
+import package::lib::pixel::{confidence, localContrast};
+import package::output::finish::finish;
+import package::output::io::FullscreenOut;
+
 @group(0) @binding(0) var<uniform> display: Display;
+// The main view's display target.
 @group(0) @binding(1) var displayLinear: texture_2d<f32>;
+// Local contrast's row and its down target, the base view's blurred log luma.
 @group(0) @binding(2) var<uniform> contrast: BlurFrame;
 @group(0) @binding(3) var baseLuma: texture_2d<f32>;
 @group(0) @binding(4) var blurSampler: sampler;
