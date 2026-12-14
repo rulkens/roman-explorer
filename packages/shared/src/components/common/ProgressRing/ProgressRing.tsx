@@ -36,7 +36,8 @@ function ProgressRing({ fraction, status, label }: ProgressRingProps): ReactNode
         >
             <svg className={styles.svg} viewBox="0 0 16 16" aria-hidden="true">
                 <circle className={styles.track} cx="8" cy="8" r="6" />
-                {status === 'running' && (
+                {/* Pending can hold a partial mean: coadds past the stage while another waits its turn. */}
+                {(status === 'running' || status === 'pending') && clamped > 0 && (
                     <circle className={styles.arc} cx="8" cy="8" r="6" pathLength="100" />
                 )}
                 {status === 'done' && <path className={styles.mark} d="M5 8.5l2 2 4-4.5" />}
