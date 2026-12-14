@@ -1,26 +1,24 @@
-import type { BlurTarget } from '../@types/BlurTarget';
 import type { FullscreenPass } from '../@types/FullscreenPass';
+import { LOCAL_CONTRAST_TARGET } from '../mosaicOverlay.constants';
 import { fullscreenPass } from './fullscreenPass';
 
 /**
- * A blur's two passes (`blurPipelines`, across then down), each into a fresh `target`-sized texture; the down pass's
- * is the one its reader samples. Across binds the frame row at 0, then `sources` from 1 in order; down binds the row
- * and across's target.
+ * The base view's two blur passes over its `source` (the display target), at its size: across into one target, down
+ * into the next, whose texture the output pass samples. Both bind the frame row at 0. Pipelines: `blurPipelines`.
  */
 export function blurPasses(
     device: GPUDevice,
     [across, down]: GPURenderPipeline[],
     frameBuffer: GPUBuffer,
-    sources: GPUBindingResource[],
-    target: BlurTarget,
+    source: GPUTexture,
 ): FullscreenPass[] {
     const texture = () =>
         device.createTexture({
-            size: target.size,
-            format: target.format,
+            size: [source.width, source.height],
+            format: LOCAL_CONTRAST_TARGET.format,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
         });
     const row = { buffer: frameBuffer };
-    const first = fullscreenPass(device, across, [row, ...sources], texture());
+    const first = fullscreenPass(device, across, [row, source.createView()], texture());
     return [first, fullscreenPass(device, down, [row, first.target.createView()], texture())];
 }

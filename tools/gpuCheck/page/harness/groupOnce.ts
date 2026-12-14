@@ -25,7 +25,7 @@ import {
 import { checkQuad } from './quad/checkQuad';
 import { gpuBuffer } from './gpuBuffer';
 import { memberBindGroup } from './memberBindGroup';
-import { outputOnto } from './outputOnto';
+import { outputOnto } from './output/outputOnto';
 import { readTexture } from './readTexture';
 
 /** IEEE half-float bits to a number, NaN and Infinity included: balanceCheck fails on a NaN. */

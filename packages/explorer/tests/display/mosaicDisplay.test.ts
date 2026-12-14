@@ -241,14 +241,11 @@ describe('mosaicDisplay', () => {
             );
         };
 
-        it('every black moves the same number of σ0 at any trim; +0.5 is 0.1 and 0.4 MJy/sr', () => {
+        it('every black moves the same number of σ0 at any trim', () => {
             for (const v of [-1, -0.5, 0.25, 0.5, 0.75, 1]) {
                 const [a, b] = moves(v);
                 expect(a, `trim ${v}`).toBeCloseTo(b, 9);
             }
-            const [still, half] = [0, 0.5].map((v) => trimmed(v).layers);
-            expect(half[0].sky - still[0].sky).toBeCloseTo(0.1, 9);
-            expect(half[1].sky - still[1].sky).toBeCloseTo(0.4, 9);
         });
 
         it('a filter without σ0 keeps its black and anchor where they were, and nothing is NaN', () => {

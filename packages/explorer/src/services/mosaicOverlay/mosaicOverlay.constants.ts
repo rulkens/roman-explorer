@@ -101,7 +101,7 @@ export const ANCHOR_TARGET_SIZE: Vec2 = [2, 1];
 /** The base view's blur targets, unblended: r Σ g·w·ℓ, g Σ g·w (contrast.wgsl). Filterable, so the output pass samples
  * the base bilinearly with the hardware. */
 export const LOCAL_CONTRAST_TARGET: GPUColorTargetState = { format: 'rg16float' };
-/** The output pass's sampler over the blurred base: clamped, so the base's outermost texels stand past its edge. */
+/** The output pass's sampler over the base, chroma and fill blurs: clamped, so the base's outermost texels stand past its edge. */
 export const BLUR_SAMPLER: GPUSamplerDescriptor = {
     magFilter: 'linear',
     minFilter: 'linear',

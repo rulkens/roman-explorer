@@ -9,10 +9,8 @@ import { blurPasses } from '../../../../../packages/explorer/src/services/mosaic
 import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
 import {
-    BLUR_FRAME_BYTES,
     CHROMA_TARGET,
     BLUR_SAMPLER,
-    LOCAL_CONTRAST_TARGET,
     LUMINANCE_TARGET,
 } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packBlurFrame } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packBlurFrame';
@@ -21,6 +19,7 @@ import { linearise } from '../../../../../packages/explorer/src/utils/color/line
 import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/frame/contrastFrame';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
+import { blankBlur } from '../../harness/output/blankBlur';
 import { checkPipelines } from '../../harness/checkPipelines';
 import { gpuBuffer } from '../../harness/gpuBuffer';
 import { readTexture } from '../../harness/readTexture';
@@ -87,24 +86,13 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             format: CHECK_OUTPUT_FORMAT,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
         });
-        const blur = blurPasses(device, pipelines.blurs, contrastRow, [base.createView()], {
-            format: LOCAL_CONTRAST_TARGET.format,
-            size: [base.width, base.height],
-        });
+        const blur = blurPasses(device, pipelines.blurs, contrastRow, base);
         const displayRow = gpuBuffer(
             device,
             packDisplay(shown, []).display,
             GPUBufferUsage.UNIFORM,
         );
         // No chroma blurs: zero rows (σ 0) and blank targets; full coverage never reads the fill.
-        const blank = () => ({
-            row: device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
-            target: device.createTexture({
-                size: [1, 1],
-                format: CHROMA_TARGET.format,
-                usage: GPUTextureUsage.TEXTURE_BINDING,
-            }),
-        });
         // Zero-initialised: no saturation.
         const luminance = device.createTexture({
             size: [width, height],
@@ -119,8 +107,8 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             device.createSampler(BLUR_SAMPLER),
             {
                 contrast: { row: contrastRow, target: blur[1].target },
-                chroma: blank(),
-                fill: blank(),
+                chroma: blankBlur(device, CHROMA_TARGET.format),
+                fill: blankBlur(device, CHROMA_TARGET.format),
             },
         );
         const encoder = device.createCommandEncoder();

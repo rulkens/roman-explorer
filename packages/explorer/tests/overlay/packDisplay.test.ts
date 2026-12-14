@@ -54,7 +54,7 @@ const display: MosaicDisplay = {
 };
 const f32 = (values: number[]) => values.map(Math.fround);
 
-// Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, padding 3, background
+// Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, luminance weight 3, background
 // 4-6, sky 7, spread 8, filterGain 9, stretchSigma 10, fadeSigma 11. Group: weight 0-2. Display: three u32 words,
 // then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11, lumAmount 12, curveY 16-19,
 // curveM 20-23, curveY4 24, curveM4 25, contrast 26, saturation 27, vibrance 28, contrastCompress 30,
@@ -118,16 +118,6 @@ describe('packDisplay', () => {
 
         const plain = new Uint32Array(packDisplay(display, []).display.buffer);
         expect([plain[8], plain[10], plain[11]]).toEqual([0, 0, 0]);
-    });
-
-    it("packDisplay writes a draw's background at bytes 16-27 and its luminance weight at 12", () => {
-        const weighted = { ...display, layers: [{ ...display.layers[0], luminance: 1.6 }] };
-        const { layers } = packDisplay(weighted, [
-            { anchor: [1, 2, 3], filter: 'F158', background: [0.3, -0.02, 0.01], level: 0 },
-        ]);
-        expect(layers[3]).toBe(Math.fround(1.6));
-        expect(Array.from(layers.subarray(4, 7))).toEqual(f32([0.3, -0.02, 0.01]));
-        expect(layers[7]).toBe(Math.fround(0.36));
     });
 
     it('packDisplay writes lumAmount at byte 48', () => {

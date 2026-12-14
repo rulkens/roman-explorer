@@ -1,7 +1,8 @@
 /**
  * StepEditor — the processing recipe's steps in run order: the fixed prep, always on, then each render step
  * from the registry, less those the recipe makes inert (`hidden`). One row is open at a time, the look's at first,
- * showing that step's fields; a step switched off opens too, its fields muted, so it can be set up before it is switched on.
+ * showing that step's fields; a step switched off opens too, its fields muted, so it can be set up before it is
+ * switched on.
  */
 
 import { useState } from 'react';

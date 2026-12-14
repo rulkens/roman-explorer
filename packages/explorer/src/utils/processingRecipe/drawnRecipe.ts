@@ -17,7 +17,7 @@ export function drawnRecipe(
     const inert = inertSteps(processingRecipe);
     const steps = processingRecipe.steps.map((step): Step => {
         if (inert.includes(step.kind)) return { ...step, ...COLOUR_MAP_DRAWS[step.kind] } as Step;
-        // DuJ5: a luminance filter the area lacks draws with the widest mixed filter. Luminance is now a weight
+        // DuJ5: a luminance filter the area lacks draws with the widest mixed filter. Luminance is a weight
         // on a hued layer, so a stand-in takes no filter out of the colour; off only with nothing mixed.
         const unmixed =
             step.kind === 'luminance' &&

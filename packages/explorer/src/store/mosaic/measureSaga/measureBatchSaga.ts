@@ -21,9 +21,10 @@ import { selectMosaic } from '../selectors';
 
 /**
  * Keeps the area's manifests and edges, then re-pools when its manifests changed and re-solves the offsets when its
- * edges did; either refits the background planes from both, taking the input that did not change from the store (its one home)
- * and putting the planes only when they differ from the store's. A late arrival from an earlier area is never kept. A re-sent manifest (a new run) changes nothing, but re-sent edges re-solve: a cleared
- * plan emptied `offsets` (selectionReset) while the area kept its edges here.
+ * edges did; either refits the background planes from both, taking the input that did not change from the store (its
+ * one home) and putting the planes only when they differ from the store's. A late arrival from an earlier area is
+ * never kept. A re-sent manifest (a new run) changes nothing, but re-sent edges re-solve: a cleared plan emptied
+ * `offsets` (selectionReset) while the area kept its edges here.
  * The stream sends every coadd's manifest before its edges, so a coadd with edges always has its WCS here.
  */
 export function* measureBatchSaga(run: MeasureRun, batch: Action[]) {

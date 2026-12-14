@@ -6,7 +6,6 @@ import { outputBindGroup } from '../../../../../packages/explorer/src/services/m
 import { createTextures } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/textures';
 import { viewTargets } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/viewTargets';
 import {
-    BLUR_FRAME_BYTES,
     BLUR_SAMPLER,
     LOCAL_CONTRAST_TARGET,
 } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
@@ -21,6 +20,7 @@ import { devicePx } from '../../../../../packages/explorer/src/utils/display/fra
 import type { AccumulateMember } from '../../../@types/AccumulateMember';
 import type { CheckPipelines } from '../../../@types/CheckPipelines';
 import { checkQuad } from '../quad/checkQuad';
+import { blankBlur } from '../output/blankBlur';
 import { gpuBuffer } from '../gpuBuffer';
 import { memberBindGroup } from '../memberBindGroup';
 
@@ -66,21 +66,13 @@ export function frameRig(
     const frame = chromaFrame(view, shown.chroma.radius);
     chroma.update(frame, screen);
     fill.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), screen);
-    const blank = (format: GPUTextureFormat) => ({
-        row: device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
-        target: device.createTexture({
-            size: [1, 1],
-            format,
-            usage: GPUTextureUsage.TEXTURE_BINDING,
-        }),
-    });
     const outputGroup = outputBindGroup(
         device,
         output,
         displayRow,
         screen,
         device.createSampler(BLUR_SAMPLER),
-        { contrast: blank(LOCAL_CONTRAST_TARGET.format), chroma, fill },
+        { contrast: blankBlur(device, LOCAL_CONTRAST_TARGET.format), chroma, fill },
     );
     const target = device.createTexture({
         size,

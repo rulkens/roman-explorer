@@ -21,11 +21,10 @@ const attach = (
 /**
  * A frame's pass sequence, shared by the frame loop and gpu-check so the check proves this order, not a copy of it.
  * The anchor pass when balance is on; clears the composite pair, the luminance target and the weakest SNR (to the
- * cap); per colour group with
- * sources, sums them into the group target (cleared) and their luminance-weighted samples into the luminance target
- * (loaded), then composites the group target into the pair (the group's record at g · RECORD_STRIDE_BYTES); the
- * resolve draws the pair, the luminance target and the anchors into `display`. With nothing drawn every summed alpha
- * stays 0, and the resolve writes coverage 0 there.
+ * cap); per colour group with sources, sums them into the group target (cleared) and their luminance-weighted
+ * samples into the luminance target (loaded), then composites the group target into the pair (the group's record at
+ * g · RECORD_STRIDE_BYTES); the resolve draws the pair, the luminance target and the anchors into `display`. With
+ * nothing drawn every summed alpha stays 0, and the resolve writes coverage 0 there.
  * The blur and output passes follow it.
  */
 export function encodeFrame(

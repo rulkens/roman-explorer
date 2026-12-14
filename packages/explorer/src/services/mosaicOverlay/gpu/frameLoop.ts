@@ -96,12 +96,7 @@ export function startFrameLoop(
     // The base exists from the first frame, so the output pass always has a blurred base to bind; while the step
     // draws the identity it is neither redrawn nor read.
     const sized: SizedTargets[] = [sizedAt([1, 1]), sizedAt([1, 1])];
-    const baseBlur = () =>
-        blurPasses(device, blurs, contrastBuffer, [sized[1].display.createView()], {
-            format: LOCAL_CONTRAST_TARGET.format,
-            size: [sized[1].display.width, sized[1].display.height],
-        });
-    let blur = baseBlur();
+    let blur = blurPasses(device, blurs, contrastBuffer, sized[1].display);
     // The colour noise blur and the coverage fill run the same passes at their own radii (spec C17).
     const chromaStages = chromaPipelines(device);
     const [chromaBlur, fillBlur] = [0, 1].map(() =>
@@ -121,7 +116,7 @@ export function startFrameLoop(
         sized[k] = sizedAt([width, height]);
         if (k === 1) {
             blur.forEach(({ target }) => target.destroy());
-            blur = baseBlur();
+            blur = blurPasses(device, blurs, contrastBuffer, sized[1].display);
         }
         outputGroup = null;
     }

@@ -58,15 +58,10 @@ export function mosaicDisplay(
         enabledStep(processingRecipe, 'saturation') ?? SATURATION_IDENTITY;
     const { kind: _contrastKind, ...localContrast } = localContrastOf(processingRecipe);
     const luminance = enabledStep(processingRecipe, 'luminance');
-    const {
-        kind: _chromaKind,
-        enabled: _chromaOn,
-        ...chroma
-    } = enabledStep(processingRecipe, 'chroma') ?? {
-        kind: 'chroma',
-        enabled: false,
-        ...CHROMA_IDENTITY,
-    };
+    const chromaStep = enabledStep(processingRecipe, 'chroma');
+    const chroma = chromaStep
+        ? { radius: chromaStep.radius, fade: chromaStep.fade }
+        : CHROMA_IDENTITY;
     const groups = layerGroups(layerColours(colour, mix), mix);
     const ranges = measuredRanges(
         { low, high },

@@ -1,19 +1,19 @@
-import type { MosaicDisplay } from '../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
-import type { OverlayView } from '../../../../packages/explorer/src/@types/overlay/OverlayView';
-import { createChromaPasses } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/createChromaPasses';
-import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
-import { outputBindGroup } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
+import type { OverlayView } from '../../../../../packages/explorer/src/@types/overlay/OverlayView';
+import { createChromaPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/createChromaPasses';
+import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
+import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
 import {
-    BLUR_FRAME_BYTES,
     BLUR_SAMPLER,
     LOCAL_CONTRAST_TARGET,
-} from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
-import { chromaFrame } from '../../../../packages/explorer/src/utils/display/frame/chromaFrame';
-import { COVERAGE_FILL_ARCSEC } from '../../../../packages/explorer/src/utils/display/frame/frame.constants';
-import type { CheckPipelines } from '../../@types/CheckPipelines';
-import { gpuBuffer } from './gpuBuffer';
-import { readTexture } from './readTexture';
+} from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import { chromaFrame } from '../../../../../packages/explorer/src/utils/display/frame/chromaFrame';
+import { COVERAGE_FILL_ARCSEC } from '../../../../../packages/explorer/src/utils/display/frame/frame.constants';
+import type { CheckPipelines } from '../../../@types/CheckPipelines';
+import { blankBlur } from './blankBlur';
+import { gpuBuffer } from '../gpuBuffer';
+import { readTexture } from '../readTexture';
 
 /**
  * Runs in the page: the overlay's chroma blurs (`createChromaPasses`: colour noise at `shown.chroma.radius`, the
@@ -66,14 +66,7 @@ export async function chromaOutput(
         screen,
         device.createSampler(BLUR_SAMPLER),
         {
-            contrast: {
-                row: device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
-                target: device.createTexture({
-                    size: [1, 1],
-                    format: LOCAL_CONTRAST_TARGET.format,
-                    usage: GPUTextureUsage.TEXTURE_BINDING,
-                }),
-            },
+            contrast: blankBlur(device, LOCAL_CONTRAST_TARGET.format),
             chroma,
             fill,
         },

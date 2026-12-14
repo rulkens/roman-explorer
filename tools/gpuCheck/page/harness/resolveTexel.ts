@@ -14,7 +14,7 @@ import type { ResolveCase } from '../../@types/ResolveCase';
 import { CHECK_TARGET_PX } from '../../gpuCheck.constants';
 import { clearedTexture } from './clearedTexture';
 import { gpuBuffer } from './gpuBuffer';
-import { outputOnto } from './outputOnto';
+import { outputOnto } from './output/outputOnto';
 import { readTexture } from './readTexture';
 
 /**

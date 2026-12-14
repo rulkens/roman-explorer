@@ -45,70 +45,31 @@ export const SEAM_CHROMA_FADE = 3;
  * maps every channel by its anchors' slope, which can exceed 1 and so amplify a step too. The chroma fade greys by
  * the weakest group's SNR, which follows each level's σ, so it must hold at a level switch too. The gradient
  * step's plane is linearised per chunk, so chunk and coadd edges must still meet. */
+const NOISE_MODE: SeamMode = {
+    name: 'noise',
+    soften: 'noise',
+    fade: null,
+    contrast: null,
+    balance: false,
+    chroma: null,
+    gradient: false,
+};
 export const SEAM_MODES: SeamMode[] = [
+    { ...NOISE_MODE, name: 'fixed', soften: 'fixed' },
+    NOISE_MODE,
+    { ...NOISE_MODE, name: 'fade', fade: 2 },
     {
-        name: 'fixed',
-        soften: 'fixed',
-        fade: null,
-        contrast: null,
-        balance: false,
-        chroma: null,
-        gradient: false,
-    },
-    {
-        name: 'noise',
-        soften: 'noise',
-        fade: null,
-        contrast: null,
-        balance: false,
-        chroma: null,
-        gradient: false,
-    },
-    {
-        name: 'fade',
-        soften: 'noise',
-        fade: 2,
-        contrast: null,
-        balance: false,
-        chroma: null,
-        gradient: false,
-    },
-    {
+        ...NOISE_MODE,
         name: 'contrast',
-        soften: 'noise',
-        fade: null,
         contrast: { radius: 20, compress: 0.5, knee: 0.25, detail: 1.2 },
-        balance: false,
-        chroma: null,
-        gradient: false,
     },
+    { ...NOISE_MODE, name: 'balance', balance: true },
     {
-        name: 'balance',
-        soften: 'noise',
-        fade: null,
-        contrast: null,
-        balance: true,
-        chroma: null,
-        gradient: false,
-    },
-    {
+        ...NOISE_MODE,
         name: 'chroma',
-        soften: 'noise',
-        fade: null,
-        contrast: null,
-        balance: false,
         chroma: { radius: CHROMA_STEP.defaults.radius, fade: SEAM_CHROMA_FADE },
-        gradient: false,
     },
-    {
-        name: 'gradient',
-        soften: 'noise',
-        fade: null,
-        contrast: null,
-        balance: false,
-        chroma: null,
-        gradient: true,
-    },
+    { ...NOISE_MODE, name: 'gradient', gradient: true },
 ];
 /** The level-switch partner of the fine zoom: the same regions one level coarser. */
 export const SWITCH_ZOOM: SeamZoom = { name: 'switch', fovDeg: 0.2, minLevel: 2, maxLevel: 2 };

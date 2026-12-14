@@ -11,7 +11,7 @@ import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initG
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_DRAW, CHECK_OUTPUT_FORMAT, HALF_FLOAT_TOLERANCE } from '../../../gpuCheck.constants';
-import { chromaOutput } from '../../harness/chromaOutput';
+import { chromaOutput } from '../../harness/output/chromaOutput';
 import { checkPipelines } from '../../harness/checkPipelines';
 import { groupOnce } from '../../harness/groupOnce';
 import {

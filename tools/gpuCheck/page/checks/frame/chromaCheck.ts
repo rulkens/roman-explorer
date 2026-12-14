@@ -14,7 +14,7 @@ import { checkPipelines } from '../../harness/checkPipelines';
 import { groupOnce } from '../../harness/groupOnce';
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
 import { LUMA } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import { chromaOutput } from '../../harness/chromaOutput';
+import { chromaOutput } from '../../harness/output/chromaOutput';
 import {
     CHECKER_CELL_PX,
     CHECKER_DISPLAY,

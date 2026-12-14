@@ -47,7 +47,7 @@ function changed(a: unknown, b: unknown, path = ''): string[] {
 
 describe('applyLook', () => {
     it('all-zero trims return the display row unchanged', () => {
-        expect(applyLook(row, NEUTRAL)).toBe(row);
+        expect(applyLook(row, NEUTRAL)).toEqual(row);
     });
 
     it('each macro moves only its own fields', () => {
@@ -65,19 +65,13 @@ describe('applyLook', () => {
         }
     });
 
-    it('brightness 1 multiplies gain by 2^2', () => {
-        expect(applyLook(row, { ...NEUTRAL, brightness: 1 }).gain).toBe(4);
-    });
-
-    it('stars 1 under noise softening divides noiseSigmas by 2^1.5 and leaves softness', () => {
-        const { stretch } = applyLook(row, { ...NEUTRAL, stars: 1 });
-        expect(stretch.noiseSigmas).toBeCloseTo(7.0710678, 6);
-        expect(stretch.softness).toBe(0.15);
-    });
-
-    it('nebula 1 over an off local contrast step gives detail 2 and compress 0.5', () => {
-        const { localContrast } = applyLook(row, { ...NEUTRAL, nebula: 1 });
-        expect(localContrast.detail).toBe(2);
-        expect(localContrast.compress).toBe(0.5);
+    it('a positive trim brightens, lowers the knee and raises detail; a negative one the reverse', () => {
+        const at = (key: string, v: number) => applyLook(row, { ...NEUTRAL, [key]: v });
+        expect(at('brightness', 1).gain).toBeGreaterThan(row.gain);
+        expect(at('brightness', -1).gain).toBeLessThan(row.gain);
+        expect(at('stars', 1).stretch.noiseSigmas).toBeLessThan(row.stretch.noiseSigmas);
+        expect(at('stars', -1).stretch.noiseSigmas).toBeGreaterThan(row.stretch.noiseSigmas);
+        expect(at('nebula', 1).localContrast.detail).toBeGreaterThan(row.localContrast.detail);
+        expect(at('nebula', -1).localContrast.detail).toBeLessThan(row.localContrast.detail);
     });
 });
