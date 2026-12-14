@@ -61,7 +61,7 @@ export const SEAM_MODES: SeamMode[] = [
         fade: null,
         contrast: null,
         balance: false,
-        chroma: { fade: CHROMA_STEP.defaults.fade },
+        chroma: { radius: CHROMA_STEP.defaults.radius, fade: CHROMA_STEP.defaults.fade },
     },
 ];
 /** The level-switch partner of the fine zoom: the same regions one level coarser. */

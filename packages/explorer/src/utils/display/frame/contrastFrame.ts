@@ -1,6 +1,6 @@
 import { DEG } from '@roman-explorer/data/skycells.constants';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import type { ContrastFrame } from '../../../@types/overlay/ContrastFrame';
+import type { ContrastFrame } from '../../../@types/overlay/frame/ContrastFrame';
 import type { OverlayView } from '../../../@types/overlay/OverlayView';
 import {
     ARCSEC_PER_DEG,

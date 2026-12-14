@@ -1,3 +1,5 @@
+import type { ChromaFrame } from '../../../@types/overlay/frame/ChromaFrame';
+
 /** The base view's pixel is at most σ / LOCAL_CONTRAST_TAPS, so the Gaussian spans enough taps to stay smooth... */
 export const LOCAL_CONTRAST_TAPS = 4;
 /** ...and at least LOCAL_CONTRAST_MIN_PX screen pixels, so the base never costs more than a quarter of the screen. */
@@ -9,3 +11,13 @@ export const LOCAL_CONTRAST_PAD_SIGMAS = 3;
  * dozen zoom frames rather than on each one; the pad grows by at most half of it per side. */
 export const LOCAL_CONTRAST_SIZE_STEP = 64;
 export const ARCSEC_PER_DEG = 3600;
+/** A chroma blur's σ in target texels at most: the target coarsens past it, so a pass takes at most 13 taps. */
+export const CHROMA_SIGMA_MAX_PX = 2;
+/** The chroma frame at radius 0: σ 0 runs no passes; a 1 × 1 target still gives the output something to bind. */
+export const CHROMA_FRAME_OFF: ChromaFrame = {
+    uvScale: [0, 0],
+    uvOffset: [0, 0],
+    sigmaPx: 0,
+    size: [1, 1],
+    factor: 1,
+};

@@ -48,7 +48,7 @@ const display: MosaicDisplay = {
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
     localContrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
-    chroma: { fade: 0 },
+    chroma: { radius: 0, fade: 0 },
     balance: null,
 };
 const f32 = (values: number[]) => values.map(Math.fround);
@@ -156,7 +156,7 @@ describe('packDisplay', () => {
     });
 
     it('packDisplay writes chromaFade at byte 132', () => {
-        const row = packDisplay({ ...display, chroma: { fade: 3 } }, []).display;
+        const row = packDisplay({ ...display, chroma: { radius: 0.15, fade: 3 } }, []).display;
         expect(row[33]).toBe(3);
     });
 

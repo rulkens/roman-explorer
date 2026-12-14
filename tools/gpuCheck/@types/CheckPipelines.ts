@@ -3,11 +3,12 @@ import type { FramePasses } from '../../../packages/explorer/src/services/mosaic
 /**
  * The overlay's pipelines as gpu-check compiles them, once per check.
  * `output` writes `format`, the check's one target format.
- * `blurs` are the base view's across and down passes; `anchor` the balance anchors' pass.
+ * `blurs` are the base view's across and down passes, `chroma` the chroma blur's; `anchor` the balance anchors' pass.
  */
 export type CheckPipelines = Pick<FramePasses, 'accumulate' | 'composite' | 'resolve'> & {
     format: GPUTextureFormat;
     output: GPURenderPipeline;
     blurs: GPURenderPipeline[];
+    chroma: GPURenderPipeline[];
     anchor: GPURenderPipeline;
 };

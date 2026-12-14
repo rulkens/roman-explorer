@@ -1,6 +1,7 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { GpuContext } from '../../../@types/overlay/GpuContext';
 import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
+import { chromaFrame } from '../../../utils/display/frame/chromaFrame';
 import { contrastFrame } from '../../../utils/display/frame/contrastFrame';
 import { devicePx } from '../../../utils/display/frame/devicePx';
 import { LOCAL_CONTRAST_IDENTITY } from '../../../utils/display/display.constants';
@@ -11,6 +12,7 @@ import type { OverlayState } from '../@types/OverlayState';
 import type { SizedTargets } from '../@types/SizedTargets';
 import {
     BLUR_FRAME_BYTES,
+    CHROMA_TARGET,
     LOCAL_CONTRAST_SAMPLER,
     LOCAL_CONTRAST_TARGET,
     DISPLAY_BYTES,
@@ -19,7 +21,7 @@ import {
     RECORD_STRIDE_BYTES,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
-import { LOCAL_CONTRAST_WGSL } from '../shaders/overlayShaders.constants';
+import { CHROMA_WGSL, LOCAL_CONTRAST_WGSL } from '../shaders/overlayShaders.constants';
 import { drawBackground } from '../utils/drawBackground';
 import { packBlurFrame } from '../utils/packBlurFrame';
 import { packDisplay } from '../utils/packDisplay';
@@ -29,6 +31,7 @@ import { viewAnchor } from '../utils/viewAnchor';
 import { viewBasis } from '../utils/viewBasis';
 import { blurPasses } from './blurPasses';
 import { createAnchorPass } from './createAnchorPass';
+import { createChromaPasses } from './createChromaPasses';
 import { encodeFrame } from './encodeFrame';
 import { outputBindGroup } from './outputBindGroup';
 import { encodeFullscreen } from './encodeFullscreen';
@@ -49,7 +52,7 @@ import { viewTargets } from './viewTargets';
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
  * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here). A frame
  * draws each of `frameViews` through `encodeFrame` (the screen's, then local contrast's base view), then
- * `encodeFullscreen`'s blur of the base and the output pass.
+ * `encodeFullscreen`'s blur of the base, the chroma blur of the screen (while its σ > 0) and the output pass.
  */
 export function startFrameLoop(
     { device, context, format, canvas }: GpuContext,
@@ -97,6 +100,11 @@ export function startFrameLoop(
             size: [sized[1].display.width, sized[1].display.height],
         });
     let blur = baseBlur();
+    const chromaBlur = createChromaPasses(
+        device,
+        blurPipelines(device, CHROMA_WGSL, CHROMA_TARGET.format),
+        sized[0].display,
+    );
     let outputGroup: GPUBindGroup | null = null;
     let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES);
     let groupBuffer = uniform(RECORD_STRIDE_BYTES);
@@ -132,6 +140,8 @@ export function startFrameLoop(
         const contrast = display?.localContrast ?? LOCAL_CONTRAST_IDENTITY;
         const views = frameViews(view, contrast);
         views.forEach((v, k) => resize(k, devicePx(v)));
+        const chroma = chromaFrame(view, display?.chroma.radius ?? 0);
+        if (chromaBlur.update(chroma, sized[0].display)) outputGroup = null;
         outputGroup ??= outputBindGroup(
             device,
             output,
@@ -140,6 +150,8 @@ export function startFrameLoop(
             contrastBuffer,
             blur[1].target,
             sampler,
+            chromaBlur.row,
+            chromaBlur.target,
         );
 
         // Both views share the centre and rotation (contrastFrame), so one basis and one anchor per mesh.
@@ -203,7 +215,11 @@ export function startFrameLoop(
         );
         const target = context.getCurrentTexture();
         const final: FullscreenPass = { pipeline: output, group: outputGroup, target };
-        encodeFullscreen(encoder, views.length > 1 ? [...blur, final] : [final]);
+        encodeFullscreen(encoder, [
+            ...(views.length > 1 ? blur : []),
+            ...(chroma.sigmaPx > 0 ? chromaBlur.passes : []),
+            final,
+        ]);
         device.queue.submit([encoder.finish()]);
         state.dirty = false;
         drawn = signature;

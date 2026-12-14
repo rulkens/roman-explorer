@@ -1,5 +1,5 @@
 import type { BlurFrame } from './BlurFrame';
-import type { OverlayView } from './OverlayView';
+import type { OverlayView } from '../OverlayView';
 
 /**
  * Local contrast's frame: the base view it draws, and the row its blur and the output pass read. Only local

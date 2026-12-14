@@ -17,7 +17,8 @@ measures six modes (`SEAM_MODES`): `fixed` softness, `noise` softening, `fade` (
 the fade at k 2), since softness and the fade read σ and must match across every line too, `contrast`
 (noise with local contrast at radius 20″, compress 0.5, detail 1.2), since a detail gain above 1 amplifies any
 step already in its input, `balance` (noise with the balance step on), whose per-channel slope can too, and
-`chroma` (noise with the colour noise step at its defaults), whose fade reads each level's σ.
+`chroma` (noise with the colour noise step at its defaults), whose fade reads each level's σ and whose blur
+runs over the screen.
 It reads the overlay canvas back (8-bit sRGB, what a person sees) and projects the block's lines
 with a CPU twin of `projection.wgsl` (which the GPU check pins to Aladin).
 

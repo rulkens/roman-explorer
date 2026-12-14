@@ -1,4 +1,4 @@
-import type { BlurFrame } from '../../../@types/overlay/BlurFrame';
+import type { BlurFrame } from '../../../@types/overlay/frame/BlurFrame';
 import { BLUR_FRAME_BYTES } from '../mosaicOverlay.constants';
 
 /** A blur's row, as the blur passes and the output pass bind it (layout: overlayShaders.constants). */

@@ -78,7 +78,7 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
     localContrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
-    chroma: { fade: 0 },
+    chroma: { radius: 0, fade: 0 },
     balance: null,
 };
 

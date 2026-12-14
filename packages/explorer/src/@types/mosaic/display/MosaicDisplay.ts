@@ -32,7 +32,7 @@ export type MosaicDisplay = {
     saturation: Omit<SaturationStep, 'kind'>;
     /** Identity (compress 0, detail 1) when the step is absent. */
     localContrast: Omit<LocalContrastStep, 'kind'>;
-    /** The colour noise step's params; CHROMA_IDENTITY (fade 0) when the step is absent. */
+    /** The colour noise step's params; CHROMA_IDENTITY (radius 0, fade 0) when the step is absent. */
     chroma: Omit<ChromaStep, 'kind'>;
     /** The balance step's anchors, one per mixed filter; null (the identity) without the step or a measured mix. */
     balance: AnchorLayer[] | null;

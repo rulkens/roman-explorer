@@ -27,7 +27,9 @@
  *   display-linear rgb (combine, luminance, balance, gain), alpha coverage 0 or 1.
  * BlurFrame, blur g0 b0 (32 B): uvScale vec2f @0, uvOffset vec2f @8, sigmaPx @16; local contrast's row = output g0 b2.
  *   Across sources from g0 b1; across target = down g0 b1. Local contrast's down target = output g0 b3 (sampled
- *   through g0 b4): rg16float r Σ g·w·ℓ, g Σ g·w.
+ *   through g0 b4): rg16float r Σ g·w·ℓ, g Σ g·w. Chroma's row = output g0 b5; its across sources the display target
+ *   (g0 b1) and a 16 B row, x the screen px per texel (g0 b2); its down target = output g0 b6 (sampled through g0 b4):
+ *   rgba16float Σ g·(rgb, Y).
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
@@ -44,6 +46,7 @@ import {
 import accumulate from './accumulate.wgsl?raw';
 import anchor from './anchor.wgsl?raw';
 import blur from './blur/blur.wgsl?raw';
+import chroma from './blur/chroma.wgsl?raw';
 import contrast from './blur/contrast.wgsl?raw';
 import texelTap from './blur/texelTap.wgsl?raw';
 import composite from './composite.wgsl?raw';
@@ -90,6 +93,7 @@ const BLUR_WGSL = [
 ].join('\n');
 export const LOCAL_CONTRAST_WGSL = [BLUR_WGSL, contrast].join('\n');
 export const BLUR_DOWN_WGSL = [BLUR_WGSL, texelTap].join('\n');
+export const CHROMA_WGSL = [BLUR_WGSL, chroma].join('\n');
 export const OUTPUT_WGSL = [
     PIXEL_WGSL,
     fullscreen,

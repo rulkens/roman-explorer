@@ -316,13 +316,21 @@ Registry default `{ radius: 0.15, fade: 3 }`; field Radius (″, 0.05–2, log).
 - `chroma.wgsl`'s across tap samples the display target at the coarse texel's centre with the linear sampler and returns `(rgb · a, Y(rgb) · a)`.
 - Output (binds the chroma row at g0 b5 and the chroma target at b6): while `chroma.sigmaPx > 0` and `B.a > LUMA_MIN`, `c = Y(c) · B.rgb / B.a`, before local contrast. The base view runs no chroma passes.
 
-- [ ] Test `chromaFrame halves the screen while σ fits` (a view where 0.15″ is 3 device px → f 2, σ 1.5, size ⌈W/2⌉ × ⌈H/2⌉).
-- [ ] Test `chromaFrame coarsens past CHROMA_SIGMA_MAX_PX` (σ_s 10 px → f 5, σ 2).
-- [ ] Test `chromaFrame at radius 0 is off` (sigmaPx 0).
-- [ ] GPU: `chroma-luma-exact` (a 64 × 32 field of varied colours: every output pixel's luma equals its input's, 1e-3); `chroma-flat-identity` (a flat colour stays itself); `chroma-hole-rim` (a 12 × 12 coverage hole tints no rim pixel); `chroma-off-identity` (radius 0: the finish identity).
-- [ ] `seam-check` `chroma` mode passes on both fields.
-- [ ] By-eye gate: Orion and Carina: grain gone from colour, star colours and dust edges still crisp in luma; no colour halo spread past what the eye accepts (spec Risks, halo bleed).
-- [ ] Verify. Commit.
+*As built:*
+- `chromaFrame` returns a `ChromaFrame` (`BlurFrame` plus the target `size` and `factor`, the screen px per texel), because `chromaPasses` must size the target and the across tap must find a texel's centre on the screen.
+- The across tap reads `factor` from a 16 B second row and filters the four nearest screen texels by hand (`textureLoad`), not with a sampler, so Task 11 can weight each texel by its own confidence.
+- The factory is `gpu/createChromaPasses.ts`, like `createAnchorPass`. `@types/overlay/` was full, so `BlurFrame`, `ContrastFrame` and the new `ChromaFrame` moved to `@types/overlay/frame/`.
+- The coarsening test uses σ_s 9.6 px, not 10: 10 sits on the ceil's edge, where float rounding picks 5 or 6.
+- Frame cost (M1 Max, a 3800 × 2000 target, across + down): 0.99 ms at factor 2 and 1.19 ms at factor 3 for the colour-noise blur; 0.33 ms for a 20″ fill at fov 0.4 (factor 27).
+- By eye at the default radius 0.15″ (σ 1.4 device px at Orion's grain view): star and dust colours stay crisp and luma is exact, but Orion's yellow speckles are about 0.4″ and survive it; Task 12 judges the radius.
+
+- [x] Test `chromaFrame halves the screen while σ fits` (a view where 0.15″ is 3 device px → f 2, σ 1.5, size ⌈W/2⌉ × ⌈H/2⌉).
+- [x] Test `chromaFrame coarsens past CHROMA_SIGMA_MAX_PX` (σ_s 10 px → f 5, σ 2).
+- [x] Test `chromaFrame at radius 0 is off` (sigmaPx 0).
+- [x] GPU: `chroma-luma-exact` (a 64 × 32 field of varied colours: every output pixel's luma equals its input's, 1e-3); `chroma-flat-identity` (a flat colour stays itself); `chroma-hole-rim` (a 12 × 12 coverage hole tints no rim pixel); `chroma-off-identity` (radius 0: the finish identity).
+- [x] `seam-check` `chroma` mode passes on both fields.
+- [x] By-eye gate: Orion and Carina: grain gone from colour, star colours and dust edges still crisp in luma; no colour halo spread past what the eye accepts (spec Risks, halo bleed).
+- [x] Verify. Commit.
 
 ### Task 11: Coverage-aware colour · review: yes
 

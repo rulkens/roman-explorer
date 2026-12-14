@@ -1,4 +1,5 @@
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
+import type { OverlayView } from '../../../../../packages/explorer/src/@types/overlay/OverlayView';
 import type { ChromaCase } from '../../../@types/ChromaCase';
 import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 
@@ -25,7 +26,7 @@ const CHROMA_DISPLAY: MosaicDisplay = {
     ],
     stretch: { ...CHECK_DISPLAY.stretch, curve: 'linear', black: 0, white: 1 },
     combine: 'add',
-    chroma: { fade: 3 },
+    chroma: { radius: 0, fade: 3 },
 };
 const VALUES = [0.6, 0.6, 0.3];
 export const CHROMA_CASES: ChromaCase[] = [
@@ -37,7 +38,7 @@ export const CHROMA_CASES: ChromaCase[] = [
     },
     {
         name: 'chroma-fade-off-identity',
-        display: { ...CHROMA_DISPLAY, chroma: { fade: 0 } },
+        display: { ...CHROMA_DISPLAY, chroma: { radius: 0, fade: 0 } },
         values: VALUES,
         expected: [0.6, 0.6, 0.3],
     },
@@ -52,3 +53,21 @@ export const CHROMA_CASES: ChromaCase[] = [
         expected: [0.6, 0.6, 0.3],
     },
 ];
+
+/** The chroma blur's cases: a 64 × 32 screen of about 1″ pixels, so radius 3″ is σ_s ≈ 3 px: factor 2, σ 1.5. */
+export const CHROMA_VIEW: OverlayView = {
+    centre: [0, 0],
+    fovDeg: 64 / 3600,
+    rotationDeg: 0,
+    size: [64, 32],
+    dpr: 1,
+};
+export const CHROMA_FIELD_DISPLAY: MosaicDisplay = {
+    ...CHECK_DISPLAY,
+    chroma: { radius: 3, fade: 0 },
+};
+export const FLAT_RGB = [0.5, 0.3, 0.1];
+/** The hole is the screen square within 6 px of the centre. */
+export const CHROMA_HOLE_HALF_PX = 6;
+/** Luma and colour through half-float chroma targets, read back as sRGB and decoded. */
+export const CHROMA_TOLERANCE = 1e-3;

@@ -9,6 +9,8 @@ import { blurPasses } from '../../../../../packages/explorer/src/services/mosaic
 import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
 import {
+    BLUR_FRAME_BYTES,
+    CHROMA_TARGET,
     LOCAL_CONTRAST_SAMPLER,
     LOCAL_CONTRAST_TARGET,
 } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
@@ -101,6 +103,13 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             contrastRow,
             blur[1].target,
             device.createSampler(LOCAL_CONTRAST_SAMPLER),
+            // No chroma blur: a zero row (σ 0) the output never reads past.
+            device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
+            device.createTexture({
+                size: [1, 1],
+                format: CHROMA_TARGET.format,
+                usage: GPUTextureUsage.TEXTURE_BINDING,
+            }),
         );
         const encoder = device.createCommandEncoder();
         encodeFullscreen(encoder, [...blur, { pipeline: pipelines.output, group, target }]);

@@ -56,6 +56,10 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `chroma-fade-weakest-group` | three primary groups, linear 0 to 1, add: R and G at n 0.6 with σ 0.06 (SNR 10), B at n 0.3 with σ 0.2 (SNR 1.5), chroma fade 3 | half the chroma about luma 0.57834: display-linear (0.58917, 0.58917, 0.43917) (1e-3) |
 | `chroma-fade-off-identity` | the same at fade 0 | (0.6, 0.6, 0.3) (1e-3) |
 | `chroma-fade-no-sigma` | the same with B carrying no σ | B claims the SNR cap: no fade, (0.6, 0.6, 0.3) (1e-3) |
+| `chroma-luma-exact` | a 64 × 32 screen of varied colours at 1″ per px, colour noise radius 3″ (factor 2, σ 1.5), through the chroma blur and the output pass | every pixel's output luma equals its input's (1e-3) |
+| `chroma-flat-identity` | the same over a flat (0.5, 0.3, 0.1) | every pixel stays (0.5, 0.3, 0.1) (1e-3) |
+| `chroma-hole-rim` | the flat field with a 12 × 12 px coverage hole | no rim pixel is tinted: each stays the flat colour (1e-3) |
+| `chroma-off-identity` | the varied screen at radius 0 | the finish identity: every pixel its input (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

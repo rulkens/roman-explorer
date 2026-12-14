@@ -10,6 +10,8 @@ export function outputBindGroup(
     contrastBuffer: GPUBuffer,
     base: GPUTexture,
     sampler: GPUSampler,
+    chromaBuffer: GPUBuffer,
+    chroma: GPUTexture,
 ): GPUBindGroup {
     return device.createBindGroup({
         layout: output.getBindGroupLayout(0),
@@ -19,6 +21,8 @@ export function outputBindGroup(
             { binding: 2, resource: { buffer: contrastBuffer } },
             { binding: 3, resource: base.createView() },
             { binding: 4, resource: sampler },
+            { binding: 5, resource: { buffer: chromaBuffer } },
+            { binding: 6, resource: chroma.createView() },
         ],
     });
 }

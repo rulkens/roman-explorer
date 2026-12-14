@@ -33,8 +33,8 @@ export const LOCAL_CONTRAST_IDENTITY: LocalContrastStep = {
     knee: 0.25,
     detail: 1,
 };
-/** What an absent colour noise step draws: no fade. */
-export const CHROMA_IDENTITY: Omit<ChromaStep, 'kind'> = { fade: 0 };
+/** What an absent colour noise step draws: radius 0 (chromaFrame's σ 0 skips the passes) and no fade. */
+export const CHROMA_IDENTITY: Omit<ChromaStep, 'kind'> = { radius: 0, fade: 0 };
 /** Display luma floor before log2: below 8-bit sRGB's first step (3e-4 linear), so every shown level keeps its log. */
 export const LOCAL_CONTRAST_FLOOR = 1e-4;
 /** Balance's sky anchor is each filter's pooled median, whatever `normalise.low` sets the sky's level to. */
