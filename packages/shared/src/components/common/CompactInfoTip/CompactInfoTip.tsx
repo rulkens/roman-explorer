@@ -14,7 +14,6 @@ import styles from './CompactInfoTip.module.css';
 
 /**
  * CompactInfoTip's props: the tip's `label` and the control it labels as children.
- * `placement` puts the tip above or below the control.
  * `align` lines it up with the control's centre, start or end edge.
  */
 export type CompactInfoTipProps = {
@@ -22,17 +21,11 @@ export type CompactInfoTipProps = {
      * Tip content. A node, not a string: consumers compose multi-part tips.
      */
     readonly label: ReactNode;
-    readonly placement?: 'top' | 'bottom';
     readonly align?: 'center' | 'start' | 'end';
     readonly children?: ReactNode;
 };
 
-function CompactInfoTip({
-    label,
-    placement = 'top',
-    align = 'center',
-    children,
-}: CompactInfoTipProps): ReactNode {
+function CompactInfoTip({ label, align = 'center', children }: CompactInfoTipProps): ReactNode {
     const tipRef = useRef<HTMLSpanElement>(null);
     // Per instance: a shared anchor name would bind every tip to the last wrapper.
     // useId returns colons, which a dashed-ident cannot hold.
@@ -87,11 +80,7 @@ function CompactInfoTip({
                 popover="manual"
                 onToggle={onToggle}
                 role="tooltip"
-                className={cx(
-                    styles.tip,
-                    placement === 'bottom' ? styles.bottom : styles.top,
-                    styles[align],
-                )}
+                className={cx(styles.tip, styles[align])}
             >
                 {label}
             </span>

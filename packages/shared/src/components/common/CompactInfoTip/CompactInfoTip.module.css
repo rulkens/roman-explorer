@@ -62,16 +62,8 @@
         margin: 0;
         position-anchor: var(--tip-anchor);
         position-try-fallbacks: flip-block;
-    }
-
-    .top {
         inset-block-end: anchor(start);
         margin-block-end: var(--space-2);
-    }
-
-    .bottom {
-        inset-block-start: anchor(end);
-        margin-block-start: var(--space-2);
     }
 
     .center {
