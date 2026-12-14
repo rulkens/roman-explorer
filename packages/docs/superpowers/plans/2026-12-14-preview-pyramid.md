@@ -208,9 +208,9 @@ export function regionOf(corners: Vec2[], regions: Region[]): Region | null; // 
 
 **Contract:** `groupSkycells(rows: InventoryRow[], regions: Region[]): GroupedSkycells`. Each skycell's rule is `VISIT_RULES[regionOf(corners, regions)?.visit ?? 'longestExposure']`, settled when the cell is first made. `buildIndex.ts` reads `REGIONS` through `parseRegions`.
 
-- [ ] Test `groupSkycells takes the latest visit inside a latest region and the longest exposure outside it` (two cells, each with two rows: an older long visit and a newer short one).
-- [ ] Existing tests pass with `regions` `[]`.
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Test `groupSkycells takes the latest visit inside a latest region and the longest exposure outside it` (two cells, each with two rows: an older long visit and a newer short one).
+- [x] Existing tests pass with `regions` `[]`.
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 7: The store holds partial pyramids · review: yes
 

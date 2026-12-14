@@ -1,31 +1,17 @@
-import { createReadStream } from 'node:fs';
-import { mkdir, stat, writeFile } from 'node:fs/promises';
-import { createInterface } from 'node:readline';
-import type { InventoryRow } from './@types/skycells/InventoryRow';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { COVERAGE_ORDER } from './skycells.constants';
-import { INVENTORY, MOC, SEED } from './buildIndex.constants';
+import { INVENTORY, MOC, REGIONS, SEED } from './buildIndex.constants';
+import { readInventory } from './readInventory';
 import { coverageMocs } from './utils/coverage/coverageMocs';
 import { pixelFilterCounts } from './utils/coverage/pixelFilterCounts';
 import { skycellPixels } from './utils/coverage/skycellPixels';
 import { groupSkycells } from './utils/skycells/groupSkycells';
+import { parseRegions } from './utils/skycells/parseRegions';
 import { seedSql } from './utils/seedSql/seedSql';
 
-const rows: InventoryRow[] = [];
-let skipped = 0;
-for await (const line of createInterface({ input: createReadStream(INVENTORY) })) {
-    if (!line.trim()) continue;
-    let row: InventoryRow;
-    try {
-        row = JSON.parse(line);
-    } catch {
-        skipped++; // the running crawl may leave a half-written last line
-        continue;
-    }
-    rows.push(row);
-}
-
-const { skycells, dropped } = groupSkycells(rows);
-skipped += dropped;
+const regions = parseRegions(JSON.parse(await readFile(REGIONS, 'utf8')));
+const { rows, skipped } = await readInventory(INVENTORY);
+const { skycells, dropped } = groupSkycells(rows, regions);
 await mkdir(new URL('./', SEED), { recursive: true });
 await writeFile(SEED, seedSql(skycells));
 await mkdir(new URL('./', MOC), { recursive: true });
@@ -41,7 +27,7 @@ await writeFile(MOC, JSON.stringify(mocs));
 const pairs = skycells.reduce((sum, cell) => sum + cell.filters.length, 0);
 console.log(`skycells: ${skycells.length}`);
 console.log(`skycell-filter pairs: ${pairs}`);
-console.log(`rows skipped (unparsable): ${skipped}`);
+console.log(`rows skipped (unparsable): ${skipped + dropped}`);
 console.log(`seed size: ${((await stat(SEED)).size / 1e6).toFixed(1)} MB`);
 console.log(`coverage pixels (order ${COVERAGE_ORDER}): ${counts.size}`);
 for (const [count, moc] of Object.entries(mocs)) {
