@@ -1,7 +1,7 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { AnchorLayer } from '../../../../../packages/explorer/src/@types/mosaic/AnchorLayer';
+import type { AnchorLayer } from '../../../../../packages/explorer/src/@types/mosaic/display/AnchorLayer';
 import type { LayerParams } from '../../../../../packages/explorer/src/@types/overlay/LayerParams';
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 
 /** balanceCheck: one filter per colour group, blue, green and red primaries (mean W 1/3 each, so the resolve's rgb is

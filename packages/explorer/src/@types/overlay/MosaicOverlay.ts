@@ -1,6 +1,6 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
-import type { MosaicDisplay } from '../mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../mosaic/display/MosaicDisplay';
 import type { OverlayScene } from './OverlayScene';
 
 /**

@@ -11,7 +11,7 @@ import {
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { packView } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
 import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
-import type { MosaicDisplay } from '../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { AccumulateMember } from '../../@types/AccumulateMember';
 import type { CheckPipelines } from '../../@types/CheckPipelines';
 import type { CompositeTexel } from '../../@types/CompositeTexel';

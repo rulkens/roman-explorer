@@ -443,9 +443,9 @@ The constants are first guesses, tuned by eye on the before/after shots, with th
 0. **Folder room.** Moves only, split by concern:
    - shared `@types/processingRecipe/steps/` and `processingRecipes/steps/` → `input/` (background, normalise, fade, stretch), `colour/` (colour, combine, luminance, balance), `finish/` (localContrast, tone, saturation, display): the accumulate, composite/resolve and output passes;
    - `shaders/contrast.wgsl` → `shaders/blur/` (where `blur.wgsl` and `chroma.wgsl` land);
-   - `@types/mosaic/{MosaicDisplay,AnchorLayer,LayerGroups,ToneParams}.ts` → `@types/display/`;
-   - `utils/display/{contrastFrame,frameViews,devicePx}.ts` → `utils/frame/`, with their geometry constants into `frame.constants.ts`;
-   - the seam tests in `tests/levels/` → `tests/seams/`, beside the plane test to come.
+   - `@types/mosaic/{MosaicDisplay,AnchorLayer,LayerGroups,ToneParams}.ts` → `@types/mosaic/display/`;
+   - `utils/display/{contrastFrame,frameViews,devicePx}.ts` → `utils/display/frame/`, with their geometry constants into `frame.constants.ts`;
+   - the seam tests in `tests/levels/` → `tests/levels/seams/`, beside the plane test to come.
    - **Proof:** typecheck, the suite (the folder-size test included) and `gpu-check` unchanged.
 1. **One Gaussian kernel for every blur.**
    - `shaders/blur/blur.wgsl` holds the normalised separable Gaussian over a `vec4f` tap (`fn blurTap(at) -> vec4f`, defined by the including shader) and a generic `fs_blurDown` (pass-through tap). `contrast.wgsl` keeps only its across tap.

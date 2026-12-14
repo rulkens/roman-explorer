@@ -25,11 +25,8 @@
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
-import {
-    BALANCE_MIN_SPAN,
-    LOCAL_CONTRAST_FLOOR,
-    LOCAL_CONTRAST_PAD_SIGMAS,
-} from '../../../utils/display/display.constants';
+import { BALANCE_MIN_SPAN, LOCAL_CONTRAST_FLOOR } from '../../../utils/display/display.constants';
+import { LOCAL_CONTRAST_PAD_SIGMAS } from '../../../utils/display/frame/frame.constants';
 import {
     CHROMA_MAX,
     CONTRAST_PIVOT,
@@ -41,7 +38,7 @@ import {
 import accumulate from './accumulate.wgsl?raw';
 import anchor from './anchor.wgsl?raw';
 import composite from './composite.wgsl?raw';
-import contrast from './contrast.wgsl?raw';
+import contrast from './blur/contrast.wgsl?raw';
 import finish from './finish.wgsl?raw';
 import fullscreen from './fullscreen.wgsl?raw';
 import output from './output.wgsl?raw';

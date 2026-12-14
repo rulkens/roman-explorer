@@ -6,7 +6,7 @@
  * so a missing group never darkens the rest. Luminance: a layer summed into its own target sets the resolved luma.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { CompositeTexel } from '../../../@types/CompositeTexel';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OUTPUT_FORMAT, HALF_FLOAT_TOLERANCE, NOISE_DRAW } from '../../../gpuCheck.constants';

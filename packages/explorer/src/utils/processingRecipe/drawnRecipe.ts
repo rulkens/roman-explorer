@@ -1,7 +1,7 @@
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
-import { COLOUR_MAP_DRAWS } from '../../processingRecipes/steps/colourStep.constants';
+import { COLOUR_MAP_DRAWS } from '../../processingRecipes/steps/colour/colourStep.constants';
 import { inertSteps } from './inertSteps';
 
 /**

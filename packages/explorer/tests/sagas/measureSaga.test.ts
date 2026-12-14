@@ -18,7 +18,7 @@ import { measureSaga } from '../../src/store/mosaic/measureSaga';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
 import { mixChanged } from '../../src/store/processingRecipe/actions';
 import { selectionChanged } from '../../src/store/selection/actions';
-import { manifestAt } from '../levels/seams.helpers';
+import { manifestAt } from '../levels/seams/seams.helpers';
 
 /** One skycell per coadd name: its F158 coadd is the name, its F062 coadd the name plus `-F062`. */
 const cellOf = (name: string): Skycell => ({

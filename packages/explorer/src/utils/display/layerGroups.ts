@@ -1,7 +1,7 @@
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
-import type { LayerGroups } from '../../@types/mosaic/LayerGroups';
+import type { LayerGroups } from '../../@types/mosaic/display/LayerGroups';
 
 /**
  * Mixed filters with an exactly equal sRGB colour share a group, numbered in mix order. The `luminance` filter is the group `'luminance'`, whatever its colour, and never

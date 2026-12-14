@@ -9,7 +9,7 @@ import {
     stepReset,
 } from '../../src/store/processingRecipe/actions';
 import { processingRecipeSlice } from '../../src/store/processingRecipe/processingRecipeSlice';
-import { COLOUR_MODES } from '../../src/processingRecipes/steps/colourStep.constants';
+import { COLOUR_MODES } from '../../src/processingRecipes/steps/colour/colourStep.constants';
 import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
 import { drawnRecipe } from '../../src/utils/processingRecipe/drawnRecipe';
 import { parseProcessingRecipe } from '../../src/utils/processingRecipe/parseProcessingRecipe';

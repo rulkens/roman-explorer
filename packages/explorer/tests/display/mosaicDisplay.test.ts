@@ -2,7 +2,7 @@ import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
-import type { NormaliseStep } from '@roman-explorer/shared/@types/processingRecipe/steps/NormaliseStep';
+import type { NormaliseStep } from '@roman-explorer/shared/@types/processingRecipe/steps/input/NormaliseStep';
 import { describe, expect, it } from 'vitest';
 import {
     PRESETS,

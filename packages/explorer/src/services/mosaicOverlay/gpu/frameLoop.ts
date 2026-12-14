@@ -1,10 +1,10 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { GpuContext } from '../../../@types/overlay/GpuContext';
 import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
-import { contrastFrame } from '../../../utils/display/contrastFrame';
-import { devicePx } from '../../../utils/display/devicePx';
+import { contrastFrame } from '../../../utils/display/frame/contrastFrame';
+import { devicePx } from '../../../utils/display/frame/devicePx';
 import { LOCAL_CONTRAST_IDENTITY } from '../../../utils/display/display.constants';
-import { frameViews } from '../../../utils/display/frameViews';
+import { frameViews } from '../../../utils/display/frame/frameViews';
 import type { DrawPlan } from '../@types/DrawPlan';
 import type { FullscreenPass } from '../@types/FullscreenPass';
 import type { OverlayState } from '../@types/OverlayState';

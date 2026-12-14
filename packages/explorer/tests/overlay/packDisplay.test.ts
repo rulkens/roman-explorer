@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { MosaicDisplay } from '../../src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../src/@types/mosaic/display/MosaicDisplay';
 import { packContrast } from '../../src/services/mosaicOverlay/utils/packContrast';
 import { packDisplay } from '../../src/services/mosaicOverlay/utils/packDisplay';
 

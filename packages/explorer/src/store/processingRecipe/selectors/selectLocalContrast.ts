@@ -1,4 +1,4 @@
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/LocalContrastStep';
 import type { RootState } from '../../../@types/store/RootState';
 import { localContrastOf } from '../../../utils/display/localContrastOf';
 

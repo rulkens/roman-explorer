@@ -4,7 +4,7 @@
  * view `contrastFrame` lays out, both drawn from one picture in screen coordinates. Read back from rgba32float.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/blurPasses';
 import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
@@ -12,7 +12,7 @@ import { LOCAL_CONTRAST_SAMPLER } from '../../../../../packages/explorer/src/ser
 import { packContrast } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packContrast';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
-import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/contrastFrame';
+import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/frame/contrastFrame';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
 import { checkPipelines } from '../../harness/checkPipelines';

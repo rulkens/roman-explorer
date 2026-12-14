@@ -9,8 +9,8 @@ import {
     STEP_KINDS,
     STEP_REGISTRY,
 } from '../../processingRecipes/processingRecipes.constants';
-import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
-import { CURVE_KNOTS } from '../../processingRecipes/steps/toneStep.constants';
+import { COLOUR_MODES } from '../../processingRecipes/steps/colour/colourStep.constants';
+import { CURVE_KNOTS } from '../../processingRecipes/steps/finish/toneStep.constants';
 import { IMAGING_FILTERS } from '../filters/filters.constants';
 import { defaultStep } from './steps/defaultStep';
 import { upgradeV1 } from './upgradeV1';

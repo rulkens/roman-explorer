@@ -18,7 +18,7 @@ import {
 import { selectMix } from '../../../packages/explorer/src/store/processingRecipe/selectors/selectMix';
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { skycellCache, store } from '../../../packages/explorer/src/store/store';
-import { devicePx } from '../../../packages/explorer/src/utils/display/devicePx';
+import { devicePx } from '../../../packages/explorer/src/utils/display/frame/devicePx';
 import { chunkId } from '../../../packages/explorer/src/utils/levels/chunkId';
 import { poolStats } from '../../../packages/explorer/src/utils/levels/poolStats';
 import { targetLevel } from '../../../packages/explorer/src/utils/levels/targetLevel';

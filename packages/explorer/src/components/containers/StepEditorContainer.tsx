@@ -4,7 +4,7 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ColourMode } from '@roman-explorer/shared/@types/processingRecipe/ColourMode';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
-import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
+import { COLOUR_MODES } from '../../processingRecipes/steps/colour/colourStep.constants';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectAreaMix } from '../../store/@global/selectors/selectAreaMix';
 import { selectDrawnRecipe } from '../../store/@global/selectors/selectDrawnRecipe';

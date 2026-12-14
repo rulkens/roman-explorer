@@ -1,8 +1,8 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import { histogramPercentile } from '@roman-explorer/data/utils/levels/histogramPercentile';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { NormaliseStep } from '@roman-explorer/shared/@types/processingRecipe/steps/NormaliseStep';
-import type { AnchorLayer } from '../../@types/mosaic/AnchorLayer';
+import type { NormaliseStep } from '@roman-explorer/shared/@types/processingRecipe/steps/input/NormaliseStep';
+import type { AnchorLayer } from '../../@types/mosaic/display/AnchorLayer';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 import { ANCHOR_SKY_PERCENT } from './display.constants';
 import { measuredRanges } from './measuredRanges';

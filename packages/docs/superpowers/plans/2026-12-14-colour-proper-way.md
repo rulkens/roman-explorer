@@ -37,12 +37,12 @@ packages/explorer/src/
   processingRecipes/look.constants.ts                            (new: LOOK_MACROS, STAR_KNEE_FIELD)
   processingRecipes/processingRecipes.constants.ts               (modify: registry rows)
   processingRecipes/presets/*.json                               (modify, Tasks 12, 14)
-  @types/display/{MosaicDisplay,AnchorLayer,LayerGroups,ToneParams}.ts (moved, Task 1; modified later)
+  @types/mosaic/display/{MosaicDisplay,AnchorLayer,LayerGroups,ToneParams}.ts (moved, Task 1; modified later)
   @types/mosaic/BackgroundPlane.ts                               (new)
   @types/overlay/{BlurFrame (new),ContrastFrame,LayerParams}.ts (modify)
   @types/processingRecipe/editor/FieldSpec.ts                    (modify: unlistedNote)
-  utils/frame/{contrastFrame,frameViews,devicePx,frame.constants}.ts (moved, Task 1)
-  utils/frame/chromaFrame.ts                                     (new)
+  utils/display/frame/{contrastFrame,frameViews,devicePx,frame.constants}.ts (moved, Task 1)
+  utils/display/frame/chromaFrame.ts                                     (new)
   utils/display/{luminanceWeights,applyLook}.ts                  (new)
   utils/display/{mosaicDisplay,display.constants}.ts             (modify)
   utils/color/{balanceWeights,layerColours}.ts, utils/display/layerGroups.ts (modify)
@@ -85,19 +85,20 @@ packages/docs/adrs/0002-recipe-as-data.md                        (modify, Task 1
 - `packages/shared/src/@types/processingRecipe/steps/*.ts` → `steps/input/{Background,Normalise,Fade,Stretch}Step.ts`, `steps/colour/{Colour,Combine,Luminance,Balance}Step.ts`, `steps/finish/{LocalContrast,Tone,Saturation,Display}Step.ts`.
 - `packages/explorer/src/processingRecipes/steps/*.constants.ts` → the same three subfolders, by the same split.
 - `services/mosaicOverlay/shaders/contrast.wgsl` → `shaders/blur/contrast.wgsl`.
-- `@types/mosaic/{MosaicDisplay,AnchorLayer,LayerGroups,ToneParams}.ts` → `@types/display/`.
-- `utils/display/{contrastFrame,frameViews,devicePx}.ts` → `utils/frame/`; the constants only they read (`LOCAL_CONTRAST_TAPS`, `LOCAL_CONTRAST_MIN_PX`, `LOCAL_CONTRAST_SIZE_STEP`, `ARCSEC_PER_DEG`, and `LOCAL_CONTRAST_PAD_SIGMAS`, which `overlayShaders.constants.ts` also imports) → `utils/frame/frame.constants.ts`.
-- `packages/explorer/tests/levels/{neighbourPairs,pairOffset,solveDense,solveOffsets}.test.ts`, `seams.helpers.ts` → `tests/seams/`; `tests/display/contrastFrame.test.ts` → `tests/frame/`.
+- `@types/mosaic/{MosaicDisplay,AnchorLayer,LayerGroups,ToneParams}.ts` → `@types/mosaic/display/`.
+- `utils/display/{contrastFrame,frameViews,devicePx}.ts` → `utils/display/frame/`; the constants only they read (`LOCAL_CONTRAST_TAPS`, `LOCAL_CONTRAST_MIN_PX`, `LOCAL_CONTRAST_SIZE_STEP`, `ARCSEC_PER_DEG`, and `LOCAL_CONTRAST_PAD_SIGMAS`, which `overlayShaders.constants.ts` also imports) → `utils/display/frame/frame.constants.ts`.
+- `packages/explorer/tests/levels/{neighbourPairs,pairOffset,solveDense,solveOffsets}.test.ts`, `seams.helpers.ts` → `tests/levels/seams/`; `tests/display/contrastFrame.test.ts` → `tests/display/frame/`.
+- `packages/explorer/tests/color/{filterHitSpans,layoutFilterChart,imagingFilters}.test.ts` → `tests/color/filters/` (Task 7's `widestFilter` test lands beside them).
 
-**Why:** each source folder above holds 12 entries, the cap `tests/conventions/folderSize.test.ts` enforces, and Tasks 2–18 add files to each. The step split follows the GPU passes: per filter (accumulate), colour (composite and resolve), finish (output).
+**Why:** each source folder above holds 12 entries, the cap `tests/conventions/folderSize.test.ts` enforces, and Tasks 2–18 add files to each. The new folders nest inside the folder they leave (`@types/mosaic/display/`, `utils/display/frame/`, `tests/levels/seams/`, `tests/display/frame/`, `tests/color/filters/`), because `src/@types/`, `src/utils/` and `tests/` hold 12 entries too (as built: the draft's top-level `@types/display/`, `utils/frame/`, `tests/{seams,frame,filters}/` would have overflowed them). The step split follows the GPU passes: per filter (accumulate), colour (composite and resolve), finish (output).
 
-- [ ] No new test: moves only. The folder-size and filename tests are the check.
-- [ ] `npm run gpu-check` passes unchanged (the shader string imports moved).
-- [ ] Verify (typecheck, full vitest, `npx prettier --check .`). Commit.
+- [x] No new test: moves only. The folder-size and filename tests are the check.
+- [x] `npm run gpu-check` passes unchanged (the shader string imports moved).
+- [x] Verify (typecheck, full vitest, `npx prettier --check .`). Commit.
 
 ### Task 2: One Gaussian kernel for every blur
 
-**Files:** `services/mosaicOverlay/shaders/blur/{blur.wgsl (create), contrast.wgsl}`, `shaders/overlayShaders.constants.ts`, `gpu/{blurPasses,pipelines,frameLoop}.ts`, `utils/packContrast.ts` → `utils/packBlurFrame.ts`, `@types/overlay/BlurFrame.ts` (create), `@types/overlay/ContrastFrame.ts`, `utils/frame/contrastFrame.ts`, `shaders/pixel.wgsl` (the `Contrast` struct → `BlurFrame`), `shaders/output.wgsl`, `mosaicOverlay.constants.ts` (`LOCAL_CONTRAST_BYTES` → `BLUR_FRAME_BYTES`), `tools/gpuCheck/page/checks/frame/contrastCheck.ts`, `tools/gpuCheck/page/harness/*` (callers).
+**Files:** `services/mosaicOverlay/shaders/blur/{blur.wgsl (create), contrast.wgsl}`, `shaders/overlayShaders.constants.ts`, `gpu/{blurPasses,pipelines,frameLoop}.ts`, `utils/packContrast.ts` → `utils/packBlurFrame.ts`, `@types/overlay/BlurFrame.ts` (create), `@types/overlay/ContrastFrame.ts`, `utils/display/frame/contrastFrame.ts`, `shaders/pixel.wgsl` (the `Contrast` struct → `BlurFrame`), `shaders/output.wgsl`, `mosaicOverlay.constants.ts` (`LOCAL_CONTRAST_BYTES` → `BLUR_FRAME_BYTES`), `tools/gpuCheck/page/checks/frame/contrastCheck.ts`, `tools/gpuCheck/page/harness/*` (callers).
 
 **Contract:**
 ```wgsl
@@ -164,7 +165,7 @@ Accumulate evaluates `dot(layer.background, vec3f(1.0, uv - 0.5))` at both sites
 
 ### Task 5: Luminance becomes a weight · review: yes
 
-**Files:** `@types/overlay/LayerParams.ts`, `@types/display/{LayerGroups,AnchorLayer}.ts`, `utils/color/layerColours.ts`, `utils/display/{layerGroups,mosaicDisplay,anchorLayers}.ts`, delete `utils/processingRecipe/luminanceFilter.ts`, `store/@global/selectors/selectAreaColours.ts`, `components/containers/FilterChartContainer.tsx`, `components/FilterChart/{FilterChart.tsx,FilterBand/FilterBand.tsx}`, `services/mosaicOverlay/@types/{DrawPlan,FramePasses,SizedTargets}.ts`, `utils/{planDraws,packDisplay}.ts`, `gpu/{encodeFrame,frameLoop,viewTargets,pipelines}.ts`, `mosaicOverlay.constants.ts`, `shaders/{accumulate,anchor,resolve,pixel}.wgsl`, `shaders/overlayShaders.constants.ts`, tests `tests/{processingRecipe/layerColours,display/layerGroups,display/mosaicDisplay,overlay/planDraws,overlay/packDisplay}.test.ts`, `tools/gpuCheck/page/checks/frame/{groupsCheck,groupsCheck.constants,balanceCheck,balanceCheck.constants}.ts`, `tools/gpuCheck/@types/LuminanceCase.ts`, harness `groupOnce.ts`.
+**Files:** `@types/overlay/LayerParams.ts`, `@types/mosaic/display/{LayerGroups,AnchorLayer}.ts`, `utils/color/layerColours.ts`, `utils/display/{layerGroups,mosaicDisplay,anchorLayers}.ts`, delete `utils/processingRecipe/luminanceFilter.ts`, `store/@global/selectors/selectAreaColours.ts`, `components/containers/FilterChartContainer.tsx`, `components/FilterChart/{FilterChart.tsx,FilterBand/FilterBand.tsx}`, `services/mosaicOverlay/@types/{DrawPlan,FramePasses,SizedTargets}.ts`, `utils/{planDraws,packDisplay}.ts`, `gpu/{encodeFrame,frameLoop,viewTargets,pipelines}.ts`, `mosaicOverlay.constants.ts`, `shaders/{accumulate,anchor,resolve,pixel}.wgsl`, `shaders/overlayShaders.constants.ts`, tests `tests/{processingRecipe/layerColours,display/layerGroups,display/mosaicDisplay,overlay/planDraws,overlay/packDisplay}.test.ts`, `tools/gpuCheck/page/checks/frame/{groupsCheck,groupsCheck.constants,balanceCheck,balanceCheck.constants}.ts`, `tools/gpuCheck/@types/LuminanceCase.ts`, harness `groupOnce.ts`.
 
 **Contract:**
 ```ts
@@ -213,7 +214,7 @@ export function layerGroups(colours: Record<FilterId, Vec3>, mix: MixLayer[]): L
 
 ### Task 7: A luminance filter the area lacks is substituted
 
-**Files:** `utils/filters/widestFilter.ts` (create), `utils/processingRecipe/drawnRecipe.ts`, `@types/processingRecipe/editor/FieldSpec.ts`, `processingRecipes/steps/colour/luminanceStep.constants.ts`, `components/processingRecipe/StepFields/StepFields.tsx`, `components/processingRecipe/StepField/StepField.tsx` (the call), tests `tests/filters/widestFilter.test.ts` (create), `tests/processingRecipe/drawnRecipe.test.ts`.
+**Files:** `utils/filters/widestFilter.ts` (create), `utils/processingRecipe/drawnRecipe.ts`, `@types/processingRecipe/editor/FieldSpec.ts`, `processingRecipes/steps/colour/luminanceStep.constants.ts`, `components/processingRecipe/StepFields/StepFields.tsx`, `components/processingRecipe/StepField/StepField.tsx` (the call), tests `tests/color/filters/widestFilter.test.ts` (create), `tests/processingRecipe/drawnRecipe.test.ts`.
 
 **Contract:**
 ```ts
@@ -234,7 +235,7 @@ unlistedNote?: (value: string, mixed: FilterId[]) => string;
 
 ### Task 8: "All mixed filters" luminance
 
-**Files:** `packages/shared/src/@types/processingRecipe/steps/colour/LuminanceStep.ts`, `processingRecipes/steps/colour/luminanceStep.constants.ts`, `utils/display/luminanceWeights.ts` (create), `utils/display/mosaicDisplay.ts`, `utils/processingRecipe/drawnRecipe.ts`, `components/processingRecipe/StepFields/StepFields.tsx`, `@types/display/MosaicDisplay.ts` (the `luminance` doc), tests `tests/display/luminanceWeights.test.ts` (create), `tests/processingRecipe/drawnRecipe.test.ts`.
+**Files:** `packages/shared/src/@types/processingRecipe/steps/colour/LuminanceStep.ts`, `processingRecipes/steps/colour/luminanceStep.constants.ts`, `utils/display/luminanceWeights.ts` (create), `utils/display/mosaicDisplay.ts`, `utils/processingRecipe/drawnRecipe.ts`, `components/processingRecipe/StepFields/StepFields.tsx`, `@types/mosaic/display/MosaicDisplay.ts` (the `luminance` doc), tests `tests/display/luminanceWeights.test.ts` (create), `tests/processingRecipe/drawnRecipe.test.ts`.
 
 **Contract:**
 ```ts
@@ -259,7 +260,7 @@ export function luminanceWeights(step: LuminanceStep | undefined, layers: LayerP
 
 ### Task 9: Colour fades to grey under the weakest group's SNR · review: yes
 
-**Files:** `packages/shared/src/@types/processingRecipe/steps/colour/ChromaStep.ts` (create, `fade` only here), `StepParams.ts`, `processingRecipes/steps/colour/{chromaStep.constants.ts (create),colourStep.constants.ts}`, `processingRecipes/processingRecipes.constants.ts`, `utils/display/{mosaicDisplay,display.constants}.ts`, `@types/display/MosaicDisplay.ts`, `services/mosaicOverlay/shaders/{accumulate,composite,resolve}.wgsl`, `overlayShaders.constants.ts`, `mosaicOverlay.constants.ts`, `utils/packDisplay.ts`, `gpu/{encodeFrame,viewTargets,pipelines,frameLoop}.ts`, `@types/SizedTargets.ts`, tests `tests/overlay/packDisplay.test.ts`, `tests/display/mosaicDisplay.test.ts`, `tools/gpuCheck/page/checks/frame/{chromaCheck.ts,chromaCheck.constants.ts}` (create), `tools/gpuCheck/@types/ChromaCase.ts` (create), `tools/gpuCheck/gpuCheck.constants.ts` (`PAGE_CHECKS`), `tools/seamCheck/{seamCheck.constants.ts,@types/SeamMode.ts,page/seamPage.ts}`.
+**Files:** `packages/shared/src/@types/processingRecipe/steps/colour/ChromaStep.ts` (create, `fade` only here), `StepParams.ts`, `processingRecipes/steps/colour/{chromaStep.constants.ts (create),colourStep.constants.ts}`, `processingRecipes/processingRecipes.constants.ts`, `utils/display/{mosaicDisplay,display.constants}.ts`, `@types/mosaic/display/MosaicDisplay.ts`, `services/mosaicOverlay/shaders/{accumulate,composite,resolve}.wgsl`, `overlayShaders.constants.ts`, `mosaicOverlay.constants.ts`, `utils/packDisplay.ts`, `gpu/{encodeFrame,viewTargets,pipelines,frameLoop}.ts`, `@types/SizedTargets.ts`, tests `tests/overlay/packDisplay.test.ts`, `tests/display/mosaicDisplay.test.ts`, `tools/gpuCheck/page/checks/frame/{chromaCheck.ts,chromaCheck.constants.ts}` (create), `tools/gpuCheck/@types/ChromaCase.ts` (create), `tools/gpuCheck/gpuCheck.constants.ts` (`PAGE_CHECKS`), `tools/seamCheck/{seamCheck.constants.ts,@types/SeamMode.ts,page/seamPage.ts}`.
 
 **Contract:**
 ```ts
@@ -286,7 +287,7 @@ export const WEAKEST_SNR_TARGET: GPUColorTargetState;
 
 ### Task 10: Chroma is smoothed at a reduced resolution · review: yes
 
-**Files:** `ChromaStep.ts` (+ radius), `chromaStep.constants.ts`, `utils/frame/{chromaFrame.ts (create),frame.constants.ts}`, `utils/display/display.constants.ts` (`CHROMA_IDENTITY`), `services/mosaicOverlay/shaders/blur/chroma.wgsl` (create), `shaders/{output.wgsl,overlayShaders.constants.ts}`, `gpu/{chromaPasses.ts (create),frameLoop,outputBindGroup,pipelines}.ts`, `mosaicOverlay.constants.ts`, tests `tests/frame/chromaFrame.test.ts` (create), `tools/gpuCheck/page/checks/frame/{chromaCheck,chromaCheck.constants}.ts`, harness `outputOnto.ts`.
+**Files:** `ChromaStep.ts` (+ radius), `chromaStep.constants.ts`, `utils/display/frame/{chromaFrame.ts (create),frame.constants.ts}`, `utils/display/display.constants.ts` (`CHROMA_IDENTITY`), `services/mosaicOverlay/shaders/blur/chroma.wgsl` (create), `shaders/{output.wgsl,overlayShaders.constants.ts}`, `gpu/{chromaPasses.ts (create),frameLoop,outputBindGroup,pipelines}.ts`, `mosaicOverlay.constants.ts`, tests `tests/display/frame/chromaFrame.test.ts` (create), `tools/gpuCheck/page/checks/frame/{chromaCheck,chromaCheck.constants}.ts`, harness `outputOnto.ts`.
 
 **Contract:**
 ```ts
@@ -317,7 +318,7 @@ Registry default `{ radius: 0.15, fade: 3 }`; field Radius (″, 0.05–2, log).
 
 **Why (spec C17):** at skycell edges only some filters' footprints reach, so the resolve's ÷ `sum.a` renormalises colour over the groups present and the hue jumps: tan, navy and peach slivers; Orion's top-right cells with no blue filter draw dark red (`scratchpad/task13/orion-4-settled.png`). Masking to the filters' intersection was priced and rejected: it turns every sliver into a hole and drops whole cells.
 
-**Files:** `services/mosaicOverlay/shaders/{resolve.wgsl,output.wgsl,overlayShaders.constants.ts}`, `shaders/blur/chroma.wgsl`, `gpu/{chromaPasses,frameLoop,outputBindGroup}.ts`, `mosaicOverlay.constants.ts`, `utils/frame/frame.constants.ts`, `tools/gpuCheck/page/checks/frame/{chromaCheck,chromaCheck.constants}.ts`, `tools/gpuCheck/@types/ChromaCase.ts`.
+**Files:** `services/mosaicOverlay/shaders/{resolve.wgsl,output.wgsl,overlayShaders.constants.ts}`, `shaders/blur/chroma.wgsl`, `gpu/{chromaPasses,frameLoop,outputBindGroup}.ts`, `mosaicOverlay.constants.ts`, `utils/display/frame/frame.constants.ts`, `tools/gpuCheck/page/checks/frame/{chromaCheck,chromaCheck.constants}.ts`, `tools/gpuCheck/@types/ChromaCase.ts`.
 
 **Contract:**
 ```ts
@@ -366,7 +367,7 @@ export const COVERAGE_FULL = 0.99;
 
 ### Task 13: Background planes are measured · review: yes
 
-**Files:** `@types/mosaic/BackgroundPlane.ts` (create), `utils/seams/backgroundPlanes.ts` (create), `utils/seams/seams.constants.ts`, `store/mosaic/{actions,mosaicSlice,mosaic.constants,mosaicSaga.constants}.ts`, `@types/store/MosaicState.ts`, `store/mosaic/measureSaga/measureBatchSaga.ts`, tests `tests/seams/backgroundPlanes.test.ts` (create), `tests/sagas/measureSaga.test.ts`.
+**Files:** `@types/mosaic/BackgroundPlane.ts` (create), `utils/seams/backgroundPlanes.ts` (create), `utils/seams/seams.constants.ts`, `store/mosaic/{actions,mosaicSlice,mosaic.constants,mosaicSaga.constants}.ts`, `@types/store/MosaicState.ts`, `store/mosaic/measureSaga/measureBatchSaga.ts`, tests `tests/levels/seams/backgroundPlanes.test.ts` (create), `tests/sagas/measureSaga.test.ts`.
 
 **Contract:**
 ```ts
@@ -398,7 +399,7 @@ export const planesMeasured: ActionCreatorWithPayload<Record<FilterId, Backgroun
 
 ### Task 14: The gradient step subtracts the planes · review: yes
 
-**Files:** `packages/shared/src/@types/processingRecipe/steps/input/GradientStep.ts` (create), `StepParams.ts`, `processingRecipes/steps/input/gradientStep.constants.ts` (create), `processingRecipes/processingRecipes.constants.ts`, `@types/display/MosaicDisplay.ts`, `utils/display/mosaicDisplay.ts`, `store/@global/selectors/selectMosaicDisplay.ts`, `services/mosaicOverlay/utils/drawBackground.ts`, `processingRecipes/presets/nasa-fornax-a.json`, tests `tests/overlay/drawBackground.test.ts`, `tools/gpuCheck/page/checks/accumulate/backgroundCheck.ts` (create), `tools/gpuCheck/@types/BackgroundCase.ts` (create), `gpuCheck.constants.ts`, `tools/seamCheck/{seamCheck.constants.ts,@types/SeamMode.ts,page/seamPage.ts}`.
+**Files:** `packages/shared/src/@types/processingRecipe/steps/input/GradientStep.ts` (create), `StepParams.ts`, `processingRecipes/steps/input/gradientStep.constants.ts` (create), `processingRecipes/processingRecipes.constants.ts`, `@types/mosaic/display/MosaicDisplay.ts`, `utils/display/mosaicDisplay.ts`, `store/@global/selectors/selectMosaicDisplay.ts`, `services/mosaicOverlay/utils/drawBackground.ts`, `processingRecipes/presets/nasa-fornax-a.json`, tests `tests/overlay/drawBackground.test.ts`, `tools/gpuCheck/page/checks/accumulate/backgroundCheck.ts` (create), `tools/gpuCheck/@types/BackgroundCase.ts` (create), `gpuCheck.constants.ts`, `tools/seamCheck/{seamCheck.constants.ts,@types/SeamMode.ts,page/seamPage.ts}`.
 
 **Contract:**
 ```ts

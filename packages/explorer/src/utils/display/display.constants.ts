@@ -1,7 +1,7 @@
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
-import type { SaturationStep } from '@roman-explorer/shared/@types/processingRecipe/steps/SaturationStep';
-import type { ToneStep } from '@roman-explorer/shared/@types/processingRecipe/steps/ToneStep';
-import { IDENTITY_CURVE } from '../../processingRecipes/steps/toneStep.constants';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/LocalContrastStep';
+import type { SaturationStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/SaturationStep';
+import type { ToneStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/ToneStep';
+import { IDENTITY_CURVE } from '../../processingRecipes/steps/finish/toneStep.constants';
 
 /**
  * Placeholders for a filter with no pooled stats yet. Its layer is not `measured`, so it draws nothing (`planDraws`):
@@ -32,19 +32,8 @@ export const LOCAL_CONTRAST_IDENTITY: LocalContrastStep = {
     knee: 0.25,
     detail: 1,
 };
-/** The base view's pixel is at most σ / LOCAL_CONTRAST_TAPS, so the Gaussian spans enough taps to stay smooth... */
-export const LOCAL_CONTRAST_TAPS = 4;
-/** ...and at least LOCAL_CONTRAST_MIN_PX screen pixels, so the base never costs more than a quarter of the screen. */
-export const LOCAL_CONTRAST_MIN_PX = 2;
-/** The base view extends this many σ past every screen edge, and the blur reaches as far: an edge pixel's base is
- * real sky, never a clamp. */
-export const LOCAL_CONTRAST_PAD_SIGMAS = 3;
-/** The base view's size rounds up to a multiple of this many base pixels, so its targets are rebuilt once every few
- * dozen zoom frames rather than on each one; the pad grows by at most half of it per side. */
-export const LOCAL_CONTRAST_SIZE_STEP = 64;
 /** Display luma floor before log2: below 8-bit sRGB's first step (3e-4 linear), so every shown level keeps its log. */
 export const LOCAL_CONTRAST_FLOOR = 1e-4;
-export const ARCSEC_PER_DEG = 3600;
 /** Balance's sky anchor is each filter's pooled median, whatever `normalise.low` sets the sky's level to. */
 export const ANCHOR_SKY_PERCENT = 50;
 /** A channel whose white and sky anchors differ by less (display-linear) has no signal to balance and stays as it is:

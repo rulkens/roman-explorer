@@ -1,5 +1,5 @@
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
-import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../@types/mosaic/display/MosaicDisplay';
 import type { RootState } from '../../../@types/store/RootState';
 import { mosaicDisplay } from '../../../utils/display/mosaicDisplay';
 import { selectMosaic } from '../../mosaic/selectors';

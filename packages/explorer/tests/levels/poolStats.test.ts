@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { poolStats } from '../../src/utils/levels/poolStats';
-import { manifestAt } from './seams.helpers';
+import { manifestAt } from './seams/seams.helpers';
 
 // An edge-of-footprint coadd can have no finite pixel at level 2; a percentile of its histogram throws.
 test('an all-zero histogram adds its σ but never enters stats', () => {

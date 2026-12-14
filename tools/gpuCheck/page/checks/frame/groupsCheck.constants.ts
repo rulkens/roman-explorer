@@ -1,4 +1,4 @@
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { GroupsCase } from '../../../@types/GroupsCase';
 import type { LuminanceCase } from '../../../@types/LuminanceCase';
 import { CHECK_DISPLAY } from '../../../gpuCheck.constants';

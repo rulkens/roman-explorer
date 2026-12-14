@@ -1,4 +1,4 @@
-import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../@types/mosaic/display/MosaicDisplay';
 import type { OverlayDraw } from '../@types/OverlayDraw';
 import type { PackedDisplay } from '../@types/PackedDisplay';
 import {

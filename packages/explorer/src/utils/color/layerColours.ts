@@ -1,6 +1,6 @@
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { ColourStep } from '@roman-explorer/shared/@types/processingRecipe/steps/ColourStep';
+import type { ColourStep } from '@roman-explorer/shared/@types/processingRecipe/steps/colour/ColourStep';
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { mixColors } from './mixColors';
 

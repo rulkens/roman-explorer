@@ -1,5 +1,5 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { OverlayView } from '../../packages/explorer/src/@types/overlay/OverlayView';
 import type { OverlayDraw } from '../../packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw';
 import type { ResolveCase } from './@types/ResolveCase';

@@ -1,7 +1,7 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/LocalContrastStep';
 import { buffers, channel } from 'redux-saga';
 import type { Channel } from 'redux-saga';
 import { call, fork, put, race, select, take } from 'redux-saga/effects';

@@ -1,5 +1,5 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { ColourStep } from '@roman-explorer/shared/@types/processingRecipe/steps/ColourStep';
+import type { ColourStep } from '@roman-explorer/shared/@types/processingRecipe/steps/colour/ColourStep';
 import { describe, expect, it } from 'vitest';
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { layerColours } from '../../src/utils/color/layerColours';

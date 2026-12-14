@@ -1,4 +1,4 @@
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/LocalContrastStep';
 
 /**
  * One pass of the seam check, a processing recipe setup every boundary must survive.
