@@ -6,7 +6,6 @@
  * Order: `build-previews`, then `build-index`, then `npm run seed`: the seed records only what is on disk.
  * After a LEVEL_MANIFEST_VERSION bump, run all three again: older sets read as absent until rebuilt.
  */
-import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import type { Shard } from './@types/skycells/Shard';
 import type { BuildLogger } from './@types/devServer/BuildLogger';
@@ -14,8 +13,9 @@ import { INVENTORY, REGIONS } from './buildIndex.constants';
 import { buildCoaddLevels } from './devServer/levels/buildCoaddLevels';
 import { createHttpRangeReader } from './devServer/levels/httpRangeReader';
 import { createLimiter } from './devServer/levels/createLimiter';
-import { BUILD_LIMIT, GIT_COMMON_DIR_ARGS } from './devServer/levels/levels.constants';
-import { levelsCacheRoot } from './devServer/levels/levelsCacheRoot';
+import { BUILD_LIMIT } from './devServer/levels/levels.constants';
+import { gitCommonDir } from './devServer/levels/cache/gitCommonDir';
+import { levelsCacheRoot } from './devServer/levels/cache/levelsCacheRoot';
 import { createLevelStore } from './devServer/levels/levelStore';
 import { readInventory } from './readInventory';
 import { PREVIEW_FINEST_LEVEL } from './utils/levels/levels.constants';
@@ -43,7 +43,7 @@ if (unknown.length) {
 }
 const wanted = new Set(asked.length ? asked : regions.map((region) => region.name));
 
-const root = levelsCacheRoot(execFileSync('git', GIT_COMMON_DIR_ARGS, { encoding: 'utf8' }).trim());
+const root = levelsCacheRoot(gitCommonDir());
 const store = createLevelStore(root);
 // The store, not D1, is the record of which pairs are done: the seed copies it from here.
 const previewed = await store.coaddsWithLevel(PREVIEW_FINEST_LEVEL);
