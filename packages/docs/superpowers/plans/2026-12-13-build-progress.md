@@ -23,7 +23,7 @@
 
 ```
 packages/data/src/
-  @types/levels/{BuildStage,BuildPhase,CoaddBuild}.ts                      (new)
+  @types/levels/build/{BuildStage,BuildPhase,CoaddBuild}.ts                (new)
   @types/devServer/{BuildBoard,BuildReporter}.ts                           (new)
   @types/devServer/{RangeReader,LevelRoute}.ts                             (modify)
   devServer/levels/levels.constants.ts                                     (modify: BUILD_STAGES, progress constants)
@@ -32,21 +32,26 @@ packages/data/src/
 packages/shared/src/components/common/
   CompactInfoTip/{CompactInfoTip.tsx,CompactInfoTip.module.css}            (modify)
   ProgressRing/{ProgressRing.tsx,ProgressRing.module.css}                  (new)
+@types/progress/ProgressStatus.ts                                          (new)
 packages/explorer/src/
   processingRecipes/processingRecipes.constants.ts                         (modify: PREP_ROWS → PREP_LABELS)
   components/processingRecipe/StepRow/StepRow.tsx                          (modify)
   components/processingRecipe/StepEditor/StepEditor.tsx                    (modify)
+  components/processingRecipe/PrepRing/PrepRing.tsx                        (new: ring + tip + name)
   components/containers/StepEditorContainer.tsx                            (modify)
   components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts              (modify: Drawing)
   @types/levels/build/{BuildProgressSource,PrepStageProgress}.ts           (new)
-  @types/store/{BuildsState,SagaContext,RootState}.ts                      (new / modify)
+  @types/store/{BuildsState,SagaContext}.ts                                (new / modify)
+  @types/levels/LevelSource.ts                                             (modify)
+  store/mosaic/mosaicSaga/utils/nextRequests.constants.ts                  (modify)
   services/buildProgressSource/{buildProgressSource.ts,buildProgressSource.constants.ts} (new)
   services/levelSource/levelSource.ts                                      (modify)
-  store/builds/{buildsSlice,actions,selectors}.ts                          (new)
+  store/builds/{buildsSlice,actions,selectors,builds.constants}.ts                          (new)
   store/builds/followBuildsSaga.ts                                         (new)
   store/mosaic/mosaicSaga/showPlanSaga.ts                                  (modify)
   store/store.ts                                                           (modify)
-  utils/levels/{stageFraction,prepStages,prepTipText}.ts                   (new)
+  utils/levels/{stageFraction,prepStages}.ts                               (new)
+  utils/levels/build/{prepTipText,prepTipText.constants}.ts                (new; utils/levels is at the folder limit)
   utils/mosaic/planCoadds.ts                                               (new)
 ```
 
@@ -56,7 +61,7 @@ packages/explorer/src/
 
 ### Task 1: Prep stages become shared data
 
-**Files:** `packages/data/src/@types/levels/BuildStage.ts` (create), `packages/data/src/devServer/levels/levels.constants.ts` (modify), `packages/explorer/src/processingRecipes/processingRecipes.constants.ts` (modify), `packages/explorer/src/components/processingRecipe/StepEditor/StepEditor.tsx` (modify)
+**Files:** `packages/data/src/@types/levels/build/BuildStage.ts` (create), `packages/data/src/devServer/levels/levels.constants.ts` (modify), `packages/explorer/src/processingRecipes/processingRecipes.constants.ts` (modify), `packages/explorer/src/components/processingRecipe/StepEditor/StepEditor.tsx` (modify)
 
 **Contract:**
 ```ts
@@ -71,7 +76,7 @@ export const PREP_LABELS: Record<BuildStage, string> = { source: 'Source', verif
 
 ### Task 2: One build board replaces `failures` · review: yes
 
-**Files:** `packages/data/src/@types/levels/{BuildPhase,CoaddBuild}.ts` (create), `packages/data/src/@types/devServer/BuildBoard.ts` (create), `packages/data/src/devServer/levels/buildBoard.ts` (create), `packages/data/src/devServer/levels/levelsPlugin.ts` (modify), `packages/data/src/devServer/levels/buildQueue.ts` (modify if the running signal needs a hook), `packages/data/tests/devServer/buildBoard.test.ts` (create)
+**Files:** `packages/data/src/@types/levels/build/{BuildPhase,CoaddBuild}.ts` (create), `packages/data/src/@types/devServer/BuildBoard.ts` (create), `packages/data/src/devServer/levels/buildBoard.ts` (create), `packages/data/src/devServer/levels/levelsPlugin.ts` (modify), `packages/data/src/devServer/levels/buildQueue.ts` (modify if the running signal needs a hook), `packages/data/tests/devServer/buildBoard.test.ts` (create)
 
 **Contract:**
 ```ts
@@ -110,8 +115,8 @@ export type BuildBoard = {
 **Contract:** the slot props become a union, so a row has the switch or caller content, never both:
 ```ts
 type StepRowLead =
-    | { readonly onEnable: (on: boolean) => void; readonly enableNote?: string | null; readonly lead?: never }
-    | { readonly lead?: ReactNode; readonly onEnable?: never; readonly enableNote?: never };
+    | { readonly onEnable: (on: boolean) => void; readonly lead?: never }
+    | { readonly lead?: ReactNode; readonly onEnable?: never };
 export type StepRowProps = StepRowLead & { /* label, enabled, open, idleNote, onToggle, reset…, children: unchanged */ };
 ```
 Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
@@ -124,7 +129,7 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 **Files:** `packages/shared/src/components/common/CompactInfoTip/CompactInfoTip.tsx` (modify), `CompactInfoTip.module.css` (modify)
 
-**Behaviour:** the tip is a `popover="manual"` element shown on the wrapper's pointer enter / focus-in and hidden on leave / focus-out / Escape, positioned with CSS anchor positioning (a per-instance `anchor-name` from `useId` as a `--*` custom property; `position-area` from `placement`/`align`; `position-try-fallbacks: flip-block`). Same look and props. Pattern to follow: `packages/explorer/src/components/FilterChart/FilterColourMenu/FilterColourMenu.module.css` (anchor) and skymap's `src/components/InfoTip/InfoTip.module.css` (fallback cells, `@starting-style` fade).
+**Behaviour:** the tip is a `popover="manual"` element shown on the wrapper's pointer enter / focus-in and hidden on leave / focus-out / Escape, a hovered tip also closes on Escape wherever focus is (a capture-phase document listener while open), positioned with CSS anchor positioning (a per-instance `anchor-name` from `useId` as a `--*` custom property; `anchor()` insets from `placement`/`align`, `justify-self: anchor-center` for centre; `position-try-fallbacks: flip-block`). Same look and props. Pattern to follow: `packages/explorer/src/components/FilterChart/FilterColourMenu/FilterColourMenu.module.css` (anchor) and skymap's `src/components/InfoTip/InfoTip.module.css` (fallback cells, `@starting-style` fade).
 
 - [ ] No unit test (no DOM env). In the browser: Slider's value tip looks as before; a tip on a control at the top edge of a scrolled `PanelContent` is not clipped. Screenshot both.
 - [x] Commit.
@@ -181,7 +186,7 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 ### Task 8: Client progress source
 
-**Files:** `packages/explorer/src/@types/levels/BuildProgressSource.ts` (create), `packages/explorer/src/services/buildProgressSource/buildProgressSource.ts` (+ `.constants.ts`) (create), `packages/explorer/src/@types/store/SagaContext.ts` (modify), `packages/explorer/src/store/store.ts` (modify)
+**Files:** `packages/explorer/src/@types/levels/build/BuildProgressSource.ts` (create), `packages/explorer/src/services/buildProgressSource/buildProgressSource.ts` (+ `.constants.ts`) (create), `packages/explorer/src/@types/store/SagaContext.ts` (modify), `packages/explorer/src/store/store.ts` (modify)
 
 **Contract:**
 ```ts
@@ -197,17 +202,18 @@ One `EventSource` per `subscribe`; `whenSettled` resolves on a `done`/`failed` e
 
 ### Task 9: `builds` slice and the stage sums · review: yes
 
-**Files:** `packages/explorer/src/@types/store/BuildsState.ts`, `@types/levels/build/PrepStageProgress.ts`, `store/builds/{buildsSlice,actions,selectors,builds.constants}.ts`, `utils/levels/{stageFraction,prepStages}.ts`, `utils/mosaic/planCoadds.ts` (create); `store/store.ts` (modify; `RootState` is inferred from it); tests `packages/explorer/tests/levels/build/{stageFraction,prepStages}.test.ts`, `tests/mosaic/planCoadds.test.ts` (create); `tests/levels/levelSource.test.ts` moves to `tests/services/` (folder-size limit)
+**Files:** `packages/explorer/src/@types/store/BuildsState.ts`, `@types/levels/build/PrepStageProgress.ts`, `store/builds/{buildsSlice,actions,selectors,builds.constants}.ts`, `utils/levels/{stageFraction,prepStages}.ts`, `utils/mosaic/planCoadds.ts` (create); `store/store.ts` (modify; `RootState` is inferred from it, so untouched); tests `packages/explorer/tests/levels/build/{stageFraction,prepStages}.test.ts`, `tests/mosaic/planCoadds.test.ts` (create); `tests/levels/levelSource.test.ts` moves to `tests/services/` (folder-size limit)
 
 **Contract:**
 ```ts
 export type BuildsState = Record<string, CoaddBuild>; // keys: the watched coadds
 // actions: buildsWatched(fileSetNames: string[]) → keeps the entry of a name still watched, an idle entry for a new one, drops the rest; buildArrived(CoaddBuild) → replaces one entry, ignored if not watched
 export type PrepStageProgress = {
-    stage: BuildStage; fraction: number; status: 'pending' | 'running' | 'done' | 'failed';
+    stage: BuildStage; fraction: number; status: ProgressStatus;
     coaddsPast: number; coaddsTotal: number; read: number; total: number;
     sizesKnown: boolean; // every build done or with total > 0 (a cached coadd is done with total 0)
-    reason: string | null;
+    coaddsFailed: number; // builds that failed at this stage (stage null counts as source)
+    reason: string | null; // the first failure's
 };
 export function stageFraction(build: CoaddBuild, stage: BuildStage): number;
 export function prepStages(builds: CoaddBuild[]): PrepStageProgress[] | null; // null for []
@@ -252,20 +258,21 @@ export const selectPrepStages: (state: RootState) => PrepStageProgress[] | null;
 ```ts
 export type ProgressRingProps = {
     readonly fraction: number; // 0–1
-    readonly status: 'pending' | 'running' | 'done' | 'failed';
+    readonly status: ProgressStatus; // shared/@types/progress/ProgressStatus: 'pending' | 'running' | 'done' | 'failed'
+    readonly name: string;     // aria-label: what is progressing, e.g. the step's label
     readonly label: string;    // aria-valuetext, e.g. the tooltip text
 };
 ```
-**Look and behaviour:** SVG track + arc, as tall as the step switch; the arc's `stroke-dashoffset` reads `--progress` (set via `style` as a custom property) and transitions over `--duration-base`, none under `prefers-reduced-motion`. `done`: arc replaced by a small check in `--color-status-good`, faded in. `failed`: "!" in `--color-status-bad`. `pending`: track only. `role="progressbar"`, `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow={Math.round(fraction * 100)}`, `aria-valuetext={label}`, `tabIndex={0}`, visible `:focus-visible` ring. Tokens only.
+**Look and behaviour:** SVG track + arc, 16 px (the switch's height), its hover and tap target grown to 24 px; the arc's `stroke-dashoffset` reads `--progress` (set via `style` as a custom property) and transitions over `--duration-base`, none under `prefers-reduced-motion`. `done`: arc replaced by a small check in `--color-status-good`, faded in. `failed`: "!" in `--color-status-bad`. `pending`: track only. `role="progressbar"`, `aria-label={name}`, `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow={Math.round(fraction * 100)}`, `aria-valuetext={label}`, `tabIndex={0}`, visible `:focus-visible` ring. Tokens only.
 
 - [ ] No unit test (presentational, no DOM env); checked in Task 14.
 - [x] Commit.
 
 ### Task 13: Rings in the Prepare rows; footer copy
 
-**Files:** `packages/explorer/src/utils/levels/prepTipText.ts` (create), `packages/explorer/tests/levels/build/prepTipText.test.ts` (create), `components/processingRecipe/StepEditor/StepEditor.tsx` (modify), `components/containers/StepEditorContainer.tsx` (modify), `components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts` (modify)
+**Files:** `packages/explorer/src/utils/levels/build/{prepTipText,prepTipText.constants}.ts` (create), `packages/explorer/tests/levels/build/prepTipText.test.ts` (create), `components/processingRecipe/PrepRing/PrepRing.tsx` (create), `components/processingRecipe/StepEditor/StepEditor.tsx` (modify), `components/containers/StepEditorContainer.tsx` (modify), `components/AreaPanel/MosaicStatus/MosaicStatus.constants.ts` (modify)
 
-**Contract:** `prepTipText(p: PrepStageProgress): string`; StepEditor prop `prepStages: PrepStageProgress[] | null` (container: `useAppSelector(selectPrepStages)`); each prep row gets `lead={<CompactInfoTip label={text}><ProgressRing … label={text} /></CompactInfoTip>}` when non-null, nothing otherwise.
+**Contract:** `prepTipText(p: PrepStageProgress): string`; StepEditor prop `prepStages: PrepStageProgress[] | null` (container: `useAppSelector(selectPrepStages)`); each prep row gets `lead={<PrepRing progress name={PREP_LABELS[stage]} />}` when non-null, nothing otherwise. `PrepRing` builds the text once and renders a `CompactInfoTip` (`align="start"`) around a `ProgressRing`.
 
 **Tip text (hand-checked in tests; MB = bytes / 1e6, one decimal under 10, else whole):**
 - source, all totals known: `120 of 340 MB · 3 of 12 coadds`
