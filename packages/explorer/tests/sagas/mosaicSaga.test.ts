@@ -12,7 +12,7 @@ import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import { buildsWatched } from '../../src/store/builds/actions';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
-import { mosaicCapped } from '../../src/store/mosaic/actions';
+import { mosaicCapped, mosaicCleared } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { MAX_MOSAIC_SKYCELLS } from '../../src/utils/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
@@ -239,6 +239,21 @@ test('Retry restarts an unchanged plan that left tiles failed, a cache merge doe
 
     await select();
     expect(levelSource.manifest).toHaveBeenCalledTimes(2);
+    task.cancel();
+});
+
+test('with nothing selected, or the selection cleared, no level is asked for and no build watched', async () => {
+    const { task, levelSource, actions, select } = start([]);
+    await select();
+    expect(actions).toEqual([]);
+    selected.cells = cellsOf(17);
+    await select();
+    selected.cells = [];
+    vi.mocked(levelSource.manifest).mockClear();
+    await select();
+    expect(levelSource.manifest).not.toHaveBeenCalled();
+    expect(actions.at(-1)).toEqual(mosaicCleared());
+    expect(actions).toContainEqual(buildsWatched([]));
     task.cancel();
 });
 
