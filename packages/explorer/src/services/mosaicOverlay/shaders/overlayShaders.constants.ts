@@ -55,20 +55,20 @@ import {
     SAT_FULL_PX,
     SCREEN_MAX,
 } from '../mosaicOverlay.constants';
-import accumulate from './accumulate.wgsl?raw';
-import anchor from './anchor.wgsl?raw';
-import blur from './blur/blur.wgsl?raw';
-import chroma from './blur/chroma.wgsl?raw';
-import contrast from './blur/contrast.wgsl?raw';
-import texelTap from './blur/texelTap.wgsl?raw';
-import composite from './composite.wgsl?raw';
-import finish from './finish.wgsl?raw';
-import fullscreen from './fullscreen.wgsl?raw';
-import output from './output.wgsl?raw';
-import pixel from './pixel.wgsl?raw';
-import projection from './projection.wgsl?raw';
-import resolve from './resolve.wgsl?raw';
-import sampling from './sampling.wgsl?raw';
+import accumulate from './accumulate.wesl?raw';
+import anchor from './anchor.wesl?raw';
+import blur from './blur/blur.wesl?raw';
+import chroma from './blur/chroma.wesl?raw';
+import contrast from './blur/contrast.wesl?raw';
+import texelTap from './blur/texelTap.wesl?raw';
+import composite from './composite.wesl?raw';
+import finish from './finish.wesl?raw';
+import fullscreen from './fullscreen.wesl?raw';
+import output from './output.wesl?raw';
+import pixel from './pixel.wesl?raw';
+import projection from './lib/projection.wesl?raw';
+import resolve from './resolve.wesl?raw';
+import sampling from './lib/sampling.wesl?raw';
 
 // The passes share the pixel math and its structs, so every module carries it with the names it reads: WGSL
 // resolves every identifier in every function, called or not.

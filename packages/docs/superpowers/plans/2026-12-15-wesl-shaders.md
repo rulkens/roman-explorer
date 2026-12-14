@@ -217,7 +217,7 @@ The CLAUDE.md line goes in "Project conventions":
 
 **Behaviour:** contents byte-identical. Still `?raw`, still concatenated. This commit exists so `git log --follow` survives the splits in Tasks 5–6.
 
-- [ ] Rename; fix the `?raw` specifiers. Gates. Commit.
+- [x] Rename; fix the `?raw` specifiers. Gates. Commit.
 
 ### Task 5: Reshape under `?raw` · review: yes
 

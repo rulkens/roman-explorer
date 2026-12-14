@@ -11,7 +11,7 @@ import { DEG } from '@roman-explorer/data/skycells.constants';
 import { fetchSkycells } from '../../../../../packages/explorer/src/api/fetchSkycells';
 import { createShaderModuleWithDevLog } from '@roman-explorer/shared/services/gpu/shaderCompileLogger';
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import projection from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/projection.wgsl?raw';
+import projection from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/lib/projection.wesl?raw';
 import { packView } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
 import { meshFromSkyVectors } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/meshFromSkyVectors';
 import { viewAnchor } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewAnchor';
@@ -32,7 +32,7 @@ import {
     PROJECTION_TOLERANCE_PX,
 } from '../../../gpuCheck.constants';
 import { gpuBuffer } from '../../harness/gpuBuffer';
-import probe from './projectionProbe.wgsl?raw';
+import probe from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/probes/projectionProbe.wesl?raw';
 
 /** skyToClip of each corner record (anchor, offset) under `view`; returns clip xy pairs. */
 async function projectOnGpu(

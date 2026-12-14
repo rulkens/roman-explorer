@@ -10,7 +10,7 @@ import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initG
 import { ACCUMULATE_WGSL } from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { gpuBuffer } from '../../harness/gpuBuffer';
-import probe from './satSeamProbe.wgsl?raw';
+import probe from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/probes/satSeamProbe.wesl?raw';
 import {
     SEAM_CHUNK_SIZE,
     SEAM_EXPECTED,
