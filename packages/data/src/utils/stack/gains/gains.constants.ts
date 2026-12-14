@@ -5,3 +5,12 @@ import type { DetectorGains } from '../../../@types/gains/DetectorGains';
 export const DETECTOR_GAINS: DetectorGains = table;
 /** An input file name: program (the 5 digits after `r`), detector, filter. */
 export const GAIN_MEMBER_PATTERN = /^r(\d{5})\d+_\d+_(wfi\d+)_(f\d+)_cal\.asdf$/i;
+
+/** Bin edges (MJy/sr) on a pair's sample mean (a+b)/2: the lever arm the ratio is read over. First guesses. */
+export const GAIN_BIN_EDGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512];
+/** A bin with fewer samples is dropped; its median is too noisy to weigh. */
+export const GAIN_BIN_MIN_SAMPLES = 30;
+/** Fewer bins than this give no slope, only a point. */
+export const GAIN_MIN_BINS = 3;
+/** A detector pair sharing fewer samples than this is not measured. */
+export const GAIN_MIN_SHARED = 1000;
