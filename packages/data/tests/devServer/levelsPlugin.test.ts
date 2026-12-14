@@ -328,6 +328,29 @@ test('a whole set missing a coarser level answers 500 and starts no build', asyn
     expect(counter.calls).toBe(reads);
 });
 
+test("a deeper level of a stacked preview builds from the plan's visits, reading each one", async () => {
+    const donor = { program: 1083, fileSetName: 'r01083_p_v04003001006001_142p27x59y40_f158' };
+    const inner = fakeReader(syntheticAsdf(1), [[donor, syntheticAsdf(3)]]);
+    const urls = new Set<string>();
+    const reader: RangeReader = {
+        size: (url) => (urls.add(url), inner.size(url)),
+        read: inner.read,
+    };
+    const { root, origin } = await serveLevels(
+        reader,
+        new Map([[coadd.fileSetName, [coadd, donor]]]),
+    );
+    const quiet = { info() {}, warn() {} };
+    await buildCoaddLevels([coadd, donor], reader, createLevelStore(root), quiet, silentReport, 3);
+    urls.clear();
+
+    expect((await fetch(`${origin}${base}/0/0_0`)).status).toBe(202);
+    await until(async () => (await fetch(`${origin}${base}/0/0_0`)).status === 200);
+    expect(urls).toEqual(new Set([coaddUrl(coadd), coaddUrl(donor)]));
+    const manifest = await (await fetch(`${origin}${base}/manifest.json`)).json();
+    expect(manifest.visits).toEqual([coadd.fileSetName, donor.fileSetName]);
+});
+
 test('a stale stacked set rebuilds from the visit rule, not from its coadd alone', async () => {
     const donor = { program: 1083, fileSetName: 'r01083_p_v04003001006001_142p27x59y40_f158' };
     const reader = fakeReader(syntheticAsdf(1), [[donor, syntheticAsdf(3)]]);

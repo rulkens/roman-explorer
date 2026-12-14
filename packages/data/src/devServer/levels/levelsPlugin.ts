@@ -8,6 +8,8 @@ import type { LevelsPluginOptions } from '../../@types/devServer/LevelsPluginOpt
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 import { buildFinestLevel } from '../../utils/levels/buildFinestLevel';
+import { createVisitPlanner } from '../visits/createVisitPlanner';
+import { inventoryVisits } from '../visits/inventoryVisits';
 import { buildCoaddLevels } from './buildCoaddLevels';
 import { createBuildBoard } from './buildBoard';
 import { cacheBytes } from './cache/cacheBytes';
@@ -16,8 +18,6 @@ import { levelsCacheRoot } from './cache/levelsCacheRoot';
 import { createBuildQueue } from './buildQueue';
 import { createLimiter } from './createLimiter';
 import { createHttpRangeReader } from './httpRangeReader';
-import { createVisitPlanner } from '../visits/createVisitPlanner';
-import { inventoryVisits } from '../visits/inventoryVisits';
 import { parseLevelRoute } from './levelRoutes';
 import { progressRoute } from './progressRoute';
 import {

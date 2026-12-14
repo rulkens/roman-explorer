@@ -1,8 +1,8 @@
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 
 /**
- * A coadd's planned visits, which a build takes instead of its cached manifest's: a set made stale by
- * a build-field change reads as absent, and would rebuild from its coadd alone. The plan is read once,
+ * A coadd's visits as its region's rule plans them: the one source of a build's visits, because a cached
+ * manifest's list is gone once a build-field change makes the set read as absent. The plan is read once,
  * on the first ask (~2 s on the full inventory); a failed read is dropped so the next ask retries.
  */
 export function createVisitPlanner(
