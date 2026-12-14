@@ -8,7 +8,7 @@ import {
 /**
  * The anchor target every view's resolve binds, and `passOver(records)`, the anchor pass over packDisplay's anchors,
  * or null when there are none (balance off: the resolve's balanceOn 0 leaves the target unread). Shared by the frame
- * loop and gpu-check, as `encodeFrame` is.
+ * renderer and gpu-check, as `encodeFrame` is.
  */
 export function createAnchorPass(
     device: GPUDevice,

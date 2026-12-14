@@ -10,7 +10,7 @@ import {
 } from '../mosaicOverlay.constants';
 
 /** One view's targets at `size` (device px) and the composite and resolve groups over them, the resolve's reading the
- * frame's one `anchors` target too; the frame loop owns them. */
+ * frame's one `anchors` target too; the frame renderer owns them. */
 export function viewTargets(
     device: GPUDevice,
     composite: GPURenderPipeline,

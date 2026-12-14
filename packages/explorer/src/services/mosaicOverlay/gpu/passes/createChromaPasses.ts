@@ -13,7 +13,7 @@ import { fullscreenPass } from './fullscreenPass';
  * A chroma blur over a screen's display target, its texels weighed by the luminance target's saturation (spec C5,
  * C14): its row (the output binds it beside `target`) and four passes (`chromaPipelines`): the f × f box across into
  * a ⌈W/f⌉ × H strip and down into `target`, the blur across into a second texture and down back into `target`, rebuilt
- * when the screen's targets or the frame's size change. The frame loop and gpu-check run `passes` only while σ > 0.
+ * when the screen's targets or the frame's size change. The frame renderer runs `passes` only while σ > 0.
  * Starts on `screen` at 1 × 1, so `target` always exists.
  */
 export function createChromaPasses(

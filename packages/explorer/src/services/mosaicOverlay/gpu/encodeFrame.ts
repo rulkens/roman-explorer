@@ -19,7 +19,7 @@ const attach = (
 });
 
 /**
- * A frame's pass sequence, shared by the frame loop and gpu-check so the check proves this order, not a copy of it.
+ * A frame's pass sequence, shared by the frame renderer and gpu-check so the check proves this order, not a copy of it.
  * The anchor pass when balance is on; clears the composite pair, the luminance target and the weakest SNR (to the
  * cap); per colour group with sources, sums them into the group target (cleared) and their luminance-weighted
  * samples into the luminance target (loaded), then composites the group target into the pair (the group's record at

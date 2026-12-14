@@ -4,7 +4,7 @@
  * r the normalised sample, g 1 where it is finite (the composite averages and discards by it). The chunk is f16,
  * which holds every texel here exactly.
  */
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import { accumulatePipeline } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { accumulateOnce } from '../../harness/accumulateOnce';
@@ -84,7 +84,7 @@ function sampleResult(name: string, rows: Float32Array, values: number[]): GpuCh
 
 /** The three checks; a WGSL compile or validation error fails all with its message. */
 export async function nanBilinearCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipeline = accumulatePipeline(device, { format: 'rgba32float' });
     const mixed = await accumulateChunk(device, pipeline, NAN_BILINEAR_TEXTURE);

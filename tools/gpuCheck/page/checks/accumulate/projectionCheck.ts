@@ -10,7 +10,7 @@ import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 import { DEG } from '@roman-explorer/data/skycells.constants';
 import { fetchSkycells } from '../../../../../packages/explorer/src/api/fetchSkycells';
 import { createShaderModuleWithDevLog } from '@roman-explorer/shared/services/gpu/shaderCompileLogger';
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import { packView } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
 import { meshFromSkyVectors } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/meshFromSkyVectors';
 import { viewAnchor } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewAnchor';
@@ -114,7 +114,7 @@ export async function projectionCheck(): Promise<GpuCheckResult[]> {
     await A.init;
     const aladin = A.aladin(sky, { projection: SKY_PROJECTION, log: false });
     const host = makeOverlayHost(aladin);
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipeline = device.createComputePipeline({
         label: 'gpucheck-projection-pipeline',

@@ -19,7 +19,7 @@ import { devicePx } from './devicePx';
  */
 export function contrastFrame(view: OverlayView, radiusArcsec: number): ContrastFrame {
     const { centre, rotationDeg, fovDeg, size } = view;
-    // The canvas frameLoop sizes, whose pixels the output pass's fragment coordinates count.
+    // The frame's target (the live canvas), whose pixels the output pass's fragment coordinates count.
     const [width, height] = devicePx(view);
     const halfWidth = 2 * Math.SQRT2 * Math.sin((fovDeg * DEG) / 8);
     // skyToClip scales y by the CSS aspect.

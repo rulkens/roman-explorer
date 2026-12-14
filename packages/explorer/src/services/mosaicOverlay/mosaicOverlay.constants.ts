@@ -4,7 +4,6 @@ import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { StretchStep } from '@roman-explorer/shared/@types/processingRecipe/steps/input/StretchStep';
 import type { MosaicDisplay } from '../../@types/mosaic/display/MosaicDisplay';
 import type { ClipSide } from '../../@types/overlay/histogram/ClipSide';
-import type { OverlayScene } from '../../@types/overlay/OverlayScene';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
 import { HISTOGRAM_LEVELS } from '../../utils/mosaic/histogram/histogram.constants';
 
@@ -120,14 +119,3 @@ export const MESH_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
 ];
 /** The fullscreen passes' triangle (anchor, composite, resolve, blur, output). */
 export const FULLSCREEN_VERTICES = 3;
-
-export const OVERLAY_EMPTY_SCENE: OverlayScene = { cells: [] };
-/** Until layersSaga sets the store's, which it does as the sky starts. */
-export const OVERLAY_INITIAL_OPACITY = 1;
-/** Laid over the sky where `OverlayHost.insertCanvas` puts it; input goes through to Aladin. */
-export const OVERLAY_CANVAS_STYLE: Partial<CSSStyleDeclaration> = {
-    position: 'absolute',
-    left: '0',
-    top: '0',
-    pointerEvents: 'none',
-};

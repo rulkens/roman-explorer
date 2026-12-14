@@ -1,15 +1,13 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import type { GpuContext } from '../../../@types/overlay/GpuContext';
-import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
+import type { RenderFrame } from '../../../@types/overlay/frame/RenderFrame';
 import { chromaFrame } from '../../../utils/display/frame/chromaFrame';
 import { contrastFrame } from '../../../utils/display/frame/contrastFrame';
 import { COVERAGE_FILL_ARCSEC } from '../../../utils/display/frame/frame.constants';
 import { devicePx } from '../../../utils/display/frame/devicePx';
 import { LOCAL_CONTRAST_IDENTITY } from '../../../utils/display/display.constants';
 import { frameViews } from '../../../utils/display/frame/frameViews';
-import type { DrawPlan } from '../@types/DrawPlan';
+import type { FrameDraws } from '../@types/FrameDraws';
 import type { FullscreenPass } from '../@types/FullscreenPass';
-import type { OverlayState } from '../@types/OverlayState';
 import type { SizedTargets } from '../@types/SizedTargets';
 import {
     BLUR_FRAME_BYTES,
@@ -20,15 +18,12 @@ import {
     RECORD_STRIDE_BYTES,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
-import { drawBackground } from '../utils/drawBackground';
 import { packBlurFrame } from '../utils/packBlurFrame';
 import { packDisplay } from '../utils/packDisplay';
 import { packView } from '../utils/packView';
-import { planDraws } from '../utils/planDraws';
-import { viewAnchor } from '../utils/viewAnchor';
 import { viewBasis } from '../utils/viewBasis';
 import { blurPasses } from './passes/blurPasses';
-import { createHistogramCount } from './passes/createHistogramCount';
+import type { createHistogramCount } from './passes/createHistogramCount';
 import { createAnchorPass } from './passes/createAnchorPass';
 import { createChromaPasses } from './passes/createChromaPasses';
 import { encodeFrame } from './encodeFrame';
@@ -40,40 +35,25 @@ import {
     anchorPipeline,
     chromaPipelines,
     compositePipeline,
-    histogramCountPipeline,
     localContrastPipelines,
     outputPipeline,
     resolvePipeline,
 } from './pipelines';
-import type { createHistogramReadback } from './histogramReadback';
-import type { createSceneMeshes } from './sceneMeshes';
-import type { createTextures } from './textures';
 import { viewTargets } from './viewTargets';
 
 /**
- * A requestAnimationFrame loop that reads `host.readView()` and redraws only when the view moved or `state.dirty`.
- * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
- * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here). A frame
- * draws each of `frameViews` through `encodeFrame` (the screen's, then local contrast's base view), then
- * `encodeFullscreen`'s tail: the blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the
- * coverage fill always) and the output pass. Each tick then lets `readback` recount the drawn screen, at its
- * own cadence.
+ * The overlay's one pass list, canvas-free: `render` encodes a frame onto `target` (the caller submits). Each of
+ * `frameViews` (the screen's, then local contrast's base view) goes through `encodeFrame`, then `encodeFullscreen`'s
+ * tail: the blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the coverage fill always)
+ * and the output pass. It owns the targets and buffers, resized and grown here. `outputLayout` is the output pass's
+ * group 0, which the count pass shares.
  */
-export function startFrameLoop(
-    { device, context, format, canvas }: GpuContext,
-    host: OverlayHost,
-    state: OverlayState,
-    textures: ReturnType<typeof createTextures>,
-    meshes: ReturnType<typeof createSceneMeshes>,
-    readback: ReturnType<typeof createHistogramReadback>,
-): () => void {
+export function createFrameRenderer(device: GPUDevice, format: GPUTextureFormat) {
     const accumulate = accumulatePipeline(device, GROUP_TARGET);
     const composite = compositePipeline(device);
     const resolve = resolvePipeline(device);
     const outputLayout = outputGroupLayout(device);
     const output = outputPipeline(device, format, outputLayout);
-    const countPipeline = histogramCountPipeline(device, outputLayout);
-    const count = createHistogramCount(device, countPipeline, readback.bins);
     const blurs = localContrastPipelines(device);
     const usage = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
     const uniform = (size: number, label: string) => device.createBuffer({ label, size, usage });
@@ -113,7 +93,6 @@ export function startFrameLoop(
     let outputGroup: GPUBindGroup | null = null;
     let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES, 'layer-records');
     let groupBuffer = uniform(RECORD_STRIDE_BYTES, 'group-records');
-    let drawn = '';
 
     /** View `k`'s targets at `size`, rebuilt (with what reads them) only when the size changed. */
     function resize(k: number, [width, height]: Vec2): void {
@@ -129,19 +108,12 @@ export function startFrameLoop(
         outputGroup = null;
     }
 
-    function draw(): void {
-        const view = host.readView();
-        const signature = JSON.stringify(view);
-        if (!state.dirty && signature === drawn) return;
-        const [width, height] = devicePx(view);
-        if (width === 0 || height === 0) return;
-        if (canvas.width !== width || canvas.height !== height) {
-            canvas.width = width;
-            canvas.height = height;
-            canvas.style.width = `${view.size[0]}px`;
-            canvas.style.height = `${view.size[1]}px`;
-        }
-        const { display } = state;
+    function render<S>(
+        { view, display, opacity, inspect }: RenderFrame,
+        draws: FrameDraws<S>,
+        target: GPUTexture,
+        encoder: GPUCommandEncoder,
+    ): void {
         const contrast = display?.localContrast ?? LOCAL_CONTRAST_IDENTITY;
         const views = frameViews(view, contrast);
         views.forEach((v, k) => resize(k, devicePx(v)));
@@ -165,33 +137,17 @@ export function startFrameLoop(
             0,
             packBlurFrame(contrastFrame(view, contrast.radius)),
         );
-        const plans = views.map((v): DrawPlan =>
-            display
-                ? planDraws(
-                      state.scene,
-                      v,
-                      display.layers,
-                      display.groupWeights.length,
-                      textures.has,
-                  )
-                : { groups: [] },
-        );
+        const plans = views.map((v) => (display ? draws.plan(v, display) : []));
         // Records in pass order: per view, every group's draws.
-        const counts = plans.map(({ groups }) => groups.flat().length);
-        const sources = plans.flatMap(({ groups }) => groups.flat());
-        const gpuMeshes = sources.map((source) => meshes.of(source));
+        const counts = plans.map((groups) => groups.flat().length);
+        const sources = plans.flatMap((groups) => groups.flat());
         let anchor: FullscreenPass | null = null;
         if (display) {
             const packed = packDisplay(
                 display,
-                state.opacity,
-                state.inspect,
-                sources.map((source, k) => ({
-                    anchor: viewAnchor(m, gpuMeshes[k].anchor),
-                    filter: source.coadd.filter,
-                    background: drawBackground(display, source),
-                    level: source.chunk.key.level,
-                })),
+                opacity,
+                inspect,
+                sources.map((source) => draws.record(source, m, display)),
             );
             layerBuffer = fit(layerBuffer, sources.length);
             groupBuffer = fit(groupBuffer, display.groupWeights.length);
@@ -202,8 +158,7 @@ export function startFrameLoop(
         }
 
         const drawLayout = accumulate.getBindGroupLayout(1);
-        const encoder = device.createCommandEncoder();
-        plans.forEach(({ groups }, k) =>
+        plans.forEach((groups, k) =>
             encodeFrame(device, encoder, {
                 anchor,
                 accumulate,
@@ -214,11 +169,10 @@ export function startFrameLoop(
                 groupBuffer,
                 firstRecord: counts.slice(0, k).reduce((sum, n) => sum + n, 0),
                 groupCounts: groups.map((group) => group.length),
-                sourceGroup: (r) => textures.bindGroup(sources[r].id, drawLayout, layerBuffer),
-                sourceMesh: (r) => gpuMeshes[r],
+                sourceGroup: (r) => draws.bindGroup(sources[r], drawLayout, layerBuffer),
+                sourceMesh: (r) => draws.mesh(sources[r]),
             }),
         );
-        const target = context.getCurrentTexture();
         const final: FullscreenPass = { pipeline: output, group: outputGroup, target };
         encodeFullscreen(encoder, [
             ...(views.length > 1 ? blur : []),
@@ -226,20 +180,18 @@ export function startFrameLoop(
             ...fillBlur.passes,
             final,
         ]);
-        device.queue.submit([encoder.finish()]);
-        readback.markDrawn();
-        state.dirty = false;
-        drawn = signature;
     }
 
-    let frame = 0;
-    const tick = () => {
-        frame = requestAnimationFrame(tick);
-        draw();
-        const group = outputGroup;
-        const { width, height } = sized[0].display;
-        if (group) readback.poll(performance.now(), (e) => count.encode(e, group, [width, height]));
+    return {
+        outputLayout,
+        render,
+        /** The count pass over the last rendered frame (its output group and screen size); a no-op before one. */
+        encodeCount(
+            encoder: GPUCommandEncoder,
+            count: ReturnType<typeof createHistogramCount>,
+        ): void {
+            const { width, height } = sized[0].display;
+            if (outputGroup) count.encode(encoder, outputGroup, [width, height]);
+        },
     };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
 }

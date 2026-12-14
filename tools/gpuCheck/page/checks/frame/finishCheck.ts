@@ -5,7 +5,7 @@
  * Absent steps must give back the output with no finishing step; saturation 0, vibrance, the curve and contrast 2
  * land on hand values.
  */
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OUTPUT_FORMAT, CHECK_TEXEL, READBACK_ROW_BYTES } from '../../../gpuCheck.constants';
 import { FINISH_CASES, FINISH_TOLERANCE } from './finishCheck.constants';
@@ -14,7 +14,7 @@ import { resolveTexel } from '../../harness/resolveTexel';
 
 /** Each case's resolved sRGB against its hand values; a WGSL or validation error fails them all. */
 export async function finishCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
     const [tx, ty] = CHECK_TEXEL;

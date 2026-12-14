@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
-import { createMosaicOverlay } from '../../services/mosaicOverlay/createMosaicOverlay';
+import { createMosaicOverlay } from '../../services/skyOverlay/createMosaicOverlay';
 import { gpuStatusChanged } from '../../store/mosaic/actions';
 import { skyReady } from '../../store/sky/actions';
 import { useAppDispatch } from '../../store/hooks';
