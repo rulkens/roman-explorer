@@ -2,7 +2,7 @@ import type { SkyEdge } from '../../@types/stack/SkyEdge';
 import { solveLinear } from './solveLinear';
 
 /**
- * Each node's offset, and its degree (the samples it shares): the weighted least-squares solve of `edges`, one node per connected component pinned
+ * Each node's offset, its degree (the samples it shares) and the count of connected components: the weighted least-squares solve of `edges`, one node per connected component pinned
  * at 0 (the Laplacian is singular along each component's constant), then shifted so the component's
  * offsets, weighted by each node's shared samples, sum to 0. A node on no edge gets 0.
  */
@@ -36,5 +36,5 @@ export function solveSkyEdges(count: number, edges: readonly SkyEdge[]) {
         });
         if (weight > 0) for (const n of nodes) offsets[n] -= sum / weight;
     }
-    return { offsets, degrees };
+    return { offsets, degrees, components: members.size };
 }

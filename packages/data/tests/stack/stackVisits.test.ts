@@ -25,7 +25,7 @@ function stackOf(visits: ReturnType<typeof visit>[]) {
     const offsets = skyOffsets(
         visits.map((v) => skySamples(v.data, v.context, 1, 1)),
         1,
-    );
+    ).visits;
     const stack: VisitStack = {
         width: WIDTH,
         height: HEIGHT,

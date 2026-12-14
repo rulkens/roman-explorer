@@ -27,7 +27,7 @@ test('skyOffsets recovers per-input offsets from shared samples and sums them to
         (p) => sky(p) - 1.5,
         () => 0b1,
     );
-    const [oa, ob] = skyOffsets([a, b], 1000);
+    const [oa, ob] = skyOffsets([a, b], 1000).visits;
     // The true offsets less their count-weighted mean, (1000·0 + 1000·2.7 + 2000·(−1.5)) / 4000 = −0.075.
     expect(oa.combos.get('1')).toBeCloseTo(0.075, 5);
     expect(oa.combos.get('2')).toBeCloseTo(2.775, 5);
@@ -47,7 +47,7 @@ test('skyOffsets gives 0 to an input of a visit that shares too few samples', ()
         (p) => sky(p) + 5,
         (p) => (p < 999 ? 0b1 : 0),
     );
-    const [oa, ob, oc] = skyOffsets([a, b, c], 1000);
+    const [oa, ob, oc] = skyOffsets([a, b, c], 1000).visits;
     expect(oc.combos.size).toBe(0);
     expect(oc.inputs).toEqual([0]);
     expect(oa.combos.get('1')).toBeCloseTo(-0.5, 5);
@@ -63,7 +63,7 @@ test('skyOffsets gives a multi-input combination its own offset, not the mean of
         (p) => [0b1, 0b10, 0b11][Math.floor(p / 1000)],
     );
     const b = visit(3000, sky, () => 0b1);
-    const [oa, ob] = skyOffsets([a, b], 1000);
+    const [oa, ob] = skyOffsets([a, b], 1000).visits;
     // Count-weighted mean of the true offsets: (1000·1 + 1000·3 + 1000·1.5 + 3000·0) / 6000 = 11/12.
     expect(oa.combos.get('3')! - oa.combos.get('1')!).toBeCloseTo(0.5, 5);
     expect(oa.combos.get('3')).toBeCloseTo(1.5 - 11 / 12, 5);
@@ -78,9 +78,31 @@ test('an input that is never alone takes its visit’s mean offset', () => {
         (p) => (p < 1000 ? 0b1 : 0b11),
     );
     const b = visit(2000, sky, () => 0b1);
-    const [oa] = skyOffsets([a, b], 1000);
+    const [oa] = skyOffsets([a, b], 1000).visits;
     // Visit a's matched nodes, 1000 samples each: (o_1 + o_3) / 2.
     expect(oa.inputs[1]).toBeCloseTo((oa.combos.get('1')! + oa.combos.get('3')!) / 2, 5);
+});
+
+test('skyOffsets keeps one visit level when its combinations match different visits that share nothing', () => {
+    // A's input 0 meets only B (pixels 0–999), its input 1 only C (1000–1999); B and C never meet. A is
+    // level throughout, B sits 1 over it and C 3 over: two components, unless A's own nodes are tied.
+    const a = visit(2000, sky, (p) => (p < 1000 ? 0b1 : 0b10));
+    const b = visit(
+        2000,
+        (p) => sky(p) + 1,
+        (p) => (p < 1000 ? 0b1 : 0),
+    );
+    const c = visit(
+        2000,
+        (p) => sky(p) + 3,
+        (p) => (p < 1000 ? 0 : 0b1),
+    );
+    const [oa, ob, oc] = skyOffsets([a, b, c], 1000).visits;
+    // One gauge, 1000 samples a node: 1000·(o + o + (o + 1) + (o + 3)) = 0, so o = −1.
+    expect(oa.combos.get('1')).toBeCloseTo(-1, 3);
+    expect(oa.combos.get('2')).toBeCloseTo(-1, 3);
+    expect(ob.combos.get('1')).toBeCloseTo(0, 3);
+    expect(oc.combos.get('1')).toBeCloseTo(2, 3);
 });
 
 test('skySamples keeps every made pixel with its combination, and reads inputs past 32 from the next plane', () => {

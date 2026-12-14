@@ -60,12 +60,14 @@ function stackBlocks(
 ): LevelImage {
     const samples = visits.map((visit) => samplesOf(visit, logger));
     report.stage('stack');
-    const offsets = skyOffsets(samples, SKY_MATCH_MIN_SAMPLES);
+    const { visits: offsets, components } = skyOffsets(samples, SKY_MATCH_MIN_SAMPLES);
     const listed = visits.map(({ coadd }, i) => {
         const combos = [...offsets[i].combos].map(([key, o]) => `${key}: ${o.toFixed(3)}`);
         return `${coadd.fileSetName} {${combos.join(', ')}}`;
     });
-    logger.info(`levels: stacking ${visits.length} visits, offsets ${listed.join('; ')}`);
+    logger.info(
+        `levels: stacking ${visits.length} visits in ${components} component(s), offsets ${listed.join('; ')}`,
+    );
     const [rows, cols] = visits[0].tree.shape;
     const stack: VisitStack = {
         width: cols,

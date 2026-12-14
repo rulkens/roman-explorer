@@ -11,3 +11,9 @@ export const NODE_KEY_BASE = 65536;
  * 0.07 MJy/sr and flat (±0.003) beyond 32 px. 4 px at L3, 1 px at L5.
  */
 export const BLEND_MARGIN_PX = 32;
+/**
+ * Samples' worth of the tie between one visit's combinations (o_a − o_b = 0). Where only that visit links two
+ * components the tie meets no other equation, so any weight sets one level for the visit; inside a component
+ * it pulls a node by about Δ · weight / (its samples), under 1e-5 MJy/sr at 1000 samples.
+ */
+export const SKY_TIE_WEIGHT = 1e-3;
