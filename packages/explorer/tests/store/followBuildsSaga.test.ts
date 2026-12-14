@@ -4,7 +4,7 @@ import { runSaga } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { BuildProgressSource } from '../../src/@types/levels/build/BuildProgressSource';
 import { buildArrived, buildsWatched } from '../../src/store/builds/actions';
-import { followBuildsSaga } from '../../src/store/builds/followBuildsSaga';
+import { followBuildsSaga } from '../../src/store/builds/watchBuildsSaga/followBuildsSaga';
 
 const build = (fileSetName: string, read: number): CoaddBuild => ({
     fileSetName,

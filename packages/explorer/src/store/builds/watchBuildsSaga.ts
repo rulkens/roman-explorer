@@ -8,18 +8,9 @@ import { buildsSettled } from '../../utils/levels/build/buildsSettled';
 import { watchedBuilds } from '../../utils/mosaic/watchedBuilds';
 import { contextSaga } from '../@global/sagas/contextSaga';
 import { viewSettled } from '../sky/actions';
-import { buildArrived } from './actions';
-import { followBuildsSaga } from './followBuildsSaga';
+import { followBuildsSaga } from './watchBuildsSaga/followBuildsSaga';
+import { untilSettledSaga } from './watchBuildsSaga/untilSettledSaga';
 import { selectBuilds } from './selectors';
-
-/** Returns once every one of `watched` has settled in the builds slice. */
-function* untilSettledSaga(watched: string[]) {
-    while (true) {
-        const builds: BuildsState = yield select(selectBuilds);
-        if (buildsSettled(builds, watched)) return;
-        yield take(buildArrived.type);
-    }
-}
 
 /**
  * Follows the builds of a plan's `watchedBuilds` for the life of the scene that forked it. It picks again when

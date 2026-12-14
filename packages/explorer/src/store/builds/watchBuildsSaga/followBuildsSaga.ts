@@ -2,8 +2,8 @@ import type { CoaddBuild } from '@roman-explorer/data/@types/levels/build/CoaddB
 import { buffers, eventChannel } from 'redux-saga';
 import type { EventChannel } from 'redux-saga';
 import { put, take } from 'redux-saga/effects';
-import { contextSaga } from '../@global/sagas/contextSaga';
-import { buildArrived, buildsWatched } from './actions';
+import { contextSaga } from '../../@global/sagas/contextSaga';
+import { buildArrived, buildsWatched } from '../actions';
 
 /**
  * Keeps the builds slice on the dev server's builds of `coadds` for as long as the scene that forked
