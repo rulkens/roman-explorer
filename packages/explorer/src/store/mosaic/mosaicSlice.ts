@@ -5,15 +5,19 @@ import type { BackgroundPlane } from '../../@types/mosaic/BackgroundPlane';
 import type { MeasuredPools } from '../../@types/mosaic/MeasuredPools';
 import type { MosaicProgress } from '../../@types/mosaic/MosaicProgress';
 import type { GpuStatus } from '../../@types/overlay/GpuStatus';
+import type { ClipInspect } from '../../@types/overlay/histogram/ClipInspect';
+import type { ClipSide } from '../../@types/overlay/histogram/ClipSide';
+import type { OutputHistogram } from '../../@types/overlay/histogram/OutputHistogram';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import { MOSAIC_INITIAL_STATE } from './mosaic.constants';
 
-// An empty or capped plan restarts progress, offsets and planes; its pools are measureBatchSaga's to empty, their one writer.
+// An empty or capped plan restarts progress, offsets, planes and the hovered clip side; its pools are
+// measureBatchSaga's to empty, their one writer.
 function selectionReset(
-    { stats, sigmas, gpu }: MosaicState,
+    { stats, sigmas, gpu, histogram, clipInspect }: MosaicState,
     status: MosaicState['status'],
 ): MosaicState {
-    return { ...MOSAIC_INITIAL_STATE, status, stats, sigmas, gpu };
+    return { ...MOSAIC_INITIAL_STATE, status, stats, sigmas, gpu, histogram, clipInspect };
 }
 
 export const mosaicSlice = createSlice({
@@ -46,6 +50,16 @@ export const mosaicSlice = createSlice({
         },
         gpuStatusChanged(state, action: PayloadAction<GpuStatus>) {
             state.gpu = action.payload;
+        },
+        // A new state, not a draft write: the histogram's readonly arrays do not fit immer's mutable draft type.
+        histogramMeasured(state, action: PayloadAction<OutputHistogram>): MosaicState {
+            return { ...state, histogram: action.payload };
+        },
+        clipInspectSet(state, action: PayloadAction<ClipInspect>) {
+            state.clipInspect = action.payload;
+        },
+        clipPreviewSet(state, action: PayloadAction<ClipSide | null>) {
+            state.clipPreview = action.payload;
         },
     },
 });

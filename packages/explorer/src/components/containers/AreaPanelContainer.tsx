@@ -4,7 +4,7 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectAreaMessageKind } from '../../store/@global/selectors/selectAreaMessageKind';
 import { selectAreaMixEmpty } from '../../store/@global/selectors/selectAreaMixEmpty';
 import { selectAreaSkycellCount } from '../../store/@global/selectors/selectAreaSkycellCount';
-import { selectGpuMissing } from '../../store/mosaic/selectors';
+import { selectGpuMissing } from '../../store/mosaic/selectors/selectGpuMissing';
 import { selectionCleared } from '../../store/selection/actions';
 import { selectHasSelection } from '../../store/selection/selectors';
 import AreaPanel from '../AreaPanel/AreaPanel';

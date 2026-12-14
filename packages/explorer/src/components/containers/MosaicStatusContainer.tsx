@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectAreaSkycellCount } from '../../store/@global/selectors/selectAreaSkycellCount';
 import { mosaicRetried } from '../../store/mosaic/actions';
-import { selectMosaic } from '../../store/mosaic/selectors';
+import { selectMosaic } from '../../store/mosaic/selectors/selectMosaic';
 import MosaicStatus from '../AreaPanel/MosaicStatus/MosaicStatus';
 
 function MosaicStatusContainer(): ReactNode {

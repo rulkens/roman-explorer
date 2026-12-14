@@ -328,13 +328,13 @@ export function* followClipInspectSaga(): Generator;
 - `followHistogramSaga`: loop: read `mosaicOverlay` from the context (`contextSaga`); when present, fork a nested `streamHistogramSaga(overlay)` that opens `eventChannel((emit) => overlay.subscribe(emit), buffers.sliding(1))`, puts `histogramMeasured` per histogram and closes the channel in `finally`; then `take(gpuStatusChanged.type)` and cancel the fork. `SkyViewContainer` sets or nulls the context before each `gpuStatusChanged`, so the next loop reads the overlay of the new lifetime.
 - `followClipInspectSaga`: `takeEvery(CLIP_WRITERS, …)`: read the overlay per action (a lost device takes it out of the context; none → return), `call(overlay.setInspect, yield select(selectShownClip))`.
 
-- [ ] Test `mosaicCleared keeps the clip pins and the histogram and drops the hovered side`: from a state with `clipInspect { shadows: true, highlights: false }`, `clipPreview 'highlights'` and a histogram → after `mosaicCleared()`, the pins and the histogram are the same objects, `clipPreview` null.
-- [ ] Test `selectOutputHistogram is null once the GPU is lost`: a state with a histogram and `gpu 'ready'` → the histogram; the same with `gpu 'lost'` → null.
-- [ ] Test `followHistogramSaga puts each histogram the overlay emits`: a fake overlay whose `subscribe` keeps the listener; calling it twice puts two `histogramMeasured` with those objects, in order.
-- [ ] Test `followHistogramSaga unsubscribes when the GPU status changes and follows the overlay the context then holds`: after `gpuStatusChanged('lost')` with the context's overlay set to null first, the first overlay's unsubscribe was called once, and a later emit through the old listener puts nothing.
-- [ ] Test `followClipInspectSaga hands the overlay the hovered side alone, then the pins`: state pins `{ shadows: false, highlights: true }`; on `clipPreviewSet('shadows')` (state hover `'shadows'`) → `setInspect({ shadows: true, highlights: false })`; on `clipPreviewSet(null)` (state hover null) → `setInspect({ shadows: false, highlights: true })`.
-- [ ] Test `followClipInspectSaga re-sends the pins when a cleared selection drops the hover`: on `mosaicCleared()` with state hover null, pins `{ shadows: true, highlights: false }` → `setInspect` with those pins.
-- [ ] Verify (full vitest: the store-layout and saga-name tests). Commit.
+- [x] Test `mosaicCleared keeps the clip pins and the histogram and drops the hovered side`: from a state with `clipInspect { shadows: true, highlights: false }`, `clipPreview 'highlights'` and a histogram → after `mosaicCleared()`, the pins and the histogram are the same objects, `clipPreview` null.
+- [x] Test `selectOutputHistogram is null once the GPU is lost`: a state with a histogram and `gpu 'ready'` → the histogram; the same with `gpu 'lost'` → null.
+- [x] Test `followHistogramSaga puts each histogram the overlay emits`: a fake overlay whose `subscribe` keeps the listener; calling it twice puts two `histogramMeasured` with those objects, in order.
+- [x] Test `followHistogramSaga unsubscribes when the GPU status changes and follows the overlay the context then holds`: after `gpuStatusChanged('lost')` with the context's overlay set to null first, the first overlay's unsubscribe was called once, and a later emit through the old listener puts nothing.
+- [x] Test `followClipInspectSaga hands the overlay the hovered side alone, then the pins`: state pins `{ shadows: false, highlights: true }`; on `clipPreviewSet('shadows')` (state hover `'shadows'`) → `setInspect({ shadows: true, highlights: false })`; on `clipPreviewSet(null)` (state hover null) → `setInspect({ shadows: false, highlights: true })`.
+- [x] Test `followClipInspectSaga re-sends the pins when a cleared selection drops the hover`: on `mosaicCleared()` with state hover null, pins `{ shadows: true, highlights: false }` → `setInspect` with those pins.
+- [x] Verify (full vitest: the store-layout and saga-name tests). Commit.
 
 ### Task 8: The panel
 

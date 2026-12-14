@@ -12,6 +12,9 @@ export const {
     offsetsMeasured,
     planesMeasured,
     gpuStatusChanged,
+    histogramMeasured,
+    clipInspectSet,
+    clipPreviewSet,
 } = mosaicSlice.actions;
 
 // What the stream hands the measuring saga; no reducer keeps them.

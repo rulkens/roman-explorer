@@ -7,10 +7,12 @@ import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import { mosaicSignature } from '../../utils/mosaic/mosaicSignature';
 import { currentPlanSaga } from './mosaicSaga/currentPlanSaga';
+import { followClipInspectSaga } from './mosaicSaga/followClipInspectSaga';
 import { followDisplaySaga } from './mosaicSaga/followDisplaySaga';
+import { followHistogramSaga } from './mosaicSaga/followHistogramSaga';
 import { showPlanSaga } from './mosaicSaga/showPlanSaga';
 import { MOSAIC_WRITERS, RETRY_WRITERS } from './mosaicSaga.constants';
-import { selectMosaic } from './selectors';
+import { selectMosaic } from './selectors/selectMosaic';
 
 /**
  * The mosaic follows the selection and the mix's filters. Like `takeLatest`, but a writer that
@@ -20,6 +22,8 @@ import { selectMosaic } from './selectors';
  */
 export function* mosaicSaga() {
     yield fork(followDisplaySaga);
+    yield fork(followHistogramSaga);
+    yield fork(followClipInspectSaga);
     let shown = '';
     let run: Task | null = null;
     const resident: ResidentChunks = { ids: [] };
