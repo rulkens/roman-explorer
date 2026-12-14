@@ -60,3 +60,20 @@ test('markHoles marks an island ringed only by +Infinity as saturated (+Infinity
     expect(Array.from(mask)).toEqual([0, 0, 0, 0, MASK_SATURATED, 0, 0, 0, 0]);
     expect(data[4]).toBe(Infinity);
 });
+
+test('markHoles takes a negative pixel for a hole: a cold pixel in a core fills as SAT, one in the sky as a dropout', () => {
+    // Fornax A's F158 coadd holds isolated values down to -3270 MJy/sr inside its bright core; the sky is ~0.3.
+    // prettier-ignore
+    const data = new Float32Array([
+        B, B, B, S, S, S,
+        B, -3270, B, S, -0.5, S,
+        B, B, B, S, S, S,
+    ]);
+
+    const mask = markHoles({ width: 6, height: 3, data }, RULES);
+
+    expect(mask[7]).toBe(MASK_SATURATED | MASK_FILLED);
+    expect(mask[10]).toBe(MASK_FILLED);
+    expect(data[7]).toBeNaN();
+    expect(data[10]).toBeNaN();
+});
