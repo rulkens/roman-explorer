@@ -18,7 +18,7 @@ import { packDisplay } from '../../../../../packages/explorer/src/services/mosai
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
 import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/frame/contrastFrame';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
-import { CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
+import { CHECK_OPACITY, CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
 import { blankBlur } from '../../harness/output/blankBlur';
 import { checkPipelines } from '../../harness/checkPipelines';
 import { gpuBuffer } from '../../harness/gpuBuffer';
@@ -89,7 +89,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
         const blur = blurPasses(device, pipelines.blurs, contrastRow, base);
         const displayRow = gpuBuffer(
             device,
-            packDisplay(shown, []).display,
+            packDisplay(shown, CHECK_OPACITY, []).display,
             GPUBufferUsage.UNIFORM,
         );
         // No chroma blurs: zero rows (σ 0) and blank targets; full coverage never reads the fill.

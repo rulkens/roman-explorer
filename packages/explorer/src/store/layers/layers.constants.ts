@@ -8,6 +8,9 @@ export const LAYERS: readonly LayerDefinition[] = [
     { id: 'constellations', label: 'Constellations', defaultVisible: false },
 ];
 
-export const LAYERS_INITIAL_STATE = Object.fromEntries(
-    LAYERS.map(({ id, defaultVisible }) => [id, defaultVisible]),
-) as LayersState;
+export const LAYERS_INITIAL_STATE: LayersState = {
+    visible: Object.fromEntries(
+        LAYERS.map(({ id, defaultVisible }) => [id, defaultVisible]),
+    ) as LayersState['visible'],
+    mosaicOpacity: 1,
+};

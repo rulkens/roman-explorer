@@ -183,15 +183,24 @@ describe('parseProcessingRecipe', () => {
     });
 
     it('lists every kind in order; one the file omits is its defaults, on only when required', () => {
-        const out = parseProcessingRecipe(
-            file([{ kind: 'display', gain: 2, opacity: 1 }]),
-        ) as ProcessingRecipe;
+        const out = parseProcessingRecipe(file([{ kind: 'display', gain: 2 }])) as ProcessingRecipe;
         expect(out.steps.map((s) => s.kind)).toEqual(Object.keys(STEP_REGISTRY));
         for (const step of out.steps) {
             const { defaults, required } = STEP_REGISTRY[step.kind];
-            const expected = step.kind === 'display' ? { gain: 2, opacity: 1 } : defaults;
+            const expected = step.kind === 'display' ? { gain: 2 } : defaults;
             expect(step).toEqual({ ...expected, kind: step.kind, enabled: required });
         }
+    });
+
+    it("a stored display opacity is dropped: opacity is the view's, not the recipe's", () => {
+        const out = parseProcessingRecipe(
+            file([{ kind: 'display', gain: 2, opacity: 0.8 }]),
+        ) as ProcessingRecipe;
+        expect(out.steps.find((s) => s.kind === 'display')).toEqual({
+            kind: 'display',
+            gain: 2,
+            enabled: true,
+        });
     });
 
     it('a step written off keeps its values; a required step written off is an issue', () => {

@@ -176,6 +176,7 @@ export function startFrameLoop(
         if (display) {
             const packed = packDisplay(
                 display,
+                state.opacity,
                 sources.map((source, k) => ({
                     anchor: viewAnchor(m, gpuMeshes[k].anchor),
                     filter: source.coadd.filter,

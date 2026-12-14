@@ -9,6 +9,7 @@ import {
 } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { chromaFrame } from '../../../../../packages/explorer/src/utils/display/frame/chromaFrame';
+import { CHECK_OPACITY } from '../../../gpuCheck.constants';
 import { COVERAGE_FILL_ARCSEC } from '../../../../../packages/explorer/src/utils/display/frame/frame.constants';
 import type { CheckPipelines } from '../../../@types/CheckPipelines';
 import { blankBlur } from './blankBlur';
@@ -62,7 +63,7 @@ export async function chromaOutput(
     const group = outputBindGroup(
         device,
         output,
-        gpuBuffer(device, packDisplay(shown, []).display, GPUBufferUsage.UNIFORM),
+        gpuBuffer(device, packDisplay(shown, CHECK_OPACITY, []).display, GPUBufferUsage.UNIFORM),
         screen,
         device.createSampler(BLUR_SAMPLER),
         {

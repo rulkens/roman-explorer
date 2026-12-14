@@ -79,6 +79,8 @@ export const BACKGROUND_PLANE: Vec3 = [0.2, 0.4, -0.2];
 export const BACKGROUND_EXPECTED = 0.825;
 /** The file set the check's chunks are uploaded under (their texture cache key). */
 export const CHECK_FILE_SET_NAME = 'check';
+/** The mosaic opacity every check draws at: opaque, so a read texel is the drawn colour itself. */
+export const CHECK_OPACITY = 1;
 /** One filter in one group, weight white; the accumulate pass writes its normalised sample unstretched. */
 export const CHECK_DISPLAY: MosaicDisplay = {
     layers: [
@@ -101,7 +103,6 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     planes: {},
     fade: null,
     gain: 1,
-    opacity: 1,
     luminance: 0,
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },

@@ -1,3 +1,3 @@
 import { layersSlice } from './layersSlice';
 
-export const { layerToggled } = layersSlice.actions;
+export const { layerToggled, mosaicOpacityChanged } = layersSlice.actions;

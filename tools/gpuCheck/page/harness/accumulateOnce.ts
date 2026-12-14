@@ -7,7 +7,7 @@ import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOv
 import { packView } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
 import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import type { AccumulateCase } from '../../@types/AccumulateCase';
-import { CHECK_VIEW } from '../../gpuCheck.constants';
+import { CHECK_OPACITY, CHECK_VIEW } from '../../gpuCheck.constants';
 import { checkQuad } from './quad/checkQuad';
 import { gpuBuffer } from './gpuBuffer';
 import { memberBindGroup } from './memberBindGroup';
@@ -26,6 +26,7 @@ export function accumulateOnce(
     const view = packView(viewBasis(CHECK_VIEW.centre, CHECK_VIEW.rotationDeg), CHECK_VIEW);
     const { display, layers } = packDisplay(
         shown,
+        CHECK_OPACITY,
         members.map((m) => m.draw),
     );
     const frame = device.createBindGroup({

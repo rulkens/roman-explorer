@@ -4,10 +4,8 @@
  * the mosaic has got and reads the overlay's frame back as a PNG.
  */
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import {
-    processingRecipeChosen,
-    stepPatched,
-} from '../../../packages/explorer/src/store/processingRecipe/actions';
+import { mosaicOpacityChanged } from '../../../packages/explorer/src/store/layers/actions';
+import { processingRecipeChosen } from '../../../packages/explorer/src/store/processingRecipe/actions';
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { fetchMissingSaga } from '../../../packages/explorer/src/store/skycells/fetchSkycellsSaga';
 import { sagaMiddleware, store } from '../../../packages/explorer/src/store/store';
@@ -17,9 +15,8 @@ import { readOverlay } from '../../seamCheck/page/readOverlay';
 import type { BenchStatus } from '../@types/BenchStatus';
 import { BENCH_OPACITY } from '../pressBench.constants';
 
-// A display writer that changes nothing: followDisplaySaga calls setDisplay, which marks the overlay dirty.
-const redraw = () =>
-    store.dispatch(stepPatched({ kind: 'display', patch: { opacity: BENCH_OPACITY } }));
+// An opacity write that changes nothing: layersSaga calls setOpacity, which marks the overlay dirty.
+const redraw = () => store.dispatch(mosaicOpacityChanged(BENCH_OPACITY));
 
 /** The preset, opaque, over the polygon; the area's skycells fetched as skyEventsSaga does for a drawn box. */
 export function benchSetup(preset: string, polygon: Vec2[]): string {

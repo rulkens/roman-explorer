@@ -19,8 +19,13 @@ import { MIN_FILTER_GAIN } from '../../../utils/display/display.constants';
  * each at the dynamic-offset stride (layouts: overlayShaders.constants). σ goes over the MJy/sr spread, so it is
  * normalised like n. `planDraws` plans no draw whose filter has no layer; the guard below only narrows the type. `anchors`
  * holds one Anchor record per balance anchor, packed tight (a storage array), its group's weight beside it.
+ * `opacity` is the viewer's (`setOpacity`), not the recipe's, so it comes beside the row, not in it.
  */
-export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
+export function packDisplay(
+    display: MosaicDisplay,
+    opacity: number,
+    draws: OverlayDraw[],
+): PackedDisplay {
     const { curve, black, white, softness, soften, noiseSigmas } = display.stretch;
     const row = new Float32Array(DISPLAY_BYTES / 4);
     const words = new Uint32Array(row.buffer);
@@ -29,10 +34,7 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
         COMBINE_CODES[display.combine],
         COLORMAP_CODES[display.colormap ?? 'none'],
     ]);
-    row.set(
-        [black, Math.max(white, black + MIN_STRETCH_SPAN), softness, display.gain, display.opacity],
-        3,
-    );
+    row.set([black, Math.max(white, black + MIN_STRETCH_SPAN), softness, display.gain, opacity], 3);
     words[8] = SOFTEN_CODES[soften];
     row[9] = noiseSigmas;
     words[10] = display.fade === null ? 0 : 1;

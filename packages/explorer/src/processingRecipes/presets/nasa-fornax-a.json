@@ -85,8 +85,7 @@
         },
         {
             "kind": "display",
-            "gain": 1.08,
-            "opacity": 1
+            "gain": 1.08
         }
     ]
 }

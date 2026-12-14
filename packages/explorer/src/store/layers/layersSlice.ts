@@ -8,7 +8,10 @@ export const layersSlice = createSlice({
     initialState: LAYERS_INITIAL_STATE,
     reducers: {
         layerToggled(state, action: PayloadAction<LayerId>) {
-            state[action.payload] = !state[action.payload];
+            state.visible[action.payload] = !state.visible[action.payload];
+        },
+        mosaicOpacityChanged(state, action: PayloadAction<number>) {
+            state.mosaicOpacity = action.payload;
         },
     },
 });

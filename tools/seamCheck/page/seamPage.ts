@@ -14,6 +14,7 @@ import {
     stepEnabled,
     stepPatched,
 } from '../../../packages/explorer/src/store/processingRecipe/actions';
+import { mosaicOpacityChanged } from '../../../packages/explorer/src/store/layers/actions';
 import { selectMix } from '../../../packages/explorer/src/store/processingRecipe/selectors/selectMix';
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { skycellCache, store } from '../../../packages/explorer/src/store/store';
@@ -57,6 +58,8 @@ let geometry: SeamGeometry;
 /** Per zoom, per region, per channel: the region's drawn values, for the level-switch comparison. */
 const regionValues: Record<string, number[][][]> = {};
 
+// An opacity write that changes nothing: layersSaga calls setOpacity, which marks the overlay dirty.
+const redraw = () => store.dispatch(mosaicOpacityChanged(SEAM_OPACITY));
 const readView = () => appContext('skyAdapter').overlayHost.readView();
 // A field is a few skycells, so its plan draws from level 0.
 const drawnLevel = (view = readView()) =>
@@ -79,7 +82,7 @@ export async function seamSetup({ cells, filters, preset }: SeamField): Promise<
         });
     });
     store.dispatch(processingRecipeChosen(preset));
-    store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } }));
+    redraw();
     // The field's filters, coloured as the preset's own mix colours them (a null mix colours none).
     const mix = selectMix(store.getState()) ?? filters.map((filter) => ({ filter }));
     store.dispatch(mixChanged(mix.filter((layer) => filters.includes(layer.filter))));
@@ -164,10 +167,7 @@ export function seamMidpoints(): (Vec2 | null)[] {
 
 /** Every measurement of one zoom; with the background step off only the boundary steps, reported, not required. */
 export async function seamMeasure(zoom: string, background: boolean): Promise<SeamRow[]> {
-    // A display writer that changes nothing: followDisplaySaga calls setDisplay, which marks the overlay dirty.
-    const { width, height, data } = await readOverlay(() =>
-        store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } })),
-    );
+    const { width, height, data } = await readOverlay(redraw);
     const view = readView();
     const m = viewBasis(view.centre, view.rotationDeg);
     const project = (sky: Vec2) => screenOf(m, view, sky);

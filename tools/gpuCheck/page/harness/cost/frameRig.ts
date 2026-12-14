@@ -15,6 +15,7 @@ import { viewBasis } from '../../../../../packages/explorer/src/services/mosaicO
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { OverlayView } from '../../../../../packages/explorer/src/@types/overlay/OverlayView';
 import { chromaFrame } from '../../../../../packages/explorer/src/utils/display/frame/chromaFrame';
+import { CHECK_OPACITY } from '../../../gpuCheck.constants';
 import { COVERAGE_FILL_ARCSEC } from '../../../../../packages/explorer/src/utils/display/frame/frame.constants';
 import { devicePx } from '../../../../../packages/explorer/src/utils/display/frame/devicePx';
 import type { AccumulateMember } from '../../../@types/AccumulateMember';
@@ -48,6 +49,7 @@ export function frameRig(
     const size = devicePx(view);
     const packed = packDisplay(
         shown,
+        CHECK_OPACITY,
         groups.map((m) => m.draw),
     );
     const uniform = (data: Float32Array<ArrayBuffer>) =>
