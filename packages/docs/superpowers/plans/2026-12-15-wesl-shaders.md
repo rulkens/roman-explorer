@@ -307,8 +307,8 @@ Watch for the WESL parser rejecting today's `};` after a struct. If it does, dro
 - `shaderFolderShape`: a folder whose `.wesl` declares `@vertex` has an `io.wesl`, `@vertex` only in `vertex*.wesl` and `@fragment` only in `fragment*.wesl` / `*Fragment.wesl`. Top-level `lib/` is skipped, and `probes/` is compute-only so out of scope.
 - `weslNames`: the declaration and parameter regexes and `SHORT_WORDS` exactly as skymap's.
 
-- [ ] Both pass on the tree. Hand-check: an `@fragment` added to an `io.wesl`, and a `let x` added anywhere, each fail with the file named.
-- [ ] Gates. Commit.
+- [x] Both pass on the tree. Hand-check: an `@fragment` added to an `io.wesl`, and a `let x` added anywhere, each fail with the file named.
+- [x] Gates. Commit.
 
 ## Review Focus
 
