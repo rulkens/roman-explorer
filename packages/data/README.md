@@ -26,12 +26,12 @@ If the server is not running, start it in the browser.
 
 ## Detector gains on Nexus
 
-`detectorGains.json` holds one gain per program, filter and detector; every build divides each input by its gain. Measuring it streams every stacked pair (~1 GB in memory, nothing on disk), so it runs on the Nexus server, in a clone of this branch with `packages/data/mast/inventory.jsonl` present.
+`detectorGains.json` holds one gain per program, filter and detector; every build divides each input by its gain. Measuring streams every stacked pair through memory (nothing on disk), so it runs on the Nexus server, in a clone of the repo with `packages/data/mast/inventory.jsonl` present. Run each step from the clone's root.
 
-1. Clear `packages/data/build/gains/` for a fresh measure. Each shard holds up to `VISIT_BUDGET` visits (~3 GB) plus the ~1 GB plan, so 8 shards take ~32 GB of the 61 GB box. Run them in parallel (a rerun skips the pairs already done; observations land in `packages/data/build/gains/`):
+1. Measure. Clear `packages/data/build/gains/` for a fresh measure. Each shard holds the ~1 GB plan plus up to `VISIT_BUDGET` visits (~3 GB), so 8 shards take ~32 GB of the 61 GB box. A rerun skips the pairs already done:
    `for k in 0 1 2 3 4 5 6 7; do npm run measure-gains -w @roman-explorer/data -- --shard=$k/8 > measure-$k.log 2>&1 & done; wait`
-2. Solve and commit: `npm run solve-gains -w @roman-explorer/data`. Check the printed ratios (raw F062 wfi16/wfi18 near 0.941, corrected within 0.005 of 1), then commit `packages/data/detectorGains.json`.
-3. Rebuild, the same loop shape: `for k in 0 1 2 3 4 5 6 7; do npm run build-previews -w @roman-explorer/data -- --shard=$k/8 > build-$k.log 2>&1 & done; wait`. The new table id makes every set stale.
-4. Sync: copy the Nexus `.data-cache/levels` over the local shared cache (`scripts/nexus.py get-tree`), then merge. Until then, no session may run a dev server on the shared cache.
+2. Solve: `npm run solve-gains -w @roman-explorer/data`. Check the printed ratios (raw F062 wfi16/wfi18 near 0.941, corrected within 0.005 of 1). Fetch the table (`npm run nexus -w @roman-explorer/data -- get <clone>/packages/data/detectorGains.json packages/data/detectorGains.json`) and commit it locally; the Nexus clone keeps the same bytes, so the same id.
+3. Rebuild, same loop shape: `for k in 0 1 2 3 4 5 6 7; do npm run build-previews -w @roman-explorer/data -- --shard=$k/8 > build-$k.log 2>&1 & done; wait`. The new table id makes every set stale.
+4. Sync: `npm run nexus -w @roman-explorer/data -- get-tree <clone>/.data-cache/levels` lands in `packages/data/nexus/<clone>/.data-cache/levels`; then `rsync -a --delete packages/data/nexus/<clone>/.data-cache/levels/ .data-cache/levels/` in the main checkout. Until the table is committed and synced, no session may run a dev server on the shared cache: it would rebuild sets against the old table.
 
 Changing any value recorded in `GAIN_MEASURE_CONSTANTS` (`GAIN_BIN_EDGES`, `GAIN_BIN_MIN_SAMPLES`, `GAIN_MIN_BINS`, `GAIN_MIN_SHARED`, `SKY_MATCH_STRIDE`) makes `measure-gains` refuse the old files: delete them first.

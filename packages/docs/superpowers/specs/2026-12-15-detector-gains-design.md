@@ -157,7 +157,7 @@ The ideal shape: an input's gain comes from its member name, gains are one more 
  stackVisits.ts:106  visits.length === 1 ? ['data'] : STACK_ARRAYS   →   visits.length === 1 ? SCIENCE_ARRAYS : STACK_ARRAYS
 ```
 
-**Growth, in one line:** `AsdfTree.inputs` · `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairRatio`) · `@types/gains/` · `detectorGains.json` · `measureGains.ts`, `solveGains.ts` · `LEVEL_BUILD_FIELDS.gains` · `LevelsPluginOptions.plan`. `addVisit`, `skyOffsets`, `levelStore` and `buildPreviews`' skip are untouched by the feature.
+**Growth, in one line:** `AsdfTree.inputs` · `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairRatio`, `solveGains`, `pairObservations`, `parseObservations`, `weightedMedian`) · `@types/gains/` · `detectorGains.json` · `measureGains.ts`, `solveGains.ts` · `LEVEL_BUILD_FIELDS.gains` · `LevelsPluginOptions.planVisits`. `addVisit`, `skyOffsets`, `levelStore` and `buildPreviews`' skip are untouched by the feature.
 
 ## Decisions
 

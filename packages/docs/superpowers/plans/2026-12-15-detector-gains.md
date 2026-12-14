@@ -19,15 +19,15 @@
 | `src/utils/stack/context/{contextInputs,contextKey,comboLookup}.ts`, `context.constants.ts` | 1, 2 |
 | `src/utils/stack/{addVisit,skySamples,skyOffsets,pairedSamples,stack.constants}.ts` | 1, 2, 4, 5 |
 | `src/utils/stack/solveDifferences.ts`, `src/@types/stack/DifferenceEdge.ts` (renamed) | 5 |
-| `src/devServer/visits/{visitScience,readVisitPlan,stackVisits}.ts` | 3, 6, 10 |
-| `src/utils/skycells/parseBuildArgs.ts`, `src/@types/skycells/BuildArgs.ts`, `src/@types/skycells/visits/VisitPlan.ts` | 6 |
+| `src/devServer/visits/{visitScience,f32View,readVisitPlan,createVisitPlanner,inventoryVisits,stackVisits,readBuildArgsOrExit}.ts` | 3, 6, 10, 12 |
+| `src/utils/skycells/{parseBuildArgs,inShard}.ts`, `src/@types/skycells/BuildArgs.ts`, `src/@types/skycells/visits/VisitPlan.ts` | 6, 12 |
 | `src/buildIndex.ts`, `src/buildPreviews.ts` | 6 |
 | `src/devServer/levels/{levelsPlugin,levels.constants}.ts`, `src/@types/devServer/LevelsPluginOptions.ts` | 7 |
 | `src/utils/asdf/parseAsdfTree.ts`, `src/@types/asdf/AsdfTree.ts`, `tests/fixtures/asdf/ngc2862-head-excerpt.yaml` | 8 |
-| `src/utils/stack/gains/{gainKeyOf,inputGains,divideByGain,pairRatio,solveGains}.ts`, `gains.constants.ts` | 9, 10, 11 |
-| `src/@types/gains/{DetectorGains,InputGains,GainObservation,PairRatio}.ts` | 9, 10, 11 |
-| `detectorGains.json`, `src/utils/levels/levels.constants.ts`, `src/@types/levels/LevelManifest.ts`, `tsconfig.json` | 10 |
-| `src/measureGains.ts`, `src/solveGains.ts`, `package.json`, `README.md` | 12 |
+| `src/utils/stack/gains/{gainKeyOf,inputGains,divideByGain,pairRatio,solveGains,pairObservations,parseObservations,weightedMedian}.ts`, `gains.constants.ts` | 9, 10, 11, 12 |
+| `src/@types/gains/{DetectorGains,InputGains,GainObservation,PairRatio,PairObservations,ObservationsFile}.ts` | 9, 10, 11, 12 |
+| `detectorGains.json`, `src/devServer/levels/cache/levelBuild.constants.ts` (moved from `utils/levels/levels.constants.ts`), `src/@types/levels/LevelManifest.ts`, `tsconfig.json` | 10 |
+| `src/measureGains.ts`, `src/solveGains.ts`, `src/buildIndex.constants.ts` (`GAINS_DIR`, `DETECTOR_GAINS_FILE`), `package.json`, `README.md` | 12 |
 
 ## Ground preparation (own commits, first)
 
@@ -256,7 +256,7 @@ export function solveGains(observations: readonly GainObservation[]): { gains: R
 
 ### Task 12: measure-gains and solve-gains
 
-**Files:** `src/measureGains.ts`, `src/solveGains.ts` (create), `package.json` (scripts `measure-gains`, `solve-gains`), `README.md` (a "Detector gains on Nexus" section with the spec's four-step workflow, verbatim commands).
+**Files:** `src/measureGains.ts`, `src/solveGains.ts` (create); as built, the pure parts went to `utils/stack/gains/{pairObservations,parseObservations,weightedMedian}.ts` with `@types/gains/{PairObservations,ObservationsFile}.ts`, and the shard filter and argument exit, shared with `buildPreviews`, to `utils/skycells/inShard.ts` and `devServer/visits/readBuildArgsOrExit.ts`; `package.json` (scripts `measure-gains`, `solve-gains`), `README.md` (a "Detector gains on Nexus" section with the spec's four-step workflow, verbatim commands).
 
 **Behaviour:**
 - `measure-gains [region …] [--shard=k/n]`: `readVisitPlan(INVENTORY, new Set())` and `parseBuildArgs`, then the stacked pairs (visits > 1) in the wanted regions, sharded as `buildPreviews` shards (index over the filtered list).
@@ -273,7 +273,7 @@ export function solveGains(observations: readonly GainObservation[]): { gains: R
 
 ## Definition of Done
 
-- **Deliverables:** `utils/stack/context/`, `comboLookup`, `visitScience`, `pairedSamples`, `solveDifferences`/`DifferenceEdge`, `readVisitPlan`, `parseBuildArgs`; `AsdfTree.inputs`; `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairRatio`, `solveGains`); `detectorGains.json` (`id: none`); `LEVEL_MANIFEST_VERSION` 8 with `gains` in `LEVEL_BUILD_FIELDS`; `measure-gains` and `solve-gains` scripts; the README's Nexus section.
+- **Deliverables:** `utils/stack/context/`, `comboLookup`, `visitScience`, `pairedSamples`, `solveDifferences`/`DifferenceEdge`, `readVisitPlan`, `parseBuildArgs`; `AsdfTree.inputs`; `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairRatio`, `solveGains`, `pairObservations`, `parseObservations`, `weightedMedian`); `inShard`, `readBuildArgsOrExit`; `detectorGains.json` (`id: none`); `LEVEL_MANIFEST_VERSION` 8 with `gains` in `LEVEL_BUILD_FIELDS`, both in `devServer/levels/cache/levelBuild.constants.ts`; `measure-gains` and `solve-gains` scripts; the README's Nexus section.
 - **Observable behaviours:**
   - A stale stacked set rebuilds from the rule's visits, and the test proves it failed before the fix.
   - A build with the empty table gives today's pixels: seam-check at the prep HEAD and at the feature HEAD, each on a copy of the seam sets, equals the baseline.
