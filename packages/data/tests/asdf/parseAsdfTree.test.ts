@@ -24,6 +24,21 @@ test('parseAsdfTree gives the block of data, weight and context, and the context
     expect(tree.contextPlanes).toBe(1);
 });
 
+test('parseAsdfTree reads the inputs of NGC 2862 F158 in order', () => {
+    const { inputs } = parseAsdfTree(yaml, 100, ALL);
+    expect(inputs).toHaveLength(9);
+    expect(inputs[0]).toBe('r0102004003001005001_0001_wfi13_f158_cal.asdf');
+    expect(inputs[8]).toBe('r0102004003001005001_0004_wfi17_f158_cal.asdf');
+});
+
+test('parseAsdfTree rejects members that do not fill the context planes', () => {
+    const twoPlanes = yaml.replace('shape: [1, 5000, 5000]', 'shape: [2, 5000, 5000]');
+    expect(twoPlanes).not.toBe(yaml);
+    expect(() => parseAsdfTree(twoPlanes, 100, ALL)).toThrow(
+        /9 members do not fill 2 context plane\(s\)/,
+    );
+});
+
 test('parseAsdfTree rejects a weight that is not little-endian float32', () => {
     const weightAt = yaml.indexOf('  weight: !core');
     const big =
@@ -61,5 +76,6 @@ test('parseAsdfTree reads a head without weight or context when only the science
     expect(() => parseAsdfTree(scienceOnly, 100, ALL)).toThrow(/roman.weight not found/);
     const tree = parseAsdfTree(scienceOnly, 100, ['data']);
     expect(tree.blocks).toEqual({ data: 0 });
+    expect(tree.inputs).toEqual([]);
     expect(tree.shape).toEqual([5000, 5000]);
 });

@@ -46,6 +46,14 @@ roman: !<asdf://stsci.edu/datamodels/roman/tags/wfi_mosaic-2.1.0>
             frame_attributes: {}
           unit: [!unit/unit-1.0.0 deg, !unit/unit-1.0.0 deg]
         transform: null
+    resample:
+      good_bits: ~DO_NOT_USE
+      members: [r0102004003001005001_0001_wfi13_f158_cal.asdf, r0102004003001005001_0001_wfi16_f158_cal.asdf,
+        r0102004003001005001_0002_wfi13_f158_cal.asdf, r0102004003001005001_0002_wfi16_f158_cal.asdf,
+        r0102004003001005001_0003_wfi13_f158_cal.asdf, r0102004003001005001_0003_wfi16_f158_cal.asdf,
+        r0102004003001005001_0004_wfi13_f158_cal.asdf, r0102004003001005001_0004_wfi16_f158_cal.asdf,
+        r0102004003001005001_0004_wfi17_f158_cal.asdf]
+      pixel_scale_ratio: 0.5042345293317538
     wcsinfo:
       dec: 26.75121719050595
       dec_ref: 27.486426250381285
