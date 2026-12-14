@@ -1,6 +1,11 @@
 import type { PairRatio } from '../../../@types/gains/PairRatio';
 import { median } from '../../noise/median';
-import { GAIN_BIN_EDGES, GAIN_BIN_MIN_SAMPLES, GAIN_MIN_BINS, GAIN_MIN_LEVER } from './gains.constants';
+import {
+    GAIN_BIN_EDGES,
+    GAIN_BIN_MIN_SAMPLES,
+    GAIN_MIN_BINS,
+    GAIN_MIN_LEVER,
+} from './gains.constants';
 
 /**
  * The scale between two detectors' samples of the same sky: the slope of a's binned medians

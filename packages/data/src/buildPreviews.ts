@@ -42,9 +42,7 @@ const current = await Promise.all(
         return manifest !== null && sameVisits(manifest.visits, planned);
     }),
 );
-const todo = inRegions
-    .filter((_, i) => !current[i])
-    .filter(inShard(shard));
+const todo = inRegions.filter((_, i) => !current[i]).filter(inShard(shard));
 const shardNote = shard ? ` (shard ${shard.index}/${shard.count})` : '';
 console.log(
     `build-previews: ${todo.length} pairs to build in ${[...wanted].join(', ')}${shardNote}`,
