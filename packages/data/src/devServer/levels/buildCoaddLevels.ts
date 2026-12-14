@@ -35,9 +35,9 @@ import { SIGMA_GRID, SIGMA_MIN_COUNT, SIGMA_SAMPLE_MAX } from '../../utils/noise
 import { sigmaGrid } from '../../utils/noise/sigmaGrid';
 import { parseFileSetName } from '../../utils/skycells/parseFileSetName';
 import { cropCore } from '../../utils/source/cropCore';
-import { fillSmallHoles } from '../../utils/source/fillSmallHoles';
-import { saturatedPixels } from '../../utils/source/saturatedPixels';
-import { SMALL_HOLE_MAX_PX } from '../../utils/source/source.constants';
+import { fillHoles } from '../../utils/source/fillHoles';
+import { markHoles } from '../../utils/source/markHoles';
+import { HOLE_RULES, MASK_FILLED, MASK_SATURATED } from '../../utils/source/source.constants';
 import { blockMd5 } from './blockMd5';
 import { COADD_BASE_URL, SOURCE_COMPRESSION, TAIL_BYTES } from './levels.constants';
 
@@ -95,9 +95,9 @@ async function readFull(
 }
 
 /**
- * Core and edges of the science block, saturated cores +Infinity and small holes filled (other NaN stays no
- * data); the 100 MB source dies at this return, before any level exists. Saturation is found over the whole source, so a core the crop line
- * cuts is still enclosed, and white on both sides of the seam.
+ * Core and edges of the science block after the hole pass: small holes filled, cores over the cap +Infinity,
+ * other NaN no data. The 100 MB source and its mask die at this return, before any level exists. Holes are
+ * found over the whole source, so a core the crop line cuts is still enclosed, and alike on both sides of the seam.
  */
 async function readSource(
     reader: RangeReader,
@@ -107,11 +107,20 @@ async function readSource(
 ): Promise<CoreAndEdges> {
     const full = await readFull(reader, block, logger, report);
     report.stage('mask');
-    for (const p of saturatedPixels(full)) full.data[p] = Infinity;
-    const filled = fillSmallHoles(full, SMALL_HOLE_MAX_PX);
-    logger.info(`levels: ${block.fileSetName} filled ${filled} px of small holes`);
+    const mask = markHoles(full, HOLE_RULES);
+    fillHoles(full, mask);
+    let filled = 0;
+    let saturated = 0;
+    for (const bits of mask) {
+        if (bits & MASK_FILLED) filled++;
+        if (bits & MASK_SATURATED) saturated++;
+    }
+    logger.info(`levels: ${block.fileSetName} filled ${filled} px, ${saturated} px saturated`);
     report.stage('crop');
-    return { core: cropCore(full, CROP_PX), edges: cutEdges(full, OVERLAP_PX, EDGE_BIN) };
+    return {
+        core: cropCore({ ...full, mask }, CROP_PX),
+        edges: cutEdges(full, OVERLAP_PX, EDGE_BIN),
+    };
 }
 
 /**
@@ -125,7 +134,7 @@ function pyramidOf(source: CoreAndEdges, fileSetName: string, report: BuildRepor
     const sigma: SigmaGrid = { cells: SIGMA_GRID, levels: [] };
     let sigmaMs = 0;
     let histogram: Histogram | undefined;
-    let level = source.core;
+    let level: LevelImage = source.core;
     for (let k = 0; k < LEVEL_COUNT; k++) {
         if (k > 0) level = binLevel(level);
         chunks.push(...chunkLevel(level, fileSetName, k, CHUNK_PX, GUTTER_PX));

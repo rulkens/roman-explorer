@@ -397,11 +397,11 @@ Spec: "Core fill and saturation mask". Three commits: the prep first, then the h
 - `fillHoles(image: LevelImage, mask: Uint8Array): void` runs pull-push over the FILLED pixels and mutates `image.data`. The valid inputs are finite pixels without FILLED. Work on each hole's window (its bounding box padded to a power of two): a whole-image pyramid for a few hundred small holes is wasted work.
 - `readSource` becomes `markHoles` → `fillHoles` → `cropCore` → `cutEdges`, and logs the counts of filled and saturated pixels.
 
-- [ ] Test `markHoles flags a bright-rimmed island SAT+FILLED, a dark one FILLED, an over-cap core SAT with +Infinity, and leaves edge-joined NaN at 0`.
-- [ ] Test `fillHoles fills a 1-pixel hole with its rim mean and a linear ramp's hole with the ramp` (pull-push reproduces a plane).
-- [ ] Test `fillHoles never reads +Infinity or an unfilled NaN as input`.
-- [ ] Test `cropCore crops the mask with the values`.
-- [ ] Implement, verify, commit.
+- [x] Test `markHoles flags a bright-rimmed island SAT+FILLED, a dark one FILLED, an over-cap core SAT with +Infinity, and leaves edge-joined NaN at 0`.
+- [x] Test `fillHoles fills a 1-pixel hole with its rim mean and a linear ramp's hole with the ramp` (pull-push reproduces a plane).
+- [x] Test `fillHoles never reads +Infinity or an unfilled NaN as input`.
+- [x] Test `cropCore crops the mask with the values`.
+- [x] Implement, verify, commit.
 
 ### Task 16: The mask goes through the pyramid · review: yes
 
