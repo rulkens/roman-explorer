@@ -139,7 +139,13 @@ declare module 'aladin-lite' {
         backgroundColor?: string;
     };
 
-    type ShapeOptions = { color?: string; lineWidth?: number; fillColor?: string; fill?: boolean };
+    // Aladin hands `fillColor` to canvas `fillStyle` raw (only a MOC's colour is standardised), so a pattern fills.
+    type ShapeOptions = {
+        color?: string;
+        lineWidth?: number;
+        fillColor?: string | CanvasPattern;
+        fill?: boolean;
+    };
 
     const A: {
         init: Promise<void>;

@@ -57,3 +57,18 @@ test('buildBoard notifies subscribers with the whole entry', () => {
         { fileSetName: name, phase: 'queued', stage: null, read: 5, total: 10, reason: null },
     ]);
 });
+
+test('dropped puts a queued entry back to idle, so building() is false', () => {
+    const board = createBuildBoard();
+    board.queued(name);
+    board.dropped(name);
+    expect(board.building(name)).toBe(false);
+    expect(board.get(name)).toEqual({
+        fileSetName: name,
+        phase: 'idle',
+        stage: null,
+        read: 0,
+        total: 0,
+        reason: null,
+    });
+});

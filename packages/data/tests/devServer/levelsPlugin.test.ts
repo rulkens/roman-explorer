@@ -1,9 +1,9 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import type { IncomingHttpHeaders } from 'node:http';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
@@ -14,7 +14,16 @@ import {
 } from '../../src/utils/levels/levels.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { serveLevels } from './helpers/serveLevels';
-import { coadd, fakeReader, silentReport, syntheticAsdf } from './helpers/syntheticCoadd';
+import { writePreview } from './helpers/writePreview';
+import {
+    BUILD_TEST_TIMEOUT_MS,
+    coadd,
+    fakeReader,
+    silentReport,
+    syntheticAsdf,
+} from './helpers/syntheticCoadd';
+
+vi.setConfig({ testTimeout: BUILD_TEST_TIMEOUT_MS });
 
 const base = `/levels/${coadd.program}/${coadd.fileSetName}`;
 
@@ -54,14 +63,53 @@ const builtManifest = (origin: string) =>
 
 test('a cold manifest answers 202, then 200 once built', async () => {
     const { origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    expect((await fetch(`${origin}${base}/5/0_0`)).status).toBe(404);
     const cold = await fetch(`${origin}${base}/manifest.json`);
     expect(cold.status).toBe(202);
     expect(cold.headers.get('retry-after')).toBe('2');
-    expect((await fetch(`${origin}${base}/5/0_0`)).status).toBe(404);
 
     await builtManifest(origin);
     const manifest = await (await fetch(`${origin}${base}/manifest.json`)).json();
     expect(manifest.coadd).toEqual(coadd);
+});
+
+test('a cold manifest asked for finest 3 builds L3–L5 only; its L0 chunk then builds the whole pyramid', async () => {
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    const asked = `${origin}${base}/manifest.json?finest=3`;
+    expect((await fetch(asked)).status).toBe(202);
+    await until(async () => (await fetch(asked)).status === 200);
+    const dir = join(root, coadd.fileSetName);
+    expect(existsSync(join(dir, 'L3'))).toBe(true);
+    expect(existsSync(join(dir, 'L2'))).toBe(false);
+
+    expect((await fetch(`${origin}${base}/0/0_0`)).status).toBe(202);
+    await until(async () => (await fetch(`${origin}${base}/0/0_0`)).status === 200);
+    expect(existsSync(join(dir, 'L0'))).toBe(true);
+});
+
+test('a chunk of a level a partial pyramid lacks answers 202, then 200 once the whole pyramid is built', async () => {
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    await writePreview(root);
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
+
+    const cold = await fetch(`${origin}${base}/0/0_0`);
+    expect(cold.status).toBe(202);
+    expect(cold.headers.get('retry-after')).toBe('2');
+    await until(async () => (await fetch(`${origin}${base}/0/0_0`)).status === 200);
+    const finest = decodeF16Chunk(await (await fetch(`${origin}${base}/0/0_0`)).arrayBuffer());
+    // 600 px of core with a 1 px gutter on both sides.
+    expect([finest.width, finest.height]).toEqual([602, 602]);
+});
+
+test('a chunk a partial pyramid holds is served at once, with no read', async () => {
+    const { reader, counter } = countingReader(fakeReader(syntheticAsdf()));
+    const { root, origin } = await serveLevels(reader);
+    await writePreview(root);
+
+    const chunk = await fetch(`${origin}${base}/5/0_0`);
+    expect(chunk.status).toBe(200);
+    expect(decodeF16Chunk(await chunk.arrayBuffer()).width).toBe(152);
+    expect(counter.calls).toBe(0);
 });
 
 test('a second request is served from disk with no read', async () => {
@@ -93,7 +141,7 @@ test('a chunk and the edges file are served as stored, gzip-encoded, never zippe
     expect(chunk.body.equals(readFileSync(join(dir, 'L5', '0_0.f16.gz')))).toBe(true);
     expect(edges.body.equals(readFileSync(join(dir, 'edges.f32.gz')))).toBe(true);
     expect(decodeF16Chunk(new Uint8Array(gunzipSync(chunk.body)).buffer).width).toBe(152);
-    expect(decodeF32Chunk(new Uint8Array(gunzipSync(edges.body)).buffer).width).toBe(625);
+    expect(decodeF32Chunk(new Uint8Array(gunzipSync(edges.body)).buffer).width).toBe(125);
 });
 
 test('an aborted request still finishes its build', async () => {
@@ -132,11 +180,12 @@ test('a corrupt cache answers 500 with a reason that names no cache path', async
     const manifest = await fetch(`${origin}${base}/manifest.json`);
     expect(manifest.status).toBe(500);
     expect(await manifest.text()).toMatch(/json/i);
-    // A current manifest but no chunk, so the read fails with an fs error naming its path.
+    // A current manifest and its L0 folder but no chunk, so the read fails with an fs error naming its path.
     writeFileSync(
         join(root, coadd.fileSetName, 'manifest.json'),
         JSON.stringify(LEVEL_BUILD_FIELDS),
     );
+    mkdirSync(join(root, coadd.fileSetName, 'L0'));
     const chunk = await fetch(`${origin}${base}/0/0_0`);
     expect(chunk.status).toBe(500);
     const reason = await chunk.text();
@@ -197,4 +246,63 @@ test('a failed build answers 500 once, then the next request builds again', asyn
 
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
     await builtManifest(origin);
+});
+
+test('a failed build answers every waiting chunk 500, and only a repeated request builds again', async () => {
+    let builds = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    // Held until every poller has its 202, so the failure lands while all four wait.
+    const broken: RangeReader = {
+        size: async () => (builds++, await gate, Promise.reject(new Error('S3 is down'))),
+        read: async () => new Uint8Array(),
+    };
+    const { root, origin } = await serveLevels(broken);
+    await writePreview(root);
+    // The chunk route's pollers on one coadd: four pieces of the levels the preview lacks.
+    const paths = ['0/0_0', '0/1_0', '1/0_0', '2/0_0'].map((p) => `${origin}${base}/${p}`);
+    for (const path of paths) expect((await fetch(path)).status).toBe(202);
+    release();
+
+    let first: Response | undefined;
+    await until(async () => (first = await fetch(paths[0])).status !== 202);
+    expect(first!.status).toBe(500);
+    for (const path of paths.slice(1)) expect((await fetch(path)).status).toBe(500);
+    expect(builds).toBe(1);
+
+    expect((await fetch(paths[0])).status).toBe(202);
+    await until(async () => builds === 2);
+});
+
+test('a piece missing while its coadd builds answers 202, as in the swap between two renames', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const inner = fakeReader(syntheticAsdf());
+    const gated: RangeReader = {
+        size: async (url) => (await gate, inner.size(url)),
+        read: inner.read,
+    };
+    const { root, origin } = await serveLevels(gated);
+    await writePreview(root);
+    expect((await fetch(`${origin}${base}/0/0_0`)).status).toBe(202);
+    const dir = join(root, coadd.fileSetName);
+
+    rmSync(join(dir, 'L5', '0_0.f16.gz'));
+    expect((await fetch(`${origin}${base}/5/0_0`)).status).toBe(202);
+    rmSync(join(dir, 'manifest.json'));
+    expect((await fetch(`${origin}${base}/5/0_0`)).status).toBe(202);
+    expect((await fetch(`${origin}${base}/edges`)).status).toBe(202);
+    release();
+    await until(async () => (await fetch(`${origin}${base}/5/0_0`)).status === 200);
+});
+
+test('a whole set missing a coarser level answers 500 and starts no build', async () => {
+    const { reader, counter } = countingReader(fakeReader(syntheticAsdf()));
+    const { root, origin } = await serveLevels(reader);
+    await builtManifest(origin);
+    const reads = counter.calls;
+    rmSync(join(root, coadd.fileSetName, 'L1'), { recursive: true });
+
+    expect((await fetch(`${origin}${base}/1/0_0`)).status).toBe(500);
+    expect(counter.calls).toBe(reads);
 });

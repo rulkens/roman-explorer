@@ -1,3 +1,4 @@
+import type { BuildPhase } from '../../@types/levels/build/BuildPhase';
 import type { BuildStage } from '../../@types/levels/build/BuildStage';
 import type { CoaddBuild } from '../../@types/levels/build/CoaddBuild';
 
@@ -12,6 +13,8 @@ export const MANIFEST_FILE = 'manifest.json';
 export const EDGES_FILE = 'edges.f32.gz';
 export const LEVEL_DIR_PREFIX = 'L';
 export const CHUNK_EXTENSION = '.f16.gz';
+/** A chunk's mask sits beside it: `L<k>/<cx>_<cy>.mask.gz`, RXM1. */
+export const MASK_EXTENSION = '.mask.gz';
 /** A write builds in `<fileSetName>.tmp<random>` and moves the folder it replaces to that name plus `.old`. */
 export const TEMP_SUFFIX = '.tmp';
 export const RETIRED_SUFFIX = '.old';
@@ -19,6 +22,8 @@ export const RETIRED_SUFFIX = '.old';
 /** URL patterns of `/levels/:program/:fileSetName/...`; anything else answers 400 before any disk access. */
 export const LEVELS_ROUTE_PREFIX = 'levels';
 export const MANIFEST_SEGMENT = 'manifest.json';
+/** `manifest.json?finest=<level>`: the finest level the asker draws, so a cold build knows how deep to go. */
+export const FINEST_QUERY = 'finest';
 export const EDGES_SEGMENT = 'edges';
 export const PROGRAM_PATTERN = /^\d{1,6}$/;
 /**
@@ -37,7 +42,7 @@ export const PROGRESS_SEGMENT = 'progress';
 export const PROGRESS_QUERY = 'coadds';
 export const PROGRESS_SEPARATOR = ',';
 export const PROGRESS_EVENT = 'build';
-/** A guard on the query, not the client's cap. */
+/** A guard on the query, and the client's cap on the builds one scene follows. */
 export const MAX_PROGRESS_COADDS = 128;
 /** Byte counts change per network chunk; a stage or phase change goes out at once. */
 export const PROGRESS_THROTTLE_MS = 250;
@@ -46,6 +51,8 @@ export const PROGRESS_KEEPALIVE_MS = 15_000;
 
 /** A build's stages in run order; the explorer shows one Prepare row per stage, in this order. */
 export const BUILD_STAGES: readonly BuildStage[] = ['source', 'verify', 'mask', 'crop', 'bin'];
+/** A build in one of these has a manifest to fetch, or a failure to report. */
+export const SETTLED_BUILD_PHASES: readonly BuildPhase[] = ['done', 'failed'];
 
 /** A coadd the board has no entry for: not cached, not asked for. */
 export const IDLE_BUILD: Omit<CoaddBuild, 'fileSetName'> = {
@@ -57,6 +64,11 @@ export const IDLE_BUILD: Omit<CoaddBuild, 'fileSetName'> = {
 };
 
 export const BUILD_LIMIT = 3;
+/**
+ * A queued build not asked for in this long is dropped before it starts: far over the explorer's poll gap
+ * (RETRY_AFTER_S, never backed off), so a waiter still polling never loses its place.
+ */
+export const QUEUED_BUILD_STALE_MS = 40_000;
 /**
  * One S3 stream runs ~5.2 MB/s (100 MB in 20 s); 16 ranges took 9.2 s. A big read is cut into up
  * to this many parts of at least `RANGE_PART_MIN_BYTES`.

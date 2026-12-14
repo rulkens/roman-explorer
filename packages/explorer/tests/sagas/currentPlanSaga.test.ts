@@ -10,6 +10,7 @@ const entry = (filter: string) => ({
     fileSetName: `set_${filter.toLowerCase()}`,
     program: 1,
     exposureTime: 100,
+    hasPreview: false,
 });
 const cell: Skycell = {
     name: 'c1',

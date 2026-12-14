@@ -18,15 +18,11 @@ export const PAGE_CHECKS = [
     'frame/balanceCheck',
 ];
 
-/** Row-major 2x2 r32float: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
+/** A row-major 2x2 chunk core: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
 export const NAN_BILINEAR_TEXTURE = [1, NaN, 3, 5];
 export const ALL_NAN_TEXTURE = [NaN, NaN, NaN, NaN];
 /** Texel (1, 0) is saturated: its tap must count as the layer's white point, not as no data. */
 export const SATURATED_TEXTURE = [1, Infinity, 3, 5];
-/** nan-bilinear-f16: the f16 bits of 1, NaN, +Infinity and 5 as a level chunk's r16float, both edge cases at once. */
-export const NAN_BILINEAR_F16_BITS = new Uint16Array([0x3c00, 0x7e00, 0x7c00, 0x4500]);
-/** The same texels as numbers (f16 holds each exactly), for the hand value. */
-export const NAN_BILINEAR_F16_VALUES = [1, NaN, Infinity, 5];
 export const CHECK_TARGET_PX = 4;
 /** Its uv (0.375) lies between all four taps, none with weight 0. */
 export const CHECK_TEXEL: Vec2 = [1, 1];
@@ -46,15 +42,11 @@ export const CHECK_VIEW: OverlayView = {
     size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
     dpr: 1,
 };
-/** Any sky works: the expected sample normalises by the same one. */
-export const CHECK_PREVIEW_SKY = 0.25;
-/** A preview draw (no gutter: the 2x2 texture is the whole image) without a histogram, so it levels from its own sky and the preview spread. */
+/** A level-0 chunk draw: the shader skips a gutter ring, so a 2x2 texture samples its four texels equally. */
 export const CHECK_DRAW: OverlayDraw = {
     anchor: [1, 0, 0],
     filter: 'F158',
     fileSetName: 'check',
-    histogram: null,
-    previewSky: CHECK_PREVIEW_SKY,
     level: 0,
 };
 /** One filter in one group, weight white; the accumulate pass writes its normalised sample unstretched. */
@@ -87,7 +79,7 @@ export const CHECK_DISPLAY: MosaicDisplay = {
 
 /** noiseCheck: a level-1 chunk draw (gutter 1, so a 2x2 texture of equal values samples that value). Each case pools
  * σ 0.1 at the level its step reads and 0.4 at the other, so reading the wrong level fails it. */
-export const NOISE_DRAW: OverlayDraw = { ...CHECK_DRAW, previewSky: null, level: 1 };
+export const NOISE_DRAW: OverlayDraw = { ...CHECK_DRAW, level: 1 };
 const NOISE_DISPLAY: MosaicDisplay = {
     ...CHECK_DISPLAY,
     layers: [{ ...CHECK_DISPLAY.layers[0], sky: 0.9 }],

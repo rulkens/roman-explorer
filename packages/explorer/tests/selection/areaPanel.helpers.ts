@@ -14,6 +14,7 @@ export function cell(
             fileSetName: `${name}_${filter}`,
             program: programs[0],
             exposureTime,
+            hasPreview: false,
         })),
     };
 }

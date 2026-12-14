@@ -1,12 +1,10 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
-import { dot } from '@roman-explorer/data/geometry/dot';
-import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 import type { LevelRequest } from '../../../../@types/levels/LevelRequest';
 import type { StreamRun } from '../../../../@types/levels/StreamRun';
 import type { OverlayScene } from '../../../../@types/overlay/OverlayScene';
-import type { SceneCell } from '../../../../@types/overlay/SceneCell';
 import type { OverlayView } from '../../../../@types/overlay/OverlayView';
 import { chunkId } from '../../../../utils/levels/chunkId';
+import { nearestFirst } from '../../../../utils/mosaic/nearestFirst';
 import { requestId } from './requestId';
 
 /**
@@ -22,14 +20,7 @@ export function levelWants(
     run: StreamRun,
     resident: readonly string[],
 ): LevelRequest[] {
-    const centre = toUnitVector(view.centre[0], view.centre[1]);
-    // Summed corner cosines rank cells by distance from the view centre: cells are all one size.
-    const nearnessOf = ({ corners }: SceneCell) =>
-        corners.reduce((sum, [ra, dec]) => sum + dot(centre, toUnitVector(ra, dec)), 0);
-    const nearness = new Map(scene.cells.map((cell) => [cell, nearnessOf(cell)] as const));
-    const coadds = [...scene.cells]
-        .sort((a, b) => nearness.get(b)! - nearness.get(a)!)
-        .flatMap(({ coadds }) => coadds);
+    const coadds = nearestFirst(scene.cells, view.centre).flatMap(({ coadds }) => coadds);
     const refs = new Map(coadds.map(({ ref }) => [ref.fileSetName, ref]));
     const uploaded = new Set(resident);
     const wants: LevelRequest[] = [

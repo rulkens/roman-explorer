@@ -1,4 +1,4 @@
-// One draw per chunk or preview x layer, one colour group per pass, summed (blend one/one) into the group target:
+// One draw per chunk x layer, one colour group per pass, summed (blend one/one) into the group target:
 // r the normalised value n, g 1 (a finite sample), b its softness. The composite divides by g, so overlapping draws
 // and a group's members average, and stretches the mean.
 struct Layer {
@@ -7,7 +7,7 @@ struct Layer {
     sky: f32,
     spread: f32,
     filterGain: f32,
-    preview: f32,
+    pad: f32,
     // The filter's pooled σ over its spread (normalised, gain not applied), NaN = not pooled: one number per filter
     // and level for the whole mosaic, so softness and fade match across every boundary. The stretch takes level 0's,
     // so the softness holds at a level swap; the fade the drawn level's.
@@ -19,7 +19,7 @@ struct Layer {
 @group(1) @binding(1) var values: texture_2d<f32>;
 
 // CHUNK_GUTTER (= GUTTER_PX) is prepended by overlayShaders.constants: a chunk carries a ring of its
-// neighbours' pixels; a preview none.
+// neighbours' pixels.
 
 struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 
@@ -28,10 +28,9 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 }
 
 @fragment fn fs_accumulate(in: VOut) -> @location(0) vec4f {
-    let isPreview = layer.preview > 0.5;
     // A saturated pixel is the raw value whose n below is the stretch's white: drawn white, not as a hole.
     let saturated = rawAt(display.white, layer.sky + layer.tileOffset, layer.spread, layer.filterGain);
-    let s = sampleFinite(values, in.uv, select(CHUNK_GUTTER, 0i, isPreview), saturated);
+    let s = sampleFinite(values, in.uv, CHUNK_GUTTER, saturated);
     if (s.y <= 0.0) {
         discard;
     }

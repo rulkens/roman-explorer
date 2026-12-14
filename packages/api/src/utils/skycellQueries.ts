@@ -25,7 +25,7 @@ export function skycellQueries(ranges: Vec2[]): SkycellQueries {
     return {
         seeded: 'SELECT 1 AS seeded FROM skycell LIMIT 1',
         cells: `SELECT name, corners FROM skycell WHERE ${inRanges} LIMIT ${ROW_CAP + 1}`,
-        coadds: `SELECT skycell, filter, file_set_name, program, exposure_time FROM coadd WHERE skycell IN (${names})`,
+        coadds: `SELECT skycell, filter, file_set_name, program, exposure_time, has_preview FROM coadd WHERE skycell IN (${names})`,
         programs: `SELECT sp.skycell AS skycell, p.id AS id, p.title AS title FROM skycell_program sp JOIN program p ON p.id = sp.program WHERE sp.skycell IN (${names})`,
     };
 }

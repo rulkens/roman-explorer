@@ -1,0 +1,34 @@
+import { expect, test } from 'vitest';
+import type { InventoryRow } from '../../src/@types/skycells/InventoryRow';
+import { VISIT_RULES } from '../../src/skycells.constants';
+
+function row(overrides: Partial<InventoryRow>): InventoryRow {
+    return {
+        fileSetName: 'r1_p_v1_142p27x59y40_f146',
+        program: 1,
+        program_title: 'P1',
+        productLevel: '3, 4',
+        exposure_time: 100,
+        exposure_start_time: '2026-11-09T11:58:00',
+        s_region: 'POLYGON ICRS  1 2 3 4 5 6 7 8',
+        ...overrides,
+    };
+}
+
+test('latestVisit takes the later start whatever its precision', () => {
+    const later = row({ exposure_start_time: '2026-11-10T02:00:00' });
+    const earlier = row({ exposure_start_time: '2026-11-09T11:58:00.5170000' });
+    expect(VISIT_RULES.latest(later, earlier)).toBe(true);
+    expect(VISIT_RULES.latest(earlier, later)).toBe(false);
+});
+
+test('latestVisit breaks a tied start by the longest exposure, then program', () => {
+    const long = row({ exposure_time: 240 });
+    const short = row({ exposure_time: 60 });
+    expect(VISIT_RULES.latest(long, short)).toBe(true);
+    expect(VISIT_RULES.latest(short, long)).toBe(false);
+    const high = row({ program: 1020 });
+    const low = row({ program: 1006 });
+    expect(VISIT_RULES.latest(high, low)).toBe(true);
+    expect(VISIT_RULES.latest(low, high)).toBe(false);
+});

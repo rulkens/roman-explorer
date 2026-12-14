@@ -29,7 +29,7 @@ function onlyRead(sent: CoaddBuild | undefined, next: CoaddBuild): boolean {
 /**
  * Streams the builds of the query's coadds as server-sent events (`levels.constants`, progress block).
  * The snapshot is sent in the same tick as the board subscription, so no change falls between them.
- * The stream only observes: builds still start from manifest requests.
+ * The stream only observes: builds start from manifest and chunk requests.
  */
 export async function progressRoute(
     req: IncomingMessage,
@@ -79,13 +79,13 @@ export async function progressRoute(
         'Cache-Control': 'no-cache',
         Connection: 'keep-alive',
     });
-    [...names].forEach((fileSetName, i) =>
-        send(
-            cached[i]
-                ? { fileSetName, ...IDLE_BUILD, phase: 'done' }
-                : (board.get(fileSetName) ?? { fileSetName, ...IDLE_BUILD }),
-        ),
-    );
+    // A build under way wins over a manifest on disk: a partial set filling in is not done.
+    [...names].forEach((fileSetName, i) => {
+        const known = board.get(fileSetName);
+        if (board.building(fileSetName) || !cached[i])
+            send(known ?? { fileSetName, ...IDLE_BUILD });
+        else send({ fileSetName, ...IDLE_BUILD, phase: 'done' });
+    });
     const unsubscribe = board.subscribe(changed);
     const keepalive = setInterval(() => res.write(': keepalive\n\n'), PROGRESS_KEEPALIVE_MS);
     res.on('close', () => {

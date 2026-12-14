@@ -14,14 +14,11 @@ import {
     MIN_STRETCH_SPAN,
     SOFTEN_CODES,
 } from '../mosaicOverlay.constants';
-import { previewLevels } from './previewLevels';
 
 /**
  * The display row every pass but the blur binds, one Layer record per draw and one Group record (its weight) per colour group,
- * each at the dynamic-offset stride (layouts: overlayShaders.constants). A preview carries its sky, spread and tile
- * offset in preview units (`previewLevels`), from its coadd's histogram once the layer is measured, else from its own
- * sky. σ goes over the MJy/sr spread, so it is normalised like n and a preview softens like a chunk; a preview draws
- * no fade. `planDraws` plans no draw whose filter has no layer; the guard below only narrows the type. `anchors`
+ * each at the dynamic-offset stride (layouts: overlayShaders.constants). σ goes over the MJy/sr spread, so it is
+ * normalised like n. `planDraws` plans no draw whose filter has no layer; the guard below only narrows the type. `anchors`
  * holds one Anchor record per balance anchor, packed tight (a storage array), its group's weight beside it.
  */
 export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): PackedDisplay {
@@ -50,30 +47,20 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     row[29] = display.balance ? 1 : 0;
 
     const layers = new Float32Array(draws.length * RECORD_STRIDE_FLOATS);
-    draws.forEach(({ anchor, filter, fileSetName, histogram, previewSky, level }, k) => {
+    draws.forEach(({ anchor, filter, fileSetName, level }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
-        const offset = display.offsets[fileSetName] ?? 0;
         const spread = Math.max(layer.spread, MIN_SPREAD);
-        const preview = previewSky !== null;
-        const [sky, scale] = preview
-            ? previewLevels(
-                  layer.sky + offset,
-                  spread,
-                  layer.measured ? histogram : null,
-                  previewSky,
-              )
-            : [layer.sky, spread];
         layers.set(
             [
                 ...anchor,
-                preview ? 0 : offset,
-                sky,
-                scale,
+                display.offsets[fileSetName] ?? 0,
+                layer.sky,
+                spread,
                 Math.max(layer.gain, MIN_FILTER_GAIN),
-                preview ? 1 : 0,
+                0,
                 (layer.sigmas[0] ?? NaN) / spread,
-                preview ? NaN : (layer.sigmas[level] ?? NaN) / spread,
+                (layer.sigmas[level] ?? NaN) / spread,
             ],
             k * RECORD_STRIDE_FLOATS,
         );

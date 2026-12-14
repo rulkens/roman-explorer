@@ -1,3 +1,8 @@
+import type { VisitRule } from './@types/skycells/VisitRule';
+import type { VisitRuleName } from './@types/skycells/VisitRuleName';
+import { latestVisit } from './utils/skycells/latestVisit';
+import { longestExposure } from './utils/skycells/longestExposure';
+
 /** HEALPix order of a skycell's `hp`: a 6.9' pixel, larger than the 4.6' skycell. nside = 2 ** HP_ORDER. */
 export const HP_ORDER = 9;
 /** Radians per degree. */
@@ -13,3 +18,8 @@ export const MIN_REGION_NUMBERS = 6;
 export const FILE_SET_SKYCELL_FIELD = 3;
 /** HEALPix order of the coverage map: 1.7' pixels, about a third of a 4.6' skycell, so edges follow its footprint. */
 export const COVERAGE_ORDER = 11;
+/** How each skycell × filter's coadd is picked among its visits; a region's `visit` names the rule. */
+export const VISIT_RULES: Record<VisitRuleName, VisitRule> = {
+    longestExposure,
+    latest: latestVisit,
+};

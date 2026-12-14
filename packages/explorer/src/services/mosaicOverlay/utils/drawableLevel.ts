@@ -1,6 +1,6 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 
-/** The finest level (index in `visibleByLevel`) that has chunks on screen, all resident; null means draw the preview. */
+/** The finest level (index in `visibleByLevel`) that has chunks on screen, all resident; null: the coadd draws nothing. */
 export function drawableLevel(
     visibleByLevel: ChunkKey[][],
     isResident: (key: ChunkKey) => boolean,

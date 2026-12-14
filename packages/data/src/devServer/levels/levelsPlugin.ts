@@ -1,7 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { readdir, stat } from 'node:fs/promises';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { join, relative } from 'node:path';
+import { relative } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
 import type { Connect, Logger, Plugin } from 'vite';
@@ -9,9 +7,12 @@ import type { LevelRoute } from '../../@types/devServer/LevelRoute';
 import type { LevelsPluginOptions } from '../../@types/devServer/LevelsPluginOptions';
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
+import { buildFinestLevel } from '../../utils/levels/buildFinestLevel';
 import { buildCoaddLevels } from './buildCoaddLevels';
 import { createBuildBoard } from './buildBoard';
-import { levelsCacheRoot } from './levelsCacheRoot';
+import { cacheBytes } from './cache/cacheBytes';
+import { gitCommonDir } from './cache/gitCommonDir';
+import { levelsCacheRoot } from './cache/levelsCacheRoot';
 import { createBuildQueue } from './buildQueue';
 import { createHttpRangeReader } from './httpRangeReader';
 import { parseLevelRoute } from './levelRoutes';
@@ -21,20 +22,13 @@ import {
     BYTES_PER_GB,
     BYTES_PER_MB,
     CACHE_LABEL,
-    GIT_COMMON_DIR_ARGS,
+    FINEST_QUERY,
     LEVELS_ROUTE_PREFIX,
     RETRY_AFTER_S,
 } from './levels.constants';
 import { createLevelStore } from './levelStore';
 
 const gzipAsync = promisify(gzip);
-
-async function cacheBytes(root: string): Promise<number> {
-    const entries = await readdir(root, { recursive: true, withFileTypes: true }).catch(() => []);
-    const files = entries.filter((entry) => entry.isFile());
-    const sizes = await Promise.all(files.map((f) => stat(join(f.parentPath, f.name))));
-    return sizes.reduce((sum, { size }) => sum + size, 0);
-}
 
 /**
  * macOS RSS keeps freed malloc pages, so RSS alone reads like a leak; the heap and the
@@ -78,10 +72,11 @@ function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
 }
 
 /**
- * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: the
- * manifest request answers 202 at once and the client polls, so neither a slow build nor a
- * client that hangs up ever holds or cancels it. A failed build answers the next manifest
- * request 500 with its reason, once; the request after that builds again.
+ * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: a
+ * manifest request for a cold coadd, or a chunk request for a level a partial set lacks, answers
+ * 202 at once and the client polls, so neither a slow build nor a client that hangs up ever
+ * holds or cancels it. A failed build answers each path that asks next 500 with its reason, once
+ * (a coadd has several chunk pollers); that path asking again builds again.
  */
 function levelsMiddleware(
     root: string,
@@ -90,12 +85,13 @@ function levelsMiddleware(
 ): Connect.NextHandleFunction {
     const store = createLevelStore(root);
     const board = createBuildBoard();
-    // Failures already answered 500: delivery bookkeeping, so the route keeps it, not the board.
-    const answered = new Set<string>();
+    // Per coadd, the paths its failure has been answered 500 on: delivery bookkeeping, so the
+    // route keeps it, not the board.
+    const answered = new Map<string, Set<string>>();
     // A 500 body or a log line names the cache folder, never its absolute path.
     const reasonOf = (error: unknown) =>
         (error instanceof Error ? error.message : String(error)).replaceAll(root, CACHE_LABEL);
-    async function build(coadd: CoaddRef) {
+    async function build(coadd: CoaddRef, finestLevel: number) {
         const { fileSetName } = coadd;
         const started = performance.now();
         board.running(fileSetName);
@@ -103,20 +99,29 @@ function levelsMiddleware(
         // land on its failed entry, or on the next build's.
         let live = true;
         try {
-            // A request that saw no manifest just before a build landed it must not start a second one.
+            // A request that saw no deep enough set just before a build landed it must not start a
+            // second. The chunk route starts one by this same test: were they to differ, a set they
+            // disagree on would loop 202 -> done forever.
             const cached = await store.readManifest(fileSetName);
-            if (cached) {
+            if (cached && (await store.hasLevel(fileSetName, finestLevel))) {
                 board.done(fileSetName);
                 return cached;
             }
-            const manifest = await buildCoaddLevels(coadd, reader, store, logger, {
-                stage: (stage) => {
-                    if (live) board.stage(fileSetName, stage);
+            const manifest = await buildCoaddLevels(
+                coadd,
+                reader,
+                store,
+                logger,
+                {
+                    stage: (stage) => {
+                        if (live) board.stage(fileSetName, stage);
+                    },
+                    read: (read, total) => {
+                        if (live) board.read(fileSetName, read, total);
+                    },
                 },
-                read: (read, total) => {
-                    if (live) board.read(fileSetName, read, total);
-                },
-            });
+                finestLevel,
+            );
             board.done(fileSetName);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);
             logger.info(`levels: built ${fileSetName} in ${seconds} s, ${memoryLine()}`);
@@ -130,9 +135,41 @@ function levelsMiddleware(
             live = false;
         }
     }
-    const queue = createBuildQueue(build, BUILD_LIMIT);
+    const queue = createBuildQueue(build, BUILD_LIMIT, board.dropped);
 
-    async function answer(route: LevelRoute, req: IncomingMessage, res: ServerResponse) {
+    /** 202 with `Retry-After`: the client polls. */
+    function wait(req: IncomingMessage, res: ServerResponse) {
+        res.setHeader('Retry-After', RETRY_AFTER_S);
+        return send(req, res, 202, 'text/plain', '');
+    }
+
+    /** 202 and a build down to `finestLevel`, unless a failure unanswered on `path` goes out 500, once. */
+    function coldBuild(
+        coadd: CoaddRef,
+        finestLevel: number,
+        path: string,
+        req: IncomingMessage,
+        res: ServerResponse,
+    ) {
+        const { fileSetName } = coadd;
+        const known = board.get(fileSetName);
+        const told = answered.get(fileSetName) ?? new Set<string>();
+        if (known?.phase === 'failed' && !told.has(path)) {
+            answered.set(fileSetName, told.add(path));
+            return send(req, res, 500, 'text/plain', known.reason ?? '');
+        }
+        answered.delete(fileSetName);
+        board.queued(fileSetName);
+        queue.ensure(coadd, finestLevel).catch(() => {}); // the board keeps the reason for the next poll
+        return wait(req, res);
+    }
+
+    async function answer(
+        route: LevelRoute,
+        path: string,
+        req: IncomingMessage,
+        res: ServerResponse,
+    ) {
         // A HEAD would open a stream that never ends.
         if (route.kind === 'progress')
             return req.method === 'GET'
@@ -142,24 +179,30 @@ function levelsMiddleware(
         if (route.kind === 'manifest') {
             // A build that landed since the failure wins: the reason is stale.
             const manifest = await store.readManifest(fileSetName);
+            // A partial manifest answers too: a preview draws as it is; only a finer chunk builds down (below).
             if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
-            const known = board.get(fileSetName);
-            if (known?.phase === 'failed' && !answered.has(fileSetName)) {
-                answered.add(fileSetName);
-                return send(req, res, 500, 'text/plain', known.reason ?? '');
-            }
-            answered.delete(fileSetName);
-            board.queued(fileSetName);
-            queue.ensure(route.coadd).catch(() => {}); // the board keeps the reason for the next poll
-            res.setHeader('Retry-After', RETRY_AFTER_S);
-            return send(req, res, 202, 'text/plain', '');
+            const asked = new URLSearchParams(req.url?.split('?')[1]).get(FINEST_QUERY);
+            return coldBuild(route.coadd, buildFinestLevel(Number(asked)), path, req, res);
         }
-        if (!(await store.readManifest(fileSetName))) return send(req, res, 404, 'text/plain', '');
-        const gzipped =
-            route.kind === 'chunk'
-                ? await store.readChunk(route.key)
-                : await store.readEdges(fileSetName);
-        return sendStored(res, gzipped);
+        // Between `write`'s two renames a building coadd's manifest or files are briefly gone:
+        // that is a wait, not an answer.
+        if (!(await store.readManifest(fileSetName)))
+            return board.building(fileSetName)
+                ? wait(req, res)
+                : send(req, res, 404, 'text/plain', '');
+        // A level a partial set lacks is wanted by a small selection: build down to it.
+        const finest = route.kind === 'chunk' ? buildFinestLevel(route.key.level) : 0;
+        const lacks =
+            route.kind === 'chunk' && !(await store.hasLevel(fileSetName, route.key.level));
+        if (lacks && !(await store.hasLevel(fileSetName, finest)))
+            return coldBuild(route.coadd, finest, path, req, res);
+        const read =
+            route.kind === 'edges' ? store.readEdges(fileSetName) : store.readChunk(route.key);
+        const bytes = await read.catch((error: NodeJS.ErrnoException) => {
+            if (error.code !== 'ENOENT' || !board.building(fileSetName)) throw error;
+            return null;
+        });
+        return bytes ? sendStored(res, bytes) : wait(req, res);
     }
 
     return (req, res, next) => {
@@ -168,7 +211,7 @@ function levelsMiddleware(
         if (!ours || (req.method !== 'GET' && req.method !== 'HEAD')) return next();
         const route = parseLevelRoute(pathname);
         if (!route) return void send(req, res, 400, 'text/plain', 'not a levels path');
-        answer(route, req, res)
+        answer(route, pathname, req, res)
             // Once headers are out a 500 cannot follow; a failing 500 itself just drops the socket.
             .catch((error) =>
                 res.headersSent
@@ -177,10 +220,6 @@ function levelsMiddleware(
             )
             .catch(() => void res.destroy());
     };
-}
-
-function gitCommonDir(): string {
-    return execFileSync('git', GIT_COMMON_DIR_ARGS, { encoding: 'utf8' }).trim();
 }
 
 /**

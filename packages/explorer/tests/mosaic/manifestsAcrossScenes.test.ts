@@ -11,7 +11,6 @@ import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
-import { fetchPreviewGrey } from '../../src/services/previewCache/previewCache';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
@@ -22,7 +21,6 @@ import { processingRecipeSlice } from '../../src/store/processingRecipe/processi
 import { selectionChanged } from '../../src/store/selection/actions';
 
 const selected = vi.hoisted(() => ({ cells: [] as unknown[] }));
-vi.mock('../../src/services/previewCache/previewCache', () => ({ fetchPreviewGrey: vi.fn() }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
     resolveSelection: () => selected.cells,
 }));
@@ -44,20 +42,14 @@ const cellsOf = (names: string[]): Skycell[] =>
             program: 1,
             fileSetName: `${name}_${filter}`,
             exposureTime: 100,
+            hasPreview: false,
         })),
     }));
 
 function start() {
-    vi.mocked(fetchPreviewGrey).mockResolvedValue({
-        width: 1,
-        height: 1,
-        data: new Float32Array([0.5]),
-        sky: 0.5,
-    });
     const overlay = {
         setScene: vi.fn(),
         setDisplay: vi.fn(),
-        uploadPreview: vi.fn(),
         clear: vi.fn(),
     };
     const mix: MixLayer[] = [{ filter: 'F129' }, { filter: 'F158' }];
@@ -73,6 +65,7 @@ function start() {
             current: { ...PROCESSING_RECIPE_INITIAL_STATE.current, mix },
         },
         mosaic: MOSAIC_INITIAL_STATE,
+        builds: {},
     };
     // The real stream: a manifest arrives for every coadd asked, its chunks and edges fail.
     const levelSource = {
@@ -95,7 +88,7 @@ function start() {
             getState: () => state,
             context: {
                 skycellCache: createSkycellCache(),
-                skyAdapter: { overlayHost: { readView: () => VIEW } },
+                skyAdapter: { overlayHost: { readView: () => VIEW }, setStripes: () => {} },
                 mosaicOverlay: overlay as unknown as MosaicOverlay,
                 levelSource,
             },

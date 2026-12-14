@@ -11,12 +11,20 @@ const CORNERS: Vec2[] = [
     [10, 1],
 ];
 
-function cell(name: string, title = 'P'): Skycell {
+function cell(name: string, title = 'P', hasPreview = false): Skycell {
     return {
         name,
         corners: CORNERS,
         programs: [{ id: 7, title }],
-        filters: [{ filter: 'F158', fileSetName: `${name}_f158`, program: 7, exposureTime: 100 }],
+        filters: [
+            {
+                filter: 'F158',
+                fileSetName: `${name}_f158`,
+                program: 7,
+                exposureTime: 100,
+                hasPreview,
+            },
+        ],
     };
 }
 
@@ -34,4 +42,13 @@ test('seedSql writes one skycell row with its hp and corners JSON', () => {
 test('seedSql batches 1,001 skycells into 3 skycell INSERTs', () => {
     const cells = Array.from({ length: 1001 }, (_, i) => cell(`c${i}`));
     expect(count(seedSql(cells), 'skycell')).toBe(3);
+});
+
+test('seedSql writes has_preview 1 for a previewed coadd and 0 otherwise', () => {
+    const sql = seedSql([cell('a', 'P', true), cell('b')]);
+    expect(sql).toContain(
+        'INSERT INTO coadd (skycell, filter, file_set_name, program, exposure_time, has_preview)',
+    );
+    expect(sql).toContain("('a', 'F158', 'a_f158', 7, 100, 1)");
+    expect(sql).toContain("('b', 'F158', 'b_f158', 7, 100, 0)");
 });

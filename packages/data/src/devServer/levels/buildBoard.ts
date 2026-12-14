@@ -11,11 +11,15 @@ export function createBuildBoard(): BuildBoard {
         builds.set(fileSetName, build);
         listeners.forEach((listener) => listener(build));
     }
+    function building(fileSetName: string) {
+        const phase = builds.get(fileSetName)?.phase;
+        return phase === 'queued' || phase === 'running';
+    }
     return {
         get: (fileSetName) => builds.get(fileSetName),
+        building,
         queued(fileSetName) {
-            const phase = builds.get(fileSetName)?.phase;
-            if (phase === 'queued' || phase === 'running') return;
+            if (building(fileSetName)) return;
             change(fileSetName, { ...IDLE_BUILD, phase: 'queued' });
         },
         running: (fileSetName) => change(fileSetName, { phase: 'running' }),
@@ -23,6 +27,7 @@ export function createBuildBoard(): BuildBoard {
         read: (fileSetName, read, total) => change(fileSetName, { read, total }),
         done: (fileSetName) => change(fileSetName, { phase: 'done', stage: null }),
         failed: (fileSetName, reason) => change(fileSetName, { phase: 'failed', reason }),
+        dropped: (fileSetName) => change(fileSetName, IDLE_BUILD),
         subscribe(listener) {
             listeners.add(listener);
             return () => void listeners.delete(listener);

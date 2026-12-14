@@ -1,7 +1,6 @@
-import { execFileSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
-import { GIT_COMMON_DIR_ARGS } from './devServer/levels/levels.constants';
-import { levelsCacheRoot } from './devServer/levels/levelsCacheRoot';
+import { gitCommonDir } from './devServer/levels/cache/gitCommonDir';
+import { levelsCacheRoot } from './devServer/levels/cache/levelsCacheRoot';
 
-const root = levelsCacheRoot(execFileSync('git', GIT_COMMON_DIR_ARGS, { encoding: 'utf8' }).trim());
+const root = levelsCacheRoot(gitCommonDir());
 rmSync(root, { recursive: true, force: true });

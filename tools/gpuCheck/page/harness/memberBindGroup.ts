@@ -1,13 +1,10 @@
 import { chunkId } from '../../../../packages/explorer/src/utils/levels/chunkId';
 import type { createTextures } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/textures';
-import { previewId } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/previewId';
 import type { AccumulateMember } from '../../@types/AccumulateMember';
-import { CHECK_PREVIEW_SKY } from '../../gpuCheck.constants';
 
 /**
- * Runs in the page: member k's draw group over `records`, its 2x2 texture uploaded through the overlay's own textures,
- * f16 bits as a level chunk (r16float) and numbers as a preview (r32float). The draw, not the upload, decides how the
- * shader levels the values.
+ * Runs in the page: member k's draw group over `records`, its square texture uploaded through the overlay's own
+ * textures as a level chunk's f16 bits, rounded as `encodeF16Chunk` rounds a level.
  */
 export function memberBindGroup(
     textures: ReturnType<typeof createTextures>,
@@ -16,13 +13,9 @@ export function memberBindGroup(
     layout: GPUBindGroupLayout,
     records: GPUBuffer,
 ): GPUBindGroup {
-    const size = { width: 2, height: 2 };
-    if (values instanceof Uint16Array) {
-        const key = { fileSetName: draw.fileSetName, level: draw.level, cx: k, cy: 0 };
-        textures.uploadLevel({ key, ...size, gutter: 0, bits: values });
-        return textures.bindGroup(chunkId(key), layout, records);
-    }
-    const grey = { ...size, data: new Float32Array(values), sky: CHECK_PREVIEW_SKY };
-    textures.uploadPreview(String(k), draw.filter, grey);
-    return textures.bindGroup(previewId(String(k), draw.filter), layout, records);
+    const side = Math.sqrt(values.length);
+    const key = { fileSetName: draw.fileSetName, level: draw.level, cx: k, cy: 0 };
+    const bits = new Uint16Array(new Float16Array(values).buffer);
+    textures.uploadLevel({ key, width: side, height: side, gutter: 0, bits });
+    return textures.bindGroup(chunkId(key), layout, records);
 }

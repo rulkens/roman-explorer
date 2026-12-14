@@ -163,13 +163,11 @@ export function startFrameLoop(
         if (display) {
             const packed = packDisplay(
                 display,
-                sources.map(({ id, coadd, chunk }, k) => ({
+                sources.map(({ coadd, chunk }, k) => ({
                     anchor: viewAnchor(m, gpuMeshes[k].anchor),
                     filter: coadd.filter,
                     fileSetName: coadd.ref.fileSetName,
-                    histogram: coadd.manifest?.histogram ?? null,
-                    previewSky: textures.previewSky(id),
-                    level: chunk?.key.level ?? 0,
+                    level: chunk.key.level,
                 })),
             );
             layerBuffer = fit(layerBuffer, sources.length);

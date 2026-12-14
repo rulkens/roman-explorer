@@ -7,13 +7,20 @@ import { visibleChunks } from '../../../../utils/levels/visibleChunks';
 
 /**
  * Every on-screen chunk to fetch: coarsest level first across all coadds, centre outwards, down to one
- * target for the whole view (the finest any coadd needs), so loaded neighbours never meet at two levels.
+ * target for the whole view (the finest any coadd needs, never finer than `finestLevel`), so loaded neighbours never
+ * meet at two levels.
  */
-export function wantedChunks(scene: OverlayScene, view: OverlayView): ChunkKey[] {
+export function wantedChunks(
+    scene: OverlayScene,
+    view: OverlayView,
+    finestLevel: number,
+): ChunkKey[] {
     const manifests = scene.cells
         .flatMap(({ coadds }) => coadds)
         .flatMap(({ manifest }) => (manifest ? [manifest] : []));
-    const target = Math.min(...manifests.map((manifest) => targetLevel(manifest, view)));
+    const target = Math.min(
+        ...manifests.map((manifest) => targetLevel(manifest, view, finestLevel)),
+    );
     const keys: ChunkKey[] = [];
     for (let level = LEVEL_COUNT - 1; level >= target; level--) {
         for (const manifest of manifests) {

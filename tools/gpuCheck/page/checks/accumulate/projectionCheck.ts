@@ -1,23 +1,22 @@
 /**
- * Runs in the page (imported through Vite by gpuCheck.ts): the real skycells around PROJECTION_TARGET, meshed as
- * the overlay meshes a preview, projected on the GPU by projection.wgsl from the view `makeOverlayHost` reads,
+ * Runs in the page (imported through Vite by gpuCheck.ts): the real skycells' corners around PROJECTION_TARGET,
+ * packed as the overlay packs a chunk mesh (`meshFromSkyVectors`), projected on the GPU by projection.wgsl from the view `makeOverlayHost` reads,
  * against Aladin's own `world2pix`, per fov and rotation. It builds an Aladin of the app's projection over the
  * app, because the sky adapter hands out no `world2pix`; the host, basis, packing and WGSL are the overlay's own.
  */
 import A from 'aladin-lite';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 import { DEG } from '@roman-explorer/data/skycells.constants';
 import { fetchSkycells } from '../../../../../packages/explorer/src/api/fetchSkycells';
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import { MESH_GRID } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import projection from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/projection.wgsl?raw';
 import { packView } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
-import { previewMesh } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/previewMesh';
+import { meshFromSkyVectors } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/meshFromSkyVectors';
 import { viewAnchor } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewAnchor';
 import { viewBasis } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import { makeOverlayHost } from '../../../../../packages/explorer/src/services/skyAdapter/aladin/overlayHost';
 import { SKY_PROJECTION } from '../../../../../packages/explorer/src/services/skyAdapter/createSkyAdapter.constants';
-import { PREVIEW_CORNER_ORDER } from '../../../../../packages/explorer/src/utils/mosaic/mosaic.constants';
 import { viewCover } from '../../../../../packages/explorer/src/utils/sky/viewCover';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import {
@@ -84,7 +83,14 @@ export async function projectionCheck(): Promise<GpuCheckResult[]> {
     const cells = 'skycells' in answer ? answer.skycells : [];
     if (cells.length === 0)
         return [{ name: 'projection', pass: false, detail: 'no skycells near the target' }];
-    const meshes = cells.map((c) => previewMesh(c.corners, 0, MESH_GRID));
+    // One quad per cell (grid 1): vertex k is corner k.
+    const meshes = cells.map((c) =>
+        meshFromSkyVectors(
+            c.corners.map(([ra, dec]) => toUnitVector(ra, dec)),
+            [],
+            1,
+        ),
+    );
     const [ra, dec] = cells[0].corners[0];
 
     const sky = document.createElement('div');
@@ -113,15 +119,14 @@ export async function projectionCheck(): Promise<GpuCheckResult[]> {
             const view = host.readView();
             const [width, height] = view.size;
             const m = viewBasis(view.centre, view.rotationDeg);
-            // Corner k of a cell is the mesh vertex at PREVIEW_CORNER_ORDER[k] of the lattice; only on-canvas ones count.
+            // Only on-canvas corners count.
             const records: number[] = [];
             const expected: Vec2[] = [];
             cells.forEach((cell, c) =>
-                PREVIEW_CORNER_ORDER.forEach(([a, b], k) => {
-                    const p = aladin.world2pix(...cell.corners[k]);
+                cell.corners.forEach((corner, k) => {
+                    const p = aladin.world2pix(...corner);
                     if (!p || p[0] < 0 || p[0] > width || p[1] < 0 || p[1] > height) return;
-                    const n = (b * (MESH_GRID + 1) + a) * MESH_GRID;
-                    const offset = meshes[c].offsets.subarray(n * 3, n * 3 + 3);
+                    const offset = meshes[c].offsets.subarray(k * 3, k * 3 + 3);
                     records.push(...viewAnchor(m, meshes[c].anchor), 0, ...offset, 0);
                     expected.push(p);
                 }),

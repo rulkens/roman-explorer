@@ -2,11 +2,10 @@ import type { SkyMesh } from '../../../@types/overlay/SkyMesh';
 import { createCache } from '../../cache/createCache';
 import type { DrawSource } from '../@types/DrawSource';
 import type { GpuMesh } from '../@types/GpuMesh';
-import { MESH_GRID, PREVIEW_CORE_INSET } from '../mosaicOverlay.constants';
+import { MESH_GRID } from '../mosaicOverlay.constants';
 import { chunkMesh } from '../utils/chunkMesh';
-import { previewMesh } from '../utils/previewMesh';
 
-/** Device meshes, built on a source's first draw: one per chunk (keyed `chunkId`) and one per cell's preview (keyed by cell name). */
+/** Device meshes, built on a source's first draw: one per chunk, keyed `chunkId`. */
 export function createSceneMeshes(device: GPUDevice) {
     const cache = createCache<string, GpuMesh>();
 
@@ -33,13 +32,6 @@ export function createSceneMeshes(device: GPUDevice) {
         return uploaded;
     }
 
-    function previewSkyMesh({ corners }: DrawSource['cell']): SkyMesh {
-        const mesh = previewMesh(corners, PREVIEW_CORE_INSET, MESH_GRID);
-        // Preview texture row 0 is the PNG's north edge, uv's t runs north from the south edge: v = 1 - t.
-        for (let n = 1; n < mesh.uv.length; n += 2) mesh.uv[n] = 1 - mesh.uv[n];
-        return mesh;
-    }
-
     function drop(id: string): void {
         const mesh = cache.get(id);
         if (!mesh) return;
@@ -52,9 +44,7 @@ export function createSceneMeshes(device: GPUDevice) {
     }
 
     return {
-        of({ id, cell, chunk }: DrawSource): GpuMesh {
-            if (!chunk)
-                return cache.get(cell.name) ?? upload(cell.name, cell.name, previewSkyMesh(cell));
+        of({ id, chunk }: DrawSource): GpuMesh {
             const { wcs, chunkPx, corePx } = chunk.manifest;
             return (
                 cache.get(id) ??

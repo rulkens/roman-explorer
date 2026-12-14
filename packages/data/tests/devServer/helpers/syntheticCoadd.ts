@@ -82,3 +82,9 @@ export function fakeReader(file: Uint8Array): RangeReader {
 
 /** A reporter that drops everything, for tests that do not look at progress. */
 export const silentReport: BuildReporter = { stage() {}, read() {} };
+
+/**
+ * ms: a cold build of this 100 MB coadd takes ~1.5 s alone but nears vitest's 5 s default with the whole suite
+ * running beside it; a file whose tests build sets this as its timeout.
+ */
+export const BUILD_TEST_TIMEOUT_MS = 15_000;

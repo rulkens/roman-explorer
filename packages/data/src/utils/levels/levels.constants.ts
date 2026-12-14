@@ -5,10 +5,12 @@ export const SOURCE_PX = 5000;
 export const CROP_PX = 100;
 export const CORE_PX = SOURCE_PX - 2 * CROP_PX;
 export const LEVEL_COUNT = 6;
-export const LEVEL_MANIFEST_VERSION = 4;
+/** The finest level a selection above MAX_FULL_RES_TILES draws, and the coarsest a preview build drops: L3–L5 are the preview. */
+export const PREVIEW_FINEST_LEVEL = 3;
+export const LEVEL_MANIFEST_VERSION = 6;
 export const CHUNK_PX = 600;
 export const GUTTER_PX = 1;
-export const EDGE_BIN = 8;
+export const EDGE_BIN = 40;
 /**
  * What every manifest is built with: the builder stamps these fields and the store treats a
  * cached manifest that differs in any of them as absent, so changing a constant rebuilds.

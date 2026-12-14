@@ -11,9 +11,9 @@ import type { LevelSource } from '../../../@types/levels/LevelSource';
 import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
+import type { OkMosaicPlan } from '../../../@types/mosaic/OkMosaicPlan';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
-import type { MosaicState } from '../../../@types/store/MosaicState';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { contextSaga } from '../../@global/sagas/contextSaga';
@@ -22,7 +22,6 @@ import { selectLocalContrast } from '../../processingRecipe/selectors/selectLoca
 import { viewSettled } from '../../sky/actions';
 import { levelEdgesArrived, levelManifestArrived, mosaicProgress, mosaicReady } from '../actions';
 import { COARSE_PROGRESS_LEVEL, RESIDENT_CHUNK_LIMIT } from '../mosaicSaga.constants';
-import { selectMosaic } from '../selectors';
 import { levelWants } from './utils/levelWants';
 import { nextRequests } from './utils/nextRequests';
 import { progressOf } from './utils/progressOf';
@@ -34,13 +33,14 @@ import { withManifests } from './utils/withManifests';
 async function fetchLevel(
     source: LevelSource,
     request: LevelRequest,
+    finestLevel: number,
     signal: AbortSignal,
 ): Promise<LevelResult> {
     if (request.kind === 'manifest')
         return {
             request,
             kind: 'manifest',
-            manifest: await source.manifest(request.coadd, signal),
+            manifest: await source.manifest(request.coadd, finestLevel, signal),
         };
     if (request.kind === 'edges')
         return { request, kind: 'edges', edges: await source.edges(request.coadd, signal) };
@@ -55,12 +55,13 @@ async function fetchLevel(
 function* fetchLevelSaga(
     source: LevelSource,
     request: LevelRequest,
+    finestLevel: number,
     signal: AbortSignal,
     results: Channel<LevelResult>,
 ) {
     let result: LevelResult;
     try {
-        result = (yield call(fetchLevel, source, request, signal)) as LevelResult;
+        result = (yield call(fetchLevel, source, request, finestLevel, signal)) as LevelResult;
     } catch {
         result = { request, kind: 'failed' };
     }
@@ -127,28 +128,30 @@ function* chunkArrivedSaga(
 /**
  * Streams one scene's float levels coarse to fine for every view a frame draws (`frameViews`: the screen's and
  * local contrast's base view): after every arrival, settled view and processing recipe change it recomputes what is wanted,
- * aborts what no longer is, and starts what fits the two lanes (`nextRequests`). A processing recipe edit that leaves the views
+ * aborts what no longer is, and starts what fits the lanes (`nextRequests`). A processing recipe edit that leaves the views
  * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
- * flight. `resident` and `known` are shared across runs; `showPlanSaga` has already pruned them to the scene.
+ * flight. A settled view also aborts what is in flight but no longer first in its lane. `resident` and `known`
+ * are shared across runs; `showPlanSaga` has already pruned them to the scene.
+ * Nothing finer than the plan's `finestLevel` is fetched; its `toBuild` manifests have a lane of their own.
  */
 export function* streamLevelsSaga(
     initial: OverlayScene,
     resident: ResidentChunks,
     known: KnownManifests,
+    { finestLevel, toBuild }: OkMosaicPlan,
 ) {
+    const building = new Set(toBuild);
     const source = yield* contextSaga('levelSource');
     const overlay = yield* contextSaga('mosaicOverlay');
     const { overlayHost } = yield* contextSaga('skyAdapter');
     if (!source || !overlay) return;
-    // The previews' counts go on: a progress from zero would hide a failed preview from Retry.
-    const { done, failed }: MosaicState = yield select(selectMosaic);
     const run: StreamRun = {
         manifests: {},
         inFlight: new Map(),
         finished: new Set(),
-        failed,
-        done,
-        total: done,
+        failed: 0,
+        done: 0,
+        total: 0,
     };
     const results = channel<LevelResult>(buffers.expanding());
     let scene = initial;
@@ -156,30 +159,37 @@ export function* streamLevelsSaga(
     let contrast: LocalContrastStep = yield select(selectLocalContrast);
     let complete = false;
     // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
-    // Fine chunks are not, as the spec's throttle asks; a cold build would otherwise show the previews' full bar.
+    // Fine chunks are not, as the spec's throttle asks.
     let report = true;
+    // Only a settled view re-ranks what is in flight: after an arrival, a newly wanted coarse chunk
+    // would otherwise abort a fine one mid-download.
+    let moved = false;
     try {
         while (true) {
-            const chunks = wantedFrameChunks(scene, view, contrast);
+            const chunks = wantedFrameChunks(scene, view, contrast, finestLevel);
             const wants = levelWants(scene, view, chunks, run, resident.ids);
-            abortUnwanted(run, wants);
+            // The first of each lane, as if nothing were in flight: a 202 poll for a coadd that panned
+            // away gives its slot to a nearer one.
+            abortUnwanted(run, moved ? nextRequests(wants, new Map(), building) : wants);
+            moved = false;
             run.total = run.done + wants.length;
             if (report || complete !== (wants.length === 0))
                 yield put(mosaicProgress(progressOf(run)));
             if (wants.length === 0 && !complete) yield put(mosaicReady());
             complete = wants.length === 0;
             report = false;
-            for (const request of nextRequests(wants, run.inFlight)) {
+            for (const request of nextRequests(wants, run.inFlight, building)) {
                 const abort = new AbortController();
                 run.inFlight.set(requestId(request), abort);
-                yield fork(fetchLevelSaga, source, request, abort.signal, results);
+                yield fork(fetchLevelSaga, source, request, finestLevel, abort.signal, results);
             }
-            const [result] = (yield race([
+            const [result, settled] = (yield race([
                 take(results),
                 take(viewSettled.type),
                 take(CURRENT_WRITERS),
-            ])) as (LevelResult | undefined)[];
+            ])) as [LevelResult | undefined, unknown];
             if (!result) {
+                moved = Boolean(settled);
                 view = overlayHost.readView();
                 contrast = yield select(selectLocalContrast);
                 continue;
@@ -199,7 +209,7 @@ export function* streamLevelsSaga(
                     run,
                     resident,
                     result.chunk,
-                    wantedFrameChunks(scene, overlayHost.readView(), contrast),
+                    wantedFrameChunks(scene, overlayHost.readView(), contrast, finestLevel),
                     overlay,
                 );
             else if (result.kind === 'edges')

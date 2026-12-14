@@ -35,7 +35,16 @@ import { SIGMA_GRID, SIGMA_MIN_COUNT, SIGMA_SAMPLE_MAX } from '../../utils/noise
 import { sigmaGrid } from '../../utils/noise/sigmaGrid';
 import { parseFileSetName } from '../../utils/skycells/parseFileSetName';
 import { cropCore } from '../../utils/source/cropCore';
-import { saturatedPixels } from '../../utils/source/saturatedPixels';
+import { fillHoles } from '../../utils/source/fillHoles';
+import { markHoles } from '../../utils/source/markHoles';
+import { skyFloor } from '../../utils/source/skyFloor';
+import {
+    HOLE_FLOOR_SIGMAS,
+    HOLE_RULES,
+    MASK_FILLED,
+    MASK_SATURATED,
+    SKY_SAMPLE_STRIDE,
+} from '../../utils/source/source.constants';
 import { blockMd5 } from './blockMd5';
 import { COADD_BASE_URL, SOURCE_COMPRESSION, TAIL_BYTES } from './levels.constants';
 
@@ -93,9 +102,28 @@ async function readFull(
 }
 
 /**
- * Core and edges of the science block, saturated cores +Infinity (NaN stays no data); the 100 MB source dies
- * at this return, before any level exists. Saturation is found over the whole source, so a core the crop line
- * cuts is still enclosed, and white on both sides of the seam.
+ * Marks and fills `full`'s holes in place and returns the mask. Not inline in `readSource`: a loop in
+ * an async function's frame runs 2.5 times slower (measured), and this one walks 25 M px.
+ */
+function holePass(full: LevelImage, block: SourceBlock, logger: BuildLogger): Uint8Array {
+    const floor = skyFloor(full.data, SKY_SAMPLE_STRIDE, HOLE_FLOOR_SIGMAS);
+    const mask = markHoles(full, HOLE_RULES, floor);
+    fillHoles(full, mask);
+    let filled = 0;
+    let saturated = 0;
+    // Indexed: a for-of over the 25 M px mask takes five times as long.
+    for (let p = 0; p < mask.length; p++) {
+        if (mask[p] & MASK_FILLED) filled++;
+        if (mask[p] & MASK_SATURATED) saturated++;
+    }
+    logger.info(`levels: ${block.fileSetName} filled ${filled} px, ${saturated} px saturated`);
+    return mask;
+}
+
+/**
+ * Core and edges of the science block after the hole pass: small holes filled, cores over the cap +Infinity,
+ * other NaN no data. The 100 MB source and its mask die at this return, before any level exists. Holes are
+ * found over the whole source, so a core the crop line cuts is still enclosed, and alike on both sides of the seam.
  */
 async function readSource(
     reader: RangeReader,
@@ -105,17 +133,25 @@ async function readSource(
 ): Promise<CoreAndEdges> {
     const full = await readFull(reader, block, logger, report);
     report.stage('mask');
-    for (const p of saturatedPixels(full)) full.data[p] = Infinity;
+    const mask = holePass(full, block, logger);
     report.stage('crop');
-    return { core: cropCore(full, CROP_PX), edges: cutEdges(full, OVERLAP_PX, EDGE_BIN) };
+    return {
+        core: cropCore({ ...full, mask }, CROP_PX),
+        edges: cutEdges(full, OVERLAP_PX, EDGE_BIN),
+    };
 }
 
 /**
- * Chunks and measures each level as it is binned, keeping only the one the next `binLevel` reads.
- * Each level's σ is measured on its own pixels: drizzle correlates neighbours, so σ_0 / 2^k
- * would come out too small.
+ * Measures each level as it is binned and chunks those from `finestLevel` up, keeping only the
+ * level the next `binLevel` reads. Each level's σ is measured on its own pixels: drizzle
+ * correlates neighbours, so σ_0 / 2^k would come out too small.
  */
-function pyramidOf(source: CoreAndEdges, fileSetName: string, report: BuildReporter) {
+function pyramidOf(
+    source: CoreAndEdges,
+    fileSetName: string,
+    finestLevel: number,
+    report: BuildReporter,
+) {
     report.stage('bin');
     const chunks: LevelChunk[] = [];
     const sigma: SigmaGrid = { cells: SIGMA_GRID, levels: [] };
@@ -124,7 +160,8 @@ function pyramidOf(source: CoreAndEdges, fileSetName: string, report: BuildRepor
     let level = source.core;
     for (let k = 0; k < LEVEL_COUNT; k++) {
         if (k > 0) level = binLevel(level);
-        chunks.push(...chunkLevel(level, fileSetName, k, CHUNK_PX, GUTTER_PX));
+        if (k >= finestLevel)
+            chunks.push(...chunkLevel(level, fileSetName, k, CHUNK_PX, GUTTER_PX));
         if (k === HISTOGRAM_LEVEL) histogram = levelHistogram(level);
         const started = performance.now();
         sigma.levels.push(sigmaGrid(level, SIGMA_GRID, SIGMA_SAMPLE_MAX, SIGMA_MIN_COUNT));
@@ -142,6 +179,7 @@ function pyramidOf(source: CoreAndEdges, fileSetName: string, report: BuildRepor
  * The block runs to the next one's offset, or to the file end when it is the last (the extra
  * index bytes are cut off by `usedSize`).
  * `report` hears each stage as it starts; `bin` runs on through the disk write.
+ * Levels finer than `finestLevel` are measured for the manifest but never chunked or written.
  */
 export async function buildCoaddLevels(
     coadd: CoaddRef,
@@ -149,6 +187,7 @@ export async function buildCoaddLevels(
     store: LevelStore,
     logger: BuildLogger,
     report: BuildReporter,
+    finestLevel = 0,
 ): Promise<LevelManifest> {
     const { program, fileSetName } = coadd;
     report.stage('source');
@@ -177,6 +216,7 @@ export async function buildCoaddLevels(
     const { edges, chunks, histogram, sigma, sigmaMs } = pyramidOf(
         await readSource(reader, block, logger, report),
         fileSetName,
+        finestLevel,
         report,
     );
     logger.info(`levels: ${fileSetName} σ grids ${sigmaMs.toFixed(0)} ms`);

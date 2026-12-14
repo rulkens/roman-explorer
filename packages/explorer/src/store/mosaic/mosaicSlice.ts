@@ -22,7 +22,7 @@ export const mosaicSlice = createSlice({
             Object.assign(state, action.payload);
             state.status = 'loading';
         },
-        // Also the end of a previews-only run: its progress stays, so a retry can see what failed.
+        // Progress stays, so a retry can see what failed.
         mosaicReady(state) {
             state.status = 'ready';
         },

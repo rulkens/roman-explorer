@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest';
 import type { InventoryRow } from '../../src/@types/skycells/InventoryRow';
+import type { Region } from '../../src/@types/skycells/Region';
 import { groupSkycells } from '../../src/utils/skycells/groupSkycells';
 
-const group = (rows: InventoryRow[]) => groupSkycells(rows).skycells;
+const group = (rows: InventoryRow[], regions: Region[] = []) =>
+    groupSkycells(rows, regions, new Set()).skycells;
 
 const REGION = 'POLYGON ICRS  1 2 3 4 5 6 7 8';
 
@@ -13,6 +15,7 @@ function row(filter: string, overrides: Partial<InventoryRow> = {}): InventoryRo
         program_title: 'P1',
         productLevel: '3, 4',
         exposure_time: 100,
+        exposure_start_time: '2026-11-09T11:58:00.5170000',
         s_region: REGION,
         ...overrides,
     };
@@ -22,7 +25,13 @@ test('groupSkycells keeps the longest exposure when visits share a skycell and f
     const longer = row('F158', { fileSetName: 'r02_p_v2_142p27x59y40_f158', exposure_time: 300 });
     const [cell] = group([row('F158', { exposure_time: 100 }), longer]);
     expect(cell.filters).toEqual([
-        { filter: 'F158', fileSetName: longer.fileSetName, program: 1, exposureTime: 300 },
+        {
+            filter: 'F158',
+            fileSetName: longer.fileSetName,
+            program: 1,
+            exposureTime: 300,
+            hasPreview: false,
+        },
     ]);
 });
 
@@ -60,7 +69,43 @@ test('groupSkycells breaks exposure ties by higher program, then fileSetName', (
 
 test('groupSkycells counts the rows it loses to an unparsable region, not later bad rows of a known skycell', () => {
     const bad = (filter: string) => row(filter, { s_region: 'garbage' });
-    const { skycells, dropped } = groupSkycells([bad('F158'), row('F106'), bad('F184')]);
+    const { skycells, dropped } = groupSkycells(
+        [bad('F158'), row('F106'), bad('F184')],
+        [],
+        new Set(),
+    );
     expect(dropped).toBe(1); // the first row had no cell to borrow corners from
     expect(skycells[0].filters.map((f) => f.filter)).toEqual(['F106', 'F184']);
+});
+
+test('groupSkycells takes the latest visit inside a latest region and the longest exposure outside it', () => {
+    // 0.08° cells on the equator: one at RA 100 inside the region, one at RA 110 far outside it
+    const visits = (skycell: string, ra: number) => {
+        const s_region = `POLYGON ICRS  ${ra - 0.04} -0.04 ${ra + 0.04} -0.04 ${ra + 0.04} 0.04 ${ra - 0.04} 0.04`;
+        const at = (start: string, exposure_time: number) =>
+            row('F146', {
+                fileSetName: `r1_p_v${exposure_time}_${skycell}_f146`,
+                s_region,
+                exposure_start_time: start,
+                exposure_time,
+            });
+        return [at('2026-11-01T00:00:00', 240), at('2026-11-09T11:58:00.5170000', 60)];
+    };
+    const latest: Region = { name: 'Field', centre: [100, 0], radiusDeg: 0.6, visit: 'latest' };
+    const [inside, outside] = group([...visits('a', 100), ...visits('b', 110)], [latest]);
+    expect(inside.filters[0].exposureTime).toBe(60);
+    expect(outside.filters[0].exposureTime).toBe(240);
+});
+
+test('groupSkycells marks only the picked coadd previewed', () => {
+    const loser = row('F158', { fileSetName: 'r01_p_v1_142p27x59y40_f158', exposure_time: 100 });
+    const winner = row('F158', { fileSetName: 'r02_p_v2_142p27x59y40_f158', exposure_time: 300 });
+    const winnerF106 = row('F106');
+    const previewed = new Set([loser.fileSetName, winnerF106.fileSetName]);
+    const [cell] = groupSkycells([loser, winner, winnerF106], [], previewed).skycells;
+    // a preview of the losing visit is not this pair's preview
+    expect(cell.filters.map((f) => [f.fileSetName, f.hasPreview])).toEqual([
+        [winnerF106.fileSetName, true],
+        [winner.fileSetName, false],
+    ]);
 });

@@ -2,14 +2,22 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
 import type { BuildReporter } from '../../src/@types/devServer/BuildReporter';
 import type { BuildStage } from '../../src/@types/levels/build/BuildStage';
-import { coadd, fakeReader, silentReport, syntheticAsdf } from './helpers/syntheticCoadd';
+import {
+    BUILD_TEST_TIMEOUT_MS,
+    coadd,
+    fakeReader,
+    silentReport,
+    syntheticAsdf,
+} from './helpers/syntheticCoadd';
+
+vi.setConfig({ testTimeout: BUILD_TEST_TIMEOUT_MS });
 
 const gunzipped = (bytes: Uint8Array) => new Uint8Array(gunzipSync(bytes)).buffer;
 
@@ -63,7 +71,7 @@ test('a build writes every chunk, the edges and the manifest', async () => {
     });
 
     const edges = decodeF32Chunk(gunzipped(await store.readEdges(coadd.fileSetName)));
-    expect([edges.width, edges.height]).toEqual([625, 100]);
+    expect([edges.width, edges.height]).toEqual([125, 20]);
 
     expect(manifest.levels).toBe(6);
     expect(manifest.sigma.levels.map((grid) => grid.length)).toEqual([36, 36, 36, 36, 36, 36]);
@@ -71,6 +79,34 @@ test('a build writes every chunk, the edges and the manifest', async () => {
     expect(manifest.filter).toBe('F158');
     expect(manifest.wcs.crpix).toEqual([-40800.5, 50399.5]);
     expect(await store.readManifest(coadd.fileSetName)).toEqual(manifest);
+});
+
+test("a build from a finest level writes only the levels from it up, with the full build's manifest", async () => {
+    const full = await buildCoaddLevels(
+        coadd,
+        fakeReader(syntheticAsdf()),
+        createLevelStore(tempRoot()),
+        logger,
+        silentReport,
+    );
+    const root = tempRoot();
+    const preview = await buildCoaddLevels(
+        coadd,
+        fakeReader(syntheticAsdf()),
+        createLevelStore(root),
+        logger,
+        silentReport,
+        3,
+    );
+
+    expect(readdirSync(join(root, coadd.fileSetName)).sort()).toEqual([
+        'L3',
+        'L4',
+        'L5',
+        'edges.f32.gz',
+        'manifest.json',
+    ]);
+    expect(preview).toEqual(full);
 });
 
 // The first literal float sits past the chunk's 8 framing bytes and its 2 token bytes.

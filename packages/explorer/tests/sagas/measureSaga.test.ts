@@ -26,8 +26,14 @@ const cellOf = (name: string): Skycell => ({
     corners: [],
     programs: [],
     filters: [
-        { filter: 'F158', fileSetName: name, program: 1, exposureTime: 100 },
-        { filter: 'F062', fileSetName: `${name}-F062`, program: 1, exposureTime: 100 },
+        { filter: 'F158', fileSetName: name, program: 1, exposureTime: 100, hasPreview: false },
+        {
+            filter: 'F062',
+            fileSetName: `${name}-F062`,
+            program: 1,
+            exposureTime: 100,
+            hasPreview: false,
+        },
     ],
 });
 

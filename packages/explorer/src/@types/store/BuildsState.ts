@@ -2,6 +2,6 @@ import type { CoaddBuild } from '@roman-explorer/data/@types/levels/build/CoaddB
 
 /**
  * The dev server's build of each coadd the current scene watches, by fileSetName.
- * Its keys are the watched set: empty in production, for previews-only, capped and empty scenes.
+ * Its keys are the watched set: empty in production and for capped or empty scenes.
  */
 export type BuildsState = Record<string, CoaddBuild>;

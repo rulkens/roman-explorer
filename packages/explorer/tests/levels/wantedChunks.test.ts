@@ -34,13 +34,22 @@ describe('targetLevel', () => {
     const m = manifestAt(10, 'a');
     // device pixel = fov / 1000; level 2's pixel is 4e-4 deg
     it('is a ≤ classifier', () => {
-        expect(targetLevel(m, viewOf(4e-4 * 1000))).toBe(2);
-        expect(targetLevel(m, viewOf(4.4e-4 * 1000))).toBe(2);
-        expect(targetLevel(m, viewOf(3.6e-4 * 1000))).toBe(1);
+        expect(targetLevel(m, viewOf(4e-4 * 1000), 0)).toBe(2);
+        expect(targetLevel(m, viewOf(4.4e-4 * 1000), 0)).toBe(2);
+        expect(targetLevel(m, viewOf(3.6e-4 * 1000), 0)).toBe(1);
     });
     it('clamps to the pyramid', () => {
-        expect(targetLevel(m, viewOf(1e-6))).toBe(0);
-        expect(targetLevel(m, viewOf(300))).toBe(5);
+        expect(targetLevel(m, viewOf(1e-6), 0)).toBe(0);
+        expect(targetLevel(m, viewOf(300), 0)).toBe(5);
+    });
+    it("targetLevel stops at the plan's finest level", () => {
+        // A screen pixel of 1e-4 deg, the manifest's own: level 0.
+        expect(targetLevel(m, viewOf(1e-4 * 1000), 0)).toBe(0);
+        expect(targetLevel(m, viewOf(1e-4 * 1000), 3)).toBe(3);
+    });
+    it('targetLevel leaves a coarser level alone', () => {
+        // A screen pixel of 16e-4 deg, level 4's.
+        expect(targetLevel(m, viewOf(16e-4 * 1000), 3)).toBe(4);
     });
 });
 
@@ -49,6 +58,7 @@ describe('wantedChunks', () => {
         const keys = wantedChunks(
             sceneOf(manifestAt(10, 'near'), manifestAt(15, 'far')),
             viewOf(0.5),
+            0,
         );
         expect(keys.length).toBeGreaterThan(0);
         expect(new Set(keys.map((k) => k.fileSetName))).toEqual(new Set(['near']));
@@ -59,13 +69,14 @@ describe('wantedChunks', () => {
 
     it('goes centre outwards within a level', () => {
         // fov 0.02 deg: level 0 pixel 1e-4 > 2e-5 device pixel, so the target is 0
-        const level0 = wantedChunks(sceneOf(manifestAt(10, 'a')), viewOf(0.02)).filter(
+        const level0 = wantedChunks(sceneOf(manifestAt(10, 'a')), viewOf(0.02), 0).filter(
             (k) => k.level === 0,
         );
         // view centre = crval = pixel (2399.5, 2399.5), a corner shared by chunks (3,3) and (4,4) etc.; nudge into (4,4)
         const nudged = wantedChunks(
             sceneOf(manifestAt(10, 'a')),
             viewOf(0.02, [10 - 0.005, 20 + 0.005]),
+            0,
         ).filter((k) => k.level === 0);
         expect(level0.length).toBeGreaterThan(0);
         expect(nudged[0]).toMatchObject({ cx: 4, cy: 4 });
@@ -76,8 +87,8 @@ describe('wantedChunks', () => {
         const view = viewOf(0.44);
         const fine = manifestAt(10, 'fine');
         const coarse = manifestAt(10, 'coarse', 2.1e-4);
-        expect([targetLevel(fine, view), targetLevel(coarse, view)]).toEqual([2, 1]);
-        const keys = wantedChunks(sceneOf(fine, coarse), view);
+        expect([targetLevel(fine, view, 0), targetLevel(coarse, view, 0)]).toEqual([2, 1]);
+        const keys = wantedChunks(sceneOf(fine, coarse), view, 0);
         const finest = (name: string) =>
             Math.min(...keys.filter((k) => k.fileSetName === name).map((k) => k.level));
         expect([finest('fine'), finest('coarse')]).toEqual([1, 1]);

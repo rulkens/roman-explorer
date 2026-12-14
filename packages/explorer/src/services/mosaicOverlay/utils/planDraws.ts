@@ -6,12 +6,11 @@ import type { DrawPlan } from '../@types/DrawPlan';
 import type { DrawSource } from '../@types/DrawSource';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { drawableLevel } from './drawableLevel';
-import { previewId } from './previewId';
 
 /**
  * One source per cell × layer: the finest level whose visible chunks are all resident once the layer is
- * measured, else the cell's preview if it is resident, else nothing. A coadd whose filter has no layer draws nothing.
- * Each source lands in its layer's colour group (one of the display's `groupCount`), previews included: a group sums
+ * measured, else nothing. A coadd whose filter has no layer draws nothing.
+ * Each source lands in its layer's colour group (one of the display's `groupCount`): a group sums
  * in one pass. The luminance layer's sources land in `luminance`.
  */
 export function planDraws(
@@ -23,25 +22,19 @@ export function planDraws(
 ): DrawPlan {
     const groups: DrawSource[][] = Array.from({ length: groupCount }, () => []);
     const luminance: DrawSource[] = [];
-    for (const cell of scene.cells)
-        for (const coadd of cell.coadds) {
-            const { filter, manifest } = coadd;
-            const layer = layers.find((l) => l.filter === filter);
-            if (!layer) continue;
-            const pass = layer.group === 'luminance' ? luminance : groups[layer.group];
-            if (layer.measured && manifest) {
-                const visible = Array.from({ length: manifest.levels }, (_, level) =>
-                    visibleChunks(manifest, view, level),
-                );
-                const level = drawableLevel(visible, (key) => isResident(chunkId(key)));
-                if (level !== null) {
-                    for (const key of visible[level])
-                        pass.push({ id: chunkId(key), coadd, cell, chunk: { key, manifest } });
-                    continue;
-                }
-            }
-            const id = previewId(cell.name, filter);
-            if (isResident(id)) pass.push({ id, coadd, cell, chunk: null });
-        }
+    for (const coadd of scene.cells.flatMap(({ coadds }) => coadds)) {
+        const { filter, manifest } = coadd;
+        const layer = layers.find((l) => l.filter === filter);
+        if (!layer) continue;
+        const pass = layer.group === 'luminance' ? luminance : groups[layer.group];
+        if (!layer.measured || !manifest) continue;
+        const visible = Array.from({ length: manifest.levels }, (_, level) =>
+            visibleChunks(manifest, view, level),
+        );
+        const level = drawableLevel(visible, (key) => isResident(chunkId(key)));
+        if (level === null) continue;
+        for (const key of visible[level])
+            pass.push({ id: chunkId(key), coadd, chunk: { key, manifest } });
+    }
     return { groups, luminance };
 }
