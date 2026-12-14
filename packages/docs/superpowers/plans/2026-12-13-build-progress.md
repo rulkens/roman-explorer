@@ -116,8 +116,9 @@ export type StepRowProps = StepRowLead & { /* label, enabled, open, idleNote, on
 ```
 Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
-- [ ] No new test (a props-shape change; the compiler enforces it).
-- [ ] Render and prep rows look as before. Commit.
+- [x] No new test (a props-shape change; the compiler enforces it).
+- [ ] Render and prep rows look as before (browser, Task 14).
+- [x] Commit.
 
 ### Task 4: CompactInfoTip renders in the top layer
 
@@ -275,8 +276,8 @@ export type ProgressRingProps = {
 
 Footer: `loadingText` → `Drawing ${done} of ${total} tiles · previews shown`; `PROGRESS_LABEL` → `Drawing tiles`. `RETRY_LABEL` stays.
 
-- [ ] Tests for each tip-text case above.
-- [ ] Commit.
+- [x] Tests for each tip-text case above.
+- [x] Commit.
 
 ### Task 14: Browser check
 

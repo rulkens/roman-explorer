@@ -7,17 +7,21 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { BUILD_STAGES } from '@roman-explorer/data/devServer/levels.constants';
+import CompactInfoTip from '@roman-explorer/shared/components/common/CompactInfoTip/CompactInfoTip';
+import ProgressRing from '@roman-explorer/shared/components/common/ProgressRing/ProgressRing';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
 import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
+import type { PrepStageProgress } from '../../../@types/levels/build/PrepStageProgress';
 import type { MeasuredRange } from '../../../@types/processingRecipe/MeasuredRange';
 import {
     PREP_LABELS,
     STEP_KINDS,
     STEP_REGISTRY,
 } from '../../../processingRecipes/processingRecipes.constants';
+import { prepTipText } from '../../../utils/levels/prepTipText';
 import { stepChanged } from '../../../utils/processingRecipe/steps/stepChanged';
 import StepFields from '../StepFields/StepFields';
 import StepRow from '../StepRow/StepRow';
@@ -39,6 +43,8 @@ export type StepEditorProps = {
     readonly idles: Partial<Record<StepKind, string>>;
     /** Steps the recipe makes inert (a colour map's Combine, Luminance, Balance): no row, their values kept. */
     readonly hidden: StepKind[];
+    /** The selected area's progress per Prepare step; null where nothing is prepared for it: no rings. */
+    readonly prepStages: PrepStageProgress[] | null;
     readonly onEnable: (kind: StepKind, on: boolean) => void;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
@@ -57,6 +63,7 @@ function StepEditor({
     sigmaAvailable,
     idles,
     hidden,
+    prepStages,
     onEnable,
     onField,
     onFilterNumber,
@@ -69,9 +76,29 @@ function StepEditor({
             <h3 className={styles.heading}>
                 <span className={styles.headingText}>{PREPARE_HEADING}</span>
             </h3>
-            {BUILD_STAGES.map((stage) => (
-                <StepRow key={stage} label={PREP_LABELS[stage]} enabled open={false} />
-            ))}
+            {BUILD_STAGES.map((stage) => {
+                const progress = prepStages?.find((p) => p.stage === stage);
+                const text = progress && prepTipText(progress);
+                return (
+                    <StepRow
+                        key={stage}
+                        label={PREP_LABELS[stage]}
+                        enabled
+                        open={false}
+                        lead={
+                            progress && (
+                                <CompactInfoTip label={text}>
+                                    <ProgressRing
+                                        fraction={progress.fraction}
+                                        status={progress.status}
+                                        label={text ?? ''}
+                                    />
+                                </CompactInfoTip>
+                            )
+                        }
+                    />
+                );
+            })}
             <h3 className={styles.heading}>
                 <span className={styles.headingText}>{RENDER_HEADING}</span>
             </h3>
