@@ -1,5 +1,5 @@
 /**
- * Byte-layout contract: the WGSL of the overlay's passes and the uniforms `packView`/`packDisplay`/`packContrast` write.
+ * Byte-layout contract: the WGSL of the overlay's passes and the uniforms `packView`/`packDisplay`/`packBlurFrame` write.
  * View, accumulate g0 b0 (64 B): m mat3x3f @0 (three columns, each padded to 16 B), p vec4f @48.
  * Display, accumulate g0 b1 = composite g0 b0 = resolve g0 b0 = output g0 b0 = anchor g0 b0 (144 B): curve u32 @0 (0 asinh, 1 linear, 2 log),
  *   combine u32 @4 (0 lupton, 1 add, 2 screen), colormap u32 @8 (0 none, 1 afmhot, 2 grey), black @12, white @16, softness @20,
@@ -18,10 +18,11 @@
  * Anchor, anchor g0 b1, a storage array at a 32 B stride: weight vec3f @0 (its group's), group i32 @12 (-1 the
  *   luminance filter), sky @16, low @20, spread @24, stretchSigma @28. Anchor target = resolve g0 b4: rgba16float
  *   2×1, the sky anchor's display-linear rgb at x 0, the white's at x 1.
- * Display target = output g0 b1 (the main view's) = blur-across g0 b1 (the base view's): rgba16float, display-linear
- *   rgb (combine, luminance, balance, gain), alpha coverage 0 or 1.
- * Contrast, blur g0 b0 = output g0 b2 (32 B): uvScale vec2f @0, uvOffset vec2f @8, sigmaPx @16. Blur-across target =
- *   blur-down g0 b1, blur-down target = output g0 b3 (sampled through g0 b4): rg16float r Σ g·w·ℓ, g Σ g·w.
+ * Display target = output g0 b1 (the main view's) = contrast-across g0 b1 (the base view's): rgba16float,
+ *   display-linear rgb (combine, luminance, balance, gain), alpha coverage 0 or 1.
+ * BlurFrame, blur g0 b0 (32 B): uvScale vec2f @0, uvOffset vec2f @8, sigmaPx @16; local contrast's row = output g0 b2.
+ *   Across sources from g0 b1; across target = down g0 b1. Local contrast's down target = output g0 b3 (sampled
+ *   through g0 b4): rg16float r Σ g·w·ℓ, g Σ g·w.
  * Vertex buffers: location 0 mesh offset float32x3, location 1 uv float32x2. `?raw`, not WESL: the same flat string with no plugin or dependency.
  */
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
@@ -37,8 +38,10 @@ import {
 } from '../mosaicOverlay.constants';
 import accumulate from './accumulate.wgsl?raw';
 import anchor from './anchor.wgsl?raw';
-import composite from './composite.wgsl?raw';
+import blur from './blur/blur.wgsl?raw';
 import contrast from './blur/contrast.wgsl?raw';
+import texelTap from './blur/texelTap.wgsl?raw';
+import composite from './composite.wgsl?raw';
 import finish from './finish.wgsl?raw';
 import fullscreen from './fullscreen.wgsl?raw';
 import output from './output.wgsl?raw';
@@ -77,12 +80,15 @@ export const RESOLVE_WGSL = [
     `const BALANCE_MIN_SPAN: f32 = ${BALANCE_MIN_SPAN};`,
     resolve,
 ].join('\n');
-export const LOCAL_CONTRAST_WGSL = [
+// Every blur reaches as far as the base view's pad, so a base edge pixel's blur is real sky (contrastFrame).
+const BLUR_WGSL = [
     PIXEL_WGSL,
     fullscreen,
-    `const LOCAL_CONTRAST_PAD_SIGMAS: f32 = ${LOCAL_CONTRAST_PAD_SIGMAS};`,
-    contrast,
+    `const BLUR_REACH_SIGMAS: f32 = ${LOCAL_CONTRAST_PAD_SIGMAS};`,
+    blur,
 ].join('\n');
+export const LOCAL_CONTRAST_WGSL = [BLUR_WGSL, contrast].join('\n');
+export const BLUR_DOWN_WGSL = [BLUR_WGSL, texelTap].join('\n');
 export const OUTPUT_WGSL = [
     PIXEL_WGSL,
     fullscreen,

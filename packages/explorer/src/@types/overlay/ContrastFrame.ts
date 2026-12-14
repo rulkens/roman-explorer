@@ -1,9 +1,8 @@
-import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import type { BlurFrame } from './BlurFrame';
 import type { OverlayView } from './OverlayView';
 
 /**
- * Local contrast's base view and how the screen reads it.
- * A screen device pixel p (fragment coordinates) lands at base UV p · uvScale + uvOffset.
- * `sigmaPx` is the Gaussian's σ in base-view pixels.
+ * Local contrast's frame: the base view it draws, and the row its blur and the output pass read. Only local
+ * contrast has a view of its own; other blurs read the screen's display target and are a bare `BlurFrame`.
  */
-export type ContrastFrame = { view: OverlayView; uvScale: Vec2; uvOffset: Vec2; sigmaPx: number };
+export type ContrastFrame = BlurFrame & { view: OverlayView };

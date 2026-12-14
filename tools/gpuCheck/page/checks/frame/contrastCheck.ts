@@ -8,8 +8,11 @@ import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/
 import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/blurPasses';
 import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
-import { LOCAL_CONTRAST_SAMPLER } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import { packContrast } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packContrast';
+import {
+    LOCAL_CONTRAST_SAMPLER,
+    LOCAL_CONTRAST_TARGET,
+} from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import { packBlurFrame } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packBlurFrame';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
 import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/frame/contrastFrame';
@@ -53,7 +56,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
     const [width, height] = CONTRAST_VIEW.size;
     const [baseWidth, baseHeight] = frame.view.size;
     const [cx, cy] = [width / 2, height / 2];
-    const contrastRow = gpuBuffer(device, packContrast(frame), GPUBufferUsage.UNIFORM);
+    const contrastRow = gpuBuffer(device, packBlurFrame(frame), GPUBufferUsage.UNIFORM);
 
     /** An rgba32float texture whose texel at screen point (x, y) holds `picture(x, y)`; the base's texel centres are
      * taken to the screen through the inverse of the uv map. */
@@ -81,7 +84,10 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             format: CHECK_OUTPUT_FORMAT,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
         });
-        const blur = blurPasses(device, pipelines.blurs, contrastRow, base);
+        const blur = blurPasses(device, pipelines.blurs, contrastRow, [base.createView()], {
+            format: LOCAL_CONTRAST_TARGET.format,
+            size: [base.width, base.height],
+        });
         const displayRow = gpuBuffer(
             device,
             packDisplay(shown, []).display,

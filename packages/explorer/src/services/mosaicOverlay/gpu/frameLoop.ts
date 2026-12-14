@@ -10,15 +10,17 @@ import type { FullscreenPass } from '../@types/FullscreenPass';
 import type { OverlayState } from '../@types/OverlayState';
 import type { SizedTargets } from '../@types/SizedTargets';
 import {
-    LOCAL_CONTRAST_BYTES,
+    BLUR_FRAME_BYTES,
     LOCAL_CONTRAST_SAMPLER,
+    LOCAL_CONTRAST_TARGET,
     DISPLAY_BYTES,
     GROUP_TARGET,
     INITIAL_DRAW_CAPACITY,
     RECORD_STRIDE_BYTES,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
-import { packContrast } from '../utils/packContrast';
+import { LOCAL_CONTRAST_WGSL } from '../shaders/overlayShaders.constants';
+import { packBlurFrame } from '../utils/packBlurFrame';
 import { packDisplay } from '../utils/packDisplay';
 import { packView } from '../utils/packView';
 import { planDraws } from '../utils/planDraws';
@@ -59,7 +61,7 @@ export function startFrameLoop(
     const composite = compositePipeline(device);
     const resolve = resolvePipeline(device);
     const output = outputPipeline(device, format);
-    const blurs = blurPipelines(device);
+    const blurs = blurPipelines(device, LOCAL_CONTRAST_WGSL, LOCAL_CONTRAST_TARGET.format);
     const uniform = (size: number) =>
         device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     /** `buffer`, or a larger one (doubling) when `records` records at the dynamic-offset stride do not fit. */
@@ -69,7 +71,7 @@ export function startFrameLoop(
         return uniform(Math.max(records * RECORD_STRIDE_BYTES, 2 * buffer.size));
     };
     const displayBuffer = uniform(DISPLAY_BYTES);
-    const contrastBuffer = uniform(LOCAL_CONTRAST_BYTES);
+    const contrastBuffer = uniform(BLUR_FRAME_BYTES);
     const sampler = device.createSampler(LOCAL_CONTRAST_SAMPLER);
     const anchors = createAnchorPass(device, anchorPipeline(device), displayBuffer);
     // Per view, in frameViews order: its view row and frame group, and its targets.
@@ -88,7 +90,12 @@ export function startFrameLoop(
     // The base exists from the first frame, so the output pass always has a blurred base to bind; while the step
     // draws the identity it is neither redrawn nor read.
     const sized: SizedTargets[] = [sizedAt([1, 1]), sizedAt([1, 1])];
-    let blur = blurPasses(device, blurs, contrastBuffer, sized[1].display);
+    const baseBlur = () =>
+        blurPasses(device, blurs, contrastBuffer, [sized[1].display.createView()], {
+            format: LOCAL_CONTRAST_TARGET.format,
+            size: [sized[1].display.width, sized[1].display.height],
+        });
+    let blur = baseBlur();
     let outputGroup: GPUBindGroup | null = null;
     let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES);
     let groupBuffer = uniform(RECORD_STRIDE_BYTES);
@@ -103,7 +110,7 @@ export function startFrameLoop(
         sized[k] = sizedAt([width, height]);
         if (k === 1) {
             blur.forEach(({ target }) => target.destroy());
-            blur = blurPasses(device, blurs, contrastBuffer, sized[1].display);
+            blur = baseBlur();
         }
         outputGroup = null;
     }
@@ -140,7 +147,7 @@ export function startFrameLoop(
         device.queue.writeBuffer(
             contrastBuffer,
             0,
-            packContrast(contrastFrame(view, contrast.radius)),
+            packBlurFrame(contrastFrame(view, contrast.radius)),
         );
         const plans = views.map((v): DrawPlan =>
             display

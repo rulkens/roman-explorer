@@ -2,7 +2,7 @@
 // (tone, saturation), sRGB, premultiplied by the opacity onto the canvas.
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var displayLinear: texture_2d<f32>;
-@group(0) @binding(2) var<uniform> contrast: Contrast;
+@group(0) @binding(2) var<uniform> contrast: BlurFrame;
 @group(0) @binding(3) var baseLuma: texture_2d<f32>;
 @group(0) @binding(4) var baseSampler: sampler;
 

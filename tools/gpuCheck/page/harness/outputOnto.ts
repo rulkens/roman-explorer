@@ -1,7 +1,7 @@
 import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import { outputBindGroup } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
 import {
-    LOCAL_CONTRAST_BYTES,
+    BLUR_FRAME_BYTES,
     LOCAL_CONTRAST_SAMPLER,
     LOCAL_CONTRAST_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
@@ -24,7 +24,7 @@ export function outputOnto(
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
     const contrastRow = device.createBuffer({
-        size: LOCAL_CONTRAST_BYTES,
+        size: BLUR_FRAME_BYTES,
         usage: GPUBufferUsage.UNIFORM,
     });
     const group = outputBindGroup(

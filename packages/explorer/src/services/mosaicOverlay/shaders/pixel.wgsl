@@ -29,9 +29,9 @@ struct Display {
     contrastDetail: f32,
 };
 
-// The contrast row (blur and output passes): a screen pixel p reads the base at uv p · uvScale + uvOffset; σ in base
-// pixels.
-struct Contrast {
+// A blur's row (the blur passes and the output): a screen pixel p reads the blurred target at uv p · uvScale +
+// uvOffset; σ in target pixels.
+struct BlurFrame {
     uvScale: vec2f,
     uvOffset: vec2f,
     sigmaPx: f32,

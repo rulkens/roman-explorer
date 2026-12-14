@@ -1,31 +1,33 @@
+import type { BlurTarget } from '../@types/BlurTarget';
 import type { FullscreenPass } from '../@types/FullscreenPass';
-import { LOCAL_CONTRAST_TARGET } from '../mosaicOverlay.constants';
 
 /**
- * The base view's two blur passes over its `display` target, at its size: across into one target, down into the
- * next, whose texture the output pass samples. Pipelines: `blurPipelines`.
+ * A blur's two passes (`blurPipelines`, across then down), each into a fresh `target`-sized texture; the down pass's
+ * is the one its reader samples. Across binds the frame row at 0, then `sources` from 1 in order; down binds the row
+ * and across's target.
  */
 export function blurPasses(
     device: GPUDevice,
     [across, down]: GPURenderPipeline[],
-    contrastBuffer: GPUBuffer,
-    display: GPUTexture,
+    frameBuffer: GPUBuffer,
+    sources: GPUBindingResource[],
+    target: BlurTarget,
 ): FullscreenPass[] {
-    const pass = (pipeline: GPURenderPipeline, source: GPUTexture): FullscreenPass => ({
+    const pass = (pipeline: GPURenderPipeline, from: GPUBindingResource[]): FullscreenPass => ({
         pipeline,
         group: device.createBindGroup({
             layout: pipeline.getBindGroupLayout(0),
-            entries: [
-                { binding: 0, resource: { buffer: contrastBuffer } },
-                { binding: 1, resource: source.createView() },
-            ],
+            entries: [{ buffer: frameBuffer }, ...from].map((resource, binding) => ({
+                binding,
+                resource,
+            })),
         }),
         target: device.createTexture({
-            size: [display.width, display.height],
-            format: LOCAL_CONTRAST_TARGET.format,
+            size: target.size,
+            format: target.format,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
         }),
     });
-    const first = pass(across, display);
-    return [first, pass(down, first.target)];
+    const first = pass(across, sources);
+    return [first, pass(down, [first.target.createView()])];
 }

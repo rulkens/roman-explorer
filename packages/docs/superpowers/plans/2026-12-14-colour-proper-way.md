@@ -117,9 +117,11 @@ export function blurPasses(device, pipelines, frameBuffer: GPUBuffer, sources: G
 ```
 `BlurFrame` is the row both blurs pack (`packBlurFrame`); only local contrast has a view of its own, so `ContrastFrame` adds it and `chromaFrame` returns a bare `BlurFrame`. `contrast.wgsl` keeps its across tap (log luma × coverage) and drops its `fromDisplay` branch (`contrast.wgsl:17`).
 
-- [ ] No new test. `gpu-check`'s four `contrast-*` cases pass unchanged.
-- [ ] `seam-check`'s `contrast` mode passes on both fields.
-- [ ] Verify. Commit.
+As built: `blur.wgsl` declares the frame row and both entry points; each module's `blurTap` bounds its own source, so the down module is `blur.wgsl` + `shaders/blur/texelTap.wgsl` (the pass-through tap), and the target is a `services/mosaicOverlay/@types/BlurTarget.ts`. The WGSL cut is `BLUR_REACH_SIGMAS`, injected from `LOCAL_CONTRAST_PAD_SIGMAS`.
+
+- [x] No new test. `gpu-check`'s four `contrast-*` cases pass unchanged.
+- [x] `seam-check`'s `contrast` mode passes on both fields.
+- [x] Verify. Commit.
 
 ### Task 3: The per-draw background is a plane in chunk uv · review: yes
 

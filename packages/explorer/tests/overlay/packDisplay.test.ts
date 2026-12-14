@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { MosaicDisplay } from '../../src/@types/mosaic/display/MosaicDisplay';
-import { packContrast } from '../../src/services/mosaicOverlay/utils/packContrast';
+import { packBlurFrame } from '../../src/services/mosaicOverlay/utils/packBlurFrame';
 import { packDisplay } from '../../src/services/mosaicOverlay/utils/packDisplay';
 
 const display: MosaicDisplay = {
@@ -160,9 +160,8 @@ describe('packDisplay', () => {
         expect(Array.from(anchors.subarray(8, 11))).toEqual([0, 0, 0]);
     });
 
-    it('packContrast lays the uv map at 0 and 8 and sigmaPx at 16', () => {
-        const row = packContrast({
-            view: { centre: [0, 0], fovDeg: 1, rotationDeg: 0, size: [10, 10], dpr: 1 },
+    it('packBlurFrame lays the uv map at 0 and 8 and sigmaPx at 16', () => {
+        const row = packBlurFrame({
             uvScale: [0.001, 0.002],
             uvOffset: [0.25, 0.3],
             sigmaPx: 3.5,
