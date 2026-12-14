@@ -21,8 +21,8 @@ Our own pyramid already holds the right data at every scale; only the small leve
 ## Goals, non-goals, anti-goals
 
 - **Goals:**
-  - Selections above 16 skycells inside curated regions draw L3–L5 of our own pyramid, through the same recipe and GPU path as full resolution.
-  - Outside curated regions, a large selection shows outlines, and a skycell with no preview is striped.
+  - Selections above 16 skycells inside curated regions draw L3–L5 of our own pyramid, through the same recipe and GPU path as full resolution. *Widened by [Big scenes build missing previews](#big-scenes-build-missing-previews-added-2026-12-14): a big selection anywhere draws L3–L5, building what it lacks.*
+  - ~~Outside curated regions, a large selection shows outlines, and a skycell with no preview is striped.~~ *Superseded by [Big scenes build missing previews](#big-scenes-build-missing-previews-added-2026-12-14): it builds its missing previews, and a skycell is striped until one lands.*
   - The MAST quick-looks are gone.
 - **Non-goals:**
   - Previews for the whole sky, at any level.
@@ -32,13 +32,13 @@ Our own pyramid already holds the right data at every scale; only the small leve
 - **Anti-goals:**
   - A second, preview-only colour path.
   - Any statistic computed per tile or per viewport.
-  - A store that grows without someone deciding to add a region.
+  - ~~A store that grows without someone deciding to add a region.~~ *Superseded by [Big scenes build missing previews](#big-scenes-build-missing-previews-added-2026-12-14): a big selection anywhere adds its previews.*
   - A `kind: 'full' | 'preview'` field on stored levels or requests. Which levels are wanted is the client's choice; whether a level exists is the store's.
 
 ## Rulings
 
 - **owner:** previews come from our own pyramid levels, not from MAST quick-looks. The quick-look path is removed from the explorer entirely.
-- **owner:** only a hand-curated list of regions is cached, so the store does not balloon. Regions are added to the list by hand. The first are the six WFI fields of the 2026-12-07 press images.
+- **owner:** only a hand-curated list of regions is cached, so the store does not balloon. Regions are added to the list by hand. The first are the six WFI fields of the 2026-12-07 press images. *Revised by [Big scenes build missing previews](#big-scenes-build-missing-previews-added-2026-12-14): regions now say what `build-previews` builds ahead; a big selection elsewhere builds its own.*
   - The seventh press image, Beta Carinae, is a Coronagraph Instrument test with no skycells.
 - **owner:** a curated region gets only the preview levels, L3–L5. Full resolution keeps building on demand in the dev server.
 - **owner:** previews are served locally only, by the dev server, through the existing `/levels/` endpoint (the owner leaned this way, and the ground check confirmed it). Hosting waits for a production story, and grill Q6 stays closed until then.
@@ -46,7 +46,7 @@ Our own pyramid already holds the right data at every scale; only the small leve
   - **Default rule:** the longest exposure, as today.
   - **LMC:** its latest visit (**owner**). Its busiest F146 pair has 988 visits of 60–240 s.
   - Stacking is out of scope.
-- **owner:** outside curated regions, a selection above 16 skycells shows the coverage outline only.
+- ~~**owner:** outside curated regions, a selection above 16 skycells shows the coverage outline only.~~ *Superseded by [Big scenes build missing previews](#big-scenes-build-missing-previews-added-2026-12-14).*
 - **owner:** a skycell with no preview behind it is striped, so "nothing to show" reads differently from "still loading".
   - *Controller's call:* stripes are per skycell, because a selection can straddle a region's border. They are thin diagonal hatching in a muted token colour.
 - **owner (UV2b):** the edges file becomes one coarser file per coadd, not one per level. `EDGE_BIN` goes from 8 to 40, which takes the file from about 205 KB to about 10 KB.
@@ -54,7 +54,7 @@ Our own pyramid already holds the right data at every scale; only the small leve
   - **Why:** the `HISTOGRAM_BINS` comment records 16,384 as the measured minimum for pooled p5/p50 within 0.1σ, and it is about 7 KB gzipped.
   - **Supersedes:** this replaces the earlier "slim the histograms" ruling, which was made before that measurement was on the table.
 
-- **owner (disk):** ASDF sources are streamed into memory and never written to disk, so the overnight preview build costs network (about 0.4 TB), not disk. The previews add about 3.5 GB. The level cache gets no cap or eviction for now; the owner monitors it (13 GB for 446 coadds on 2026-12-14).
+- **owner (disk):** ASDF sources are streamed into memory and never written to disk, so the overnight preview build costs network (about 0.4 TB), not disk. ~~The previews add about 3.5 GB. The level cache gets no cap or eviction for now; the owner monitors it (13 GB for 446 coadds on 2026-12-14).~~ *Revised by [Big scenes build missing previews](#big-scenes-build-missing-previews-added-2026-12-14): the 3.5 GB covered the curated regions only; the cache now also grows with use. A 256-skycell selection is about 768 pairs × 0.5 MB (about 0.4 GB) of previews, plus about 100 MB of S3 download per pair (about 77 GB). Still no cap or eviction.*
 
 - **owner (Uam8):** the selection cap `MAX_MOSAIC_SKYCELLS` rises from 64 to 256, so a whole press field fits one selection.
 
@@ -96,7 +96,7 @@ Our own pyramid already holds the right data at every scale; only the small leve
 
 **Client.**
 - `MosaicPlan` 'ok' carries `finestLevel`: 0 for 16 skycells or fewer, 3 above. `targetLevel` clamps to it, so the drawn level still follows the screen and stops at L3.
-- Above 16 skycells, the plan's tiles are the pairs with `hasPreview`. The rest are listed for striping.
+- ~~Above 16 skycells, the plan's tiles are the pairs with `hasPreview`. The rest are listed for striping.~~ *Superseded by [Big scenes build missing previews](#big-scenes-build-missing-previews-added-2026-12-14): tiles keep every pair, `toBuild` lists the unpreviewed, and `striped` the skycells with no previewed pair.*
 - Seam offsets stay as they are: `pairOffset` reads the coarser edges file.
 
 **Measured costs** (per coadd, averaged over 422 cached coadds): L3 410 KB · L4 105 KB · L5 27 KB · manifest 7 KB gzipped · edges about 10 KB after the change (205 KB today).
@@ -175,10 +175,10 @@ Signed off at the ground check (ask UV2b). Each prep is its own commit, landing 
   - Above that it follows the 128 nearest the view centre whose manifest has not landed. It picks again when the view settles, or when every followed build has settled (done or failed).
 - **Nearest first, client:** one pure ordering ranks cells by the angle between the view centre and the cell's corner centroid. It orders the manifest requests (as today, now through the shared helper) and the followed builds. Chunks already go coarsest level first, nearest first.
   - On a settled view, a request still in flight but no longer among the first of its lane is aborted. A 202 poll for a coadd that panned away gives its slot to a nearer one.
-- **Nearest first, server:** *controller's call:* the build queue starts the most recently asked queued build first, and drops a queued build nobody asked for in `QUEUED_BUILD_STALE_MS` (40 s, over twice the client's longest poll gap of 16 s). A running build always finishes. A dropped build goes back to idle on the board.
+- **Nearest first, server:** *controller's call:* the build queue starts the most recently asked queued build first, and drops a queued build nobody asked for in `QUEUED_BUILD_STALE_MS` (40 s, far over the client's poll gap: it polls a 202 every Retry-After, 2 s, with no backoff). A running build always finishes. A dropped build goes back to idle on the board.
   - **Why not an angular sort on the server:** the server knows neither the view nor a cold coadd's position. It would need the view centre on every request and poll, and a rank goes stale between polls anyway.
-  - The client asks nearest first and keeps only its nearest requests alive, so the freshest ask is a near one.
-- **Left out:** a request waiting on a build still holds its lane slot (2 for manifests). Previewed manifests queue behind cold ones, and one tab builds two at a time. Fixing that needs the level source to report a 202 to the stream; it waits for a measured need.
+  - The client keeps only its nearest requests alive and polls each every Retry-After, so a live ask always outranks one it abandoned. *Revised at final review:* the poll used to back off to 16 s, which aged the oldest, nearest asks most, so freshest-first favoured far ones.
+- **Build lane** (*revised at final review*, replacing a "left out"): manifests of coadds in `toBuild` have a lane of their own, `BUILD_LIMIT` (3) wide, beside the 2 for other manifests and edges (`nextRequests`). In the shared lane a cold manifest held its slot through every 202, so the browser check saw the Prepare rows sit at 0/N for about 30 s and builds run 1–2 at a time. Lane slots are not sockets: a request waiting between polls holds no connection.
 
 ## Left to the builder
 
