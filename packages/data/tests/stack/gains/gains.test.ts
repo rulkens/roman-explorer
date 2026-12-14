@@ -3,7 +3,8 @@ import { divideByGain } from '../../../src/utils/stack/gains/divideByGain';
 import { gainKeyOf } from '../../../src/utils/stack/gains/gainKeyOf';
 import { inputGains } from '../../../src/utils/stack/gains/inputGains';
 
-const member = (program: string, det: string) => `r0${program}003001005001_0001_${det}_f158_cal.asdf`;
+const member = (program: string, det: string) =>
+    `r0${program}003001005001_0001_${det}_f158_cal.asdf`;
 
 test('gainKeyOf reads program, filter and detector from an input name', () => {
     expect(gainKeyOf('r0108301003001001001_0001_wfi11_f158_cal.asdf')).toBe('1083/F158/WFI11');
