@@ -12,11 +12,13 @@ export function createAnchorPass(
     displayBuffer: GPUBuffer,
 ) {
     const target = device.createTexture({
+        label: 'anchor-target',
         size: ANCHOR_TARGET_SIZE,
         format: ANCHOR_TARGET.format,
         usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
     });
     const buffer = device.createBuffer({
+        label: 'anchor-records',
         size: ANCHOR_BUFFER_BYTES,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
     });
@@ -26,6 +28,7 @@ export function createAnchorPass(
             if (!records.length) return null;
             device.queue.writeBuffer(buffer, 0, records);
             const group = device.createBindGroup({
+                label: 'anchor-group',
                 layout: pipeline.getBindGroupLayout(0),
                 entries: [
                     { binding: 0, resource: { buffer: displayBuffer } },

@@ -30,18 +30,32 @@ export function accumulateOnce(
         members.map((m) => m.draw),
     );
     const frame = device.createBindGroup({
+        label: 'gpucheck-accumulate-frame-group',
         layout: pipeline.getBindGroupLayout(0),
         entries: [
-            { binding: 0, resource: { buffer: gpuBuffer(device, view, GPUBufferUsage.UNIFORM) } },
+            {
+                binding: 0,
+                resource: {
+                    buffer: gpuBuffer(device, view, GPUBufferUsage.UNIFORM, 'gpucheck-view-row'),
+                },
+            },
             {
                 binding: 1,
-                resource: { buffer: gpuBuffer(device, display, GPUBufferUsage.UNIFORM) },
+                resource: {
+                    buffer: gpuBuffer(
+                        device,
+                        display,
+                        GPUBufferUsage.UNIFORM,
+                        'gpucheck-display-row',
+                    ),
+                },
             },
         ],
     });
-    const records = gpuBuffer(device, layers, GPUBufferUsage.UNIFORM);
+    const records = gpuBuffer(device, layers, GPUBufferUsage.UNIFORM, 'gpucheck-layer-records');
     const encoder = device.createCommandEncoder();
     const luminance = device.createTexture({
+        label: 'gpucheck-luminance-target',
         size: [target.width, target.height],
         format: LUMINANCE_TARGET.format,
         usage: GPUTextureUsage.RENDER_ATTACHMENT,

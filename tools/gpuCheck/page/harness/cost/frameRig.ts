@@ -52,11 +52,14 @@ export function frameRig(
         CHECK_OPACITY,
         groups.map((m) => m.draw),
     );
-    const uniform = (data: Float32Array<ArrayBuffer>) =>
-        gpuBuffer(device, data, GPUBufferUsage.UNIFORM);
-    const displayRow = uniform(packed.display);
-    const records = uniform(packed.layers);
-    const viewRow = uniform(packView(viewBasis(view.centre, view.rotationDeg), view));
+    const uniform = (data: Float32Array<ArrayBuffer>, label: string) =>
+        gpuBuffer(device, data, GPUBufferUsage.UNIFORM, label);
+    const displayRow = uniform(packed.display, 'gpucheck-display-row');
+    const records = uniform(packed.layers, 'gpucheck-layer-records');
+    const viewRow = uniform(
+        packView(viewBasis(view.centre, view.rotationDeg), view),
+        'gpucheck-view-row',
+    );
     const anchors = createAnchorPass(device, anchor, displayRow);
     const screen = viewTargets(device, composite, resolve, displayRow, anchors.target, size);
     const quad = checkQuad(device, view);
@@ -77,17 +80,20 @@ export function frameRig(
         { contrast: blankBlur(device, LOCAL_CONTRAST_TARGET.format), chroma, fill },
     );
     const target = device.createTexture({
+        label: 'gpucheck-output-target',
         size,
         format,
         usage: GPUTextureUsage.RENDER_ATTACHMENT,
     });
-    const bind = (pipeline: GPURenderPipeline, resources: GPUBindingResource[]) =>
-        device.createBindGroup({
-            layout: pipeline.getBindGroupLayout(0),
-            entries: resources.map((resource, binding) => ({ binding, resource })),
-        });
-    const frameGroup = bind(accumulate, [{ buffer: viewRow }, { buffer: displayRow }]);
-    const groupBuffer = uniform(packed.groups);
+    const frameGroup = device.createBindGroup({
+        label: 'gpucheck-accumulate-frame-group',
+        layout: accumulate.getBindGroupLayout(0),
+        entries: [
+            { binding: 0, resource: { buffer: viewRow } },
+            { binding: 1, resource: { buffer: displayRow } },
+        ],
+    });
+    const groupBuffer = uniform(packed.groups, 'gpucheck-group-records');
     return (encoder) => {
         encodeFrame(device, encoder, {
             anchor: null,

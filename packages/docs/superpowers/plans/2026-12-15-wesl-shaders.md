@@ -177,8 +177,8 @@ export function createShaderModuleWithDevLog(device: GPUDevice, code: string, la
 
 No test: labels and a dev-only log cannot fail on a bug that gpu-check misses.
 
-- [ ] Logger, export, sweep. `grep` the create calls again: each has a `label`.
-- [ ] Gates. Commit.
+- [x] Logger, export, sweep. `grep` the create calls again: each has a `label`.
+- [x] Gates. Commit.
 
 ### Task 3: The wesl-shaders skill and its CLAUDE.md line
 

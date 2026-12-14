@@ -12,9 +12,24 @@ export function checkQuad(
     view: OverlayView = CHECK_VIEW,
 ): Pick<GpuMesh, 'offsets' | 'uv' | 'indices' | 'indexCount'> {
     return {
-        offsets: gpuBuffer(device, cornerOffsets(view.fovDeg * DEG), GPUBufferUsage.VERTEX),
-        uv: gpuBuffer(device, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), GPUBufferUsage.VERTEX),
-        indices: gpuBuffer(device, new Uint32Array([0, 1, 2, 1, 3, 2]), GPUBufferUsage.INDEX),
+        offsets: gpuBuffer(
+            device,
+            cornerOffsets(view.fovDeg * DEG),
+            GPUBufferUsage.VERTEX,
+            'gpucheck-quad-offsets',
+        ),
+        uv: gpuBuffer(
+            device,
+            new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]),
+            GPUBufferUsage.VERTEX,
+            'gpucheck-quad-uv',
+        ),
+        indices: gpuBuffer(
+            device,
+            new Uint32Array([0, 1, 2, 1, 3, 2]),
+            GPUBufferUsage.INDEX,
+            'gpucheck-quad-indices',
+        ),
         indexCount: 6,
     };
 }

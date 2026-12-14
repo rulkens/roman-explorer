@@ -32,11 +32,12 @@ export async function chromaOutput(
 ): Promise<Float32Array> {
     const [width, height] = view.size;
     /** An rgba32float texture whose texel (i, j) holds `texel(i, j)`. */
-    const texture = (texel: (i: number, j: number) => number[]) => {
+    const texture = (texel: (i: number, j: number) => number[], label: string) => {
         const data = new Float32Array(width * height * 4);
         for (let j = 0; j < height; j++)
             for (let i = 0; i < width; i++) data.set(texel(i, j), (j * width + i) * 4);
         const t = device.createTexture({
+            label,
             size: [width, height],
             format: 'rgba32float',
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
@@ -48,14 +49,15 @@ export async function chromaOutput(
         return t;
     };
     const screen = {
-        display: texture(picture),
-        luminance: texture((i, j) => [0, 0, 0, saturation(i, j)]),
+        display: texture(picture, 'gpucheck-display-target'),
+        luminance: texture((i, j) => [0, 0, 0, saturation(i, j)], 'gpucheck-luminance-target'),
     };
     const [chroma, fill] = [0, 1].map(() => createChromaPasses(device, pipelines, screen));
     const frame = chromaFrame(view, shown.chroma.radius);
     chroma.update(frame, screen);
     fill.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), screen);
     const target = device.createTexture({
+        label: 'gpucheck-output-target',
         size: [width, height],
         format: 'rgba32float',
         usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
@@ -63,7 +65,12 @@ export async function chromaOutput(
     const group = outputBindGroup(
         device,
         output,
-        gpuBuffer(device, packDisplay(shown, CHECK_OPACITY, []).display, GPUBufferUsage.UNIFORM),
+        gpuBuffer(
+            device,
+            packDisplay(shown, CHECK_OPACITY, []).display,
+            GPUBufferUsage.UNIFORM,
+            'gpucheck-display-row',
+        ),
         screen,
         device.createSampler(BLUR_SAMPLER),
         {

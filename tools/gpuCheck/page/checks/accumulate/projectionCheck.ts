@@ -9,6 +9,7 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 import { DEG } from '@roman-explorer/data/skycells.constants';
 import { fetchSkycells } from '../../../../../packages/explorer/src/api/fetchSkycells';
+import { createShaderModuleWithDevLog } from '@roman-explorer/shared/services/gpu/shaderCompileLogger';
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
 import projection from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/projection.wgsl?raw';
 import { packView } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
@@ -43,20 +44,35 @@ async function projectOnGpu(
     const count = corners.length / CORNER_FLOATS;
     const size = count * 8;
     const out = device.createBuffer({
+        label: 'gpucheck-projection-clip',
         size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
     });
     const readback = device.createBuffer({
+        label: 'gpucheck-projection-readback',
         size,
         usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
     const group = device.createBindGroup({
+        label: 'gpucheck-projection-group',
         layout: pipeline.getBindGroupLayout(0),
         entries: [
-            { binding: 0, resource: { buffer: gpuBuffer(device, view, GPUBufferUsage.UNIFORM) } },
+            {
+                binding: 0,
+                resource: {
+                    buffer: gpuBuffer(device, view, GPUBufferUsage.UNIFORM, 'gpucheck-view-row'),
+                },
+            },
             {
                 binding: 1,
-                resource: { buffer: gpuBuffer(device, corners, GPUBufferUsage.STORAGE) },
+                resource: {
+                    buffer: gpuBuffer(
+                        device,
+                        corners,
+                        GPUBufferUsage.STORAGE,
+                        'gpucheck-projection-corners',
+                    ),
+                },
             },
             { binding: 2, resource: { buffer: out } },
         ],
@@ -103,8 +119,12 @@ export async function projectionCheck(): Promise<GpuCheckResult[]> {
     device.pushErrorScope('validation');
     const code = [projection, `const PROBE_WORKGROUP = ${PROBE_WORKGROUP}u;`, probe].join('\n');
     const pipeline = device.createComputePipeline({
+        label: 'gpucheck-projection-pipeline',
         layout: 'auto',
-        compute: { module: device.createShaderModule({ code }), entryPoint: 'probe' },
+        compute: {
+            module: createShaderModuleWithDevLog(device, code, 'gpucheck-projection-probe'),
+            entryPoint: 'probe',
+        },
     });
 
     const results: GpuCheckResult[] = [];

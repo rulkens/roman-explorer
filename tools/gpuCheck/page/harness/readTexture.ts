@@ -7,6 +7,7 @@ export async function readTexture(
     rowBytes = READBACK_ROW_BYTES,
 ): Promise<ArrayBuffer> {
     const readback = device.createBuffer({
+        label: 'gpucheck-readback',
         size: rowBytes * texture.height,
         usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });

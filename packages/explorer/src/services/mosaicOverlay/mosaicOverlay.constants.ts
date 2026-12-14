@@ -103,6 +103,7 @@ export const ANCHOR_TARGET_SIZE: Vec2 = [2, 1];
 export const LOCAL_CONTRAST_TARGET: GPUColorTargetState = { format: 'rg16float' };
 /** The output pass's sampler over the base, chroma and fill blurs: clamped, so the base's outermost texels stand past its edge. */
 export const BLUR_SAMPLER: GPUSamplerDescriptor = {
+    label: 'blur-sampler',
     magFilter: 'linear',
     minFilter: 'linear',
 };

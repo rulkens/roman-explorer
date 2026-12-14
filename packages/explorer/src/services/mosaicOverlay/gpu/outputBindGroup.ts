@@ -16,6 +16,7 @@ export function outputBindGroup(
     { contrast, chroma, fill }: Record<'contrast' | 'chroma' | 'fill', BoundBlur>,
 ): GPUBindGroup {
     return device.createBindGroup({
+        label: 'output-group',
         layout: output.getBindGroupLayout(0),
         entries: [
             { buffer: displayBuffer },

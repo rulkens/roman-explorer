@@ -43,6 +43,7 @@ export function encodeFrame(
         })
         .end();
     const record = device.createBindGroup({
+        label: 'composite-record-group',
         layout: composite.getBindGroupLayout(1),
         entries: [
             { binding: 0, resource: { buffer: frame.groupBuffer, size: GROUP_RECORD_BYTES } },
