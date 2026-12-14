@@ -13,11 +13,11 @@ filter plus the look I tuned, so that I can finish it in Photoshop the way NASA'
 
 The explorer can show an area in colour but cannot hand it over. A screenshot is 8-bit, screen-sized and flattened.
 Photoshop finishing needs 16 bits, every filter on its own layer and the area at the data's own resolution. That
-means up to 15k px on an edge at L0, far more than one GPU target or one in-memory image.
+means up to 15k px on an edge at L0 (3 × 3 skycells of 4800 core px each), far more than one GPU target or one in-memory image.
 
 ## Goals
 
-- G1. The person picks a level (L0 at 0.11″/px through L5), the filters, and one of two formats, and sees each file's
+- G1. The person picks a level (L0, the data's own 0.055″ pixel, through L5), the filters, and one of two formats, and sees each file's
   size and the total before anything is written.
 - G2. **tiffSet:** a folder holding one 16-bit greyscale TIFF per chosen filter, one 16-bit RGB TIFF of the composite,
   and a Photoshop script that stacks the filter TIFFs as Screen layers tinted by each filter's hue, with the composite
@@ -60,9 +60,11 @@ The owner chose **A and B, as two options of one dialog**. They share everything
 ## Decided
 
 1. **Projection.** The existing AIT (`shaders/lib/projection.wesl`), centred on the selection, north up (rotation 0,
-   east left). It is flat to about 0.1 px at a 15k px edge, so no TAN path. The frame's pixel at its centre is
-   `0.11″ × 2^level` (`EXPORT_L0_PIXEL_ARCSEC`, the owner's L0 figure): the output grid. The coadds draw from the
-   chosen level.
+   east left). It is flat to about 0.1 px at a 15k px edge, so no TAN path. Export level L is data level L.
+   The frame's pixel at its centre is the coadds' own pixel times `2^level`: `pixelScaleDeg(manifest.wcs.cd)` (the
+   skycell cdelt, 1.5278e-5° = 0.055″, shared by every coadd), never a hard-coded figure. The mosaic slice records it
+   from the first manifest that arrives (`pixelDeg`), so the estimate and the export read one home. The coadds draw
+   from the chosen level.
 2. **The frame's extent** is the bounding box, in the export frame, of the selection's own outline: the drawn box's
    vertices for an `area` selection, the clicked skycells' corners for a `skycells` one (`selectionOutline`).
 3. **Filter layers carry the stretch only.** A filter layer is a solo render: the frozen display row reduced to that
@@ -286,8 +288,8 @@ export type TileReader = {
 
 Pure functions (`E/utils/mosaic/export/`, frame maths in `E/utils/display/frame/`):
 
-- `selectionOutline(selection, skycells): Vec2[]` and `exportFrame(outline, level): OverlayView`.
-- `planExport(request, outline, mixFilters): ExportPlan`.
+- `selectionOutline(selection, skycells): Vec2[]` and `exportFrame(outline, pixelDeg, level): OverlayView`.
+- `planExport(request, outline, pixelDeg, mixFilters): ExportPlan`.
 - `stackLayers(plan, colours: Record<FilterId, Vec3>): StackLayer[]`.
 - `soloDisplay(display, filter): MosaicDisplay`. It keeps the input fields (`stretch`, `combine`, `offsets`,
   `planes`, `fade`, and the filter's `LayerParams` with `group` 0 and `luminance` 0). The colour fields become one
@@ -325,7 +327,8 @@ The script (`<baseName>.jsx`, a fixed placement) opens the composite TIFF, adds 
 top in recipe order (Screen, with a solid-colour fill of its hue clipped in Multiply), moves the composite layer to
 the top, hides it, and assigns sRGB. It finds its files beside itself (`File($.fileName).parent`).
 File names: `<baseName>_<filter>.tif`, `<baseName>_composite.tif`, `<baseName>.jsx`, in a folder `<baseName>/`
-created inside the folder the person picks.
+created inside the folder the person picks. If that name is taken, the target appends " (2)", " (3)" and so on
+(never overwrites), and `abort()` removes only the folder this job created.
 
 ### PSB (big-endian, version 2)
 
@@ -350,7 +353,7 @@ and to the merged planes.
 The fill layer's rect, its channel set and the `SoCo` descriptor bytes are verified against the published Adobe PSD
 specification and against a tiny 16-bit PSB saved by Photoshop, which the owner supplies (fixture).
 
-**Sizes.** A 15k² export with 8 filters is about 13.5 GB as PSB (each filter three planes, the composite six) and
+**Sizes.** A 15k² export (about 3 × 3 skycells at L0) with 8 filters is about 13.5 GB as PSB (each filter three planes, the composite six) and
 about 5 GB as tiffSet. Both show before export.
 
 ### Store and saga
@@ -366,7 +369,7 @@ about 5 GB as tiffSet. Both show before export.
   unless `EXPORT_SUPPORTED` (DEV, WebGPU and `showDirectoryPicker`; `store/export/export.constants.ts`, read by
   `store.ts` and the container).
 - `exportSaga`: on `exportRequested`, race `runExportSaga` against `exportCancelRequested`.
-  1. Freeze: the selection, outline, mix, hues and display row; `planExport`, `stackLayers`, `encoderFor`.
+  1. Freeze: the selection, outline, mix, hues, display row and the mosaic's `pixelDeg`; `planExport`, `stackLayers`, `encoderFor`.
   2. Pick the target (`exportFiles.pick`) as the first effect after the selects: Chromium needs the click's user
      activation, and nothing before the picker awaits. A dismissed picker puts `exportCancelled`.
   3. Open every file (preallocated) and write its fixed placements; fetch the scene's manifests at the chosen level;
@@ -398,7 +401,7 @@ disclosure. (3), because the person tunes the look and exports from one place, w
 - Hidden: not `EXPORT_SUPPORTED`, no WebGPU, or a message stands in for the panel's parts.
 - Not ready: the mosaic is loading or measuring. The section shows "Export once the mosaic has loaded" and the
   Export button is disabled.
-- Ideal: a level select (each option "L2 · 0.44″/px · 3 840 × 2 960 px"), the area's filters as checkboxes in recipe
+- Ideal: a level select (all six, L0–L5; each option "L2 · 0.22″/px · 3 600 × 3 600 px"), the area's filters as checkboxes in recipe
   order with their hue swatch (all ticked), format radios ("TIFF folder", "Layered PSB"), the file list with each
   size, the total, and the Export button.
 - Problem: the file list stays; a line beside the total says what is too big and what to change ("The composite
@@ -430,7 +433,7 @@ Per testing.md: hand-computed values, round trips and independent properties; no
   (on-disk format); the PSB's header, section lengths and records against a hand-computed table; a band's samples
   land big-endian in the right planes; after the owner's fixture lands, the `SoCo` and fill-layer bytes equal
   Photoshop's.
-- **Planner and frame:** the frame's centre pixel is 0.11″ × 2^level and north is up (hand-computed);
+- **Planner and frame:** the frame's centre pixel is the given coadd pixel × 2^level and north is up (hand-computed);
   stages are the chosen filters in recipe order, then the composite; `exportProblem` at exactly 2³² − 1 bytes passes
   and at 2³² refuses (a classifier boundary); bands × tiles cover the frame exactly once.
 - **soloDisplay:** idempotent; keeps the filter's input fields and stretch; one white group with every finish field
@@ -441,7 +444,8 @@ Per testing.md: hand-computed values, round trips and independent properties; no
 - **`toPixelBlock`:** 0 → 0, 1 → 65535, 0.5 → 32768, below 0 → 0, NaN → 0, one channel reads R.
 - **Saga:** with fake files, reader and source, a finished job writes every byte once and closes every sink; a
   cancelled job aborts the target and the reader; a failed chunk puts `exportFailed` with its reason; a dismissed
-  picker opens nothing.
+  picker opens nothing. With a fake folder handle: a taken folder name gets the next free " (n)" suffix, and `abort()`
+  removes only the folder the job created.
 - **gpu-check:** `tile-seams`: a frame with local contrast, colour noise, the coverage fill and balance on, rendered
   whole and as tiles through `renderWindow`, equal within 2⁻¹⁰ per channel. `tile-seams-control`: the same tiles with
   margin 0 differ by more than that, so the check bites.
@@ -453,9 +457,10 @@ Per testing.md: hand-computed values, round trips and independent properties; no
   `planMosaic.ts`); L0–L2 of non-region pairs are not built, and the manifest call at the chosen level builds them
   on request. Progress then sits on the first band for a long time. Mitigation: the level option says "builds
   first" when the plan's `finestLevel` is coarser than it.
-- **Margin cost at L0.** The coverage fill's 20″ is σ ≈ 182 px at 0.11″/px, so the margin is about 730 px per side.
-  A 2048 tile renders a ~3.5k window: about 440 MB of targets on the export device. If the device refuses, lower
-  `EXPORT_TILE_PX`.
+- **Margin cost at L0.** The coverage fill's 20″ is σ ≈ 364 px at 0.055″/px (chroma factor 182), so the margin is
+  about 1460 px per side. A 2048 tile renders a ~4.96k window (under the 8192 texture limit), about 885 MB of targets on the export device, and about 5.9× the tile's pixels drawn. At L1 the margin
+  halves (~730 px, a ~3.5k window, ~440 MB). If the device refuses, lower `EXPORT_TILE_PX`; a fill drawn from a
+  coarser view of its own would remove the cost and is out of scope here.
 - **PSB correctness.** A wrong offset or a wrong `SoCo` byte makes Photoshop refuse the file or drop the fill. The
   coverage property, the hand table and the owner's fixture are the three guards. Photoshop is the final check (DoD).
 - **Closing a multi-GB file.** Chromium writes to a swap file and moves it on `close()`, which can take a while for

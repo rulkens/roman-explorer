@@ -59,6 +59,7 @@ packages/explorer/src/
   services/exportFiles/createExportFiles.ts                             (new, Task 11)
   store/export/{actions,exportSlice,export.constants,selectors,exportSaga,exportSaga.constants}.ts (new, Task 12)
   store/export/exportSaga/{freezeExportSaga,openFilesSaga,writeBandSaga,tileChunksSaga}.ts (new, Task 12)
+  store/mosaic/{mosaicSlice,mosaic.constants}.ts, selectors/selectAreaPixelDeg.ts, @types/store/slices/MosaicState.ts (pixelDeg, Task 12)
   store/@global/sagas/rootSaga.ts, store/store.ts                       (modify, Task 12)
   store/@global/selectors/{selectExportEstimate,selectAreaPanelShown}.ts (new, Task 13)
   components/AreaPanel/AreaPanel.tsx                                    (modify: exportSection slot, Task 13)
@@ -219,7 +220,6 @@ The whole frame packs `(1, 1, 0, 0)`.
 ```ts
 export type ExportState = { request: ExportRequest; job: ExportJobState };
 // utils/mosaic/export/export.constants.ts
-export const EXPORT_L0_PIXEL_ARCSEC = 0.11;   // the owner's L0 output pixel; level L is 0.11 × 2^L
 export const EXPORT_TILE_PX = 2048;           // a tile's edge and a band's rows (spec Risks: margin cost)
 export const EXPORT_MAX_EDGE_PX = 32768;      // one composite band at 2048 rows stays ≤ 400 MB
 export const STAGE_CHANNELS: Record<RenderStage['kind'], 1 | 3> = { filter: 1, composite: 3 };
@@ -235,8 +235,8 @@ export const STAGE_CHANNELS: Record<RenderStage['kind'], 1 | 3> = { filter: 1, c
 **Contract:**
 ```ts
 export function selectionOutline(selection: Selection, skycells: Skycell[]): Vec2[]; // area: its polygon; skycells: every cell's corners; none: []
-export function exportFrame(outline: Vec2[], level: number): OverlayView;
-export function planExport(request: ExportRequest, outline: Vec2[], mixFilters: FilterId[]): ExportPlan;
+export function exportFrame(outline: Vec2[], pixelDeg: number, level: number): OverlayView; // pixelDeg: the coadds' L0 pixel
+export function planExport(request: ExportRequest, outline: Vec2[], pixelDeg: number, mixFilters: FilterId[]): ExportPlan;
 export function stackLayers(plan: ExportPlan, colours: Record<FilterId, Vec3>): StackLayer[];
 export function bandTiles(frameSize: Vec2, y: number, tilePx: number): PixelWindow[];
 export function toPixelBlock(rgba: Float32Array, size: Vec2, channels: 1 | 3): PixelBlock;
@@ -247,7 +247,7 @@ export function stageDisplay(display: MosaicDisplay, stage: RenderStage): Mosaic
 **Behaviour:**
 - `exportFrame`: the centre is the outline's mean unit vector, as [ra, dec]. Rotation 0, dpr 1. Each outline vertex
   goes through the AIT of `lib/projection.wesl` (a CPU twin exists in `tools/seamCheck`; port its maths, do not import
-  tools) into frame pixels. The pixel at the centre is `EXPORT_L0_PIXEL_ARCSEC × 2^level`, which fixes `fovDeg` for a
+  tools) into frame pixels. The pixel at the centre is `pixelDeg × 2^level` (export level = data level), which fixes `fovDeg` for a
   width. The size is the vertices' bounding box in px, rounded up, and the frame stays centred on the outline's centre
   (the box grows to stay symmetric).
 - `planExport`: stages are `mixFilters` less `request.skipped`, in `mixFilters` order, then `{ kind: 'composite' }`.
@@ -260,7 +260,7 @@ export function stageDisplay(display: MosaicDisplay, stage: RenderStage): Mosaic
   `monotoneTangents`, `SATURATION_IDENTITY`, `LOCAL_CONTRAST_IDENTITY`, `CHROMA_IDENTITY`), gain 1. The kept layer:
   that filter's `LayerParams` with `group: 0, luminance: 0`.
 
-- [ ] Test `exportFrame: an equatorial box is 0.11″ per px at its centre at L0, 0.88″ at L3`: outline the four corners of a 0.1° box centred on (ra 10, dec 0). At L0 the size is 3273 × 3273 (0.1 × 3600 / 0.11, rounded up). The frame pixel next to the centre is 0.11″ from it, hand-computed through the AIT to 1e-6″.
+- [ ] Test `exportFrame: an equatorial box is 0.055″ per px at its centre at L0, 0.44″ at L3`: pixelDeg 1.5277777e-5 (the skycell cdelt), the four corners of a 0.1° box centred on (ra 10, dec 0). At L0 the size is 6546 × 6546 (0.1 / 1.5277777e-5 = 6545.5, rounded up); at L3, 819 × 819. The frame pixel next to the centre is 0.055″ (L3: 0.44″) from it, hand-computed through the AIT to 1e-6″.
 - [ ] Test `exportFrame: north is up and east is left`: the outline vertex with the largest dec lands in the top row half and the one with the largest ra in the left half.
 - [ ] Test `planExport: stages are the unskipped filters in mix order, then the composite`: mix `[F062, F106, F158]`, skipped `[F106]` → `[F062, F158, composite]`.
 - [ ] Test `planExport: skipping every filter leaves the composite`.
@@ -416,12 +416,13 @@ export function createExportFiles(): ExportFiles;
 ```
 
 **Behaviour:**
-- `pick` calls `showDirectoryPicker({ mode: 'readwrite' })` or `showSaveFilePicker({ suggestedName: '<baseName>.psb', types: [psb] })`. It resolves null when the person dismisses the picker (`AbortError`). For tiffSet it creates the `<baseName>` folder and fails with "A folder named <baseName> is already there" if it exists.
+- `pick` calls `showDirectoryPicker({ mode: 'readwrite' })` or `showSaveFilePicker({ suggestedName: '<baseName>.psb', types: [psb] })`. It resolves null when the person dismisses the picker (`AbortError`). For tiffSet it creates the folder `<baseName>`, or, when that name is taken, the first free of `<baseName> (2)`, `<baseName> (3)`, …: it never writes into a folder it did not create. `target.name` is the name it created.
 - `open(name, size)` gets the file handle (`create: true` in the job's folder; the picked handle for psb), records whether it held 0 bytes before, `createWritable({ keepExistingData: false })`, `truncate(size)`.
 - `writeAt` is `write({ type: 'write', position, data })`. `close` closes the stream (Chromium commits the swap here).
 - `abort` aborts every open stream (the swap file goes), then removes what the target created: the `<baseName>/` folder recursively for tiffSet, and for psb the file only if it held 0 bytes before `open`.
 
 - [ ] Test `abort removes the tiffSet folder the target created`: after `open` of two files and a write, `abort` leaves the parent folder as it was.
+- [ ] Test `a taken folder name gets the next free suffix and abort removes only the new folder`: the fake parent holds `roman_x` and `roman_x (2)` (each with a file); `pick` creates `roman_x (3)` and `target.name` is `roman_x (3)`; after `open`, a write and `abort`, `roman_x` and `roman_x (2)` and their files are untouched and `roman_x (3)` is gone.
 - [ ] Test `abort keeps a PSB that held data before the job`: a fake file with 10 bytes, opened, written, aborted → still 10 bytes, same content.
 - [ ] Test `abort removes a PSB the picker created empty`.
 - [ ] Test `pick resolves null when the picker is dismissed` (the fake throws `AbortError`).
@@ -429,7 +430,7 @@ export function createExportFiles(): ExportFiles;
 
 ### Task 12: The slice and the saga · review: yes
 
-**Files:** create `store/export/{actions,exportSlice,export.constants,selectors,exportSaga,exportSaga.constants}.ts`, `store/export/exportSaga/{freezeExportSaga,openFilesSaga,writeBandSaga,tileChunksSaga}.ts`; modify `store/store.ts` (reducer, context), `@types/store/SagaContext.ts`, `store/@global/sagas/rootSaga.ts`; tests `tests/store/exportSaga.test.ts`.
+**Files:** create `store/export/{actions,exportSlice,export.constants,selectors,exportSaga,exportSaga.constants}.ts`, `store/export/exportSaga/{freezeExportSaga,openFilesSaga,writeBandSaga,tileChunksSaga}.ts`; modify `store/store.ts` (reducer, context), `@types/store/SagaContext.ts`, `store/@global/sagas/rootSaga.ts`, `@types/store/slices/MosaicState.ts`, `store/mosaic/mosaicSlice.ts`, `store/mosaic/mosaic.constants.ts` (initial `pixelDeg: null`), create `store/mosaic/selectors/selectAreaPixelDeg.ts`; tests `tests/store/exportSaga.test.ts`.
 
 **Contract:**
 ```ts
@@ -452,10 +453,12 @@ exportFiles: ExportFiles | null;
 openTileReader: (() => Promise<TileReader>) | null;
 ```
 
+**Mosaic `pixelDeg`:** `MosaicState` gains `pixelDeg: number | null`, the coadds' L0 pixel in degrees. Its one writer is a `levelManifestArrived` case in `mosaicSlice` that sets `pixelScaleDeg(manifest.wcs.cd)` (every coadd shares the skycell grid, so it is never reset). `selectAreaPixelDeg` reads it. The export needs a ready mosaic, so it is set by then. No test: one assignment through an existing util.
+
 **Reducers:** one writer per field. `exportRequestChanged` merges into `request`. `exportStarted` → running `{ done 0, total }`; `exportProgressed` → running `done`; `exportFinished` → done; `exportCancelled` → cancelled; `exportFailed` → failed; `exportDismissed` → idle. `exportRequested` and `exportCancelRequested` change nothing in the slice (sagas take them).
 
 **Saga** (`exportSaga`: a loop of `take(exportRequested)` then `race({ job: call(runExportSaga), cancel: take(exportCancelRequested) })`; a cancel puts `exportCancelled`; a throw puts `exportFailed({ message })` in plain words with the source's reason):
-1. `freezeExportSaga`: select the selection, `currentSkycellsSaga`, `currentMixSaga`, `selectMosaicDisplay(state, mix)`, `selectAreaColours`, `selectExportRequest`. Then `selectionOutline`, `planExport`, `stackLayers`, `encoderFor`, and the scene: `toScene(planMosaic(skycells, mix filters))`. No effect before this returns may await.
+1. `freezeExportSaga`: select the selection, `currentSkycellsSaga`, `currentMixSaga`, `selectMosaicDisplay(state, mix)`, `selectAreaColours`, `selectAreaPixelDeg`, `selectExportRequest`. Then `selectionOutline`, `planExport`, `stackLayers`, `encoderFor`, and the scene: `toScene(planMosaic(skycells, mix filters))`. No effect before this returns may await.
 2. `exportFiles.pick(plan.format, plan.baseName)` is the first awaiting effect. Null puts `exportCancelled` and ends.
 3. `openFilesSaga`: open every `encoder.files` entry, write its `fixed` placements. Fetch every coadd's manifest at `plan.level` (`levelSource.manifest(ref, plan.level, signal)`) into the scene (`withManifests`). `openTileReader()`. Put `exportStarted({ total: bands × stages × tiles per band })`.
 4. For each band (`y` step `tilePx`), for each stage: for each tile of `bandTiles`, compute `window = renderWindow(tile, view, stageDisplay)` once. `tileChunksSaga` fetches the stage's missing chunks over `frameViews(view, window, stageDisplay.localContrast)` at `plan.level`, for the stage's filters (every mix filter for the composite). At most `EXPORT_FETCH_LANES` in flight, each on the job's `AbortController`. It uploads each, then evicts past `EXPORT_RESIDENT_CHUNK_LIMIT` (`touchResident`, the tile's own chunks protected). Then `reader.read(scene, { view: plan.frame, window, display: stageDisplay, opacity: 1, inspect: CLIP_INSPECT_OFF }, tile)` and `toPixelBlock` into the band buffer at the tile's x. Then `writeBandSaga` writes every `encoder.place(slice)` write to its sink. Put `exportProgressed` per tile.
@@ -477,7 +480,7 @@ The band buffer is one `Uint16Array` per stage pass, reused (sized for the compo
 
 **Contract:**
 ```ts
-/** Memoized (createSelector) over the request, the selection, the area's skycells, mix and colours. */
+/** Memoized (createSelector) over the request, the selection, the area's skycells, mix, colours and pixelDeg. */
 export const selectExportEstimate: (state: RootState) => { plan: ExportPlan; files: FilePlan[]; problem: ExportProblem | null } | null; // null: nothing to export
 export function selectAreaPanelShown(state: RootState): boolean; // a selection, or a running export job
 export type ExportSectionProps = { … }; // props-only; the container selects and dispatches
@@ -500,7 +503,7 @@ Out of scope: a name field (the picker renames), compression, ICC.
 Report: ui-ux.md self-check, two screenshots per state, one line per check.
 ```
 
-**Copy:** level options `L<n> · <scale>″/px · <w> × <h> px`, plus ` · builds first` when the plan's `finestLevel` is coarser than the level. Format radios "TIFF folder" / "Layered PSB". The file list gives each name and size (`tabular-nums`) and the total. The button reads "Export".
+**Copy:** all six level options, L0–L5, each `L<n> · <scale>″/px · <w> × <h> px` (scale = pixelDeg × 2^n in arcsec, e.g. L0 0.055″), plus ` · builds first` when the plan's `finestLevel` is coarser than the level. Format radios "TIFF folder" / "Layered PSB". The file list gives each name and size (`tabular-nums`) and the total. The button reads "Export".
 
 - [ ] No unit test for components (no DOM environment). `selectExportEstimate` is a composition of tested utils: no test.
 - [ ] Screenshots at 1728 and 400 of every state in the brief, looked at; Escape, Enter and the next shortcut tried keyboard-only in each; the ui-ux.md "Before you commit" list run.
@@ -538,7 +541,7 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 **Observable behaviours (smoke):**
 - The export section's toggle opens and closes with Enter and Escape. Escape inside it never clears the selection.
 - Changing the level, a filter tick or the format updates every file size and the total at once. A too-big TIFF disables Export and says why.
-- Export opens the folder picker (TIFF folder) or the save picker (Layered PSB). Dismissing it changes nothing.
+- Export opens the folder picker (TIFF folder) or the save picker (Layered PSB). Dismissing it changes nothing. Exporting the same area twice into one folder writes `<name> (2)` and leaves the first untouched.
 - The progress bar advances band by band; Cancel export stops it and leaves no file or folder.
 - Clearing the selection mid-export keeps the panel and its progress on screen; the export finishes.
 - The written sizes equal the estimate. The TIFFs open in Photoshop as 16-bit; the script builds the stack; the PSB opens as the stack with the composite hidden on top.
