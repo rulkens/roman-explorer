@@ -1,6 +1,6 @@
 # WESL shaders Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../../conventions/plan-style.md): contract code yes, implementation code no.
 
 **Goal:** the mosaic overlay's shaders follow skymap's WESL rules. They are `.wesl` modules linked at build time by `weslStaticPlugin` (`?static`), split into one folder per shader family (`io.wesl`, `vertex.wesl`, fragments) over a `lib/` of cohesive modules. TS stays authoritative for every shared value: a hand mirror in `lib/constants.wesl`, pinned by a parity test. Every shader module goes through `createShaderModuleWithDevLog`, and every GPU resource gets a `label`. Two convention tests guard the shape and the names. **No behaviour change:** gpu-check and seam-check print the same numbers before and after every task.
 
@@ -21,7 +21,7 @@
   - An entry point keeps its name only when declared in the root file, so lib modules hold plain functions.
   - Lib modules take what they read as parameters, with no `@group/@binding` of their own.
 - **Brief rule:** every implementer touching `.wesl` invokes the `wesl-shaders` skill first (it lands in Task 3).
-- **Conventions:** `type` aliases, no barrels, one symbol per file in `utils/` and `@types/`, constants in `<thing>.constants.ts`, files ≤ 250 lines, folders ≤ 12 entries. Comments per [`comments.md`](../conventions/comments.md). A `.wesl` file that carries a byte-layout table says so on its header's first line, and may run over budget.
+- **Conventions:** `type` aliases, no barrels, one symbol per file in `utils/` and `@types/`, constants in `<thing>.constants.ts`, files ≤ 250 lines, folders ≤ 12 entries. Comments per [`comments.md`](../../conventions/comments.md). A `.wesl` file that carries a byte-layout table says so on its header's first line, and may run over budget.
 - **Commits:** one per task. No `Co-Authored-By` trailer and no "Generated with" footer, ever. Never `--no-verify`.
 
 ## Proposed layout
@@ -121,8 +121,8 @@ CLAUDE.md                                                               (modify:
 
 ## Task 0: Baseline (no commit)
 
-- [ ] On the branch's base (`9e6fbc5`), with `/dev` up, save `npm run gpu-check` and `npm run seam-check` output to `.superpowers/sdd/2026-12-15-wesl-shaders/baseline-{gpu,seam}.txt` (warm cache: run seam-check once first if coadds build).
-- [ ] Record both commands and the dev URL in the ledger. Every later task diffs against these files.
+- [x] On the branch's base (`9e6fbc5`), with `/dev` up, save `npm run gpu-check` and `npm run seam-check` output to `.superpowers/sdd/2026-12-15-wesl-shaders/baseline-{gpu,seam}.txt` (warm cache: run seam-check once first if coadds build).
+- [x] Record both commands and the dev URL in the ledger. Every later task diffs against these files.
 
 ## Tooling
 
