@@ -155,12 +155,12 @@ export const VISIT_RULES: Record<VisitRuleName, VisitRule> = { longestExposure, 
 
 **`SMALL_HOLE_MAX_PX`:** *controller's call:* 4, so single pixels and 2×2 clusters are filled. Step 1 measures the island-size histogram and sets the final value from it. The constant's comment records the measurement.
 
-- [ ] **Confirm the cause on raw values.** In a cached Orion F158 coadd (program 1083, a `083m06x38..41y55..58` cell), count NaN islands by size in the source: single pixels and small clusters inside bright nebula. Confirm the dropouts are NaN, not 0. If they are 0, stop and report: the mask then needs a different rule.
-- [ ] Test `fillSmallHoles fills an enclosed single pixel with its rim mean` (hand-made 5×5).
-- [ ] Test `fillSmallHoles leaves an island over maxPx, an edge-connected run and an all-Infinity rim as NaN`.
-- [ ] Test `fillSmallHoles ignores +Infinity rim pixels in the mean`.
-- [ ] Implement it, and call it in `readSource`. The build log gains the filled count.
-- [ ] Verify with typecheck, tests and `npx prettier --check .`. Commit.
+- [x] **Confirm the cause on raw values.** In a cached Orion F158 coadd (program 1083, a `083m06x38..41y55..58` cell), count NaN islands by size in the source: single pixels and small clusters inside bright nebula. Confirm the dropouts are NaN, not 0. If they are 0, stop and report: the mask then needs a different rule.
+- [x] Test `fillSmallHoles fills an enclosed single pixel with its rim mean` (hand-made 5×5).
+- [x] Test `fillSmallHoles leaves an island over maxPx, an edge-connected run and an all-Infinity rim as NaN`.
+- [x] Test `fillSmallHoles ignores +Infinity rim pixels in the mean`.
+- [x] Implement it, and call it in `readSource`. The build log gains the filled count.
+- [x] Verify with typecheck, tests and `npx prettier --check .`. Commit.
 - [ ] **Rebuild**, with no other dev server up (the shared cache): open the Orion preset area. Its coadds rebuild at version 5. Check that an `edges.f32.gz` is about 10 KB, the F158 dust is free of grain, and the seams look as before. The rest of the cache rebuilds on demand, or overnight.
 
 ---

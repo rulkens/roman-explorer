@@ -63,7 +63,7 @@ test('a build writes every chunk, the edges and the manifest', async () => {
     });
 
     const edges = decodeF32Chunk(gunzipped(await store.readEdges(coadd.fileSetName)));
-    expect([edges.width, edges.height]).toEqual([625, 100]);
+    expect([edges.width, edges.height]).toEqual([125, 20]);
 
     expect(manifest.levels).toBe(6);
     expect(manifest.sigma.levels.map((grid) => grid.length)).toEqual([36, 36, 36, 36, 36, 36]);

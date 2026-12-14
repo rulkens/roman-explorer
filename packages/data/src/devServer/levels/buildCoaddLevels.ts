@@ -35,7 +35,9 @@ import { SIGMA_GRID, SIGMA_MIN_COUNT, SIGMA_SAMPLE_MAX } from '../../utils/noise
 import { sigmaGrid } from '../../utils/noise/sigmaGrid';
 import { parseFileSetName } from '../../utils/skycells/parseFileSetName';
 import { cropCore } from '../../utils/source/cropCore';
+import { fillSmallHoles } from '../../utils/source/fillSmallHoles';
 import { saturatedPixels } from '../../utils/source/saturatedPixels';
+import { SMALL_HOLE_MAX_PX } from '../../utils/source/source.constants';
 import { blockMd5 } from './blockMd5';
 import { COADD_BASE_URL, SOURCE_COMPRESSION, TAIL_BYTES } from './levels.constants';
 
@@ -93,8 +95,8 @@ async function readFull(
 }
 
 /**
- * Core and edges of the science block, saturated cores +Infinity (NaN stays no data); the 100 MB source dies
- * at this return, before any level exists. Saturation is found over the whole source, so a core the crop line
+ * Core and edges of the science block, saturated cores +Infinity and small holes filled (other NaN stays no
+ * data); the 100 MB source dies at this return, before any level exists. Saturation is found over the whole source, so a core the crop line
  * cuts is still enclosed, and white on both sides of the seam.
  */
 async function readSource(
@@ -106,6 +108,8 @@ async function readSource(
     const full = await readFull(reader, block, logger, report);
     report.stage('mask');
     for (const p of saturatedPixels(full)) full.data[p] = Infinity;
+    const filled = fillSmallHoles(full, SMALL_HOLE_MAX_PX);
+    logger.info(`levels: ${block.fileSetName} filled ${filled} px of small holes`);
     report.stage('crop');
     return { core: cropCore(full, CROP_PX), edges: cutEdges(full, OVERLAP_PX, EDGE_BIN) };
 }

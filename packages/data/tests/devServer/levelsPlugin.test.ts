@@ -93,7 +93,7 @@ test('a chunk and the edges file are served as stored, gzip-encoded, never zippe
     expect(chunk.body.equals(readFileSync(join(dir, 'L5', '0_0.f16.gz')))).toBe(true);
     expect(edges.body.equals(readFileSync(join(dir, 'edges.f32.gz')))).toBe(true);
     expect(decodeF16Chunk(new Uint8Array(gunzipSync(chunk.body)).buffer).width).toBe(152);
-    expect(decodeF32Chunk(new Uint8Array(gunzipSync(edges.body)).buffer).width).toBe(625);
+    expect(decodeF32Chunk(new Uint8Array(gunzipSync(edges.body)).buffer).width).toBe(125);
 });
 
 test('an aborted request still finishes its build', async () => {
