@@ -1,12 +1,13 @@
-import type { SkyEdge } from '../../@types/stack/SkyEdge';
+import type { DifferenceEdge } from '../../@types/stack/DifferenceEdge';
 import { solveLinear } from './solveLinear';
 
 /**
- * Each node's offset, its degree (the samples it shares) and the count of connected components: the weighted least-squares solve of `edges`, one node per connected component pinned
- * at 0 (the Laplacian is singular along each component's constant), then shifted so the component's
- * offsets, weighted by each node's shared samples, sum to 0. A node on no edge gets 0.
+ * Each node's value (returned as `offsets`), its degree (the summed weight of its edges) and the
+ * count of connected components: the weighted least-squares solve of `edges`, one node per component
+ * pinned at 0 (the Laplacian is singular along each component's constant), then shifted so the
+ * component's values, weighted by each node's degree, sum to 0 (the gauge). A node on no edge gets 0.
  */
-export function solveSkyEdges(count: number, edges: readonly SkyEdge[]) {
+export function solveDifferences(count: number, edges: readonly DifferenceEdge[]) {
     const parent = Array.from({ length: count }, (_, i) => i);
     const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
     for (const { a, b } of edges) parent[root(a)] = root(b);
