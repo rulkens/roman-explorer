@@ -7,6 +7,7 @@ import { STEP_REGISTRY } from '../../../processingRecipes/processingRecipes.cons
 export function stepIdles(steps: Step[], facts: DrawFacts): Partial<Record<StepKind, string>> {
     const out: Partial<Record<StepKind, string>> = {};
     for (const step of steps) {
+        if (!step.enabled) continue;
         const idle = STEP_REGISTRY[step.kind].idle as
             ((s: Step, f: DrawFacts) => string | null) | undefined;
         const note = idle?.(step, facts);

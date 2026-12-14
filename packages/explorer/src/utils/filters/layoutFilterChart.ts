@@ -16,6 +16,10 @@ export function layoutFilterChart(
         geometry;
     const x = (um: number) => wavelengthToX(um, geometry);
     const baseline = chartBaseline(geometry);
+    const dot = (f: ImagingFilter) => ({
+        x: x((f.minUm + f.maxUm) / 2),
+        y: baseline + geometry.dotRowHeight / 2,
+    });
     const narrow = filters.filter((f) => !f.wide);
     const maxPeak = Math.max(...narrow.map((f) => f.peakM2));
     const spans = filterHitSpans(narrow, minUm, maxUm);
@@ -32,6 +36,7 @@ export function layoutFilterChart(
                 bandRadius,
             ),
             label: { x: x(f.maxUm) - bandInset, y: wideRowHeight / 2, anchor: 'end' as const },
+            dot: dot(f),
             hit: { x: x(f.minUm), y: 0, width: x(f.maxUm) - x(f.minUm), height: wideRowHeight },
         }));
 
@@ -51,6 +56,7 @@ export function layoutFilterChart(
                 y: wideRowHeight + (i % 2) * labelRowHeight + labelRowHeight / 2,
                 anchor: 'middle' as const,
             },
+            dot: dot(f),
             hit: {
                 x: x(span.fromUm),
                 y: wideRowHeight,

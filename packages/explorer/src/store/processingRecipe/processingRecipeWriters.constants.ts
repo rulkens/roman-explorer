@@ -5,6 +5,7 @@ import {
     processingRecipeStored,
     stepEnabled,
     stepPatched,
+    stepReplaced,
     stepReset,
 } from './actions';
 
@@ -16,6 +17,7 @@ export const CURRENT_WRITERS: string[] = [
     stepPatched.type,
     stepEnabled.type,
     stepReset.type,
+    stepReplaced.type,
     processingRecipeStored.type,
     libraryLoaded.type,
 ];

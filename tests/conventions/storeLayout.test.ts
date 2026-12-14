@@ -25,12 +25,15 @@ function isSelectorsFile(file: string): boolean {
     return basename(file) === 'selectors.ts' || basename(dirname(file)) === 'selectors';
 }
 
+/** Declared selectors and memoized ones (`export const selectX = createSelector(...)`). */
 function exportedSelectors(file: string): string[] {
-    return parseOnlyProject
-        .addSourceFileAtPath(file)
-        .getFunctions()
-        .filter((f) => f.isExported() && SELECTOR_NAME.test(f.getName() ?? ''))
-        .map((f) => f.getName()!);
+    const source = parseOnlyProject.addSourceFileAtPath(file);
+    return [
+        ...source.getFunctions().filter((f) => f.isExported()),
+        ...source.getVariableDeclarations().filter((v) => v.isExported()),
+    ]
+        .map((d) => d.getName() ?? '')
+        .filter((name) => SELECTOR_NAME.test(name));
 }
 
 describe('store layout', () => {

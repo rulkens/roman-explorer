@@ -4,15 +4,15 @@
  * ends at the band's right edge instead, and with no room below it opens above.
  */
 .root {
-    composes: panel from '../../shared/floating.module.css';
+    composes: panel floating from '../../shared/floating.module.css';
     margin: 0;
-    padding: var(--space-2);
+    padding: var(--space-1);
     /* The band's <g> passes pointer events through; the menu takes them back. */
     pointer-events: auto;
     position-anchor: --filter-chart;
     inset: auto;
-    top: anchor(bottom);
-    left: calc(anchor(left) + var(--band-start) * anchor-size(width));
+    inset-block-start: anchor(end);
+    inset-inline-start: calc(anchor(start) + var(--band-start) * anchor-size(inline));
     position-try-fallbacks:
         --band-end,
         flip-block,
@@ -20,8 +20,8 @@
 }
 
 @position-try --band-end {
-    left: auto;
-    right: calc(anchor(right) + (1 - var(--band-end)) * anchor-size(width));
+    inset-inline-start: auto;
+    inset-inline-end: calc(anchor(end) + (1 - var(--band-end)) * anchor-size(inline));
 }
 
 /* Subgrid keeps mark, swatch and label in shared columns across the options. */
@@ -34,16 +34,12 @@
 }
 
 .option {
+    composes: option from '../../../../../shared/src/components/common/Select/menu.module.css';
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
     column-gap: var(--space-3);
     align-items: center;
-    min-block-size: var(--space-12);
-    padding-inline: var(--space-3) var(--space-6);
-    border-radius: var(--radius-md);
-    cursor: pointer;
-    outline: none;
 }
 
 .mark {
@@ -60,28 +56,4 @@
 /* Off has no swatch, nor Auto unless it is the pick; their names still line up with the hues'. */
 .name {
     grid-column: 3;
-}
-
-/* A dead option keeps its place and focus (the keys still walk it) but reads as off and takes no pick. */
-.disabled {
-    cursor: default;
-    opacity: 0.5;
-}
-
-.note {
-    margin: 0;
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--font-size-sm);
-    color: var(--color-fg-dim);
-}
-
-@media (hover: hover) {
-    .option:not(.disabled):hover {
-        background: var(--surface-control-hover);
-    }
-}
-
-.option:focus-visible {
-    background: var(--surface-control-hover);
-    box-shadow: 0 0 0 1px var(--focus-ring) inset;
 }

@@ -2,16 +2,17 @@
  * StepField — one editable field of a processing recipe step, drawn from its FieldSpec. The exposure
  * controls and the step editor share it, so a field looks and behaves the same in both.
  * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
- * A disabled number field says why under its slider (`disabledNote`); a choice option that would
- * break a cross-step rule is disabled and named under the select (`blocked`).
+ * A disabled number field says why in a tip on its slider (`disabledNote`); a choice whose value is not
+ * among the options offered, in a tip on its closed control (`unlistedNote`).
  */
 
 import { useId } from 'react';
 import type { ReactNode } from 'react';
+import CompactInfoTip from '@roman-explorer/shared/components/common/CompactInfoTip/CompactInfoTip';
+import Select from '@roman-explorer/shared/components/common/Select/Select';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
 import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpec';
 import CurveField from '../CurveField/CurveField';
-import { blockedNotes } from '../../../utils/processingRecipe/editor/blockedNotes';
 import { toThreeSignificant } from '../../../utils/processingRecipe/editor/toThreeSignificant';
 import { LOG_DISPLAYED, LOG_SLIDER_STEPS } from './StepField.constants';
 import styles from './StepField.module.css';
@@ -26,51 +27,35 @@ export type StepFieldProps = {
     readonly value: unknown;
     readonly onChange: (value: unknown) => void;
     readonly disabled?: boolean;
-    /** Choice options whose pick would add an issue, each with the note naming it. */
-    readonly blocked?: Record<string, string>;
 };
 
-function StepField({
-    spec,
-    value,
-    onChange,
-    disabled = false,
-    blocked = {},
-}: StepFieldProps): ReactNode {
+function StepField({ spec, value, onChange, disabled = false }: StepFieldProps): ReactNode {
     const selectId = useId();
-    const notesId = useId();
     if (spec.type === 'choice') {
-        const notes = blockedNotes(spec, blocked);
+        const chosen = String(value);
+        const listed = spec.options.some((option) => option.value === chosen);
+        const note = listed ? undefined : spec.unlistedNote?.(chosen);
+        const select = (
+            <Select
+                id={selectId}
+                value={chosen}
+                options={spec.options.map((option) => option.value)}
+                labels={Object.fromEntries(spec.options.map((o) => [o.value, o.label]))}
+                hints={Object.fromEntries(spec.options.map((o) => [o.value, o.hint]))}
+                onChange={onChange}
+            />
+        );
         return (
             <div className={styles.root}>
                 <label className={styles.label} htmlFor={selectId}>
                     {spec.label}
                 </label>
-                <select
-                    id={selectId}
-                    aria-describedby={notes.length > 0 ? notesId : undefined}
-                    className={styles.select}
-                    value={String(value)}
-                    onChange={(e) => onChange(e.target.value)}
-                >
-                    {spec.options.map(({ value: option, label }) => (
-                        <option
-                            key={option}
-                            value={option}
-                            disabled={Object.hasOwn(blocked, option)}
-                        >
-                            {label}
-                        </option>
-                    ))}
-                </select>
-                {notes.length > 0 && (
-                    <div id={notesId} className={styles.blockedNotes}>
-                        {notes.map((note) => (
-                            <p key={note} className={styles.note}>
-                                {note}
-                            </p>
-                        ))}
-                    </div>
+                {note ? (
+                    <CompactInfoTip label={note} align="end">
+                        {select}
+                    </CompactInfoTip>
+                ) : (
+                    select
                 )}
             </div>
         );
@@ -110,10 +95,9 @@ function StepField({
         );
     if (!disabled || !spec.disabledNote) return slider;
     return (
-        <div className={styles.noted}>
+        <CompactInfoTip label={spec.disabledNote} align="start">
             {slider}
-            <p className={styles.note}>{spec.disabledNote}</p>
-        </div>
+        </CompactInfoTip>
     );
 }
 

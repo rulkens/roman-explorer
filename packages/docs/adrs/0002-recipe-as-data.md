@@ -15,8 +15,8 @@ Colour used to be a hard-coded pipeline with a settings object. The new product 
 
 **A processing recipe is versioned JSON: an ordered list of typed steps that toggle and tune but never reorder. Presets are tracked JSON files. The shader is fixed, not generated from the processing recipe.**
 
-- **Shape.** `ProcessingRecipe = { version: 1, id, name, updatedAt, steps: Step[] }` in `packages/shared/src/@types/processingRecipe/`, so the dev middleware and the explorer read one definition. Each kind appears at most once; optional ones may be omitted. Kinds, in order: background, normalise, stretch, colour, combine, display. Prep (source, mask, crop, bin; a `verify` row is pending, Phase C) is fixed, shown read-only as `PREP_ROWS`, and is not part of a processing recipe: a step nobody can edit is a label.
-- **Registry.** `STEP_REGISTRY` maps each kind to its order, label, defaults and field specs. The editor, the parser and the exposure sliders all read it, so adding a param is one edit.
+- **Shape.** `ProcessingRecipe = { version: 1, id, name, updatedAt, steps: Step[] }` in `packages/shared/src/@types/processingRecipe/`, so the dev middleware and the explorer read one definition. Each kind appears at most once; optional ones may be omitted (superseded 2026-12-13: a parsed processing recipe holds every kind, on or off, see the enabled note). Kinds, in order: background, normalise, stretch, colour, combine, display. Prep (source, mask, crop, bin; a `verify` row is pending, Phase C) is fixed, shown read-only as `PREP_ROWS`, and is not part of a processing recipe: a step nobody can edit is a label.
+- **Registry.** `STEP_REGISTRY` maps each kind to its order, label, defaults and field specs. The editor and the parser both read it, so adding a param is one edit.
 - **Presets as JSON.** Four files under `packages/explorer/src/processingRecipes/presets/`, imported statically and parsed at load like any user file. Spread hues is the default. Presets are read-only; Save as... makes a user processing recipe with a random id. Saving captures what the visitor sees: the chart's per-filter colour picks are baked in as fixed colours (superseded 2026-12-13: the processing recipe holds the mix itself, see the D11 note).
 - **Version and defaults policy.** `parseProcessingRecipe` returns the processing recipe or reader-worded issues, leaving the file untouched. An unknown version or kind, a value out of range, or colormap with any combine but Add is an issue. A missing param takes its registry default, so adding params needs no version bump (Phase C, pending: a missing `soften` will parse to `fixed`, so old saves keep their look). Only a breaking change bumps `version`, with one migration.
 - **Pooled facts stay outside.** Measured facts (pooled percentiles, seam offsets) are derived into the display row by `selectMosaicDisplay`; the processing recipe holds intent only.
@@ -28,7 +28,7 @@ Not decided here: editable prep (crop, a prep hash, rebuilds), reordering, proce
 
 The colour step now also decides how filters are grouped: mixed filters with an exactly equal sRGB colour form one group, numbered in mix order (`layerGroups`), and the stretch runs once per group on the mean of its members with data. The weight is balanced over groups, not filters, and moves from the per-filter layer record to a per-group record. No processing recipe field changed and `version` stays 1; the one look change is add mode with repeated colours (and `colormap`, whose filters are all white and so one group), which no saved preset relied on. Spec: "Phase D: press-look steps".
 
-Phase D also grows the step list and the presets. The kinds, in order, are now background, normalise, fade, stretch, colour, combine, luminance, tone, saturation, display; fade (Phase C), luminance, tone and saturation are optional, and combine gains `screen`. There are seven preset files: Spread hues, Fixed hues, MAST-like and four NASA maps (Carina, Galactic Centre, Abell 3128, Fornax A). A colour map rejects a luminance step, as it rejects any combine but Add: a map has no chromaticity for a luminance layer to keep. Every preset lists every param, so a changed registry default cannot quietly change a preset (the "every preset parses" test holds each file to its own steps).
+Phase D also grows the step list and the presets. The kinds, in order, are now background, normalise, fade, stretch, colour, combine, luminance, tone, saturation, display; fade (Phase C), luminance, tone and saturation are optional, and combine gains `screen`. There are seven preset files: Spread hues, Fixed hues, MAST-like and four NASA maps (Carina, Galactic Centre, Abell 3128, Fornax A). A colour map rejects a luminance step, as it rejects any combine but Add: a map has no chromaticity for a luminance layer to keep. Every step a preset lists carries every param, so a changed registry default cannot quietly change a preset (the "every preset parses" test holds each file to its own steps).
 
 ### D11 note (2026-12-13): the processing recipe holds the mix
 
@@ -44,6 +44,19 @@ Spec: "Phase D addendum: the recipe owns the mix".
 ### Phase E note (2026-12-13): neighbourhood steps and balance
 
 Local contrast is a neighbourhood step, so it cannot run per pixel on the layer stack: it runs on the composited screen image, blurred from a padded base view (a second render of the same scene, wide enough that the blur has no edge), and the output pass reads that base. Balance needs anchors (the sky and white of each mixed filter) that depend on the stretch, combine and colour steps and the pooled stats, not on gains or overrides, so they run through the same pixel path as the image (an anchor pass), not a CPU twin of the stretch. Cross-step rules ("a colour map needs Add", "luminance and balance need Filter hues") live in one table, `PROCESSING_RECIPE_RULES`; `parseProcessingRecipe` and the editor both read it (`processingRecipeConflicts`, `choiceConflicts`, `enableConflict`), so a rule is written once. `version` stays 2: `localContrast` and `balance` are optional kinds. Spec: "Phase E".
+
+### Enabled note (2026-12-13): a step switched off keeps its values
+
+Owner ruling: switching a step off and on again must not lose its edits. On/off was presence in `steps`, so switching off deleted the values; it is now a flag. Every step carries `enabled: boolean`, and a parsed processing recipe holds every kind once, in step order: off is `enabled: false`, never absence, so the values have one home whichever way the switch is.
+
+- **Parse defaults, no version bump.** A listed step without `enabled` is on (what every file before the flag meant); a kind a file omits is its registry defaults, on only when required (`defaultStep`). Saves, localStorage and the presets keep their look. `enabled` must be a boolean, and false on a required step is an issue.
+- **Off draws as absent.** The pixel path, the cross-step rules and the idle notes read `enabled` (`enabledStep`), so an off step changes nothing on screen and breaks no rule. Its values still count for "modified" and are saved: they are what comes back when it is switched on.
+- **Presets stay as written.** They list only the steps they use; an omitted kind follows the registry defaults, as switching it on did before. The "every preset parses" test holds each listed step to the file, now with `enabled: true`.
+- **Reset** puts back the values of the processing recipe `current` came from (`selectSourceProcessingRecipe`, the registry defaults without one) and never touches the switch.
+
+### Drawn note (2026-12-14): cross-step rules replaced by derivation
+
+Owner ruling: invalid settings are prevented, not warned about. The cross-step rules table (`PROCESSING_RECIPE_RULES`, its parser pass and the editor's disabled picks and notes) is gone; this supersedes "colormap with any combine but Add is an issue" above and the rules paragraph of the Phase E note. The stored processing recipe is intent and is never rewritten for context: `drawnRecipe(recipe, areaMix)` derives what is drawn, and the display, the chart and the step editor read it (`selectDrawnRecipe` for containers). Under a colour map Combine draws as Add and Luminance and Balance as off, and the editor hides their rows; a luminance filter the area lacks draws as off. A file with a colour map and Lupton now parses, and Reset can no longer restore a combination the parser rejects.
 
 ## Consequences
 
@@ -63,7 +76,7 @@ Local contrast is a neighbourhood step, so it cannot run per pixel on the layer 
 
 ## Implementation notes (non-binding)
 
-`parseProcessingRecipe`, `upgradeV1` (D11) and `sameValue` (D11a; was `stepsEqual`) are pure utils under `packages/explorer/src/utils/processingRecipe/`; turning a processing recipe into GPU uniforms (`mosaicDisplay`, `measuredRanges`, `layerGroups`) lives in `packages/explorer/src/utils/display/`; `processingRecipePersistenceSaga` hydrates from localStorage and `GET /processing-recipes` with the newest `updatedAt` winning per id.
+`parseProcessingRecipe`, `upgradeV1` (D11) and `sameValue` (D11a; was `stepsEqual`) are pure utils under `packages/explorer/src/utils/processingRecipe/`, the step lookups (`stepOf`, `enabledStep`, `defaultStep`, `resetStep`) under its `steps/`; turning a processing recipe into GPU uniforms (`mosaicDisplay`, `measuredRanges`, `layerGroups`) lives in `packages/explorer/src/utils/display/`; `processingRecipePersistenceSaga` hydrates from localStorage and `GET /processing-recipes` with the newest `updatedAt` winning per id.
 
 ## References
 

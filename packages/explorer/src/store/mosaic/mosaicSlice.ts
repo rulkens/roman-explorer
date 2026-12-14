@@ -22,15 +22,12 @@ export const mosaicSlice = createSlice({
             Object.assign(state, action.payload);
             state.status = 'loading';
         },
+        // Also the end of a previews-only run: its progress stays, so a retry can see what failed.
         mosaicReady(state) {
             state.status = 'ready';
         },
         mosaicCapped(state): MosaicState {
             return selectionReset(state, 'capped');
-        },
-        // The end of a previews-only run, like mosaicReady: its progress stays, so a retry can see what failed.
-        mosaicPreviewsOnly(state) {
-            state.status = 'previewsOnly';
         },
         mosaicCleared(state): MosaicState {
             return selectionReset(state, 'idle');

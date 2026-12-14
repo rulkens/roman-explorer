@@ -11,7 +11,7 @@ import type { GpuStatus } from '../overlay/GpuStatus';
  */
 export type MosaicState = MosaicProgress &
     MeasuredPools & {
-        status: 'idle' | 'capped' | 'previewsOnly' | 'loading' | 'ready';
+        status: 'idle' | 'capped' | 'loading' | 'ready';
         gpu: GpuStatus;
         offsets: Record<string, number>;
     };

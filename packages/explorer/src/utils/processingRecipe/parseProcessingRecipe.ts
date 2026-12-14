@@ -12,16 +12,28 @@ import {
 import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
 import { CURVE_KNOTS } from '../../processingRecipes/steps/toneStep.constants';
 import { IMAGING_FILTERS } from '../filters/filters.constants';
-import { processingRecipeConflicts } from './processingRecipeConflicts';
+import { defaultStep } from './steps/defaultStep';
 import { upgradeV1 } from './upgradeV1';
 import { isRecord } from '../fields/isRecord';
 
-/** Missing params fall back to the registry, so adding a param needs no version bump; colour's defaults depend on its mode. */
+/** Missing params fall back to the registry, so adding a param needs no version bump; colour's defaults depend on its mode. A listed step without `enabled` is on, as files before the flag meant. */
 function withDefaults(kind: StepKind, raw: Record<string, unknown>): Step {
-    const defaults: Record<string, unknown> = { ...STEP_REGISTRY[kind].defaults };
+    const defaults: Record<string, unknown> = { ...STEP_REGISTRY[kind].defaults, enabled: true };
     if (kind === 'colour' && raw.mode === 'colormap')
         Object.assign(defaults, COLOUR_MODES.colormap);
     return { ...defaults, ...raw, kind } as Step;
+}
+
+/** `enabled` is a boolean, and false only on a step that may be off. */
+function enabledIssues(kind: StepKind, step: Step, index: number): ProcessingRecipeIssue[] {
+    const { label, required } = STEP_REGISTRY[kind];
+    if (typeof step.enabled !== 'boolean')
+        return [{ step: index, message: `${label}: enabled must be true or false` }];
+    if (required && !step.enabled)
+        return [
+            { step: index, message: `${label} cannot be switched off; remove "enabled": false` },
+        ];
+    return [];
 }
 
 /** A per-filter table: each value finite and above the spec's bound; a NaN or ∞ would reach the shader as is. */
@@ -143,7 +155,6 @@ export function parseProcessingRecipe(input: unknown): ProcessingRecipe | Proces
 
     const issues: ProcessingRecipeIssue[] = listed ? mixIssues(listed) : [];
     const found = new Map<StepKind, Step>();
-    const indexOf = new Map<StepKind, number>();
     json.steps.forEach((raw: unknown, index) => {
         const kind = isRecord(raw) ? raw.kind : undefined;
         if (!isRecord(raw) || typeof kind !== 'string' || !Object.hasOwn(STEP_REGISTRY, kind)) {
@@ -155,25 +166,16 @@ export function parseProcessingRecipe(input: unknown): ProcessingRecipe | Proces
             issues.push({ step: index, message: `Step '${kind}' appears twice; keep one` });
         } else {
             const step = withDefaults(kind as StepKind, raw);
+            issues.push(...enabledIssues(kind as StepKind, step, index));
             issues.push(...fieldIssues(kind as StepKind, step, index));
             issues.push(...orderIssues(kind as StepKind, step, index));
             found.set(kind as StepKind, step);
-            indexOf.set(kind as StepKind, index);
         }
     });
 
-    // Rules see the steps in file order; their indexes map back to the file's.
-    const fileSteps = [...found.values()];
-    const fileIndexes = [...indexOf.values()];
-    for (const { step, message } of processingRecipeConflicts(fileSteps))
-        issues.push({ step: step === null ? null : fileIndexes[step], message });
     if (issues.length) return issues;
 
-    const steps = STEP_KINDS.flatMap((kind) => {
-        const step = found.get(kind);
-        if (step) return [step];
-        return STEP_REGISTRY[kind].required ? [STEP_REGISTRY[kind].defaults as Step] : [];
-    });
+    const steps = STEP_KINDS.map((kind) => found.get(kind) ?? defaultStep(kind));
     const mix =
         (listed as MixLayer[] | null)
             ?.map(({ filter, color }) => (color ? { filter, color } : { filter }))

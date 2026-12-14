@@ -1,11 +1,13 @@
 /**
- * StepEditor — the processing recipe's steps in run order: the fixed prep read-only, then each render step
- * from the registry with its summary. One row is open at a time, showing that step's fields.
+ * StepEditor — the processing recipe's steps in run order: the fixed prep, always on, then each render step
+ * from the registry, less those the recipe makes inert (`hidden`). One row is open at a time, showing that step's
+ * fields; a step switched off opens too, its fields muted, so it can be set up before it is switched on.
  */
 
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
+import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
 import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
@@ -15,10 +17,10 @@ import {
     STEP_KINDS,
     STEP_REGISTRY,
 } from '../../../processingRecipes/processingRecipes.constants';
-import { enableConflict } from '../../../utils/processingRecipe/editor/enableConflict';
+import { stepChanged } from '../../../utils/processingRecipe/steps/stepChanged';
 import StepFields from '../StepFields/StepFields';
 import StepRow from '../StepRow/StepRow';
-import { PREPARE_HEADING, RENDER_HEADING, STEP_OFF_SUMMARY } from './StepEditor.constants';
+import { PREPARE_HEADING, RENDER_HEADING } from './StepEditor.constants';
 import styles from './StepEditor.module.css';
 
 /**
@@ -27,13 +29,15 @@ import styles from './StepEditor.module.css';
  */
 export type StepEditorProps = {
     readonly steps: Step[];
-    /** Per step in the processing recipe; a step it lacks is switched off. */
-    readonly summaries: Partial<Record<StepKind, string>>;
+    /** The processing recipe the steps came from: a step's reset returns to it. */
+    readonly source: ProcessingRecipe | undefined;
     readonly filters: FilterId[];
     readonly measured: Record<FilterId, MeasuredRange>;
     readonly sigmaAvailable: boolean;
-    /** Why an enabled step draws nothing now, per kind (its summary says so); a kind it lacks draws. */
+    /** Why an enabled step draws nothing now, per kind (a tip on its row's title says so); a kind it lacks draws. */
     readonly idles: Partial<Record<StepKind, string>>;
+    /** Steps the recipe makes inert (a colour map's Combine, Luminance, Balance): no row, their values kept. */
+    readonly hidden: StepKind[];
     readonly onEnable: (kind: StepKind, on: boolean) => void;
     readonly onField: (kind: StepKind, key: string, value: unknown) => void;
     readonly onFilterNumber: (
@@ -46,11 +50,12 @@ export type StepEditorProps = {
 
 function StepEditor({
     steps,
-    summaries,
+    source,
     filters,
     measured,
     sigmaAvailable,
     idles,
+    hidden,
     onEnable,
     onField,
     onFilterNumber,
@@ -60,42 +65,43 @@ function StepEditor({
 
     return (
         <div className={styles.root}>
-            <h3 className={styles.heading}>{PREPARE_HEADING}</h3>
-            {PREP_ROWS.map(({ label, summary }) => (
-                <p key={label} className={styles.prep}>
-                    <span>{label}</span>
-                    <span className={styles.prepSummary}>{summary}</span>
-                </p>
+            <h3 className={styles.heading}>
+                <span className={styles.headingText}>{PREPARE_HEADING}</span>
+            </h3>
+            {PREP_ROWS.map((label) => (
+                <StepRow key={label} label={label} enabled open={false} />
             ))}
-            <h3 className={styles.heading}>{RENDER_HEADING}</h3>
-            {STEP_KINDS.map((kind) => {
+            <h3 className={styles.heading}>
+                <span className={styles.headingText}>{RENDER_HEADING}</span>
+            </h3>
+            {STEP_KINDS.filter((kind) => !hidden.includes(kind)).map((kind) => {
                 const { label, required, fields: specs } = STEP_REGISTRY[kind];
                 const step = steps.find((s) => s.kind === kind);
+                const enabled = step?.enabled ?? false;
                 const editable = step !== undefined && specs.length > 0;
                 const open = editable && openKind === kind;
                 return (
                     <StepRow
                         key={kind}
                         label={label}
-                        summary={summaries[kind] ?? STEP_OFF_SUMMARY}
-                        required={required}
-                        enabled={step !== undefined}
+                        enabled={enabled}
                         open={open}
-                        enableNote={enableConflict(steps, kind)}
+                        idleNote={idles[kind]}
                         onToggle={editable ? () => setOpenKind(open ? null : kind) : undefined}
-                        onEnable={(on) => onEnable(kind, on)}
+                        onEnable={required ? undefined : (on) => onEnable(kind, on)}
+                        onReset={specs.length > 0 ? () => onReset(kind) : undefined}
+                        changed={step !== undefined && stepChanged(step, source)}
                     >
-                        {open && (
+                        {editable && (
                             <StepFields
                                 step={step}
-                                steps={steps}
                                 filters={filters}
                                 measured={measured}
                                 sigmaAvailable={sigmaAvailable}
                                 idle={idles[kind] !== undefined}
+                                muted={!enabled}
                                 onField={onField}
                                 onFilterNumber={onFilterNumber}
-                                onReset={onReset}
                             />
                         )}
                     </StepRow>

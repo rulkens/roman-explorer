@@ -1,0 +1,27 @@
+/*
+ * The house control box, worn by the Slider's pill, the Select and the number fields so
+ * controls in neighbouring rows are one height and one look. Line height and box sizing stay
+ * with each control. A compact control narrows it through the two custom properties.
+ */
+.box {
+    padding: var(--space-2) var(--control-padding-inline, var(--space-5));
+    border: 1px solid var(--border-control);
+    border-radius: var(--control-radius, var(--radius-lg));
+    background: var(--surface-control);
+    font-size: var(--font-size-md);
+}
+
+.box:hover:not(:disabled, [aria-disabled='true']) {
+    border-color: var(--border-hover);
+}
+
+.box:focus-visible {
+    outline: 1px solid var(--focus-ring);
+    outline-offset: 2px;
+}
+
+.box:disabled,
+.box[aria-disabled='true'] {
+    cursor: default;
+    opacity: var(--opacity-disabled);
+}

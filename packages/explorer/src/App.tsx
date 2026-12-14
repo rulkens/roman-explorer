@@ -14,11 +14,13 @@ export function App() {
             <SkyViewContainer />
             <HoverCardContainer />
             <SearchBoxContainer />
-            <FilterCountLegend />
             <ClearSelectionKeyContainer />
             <AreaPanelContainer />
             <SkycellsNoticeContainer />
-            <DebugToolbarContainer />
+            <div className={styles.bottomLeftColumn}>
+                <DebugToolbarContainer />
+                <FilterCountLegend />
+            </div>
         </div>
     );
 }

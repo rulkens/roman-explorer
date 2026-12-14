@@ -35,5 +35,4 @@ export const NORMALISE_STEP: StepDef<'normalise'> = {
         },
         { type: 'filterNumbers', key: 'perFilter', label: 'Gain', field: 'gain' },
     ],
-    summary: (s) => `p${s.low} → p${s.high}`,
 };

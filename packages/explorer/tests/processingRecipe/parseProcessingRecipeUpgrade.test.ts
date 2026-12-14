@@ -29,7 +29,7 @@ describe('parseProcessingRecipe upgrading version 1', () => {
             { filter: 'F158', color: [1, 0, 0] },
         ]);
         const colour = (out as ProcessingRecipe).steps.find((s) => s.kind === 'colour');
-        expect(colour).toEqual({ kind: 'colour', mode: 'hues' });
+        expect(colour).toEqual({ kind: 'colour', mode: 'hues', enabled: true });
     });
 
     it('a version 1 spread or colour-map processing recipe leaves the mix to the area', () => {
@@ -38,10 +38,14 @@ describe('parseProcessingRecipe upgrading version 1', () => {
         expect((spread as ProcessingRecipe).steps.find((s) => s.kind === 'colour')).toEqual({
             kind: 'colour',
             mode: 'hues',
+            enabled: true,
         });
         const map = { kind: 'colour', mode: 'colormap', map: 'grey' };
         const colormap = parseProcessingRecipe(file([map, { kind: 'combine', mode: 'add' }], 1));
         expect(mixOf(colormap)).toBeNull();
-        expect((colormap as ProcessingRecipe).steps.find((s) => s.kind === 'colour')).toEqual(map);
+        expect((colormap as ProcessingRecipe).steps.find((s) => s.kind === 'colour')).toEqual({
+            ...map,
+            enabled: true,
+        });
     });
 });

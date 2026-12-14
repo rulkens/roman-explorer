@@ -3,3 +3,11 @@
     inset: 0;
     overflow: hidden;
 }
+
+/* One column so its panels share the widest one's width; passive, so the gap and the legend
+   stay clickable sky. */
+.bottomLeftColumn {
+    composes: floating bottomLeft passive from './components/shared/floating.module.css';
+    display: grid;
+    gap: var(--space-4);
+}

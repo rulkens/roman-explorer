@@ -14,7 +14,7 @@ import { skySlice } from './sky/skySlice';
 import { layersSlice } from './layers/layersSlice';
 import { debugSlice } from './debug/debugSlice';
 
-/** The skycells fetched so far: outside the store, read by sagas through the saga context and by containers through useSkycellCache. */
+/** The skycells fetched so far: outside the store, read by sagas through the saga context, by containers through useSkycellCache and selectAreaSkycells. */
 export const skycellCache = createSkycellCache();
 
 // The adapter and the overlay join the context later: SkyViewContainer sets them before it dispatches skyReady.

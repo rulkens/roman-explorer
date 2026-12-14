@@ -23,7 +23,4 @@ export const TONE_STEP: StepDef<'tone'> = {
         },
         { type: 'curve', key: 'curve', label: 'Curve' },
     ],
-    summary: (s) =>
-        `contrast ${s.contrast}` +
-        (s.curve.some((y, k) => y !== IDENTITY_CURVE[k]) ? ' · curve' : ''),
 };

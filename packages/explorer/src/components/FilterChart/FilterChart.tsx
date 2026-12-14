@@ -4,7 +4,6 @@
  * colour mix arrives in `mix`.
  */
 
-import cx from 'classnames';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
@@ -12,21 +11,14 @@ import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/Mi
 import type { MixPick } from '../../@types/color/MixPick';
 import type { FilterCoverage } from '../../@types/selection/FilterCoverage';
 import { chartBaseline } from '../../utils/filters/chartBaseline';
-import {
-    FILTER_COLOUR_LUMINANCE_NOTE,
-    FILTER_COLOUR_MAP_NOTE,
-} from './FilterColourMenu/FilterColourMenu.constants';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
 import { layoutFilterChart } from '../../utils/filters/layoutFilterChart';
-import { wavelengthToX } from '../../utils/filters/wavelengthToX';
 import { coverageLabel } from '../../utils/selection/coverageLabel';
 import FilterBand from './FilterBand/FilterBand';
 import {
     FILTER_CHART_GEOMETRY,
     FILTER_CHART_GROUP_LABEL,
     FILTER_CHART_IMG_LABEL,
-    FILTER_CHART_TICK_UNIT,
-    FILTER_CHART_TICK_UNIT_GAP,
 } from './FilterChart.constants';
 import styles from './FilterChart.module.css';
 
@@ -40,7 +32,7 @@ export type FilterChartProps = {
     readonly skycellCount: number;
     /** The colour mix; only bands with a layer wear their own colour. */
     readonly mix: MixLayer[];
-    /** What each mixed filter draws as; the colour menu shows it beside Auto while Auto is the pick. */
+    /** What each mixed filter draws as, filled into its band's dot; absent, no dot is filled. */
     readonly colours?: Record<FilterId, Vec3>;
     /** The mixed filter the luminance step takes (no colour of its own), else null. */
     readonly luminance?: FilterId | null;
@@ -61,8 +53,7 @@ function FilterChart({
 }: FilterChartProps): ReactNode {
     const geometry = FILTER_CHART_GEOMETRY;
     const baseline = chartBaseline(geometry);
-    const height = baseline + geometry.tickRowHeight;
-    const lastTick = geometry.ticksUm.length - 1;
+    const height = baseline + geometry.dotRowHeight;
     const asGroup = { role: 'group', 'aria-label': FILTER_CHART_GROUP_LABEL };
     const asImage = {
         role: 'img',
@@ -77,15 +68,10 @@ function FilterChart({
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
                 const covered = coverage.find((c) => c.filter === layout.filter);
                 const layer = mix.find((l) => l.filter === layout.filter);
-                const noHue =
-                    layout.filter === luminance
-                        ? FILTER_COLOUR_LUMINANCE_NOTE
-                        : colormap
-                          ? FILTER_COLOUR_MAP_NOTE
-                          : null;
+                const noHue = colormap || layout.filter === luminance;
                 // A hue the filter cannot take draws as Auto, so the band and menu show Auto.
                 const picked = layer ? (layer.color ?? 'auto') : 'off';
-                const pick = noHue !== null && picked !== 'off' ? 'auto' : picked;
+                const pick = noHue && picked !== 'off' ? 'auto' : picked;
                 return (
                     <FilterBand
                         key={layout.filter}
@@ -97,7 +83,7 @@ function FilterChart({
                         }
                         lit={covered !== undefined}
                         pick={pick}
-                        autoColour={pick === 'auto' ? colours?.[layout.filter] : undefined}
+                        colour={colours?.[layout.filter]}
                         noHue={noHue}
                         onPick={onPick && ((pick) => onPick(layout.filter, pick))}
                     />
@@ -110,25 +96,6 @@ function FilterChart({
                 y1={baseline}
                 y2={baseline}
             />
-            {geometry.ticksUm.map((um) => (
-                <text
-                    key={um}
-                    className={styles.tick}
-                    x={wavelengthToX(um, geometry)}
-                    y={baseline + geometry.tickRowHeight / 2}
-                >
-                    {um.toFixed(1)}
-                </text>
-            ))}
-            {/* Its own text, so the last number stays centred on its tick. */}
-            <text
-                className={cx(styles.tick, styles.unit)}
-                x={wavelengthToX(geometry.ticksUm[lastTick], geometry)}
-                y={baseline + geometry.tickRowHeight / 2}
-                dx={FILTER_CHART_TICK_UNIT_GAP}
-            >
-                {FILTER_CHART_TICK_UNIT}
-            </text>
         </svg>
     );
 }

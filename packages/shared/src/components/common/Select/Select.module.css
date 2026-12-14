@@ -1,0 +1,139 @@
+/* One line of content box (a native select is border-box with its own inner padding) and
+   its own text settings, so a section header's capitals never reach it: the customizable
+   select inherits them where the plain one did not. As wide as its longest option, so a
+   chosen value never clips and choosing one never resizes the row. Its UA floor of 24px
+   of content would make it taller than a text field. The box is the shared control chrome;
+   line height and the compact narrowing come from a size. */
+.root {
+    composes: box from '../controlChrome.module.css';
+    appearance: base-select;
+    box-sizing: content-box;
+    block-size: 1lh;
+    min-block-size: 0;
+    align-items: center;
+    column-gap: var(--space-4);
+    color: var(--color-fg-base);
+    font-family: var(--font-family-mono);
+    font-weight: normal;
+    letter-spacing: normal;
+    text-transform: none;
+    cursor: pointer;
+}
+
+/* The panel's line height, as the Slider's, so a Select and a Slider in neighbouring rows
+   are one height. */
+.normal {
+    line-height: inherit;
+}
+
+/* skymap's compact form control (its formControl `.control`). */
+.small {
+    --control-padding-inline: var(--space-2);
+    --control-radius: var(--radius-sm);
+    line-height: normal;
+}
+
+/* `stretch`, not 100%: the box is content-box, so 100% would overflow by its padding and border.
+   No sizers here (Select.tsx), and a zero floor on the button's one track, so the box can shrink
+   below its longest name and the chosen one ends in an ellipsis. */
+.fill {
+    inline-size: stretch;
+    min-inline-size: 0;
+}
+
+.fill > button {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* A rule of its own: a browser without the customizable select drops it whole, and keeps
+   the plain select above. A pseudo-element cannot compose, so this repeats the floating
+   panel's surface (the filter chart's colour menu) token for token. */
+.root::picker(select) {
+    appearance: base-select;
+    inline-size: max-content;
+    margin-block: var(--space-1);
+    padding: var(--space-1);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-xl);
+    background: var(--surface-panel);
+    backdrop-filter: blur(var(--blur-panel));
+    box-shadow: var(--shadow-card);
+    color: var(--color-fg);
+}
+
+/* An option's tip reaches past the picker's edge; a hinted list is short enough not to need scrolling. */
+.root:has(.hint)::picker(select) {
+    overflow: visible;
+}
+
+.root::picker-icon {
+    color: var(--color-fg-tertiary);
+}
+
+/* Select.tsx's button: the chosen option and the hidden copies of every option
+   share one cell, so the widest copy sets the width. */
+.root > button {
+    display: grid;
+}
+
+.face,
+.sizer {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    white-space: nowrap;
+}
+
+.sizer {
+    visibility: hidden;
+}
+
+.face {
+    min-inline-size: 0;
+}
+
+.label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.icon,
+.option > span {
+    display: flex;
+}
+
+/* Select.tsx's hint slot: laid over the whole option, so hovering anywhere on it opens the tip. */
+.option > .hint {
+    position: absolute;
+    inset: 0;
+    display: grid;
+}
+
+.hintArea {
+    display: block;
+}
+
+/* No selector reaches an optgroup's label alone, so the group carries the heading's text
+   and each option takes the body text back. */
+.group {
+    padding-block-start: var(--space-2);
+    color: var(--color-fg-dim);
+    font-size: var(--font-size-sm);
+    font-weight: normal;
+    letter-spacing: var(--letter-spacing-widest);
+    text-transform: uppercase;
+}
+
+.option {
+    composes: option from './menu.module.css';
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    font: inherit;
+    font-size: var(--font-size-md);
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--color-fg-base);
+}

@@ -8,14 +8,14 @@ export type FilterChartGeometry = {
     readonly width: number;
     readonly minUm: number;
     readonly maxUm: number;
-    readonly ticksUm: number[];
     readonly minTargetPx: number;
-    /** Rows, top to bottom: F146's target, two rows of narrow labels, the plot, the tick labels. */
+    /** Rows, top to bottom: F146's target, two rows of narrow labels, the plot, the colour dots. */
     readonly wideRowHeight: number;
     readonly labelRowHeight: number;
     readonly plotHeight: number;
-    readonly tickRowHeight: number;
+    readonly dotRowHeight: number;
     /** How far each band's top edge sits in from its base edges. */
     readonly bandInset: number;
     readonly bandRadius: number;
+    readonly dotRadius: number;
 };

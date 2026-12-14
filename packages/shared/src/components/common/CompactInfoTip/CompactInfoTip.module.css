@@ -9,16 +9,21 @@
     display: inline-flex;
 }
 
+/* The wrapped control fills the wrapper when a layout stretches it (a grid cell, a full-width row). */
+.root > :not(.tip) {
+    flex: 1 1 auto;
+}
+
 .tip {
     position: absolute;
-    left: 50%;
-    bottom: calc(100% + var(--space-2));
+    inset-inline-start: 50%;
+    inset-block-end: calc(100% + var(--space-2));
     transform: translateX(-50%);
     z-index: 10;
 
     white-space: normal;
-    width: max-content;
-    max-width: 260px;
+    inline-size: max-content;
+    max-inline-size: 260px; /* geometry: the tip's measure */
     pointer-events: none;
     opacity: 0;
 
@@ -51,8 +56,7 @@
 }
 
 .tipBottom {
-    bottom: auto;
-    top: calc(100% + var(--space-2));
+    inset-block: calc(100% + var(--space-2)) auto;
 }
 
 /* A scrolling ancestor (e.g. ControlsPanel's `.scroll`) forces its computed
@@ -61,14 +65,12 @@
  * that clip; start/end anchor the tip off one edge of its trigger instead of
  * straddling it, so it grows into the panel's content column. */
 .tipStart {
-    left: 0;
-    right: auto;
+    inset-inline: 0 auto;
     transform: none;
 }
 
 .tipEnd {
-    left: auto;
-    right: 0;
+    inset-inline: auto 0;
     transform: none;
 }
 

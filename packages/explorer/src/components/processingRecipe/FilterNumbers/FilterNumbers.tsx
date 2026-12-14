@@ -1,7 +1,7 @@
 /**
  * FilterNumbers — per-filter overrides of the normalise step, one row per mixed filter and one
- * column per field. Under each box the measured value reads dim, whatever is typed; a blank box
- * uses it, and "—" means the filter is not measured yet.
+ * column per field. Each box's placeholder is the value it draws with while blank: the measured
+ * sky or spread ("—" while the filter is not measured yet), or the gain of 1.
  */
 
 import type { ReactNode } from 'react';
@@ -9,13 +9,10 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
 import type { FieldSpec } from '../../../@types/processingRecipe/editor/FieldSpec';
 import type { MeasuredRange } from '../../../@types/processingRecipe/MeasuredRange';
+import { UNSET_GAIN } from '../../../utils/display/display.constants';
 import { toThreeSignificant } from '../../../utils/processingRecipe/editor/toThreeSignificant';
-import {
-    FILTER_HEADING,
-    OVERRIDE_HINT,
-    UNMEASURED,
-    overrideLabel,
-} from './FilterNumbers.constants';
+import FilterNumberInput from './FilterNumberInput/FilterNumberInput';
+import { FILTER_HEADING, UNMEASURED, overrideLabel } from './FilterNumbers.constants';
 import styles from './FilterNumbers.module.css';
 
 /**
@@ -43,8 +40,10 @@ function FilterNumbers({
     onChange,
 }: FilterNumbersProps): ReactNode {
     if (filters.length === 0) return null;
-    const readout = (value?: number) =>
-        value === undefined ? UNMEASURED : toThreeSignificant(value);
+    const blankValue = (field: keyof FilterNormalise, range?: FilterNormalise) => {
+        const value = field === 'gain' ? UNSET_GAIN : range?.[field];
+        return value === undefined ? UNMEASURED : String(toThreeSignificant(value));
+    };
     return (
         <div className={styles.root}>
             <table className={styles.table}>
@@ -60,7 +59,6 @@ function FilterNumbers({
                 </thead>
                 <tbody>
                     {filters.map((filter) => {
-                        // Gain has no measured value, so its dim line reads "—" too.
                         const range: FilterNormalise | undefined = measured[filter];
                         return (
                             <tr key={filter}>
@@ -69,27 +67,14 @@ function FilterNumbers({
                                 </th>
                                 {specs.map(({ field, label, above = -Infinity }) => (
                                     <td key={field} className={styles.cell}>
-                                        <input
-                                            type="number"
-                                            step="any"
-                                            inputMode="decimal"
-                                            className={styles.input}
+                                        <FilterNumberInput
+                                            value={perFilter[filter]?.[field]}
+                                            above={above}
+                                            label={overrideLabel(filter, label)}
+                                            placeholder={blankValue(field, range)}
                                             disabled={disabled}
-                                            aria-label={overrideLabel(filter, label)}
-                                            value={perFilter[filter]?.[field] ?? ''}
-                                            onChange={({ target }) => {
-                                                if (target.value === '') onChange(filter, field);
-                                                // parseProcessingRecipe rejects a value at or below `above`: it never enters the processing recipe.
-                                                else if (
-                                                    Number.isFinite(target.valueAsNumber) &&
-                                                    target.valueAsNumber > above
-                                                )
-                                                    onChange(filter, field, target.valueAsNumber);
-                                            }}
+                                            onChange={(value) => onChange(filter, field, value)}
                                         />
-                                        <span className={styles.measured}>
-                                            {readout(range?.[field])}
-                                        </span>
                                     </td>
                                 ))}
                             </tr>
@@ -97,7 +82,6 @@ function FilterNumbers({
                     })}
                 </tbody>
             </table>
-            <p className={styles.hint}>{OVERRIDE_HINT}</p>
         </div>
     );
 }

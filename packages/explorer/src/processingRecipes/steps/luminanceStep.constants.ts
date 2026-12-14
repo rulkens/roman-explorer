@@ -10,6 +10,8 @@ export const LUMINANCE_STEP: StepDef<'luminance'> = {
             type: 'choice',
             key: 'filter',
             label: 'Filter',
+            mixedOnly: true,
+            unlistedNote: (filter) => `${filter} isn't in this area's mix, so luminance is off`,
             options: IMAGING_FILTERS.map(({ id }) => ({ value: id, label: id })),
         },
         {
@@ -22,6 +24,4 @@ export const LUMINANCE_STEP: StepDef<'luminance'> = {
             scale: 'linear',
         },
     ],
-    summary: (s) => `${s.filter} · ${Math.round(s.amount * 100)} %`,
-    idle: (s, f) => (f.mixed.includes(s.filter) ? null : `${s.filter} is not in the mix`),
 };

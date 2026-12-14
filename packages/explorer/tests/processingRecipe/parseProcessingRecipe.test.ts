@@ -22,8 +22,10 @@ describe('parseProcessingRecipe', () => {
         for (const preset of PRESET_PROCESSING_RECIPES) {
             const out = parseProcessingRecipe(preset);
             expect(Array.isArray(out)).toBe(false);
-            // Every step survives as the file wrote it: nothing filled in from a registry default.
-            expect((out as ProcessingRecipe).steps).toEqual((preset as ProcessingRecipe).steps);
+            // Every listed step survives as the file wrote it, on: nothing filled in from a registry default.
+            const listed = (preset as ProcessingRecipe).steps;
+            const on = (out as ProcessingRecipe).steps.filter((s) => s.enabled);
+            expect(on).toEqual(listed.map((s) => ({ ...s, enabled: true })));
             expect(mixOf(out)).toEqual((preset as ProcessingRecipe).mix);
         }
     });
@@ -43,16 +45,6 @@ describe('parseProcessingRecipe', () => {
             expect(parseProcessingRecipe(file([], 2, mix))).toEqual([
                 { step: null, message: expect.stringContaining('Mix entry') },
             ]);
-    });
-
-    it('a rule issue reports the file index of its step, past a skipped one', () => {
-        const out = parseProcessingRecipe(
-            file([{ kind: 'bogus' }, { kind: 'colour', mode: 'colormap', map: 'grey' }]),
-        );
-        expect(out).toEqual([
-            { step: 0, message: expect.stringContaining("Unknown step kind 'bogus'") },
-            { step: 1, message: 'Colour map needs Combine set to Add' },
-        ]);
     });
 
     it('a processing recipe without a mix key gets the area default, as mix null', () => {
@@ -80,11 +72,18 @@ describe('parseProcessingRecipe', () => {
         expect(out).toEqual([{ step: 1, message: expect.stringContaining('combine') }]);
     });
 
-    it('colormap with lupton is rejected on the colour step', () => {
+    it('a colour map keeps the combine, luminance and balance the file stores', () => {
         const out = parseProcessingRecipe(
-            file([{ kind: 'stretch' }, { kind: 'colour', mode: 'colormap', map: 'grey' }]),
-        );
-        expect(out).toEqual([{ step: 1, message: 'Colour map needs Combine set to Add' }]);
+            file([
+                { kind: 'colour', mode: 'colormap', map: 'grey' },
+                { kind: 'combine', mode: 'screen' },
+                { kind: 'luminance', filter: 'F146', amount: 1 },
+                { kind: 'balance' },
+            ]),
+        ) as ProcessingRecipe;
+        expect(out.steps.find((s) => s.kind === 'combine')).toMatchObject({ mode: 'screen' });
+        expect(out.steps.find((s) => s.kind === 'luminance')).toMatchObject({ enabled: true });
+        expect(out.steps.find((s) => s.kind === 'balance')).toMatchObject({ enabled: true });
     });
 
     it('screen parses', () => {
@@ -94,30 +93,8 @@ describe('parseProcessingRecipe', () => {
         expect(out.steps.find((s) => s.kind === 'combine')).toEqual({
             kind: 'combine',
             mode: 'screen',
+            enabled: true,
         });
-    });
-
-    it('colormap with screen is rejected on the colour step', () => {
-        const out = parseProcessingRecipe(
-            file([
-                { kind: 'colour', mode: 'colormap', map: 'grey' },
-                { kind: 'combine', mode: 'screen' },
-            ]),
-        );
-        expect(out).toEqual([{ step: 0, message: 'Colour map needs Combine set to Add' }]);
-    });
-
-    it('luminance or balance with a colour map is rejected', () => {
-        const map = [
-            { kind: 'colour', mode: 'colormap', map: 'grey' },
-            { kind: 'combine', mode: 'add' },
-        ];
-        const lit = parseProcessingRecipe(
-            file([...map, { kind: 'luminance', filter: 'F146', amount: 1 }]),
-        );
-        expect(lit).toEqual([{ step: 2, message: 'Luminance needs Colour set to Filter hues' }]);
-        const balanced = parseProcessingRecipe(file([...map, { kind: 'balance' }]));
-        expect(balanced).toEqual([{ step: 2, message: 'Balance needs Colour set to Filter hues' }]);
     });
 
     it('a falling curve is rejected on the tone step', () => {
@@ -144,6 +121,7 @@ describe('parseProcessingRecipe', () => {
         expect(out.steps.find((s) => s.kind === 'stretch')).toEqual({
             ...STEP_REGISTRY.stretch.defaults,
             curve: 'log',
+            enabled: true,
         });
     });
 
@@ -157,8 +135,8 @@ describe('parseProcessingRecipe', () => {
         const out = parseProcessingRecipe(
             file([{ kind: 'stretch' }, { kind: 'fade' }]),
         ) as ProcessingRecipe;
-        expect(out.steps.map((s) => s.kind).slice(0, 3)).toEqual(['normalise', 'fade', 'stretch']);
-        expect(out.steps[1]).toEqual({ kind: 'fade', k: 2 });
+        expect(out.steps.map((s) => s.kind).slice(1, 4)).toEqual(['normalise', 'fade', 'stretch']);
+        expect(out.steps[2]).toEqual({ kind: 'fade', k: 2, enabled: true });
     });
 
     it('localContrast and balance parse; an old processing recipe parses unchanged', () => {
@@ -170,41 +148,56 @@ describe('parseProcessingRecipe', () => {
             ]),
         ) as ProcessingRecipe;
         // Missing params from the registry; both run after luminance's place and before tone.
-        expect(out.steps.map((s) => s.kind).slice(-4)).toEqual([
-            'balance',
-            'localContrast',
-            'tone',
-            'display',
-        ]);
-        expect(out.steps.at(-3)).toEqual({
+        expect(
+            out.steps
+                .filter((s) => s.enabled)
+                .map((s) => s.kind)
+                .slice(-4),
+        ).toEqual(['balance', 'localContrast', 'tone', 'display']);
+        expect(out.steps.find((s) => s.kind === 'localContrast')).toEqual({
             kind: 'localContrast',
             radius: 30,
             compress: 0.5,
             knee: 0.25,
             detail: 1,
+            enabled: true,
         });
         expect(parseProcessingRecipe(file([{ kind: 'localContrast', radius: 200 }]))).toEqual([
             { step: 0, message: 'Local contrast: Radius must be a number from 2 to 120' },
         ]);
-
-        // A Phase D processing recipe (tone and saturation after luminance's place) keeps its steps as they were.
-        const old = PRESET_PROCESSING_RECIPES.map((p) => p as ProcessingRecipe).find((p) =>
-            p.steps.some((step) => step.kind === 'saturation'),
-        )!;
-        expect((parseProcessingRecipe(old) as ProcessingRecipe).steps).toEqual(old.steps);
     });
 
-    it('a missing required step is added in order, an optional one stays out', () => {
+    it('lists every kind in order; one the file omits is its defaults, on only when required', () => {
         const out = parseProcessingRecipe(
             file([{ kind: 'display', gain: 2, opacity: 1 }]),
         ) as ProcessingRecipe;
-        expect(out.steps.map((s) => s.kind)).toEqual([
-            'normalise',
-            'stretch',
-            'colour',
-            'combine',
-            'display',
+        expect(out.steps.map((s) => s.kind)).toEqual(Object.keys(STEP_REGISTRY));
+        for (const step of out.steps) {
+            const { defaults, required } = STEP_REGISTRY[step.kind];
+            const expected = step.kind === 'display' ? { gain: 2, opacity: 1 } : defaults;
+            expect(step).toEqual({ ...expected, kind: step.kind, enabled: required });
+        }
+    });
+
+    it('a step written off keeps its values; a required step written off is an issue', () => {
+        const tone = { kind: 'tone', contrast: 1.3, curve: [0, 0.3, 0.6, 0.8, 1], enabled: false };
+        const out = parseProcessingRecipe(file([tone])) as ProcessingRecipe;
+        expect(out.steps.find((s) => s.kind === 'tone')).toEqual(tone);
+        expect(parseProcessingRecipe(file([{ kind: 'stretch', enabled: false }]))).toEqual([
+            { step: 0, message: 'Stretch cannot be switched off; remove "enabled": false' },
         ]);
+        expect(parseProcessingRecipe(file([{ kind: 'tone', enabled: 'yes' }]))).toEqual([
+            { step: 0, message: 'Tone: enabled must be true or false' },
+        ]);
+    });
+
+    it('an off step breaks no cross-step rule', () => {
+        const colormap = { kind: 'colour', mode: 'colormap' };
+        const add = { kind: 'combine', mode: 'add' };
+        const luminanceOff = { kind: 'luminance', enabled: false };
+        expect(Array.isArray(parseProcessingRecipe(file([colormap, add, luminanceOff])))).toBe(
+            false,
+        );
     });
 
     it('a param of the wrong type, out of range or off its list names the step and field', () => {

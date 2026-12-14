@@ -1,10 +1,6 @@
 .root {
-    composes: panel padded passive bottomLeft from '../shared/floating.module.css';
-}
-
-.heading {
-    composes: heading from '../shared/floating.module.css';
-    --heading-gap: var(--space-4);
+    composes: root from '../common/Panel/Panel.module.css';
+    composes: passive from '../shared/floating.module.css';
 }
 
 .ramp {
@@ -23,8 +19,8 @@
 }
 
 .swatch {
-    width: 20px;
-    height: 6px;
+    inline-size: var(--space-10);
+    block-size: var(--space-3);
     border-radius: var(--radius-sm);
     background: var(--swatch);
 }

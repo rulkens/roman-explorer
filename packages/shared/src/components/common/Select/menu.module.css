@@ -1,0 +1,30 @@
+/* A pick-one menu's option row, shared by the Select's picker and the filter chart's colour
+   menu so the two read as one control. Layout (flex or subgrid, gap) stays with each menu.
+   States match both the native option (`:checked`) and an ARIA listbox row. */
+.option {
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-md);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.option::checkmark {
+    color: var(--color-fg-tertiary);
+}
+
+.option:checked,
+.option[aria-selected='true'] {
+    color: var(--color-fg);
+    background: var(--surface-control);
+}
+
+@media (hover: hover) {
+    .option:hover {
+        background: var(--surface-control-hover);
+    }
+}
+
+.option:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+}

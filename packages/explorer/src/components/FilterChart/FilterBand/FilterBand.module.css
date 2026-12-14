@@ -29,6 +29,13 @@
     dominant-baseline: central;
 }
 
+/* No --dot-colour: a ring, the filter takes no hue. The outline keeps a dark hue visible on the panel. */
+.dot {
+    fill: var(--dot-colour, none);
+    stroke: var(--color-fg-tertiary);
+    stroke-width: 1;
+}
+
 /* F146 spans six narrow bands; a faint fill keeps their overlaps readable. */
 .wide {
     --band-fill: 6%;
@@ -54,8 +61,8 @@
 /* The button is an invisible column; the band's shape and the label carry its look. */
 .hit {
     display: block;
-    width: 100%;
-    height: 100%;
+    inline-size: 100%;
+    block-size: 100%;
     padding: 0;
     border: 0;
     background: none;

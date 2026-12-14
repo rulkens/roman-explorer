@@ -74,8 +74,4 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
             disabledNote: 'needs float data · using Softness',
         },
     ],
-    summary: (s) => {
-        if (s.curve === 'linear') return 'linear';
-        return `${s.curve} · soft ${s.soften === 'noise' ? `${s.noiseSigmas}σ` : s.softness}`;
-    },
 };

@@ -9,7 +9,7 @@ const spec = (key: string) => stretch.fields.find((f) => f.key === key)!;
 
 /** Softness's and Sigmas' states for a stretch in `soften` mode, with or without σ. */
 function states(soften: 'fixed' | 'noise', sigmaAvailable: boolean) {
-    const step: Step = { ...stretch.defaults, soften };
+    const step: Step = { ...stretch.defaults, soften, enabled: true };
     const values = step as Record<string, unknown>;
     const drawn = drawnStep(step, sigmaAvailable) as Record<string, unknown>;
     return ['softness', 'noiseSigmas'].map((key) =>

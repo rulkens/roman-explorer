@@ -7,7 +7,6 @@ export const {
     mosaicProgress,
     mosaicReady,
     mosaicCapped,
-    mosaicPreviewsOnly,
     mosaicCleared,
     statsMeasured,
     offsetsMeasured,

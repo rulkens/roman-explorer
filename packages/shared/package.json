@@ -4,6 +4,7 @@
     "type": "module",
     "exports": {
         "./@types/*": "./src/@types/*.ts",
+        "./components/*.constants": "./src/components/*.constants.ts",
         "./components/*": "./src/components/*.tsx",
         "./styles/*": "./src/styles/*"
     },

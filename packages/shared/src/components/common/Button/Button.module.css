@@ -34,7 +34,7 @@
 }
 
 .root:disabled {
-    opacity: 0.45;
+    opacity: var(--opacity-disabled);
     cursor: not-allowed;
 }
 
@@ -47,7 +47,7 @@
 .primary {
     background: var(--color-accent);
     border-color: var(--color-accent);
-    color: #05070d;
+    color: var(--color-bg);
 }
 
 .primary:hover:not(:disabled),
@@ -63,7 +63,7 @@
     border: none;
     color: var(--color-fg-muted);
     text-decoration: underline;
-    font-size: 12px;
+    font-size: var(--font-size-lg);
     letter-spacing: 0;
 }
 

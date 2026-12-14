@@ -1,0 +1,12 @@
+.root {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-inline: var(--panel-inset);
+}
+
+.heading {
+    composes: titleType from '../titleType.module.css';
+    margin: 0;
+    color: var(--color-fg-dim);
+}
