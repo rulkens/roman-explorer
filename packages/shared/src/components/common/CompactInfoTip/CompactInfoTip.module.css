@@ -66,10 +66,6 @@
         margin-block-end: var(--space-2);
     }
 
-    .center {
-        justify-self: anchor-center;
-    }
-
     .start {
         inset-inline-start: anchor(start);
     }
