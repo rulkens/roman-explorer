@@ -196,11 +196,11 @@ export function regionOf(corners: Vec2[], regions: Region[]): Region | null; // 
 
 **Rules:** the skycell centre is `sphericalCap(corners).centre`, and inside means angular distance ≤ `radiusDeg`. Where regions overlap, the first in file order wins. `parseRegions` rejects a missing or non-finite field, a non-positive radius, a duplicate name and an unknown `visit`. A typo such as `"lastest"` would otherwise fall back to the longest exposure without a word.
 
-- [ ] Test `regionOf finds a skycell whose centre is inside and not one whose corner alone is` (hand-built 0.08° square cells beside a 0.6° region).
-- [ ] Test `regionOf gives the first of two overlapping regions`.
-- [ ] Test `regionOf works across RA 0/360` (a region at RA 359.9, a cell at RA 0.1).
-- [ ] Test `parseRegions rejects an unknown visit rule`.
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Test `regionOf finds a skycell whose centre is inside and not one whose corner alone is` (hand-built 0.08° square cells beside a 0.6° region).
+- [x] Test `regionOf gives the first of two overlapping regions`.
+- [x] Test `regionOf works across RA 0/360` (a region at RA 359.9, a cell at RA 0.1).
+- [x] Test `parseRegions rejects an unknown visit rule`.
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 6: The seed reads regions for visit rules · review: yes
 

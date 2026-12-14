@@ -1,0 +1,8 @@
+[
+    { "name": "Carina (NGC 3324)", "centre": [159.3, -58.6], "radiusDeg": 0.6 },
+    { "name": "Galactic Centre", "centre": [266.4, -29.0], "radiusDeg": 0.6 },
+    { "name": "LMC", "centre": [80.9, -69.75], "radiusDeg": 0.6, "visit": "latest" },
+    { "name": "Abell 3128", "centre": [52.47, -52.6], "radiusDeg": 0.6 },
+    { "name": "Fornax A", "centre": [50.67, -37.2], "radiusDeg": 0.6 },
+    { "name": "Orion", "centre": [83.82, -5.39], "radiusDeg": 0.6 }
+]
