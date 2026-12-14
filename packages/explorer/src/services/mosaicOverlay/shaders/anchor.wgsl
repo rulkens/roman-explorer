@@ -3,11 +3,12 @@
 // anchors must be the same for every tile and level. Writes display-linear rgb (resolveColour) for the resolve.
 struct Anchor {
     weight: vec3f,
-    group: i32, // LUMINANCE_GROUP_CODE for the luminance filter (prepended by overlayShaders.constants)
+    group: i32,
     sky: f32,
     low: f32,
     spread: f32,
     stretchSigma: f32,
+    luminance: f32,
 };
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var<storage, read> anchors: array<Anchor>;
@@ -26,10 +27,7 @@ fn anchorSample(a: Anchor, white: bool) -> vec3f {
     var lum = vec4f(0.0);
     for (var i = 0u; i < count; i++) {
         let a = anchors[i];
-        if (a.group == LUMINANCE_GROUP_CODE) {
-            lum += vec4f(anchorSample(a, white), 0.0);
-            continue;
-        }
+        lum += vec4f(a.luminance * anchorSample(a, white), 0.0);
         // A group's first record sums its members, as the group target does; the later ones are counted there.
         var first = true;
         for (var j = 0u; j < i; j++) {

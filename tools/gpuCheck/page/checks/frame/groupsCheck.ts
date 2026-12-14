@@ -3,7 +3,8 @@
  * target and composited by the real composite shader. A group stretches the mean of its members with data, so a
  * missing member never darkens it; under Lupton the composite writes the weighted mean unstretched and the resolve
  * stretches it. Screen sums −ln(1 − W·s) over groups and the real resolve takes 1 − exp(−Σ / a),
- * so a missing group never darkens the rest. Luminance: a layer summed into its own target sets the resolved luma.
+ * so a missing group never darkens the rest. Luminance: a hued layer's weighted sample, summed by its own group pass, sets
+ * the resolved luma.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
@@ -51,8 +52,8 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
     const lit: number[][] = [];
     for (const { values, amount } of LUMINANCE_CASES) {
         const shown = { ...LUMINANCE_DISPLAY, luminance: amount };
-        const [colour, luminance] = values.map((v, k) => member(shown, v, k));
-        lit.push((await groupOnce(device, pipelines, shown, [[colour]], [luminance])).rgb);
+        const groups = values.map((v, k) => [member(shown, v, k)]);
+        lit.push((await groupOnce(device, pipelines, shown, groups)).rgb);
     }
     const groupCases = [...GROUPS_CASES, LUPTON_GROUPS_CASE];
     const error = await device.popErrorScope();

@@ -1,9 +1,10 @@
 // One draw per chunk x layer, one colour group per pass, summed (blend one/one) into the group target:
 // r the normalised value n, g 1 (a finite sample), b its softness. The composite divides by g, so overlapping draws
-// and a group's members average, and stretches the mean.
+// and a group's members average, and stretches the mean. The same sample times the layer's luminance weight sums into
+// the luminance target, so luminance needs no pass of its own.
 struct Layer {
     anchor: vec3f,
-    pad: f32,
+    luminance: f32,
     // The draw's background, MJy/sr: (constant, d/du, d/dv) over the chunk's interior uv, about its centre.
     background: vec3f,
     sky: f32,
@@ -28,7 +29,9 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
     return VOut(skyToClip(layer.anchor, offset), uv);
 }
 
-@fragment fn fs_accumulate(in: VOut) -> @location(0) vec4f {
+struct FOut { @location(0) members: vec4f, @location(1) luminance: vec4f };
+
+@fragment fn fs_accumulate(in: VOut) -> FOut {
     let background = dot(layer.background, vec3f(1.0, in.uv - 0.5));
     // A saturated pixel is the raw value whose n below is the stretch's white: drawn white, not as a hole.
     let saturated = rawAt(display.white, layer.sky + background, layer.spread, layer.filterGain);
@@ -42,5 +45,6 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
         // The fade reads the ungained sample against the filter's own noise.
         n *= smoothstep(0.0, display.fadeK, normalisedSample(v, layer.sky, layer.spread, 1.0) / layer.fadeSigma);
     }
-    return vec4f(memberSample(n, layer.stretchSigma, display), 0.0);
+    let sample = memberSample(n, layer.stretchSigma, display);
+    return FOut(vec4f(sample, 0.0), vec4f(layer.luminance * sample, 0.0));
 }

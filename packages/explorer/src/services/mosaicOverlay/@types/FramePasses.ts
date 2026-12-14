@@ -4,7 +4,7 @@ import type { GpuMesh } from './GpuMesh';
 /**
  * Everything one overlay frame binds and draws, as `encodeFrame` reads it.
  * `members` is the group target; `sums` and `softnesses` the composite pair.
- * Sources are numbered in record order from `firstRecord`: every group's, then the luminance filter's.
+ * Sources are numbered in record order from `firstRecord`, group by group.
  * `sourceGroup(k)` binds record k's texture, the record itself read at k · RECORD_STRIDE_BYTES.
  * A frame's views share one layer buffer, each view's records after the previous view's.
  */
@@ -26,10 +26,9 @@ export type FramePasses = {
     luminance: GPUTexture;
     /** The resolve's target (DISPLAY_TARGET); the output pass reads it. */
     display: GPUTexture;
-    /** Sources per colour group (index = group), then the luminance filter's count. */
+    /** Sources per colour group (index = group). */
     groupCounts: number[];
     firstRecord: number;
-    luminanceCount: number;
     sourceGroup: (k: number) => GPUBindGroup;
     sourceMesh: (k: number) => Pick<GpuMesh, 'offsets' | 'uv' | 'indices' | 'indexCount'>;
 };

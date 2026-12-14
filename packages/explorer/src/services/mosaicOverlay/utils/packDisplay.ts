@@ -7,7 +7,6 @@ import {
     COMBINE_CODES,
     CURVE_CODES,
     DISPLAY_BYTES,
-    LUMINANCE_GROUP_CODE,
     RECORD_STRIDE_FLOATS,
     MIN_FILTER_GAIN,
     MIN_SPREAD,
@@ -54,7 +53,7 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
         layers.set(
             [
                 ...anchor,
-                0,
+                layer.luminance,
                 ...background,
                 layer.sky,
                 spread,
@@ -70,13 +69,12 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     const balance = display.balance ?? [];
     const anchors = new Float32Array(balance.length * ANCHOR_RECORD_FLOATS);
     const anchorGroups = new Int32Array(anchors.buffer);
-    balance.forEach(({ group, p50, low, spread, sigma }, k) => {
+    balance.forEach(({ group, luminance, p50, low, spread, sigma }, k) => {
         const at = k * ANCHOR_RECORD_FLOATS;
-        const luminance = group === 'luminance';
         const clamped = Math.max(spread, MIN_SPREAD);
-        anchors.set(luminance ? [0, 0, 0] : display.groupWeights[group], at);
-        anchorGroups[at + 3] = luminance ? LUMINANCE_GROUP_CODE : group;
-        anchors.set([p50, low, clamped, sigma / clamped], at + 4);
+        anchors.set(display.groupWeights[group], at);
+        anchorGroups[at + 3] = group;
+        anchors.set([p50, low, clamped, sigma / clamped, luminance], at + 4);
     });
     return { display: row, layers, groups, anchors };
 }

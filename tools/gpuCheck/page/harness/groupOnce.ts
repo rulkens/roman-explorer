@@ -40,7 +40,7 @@ function halfToFloat(bits: number): number {
 /**
  * Runs in the page: one frame through the overlay's own `encodeFrame` and output pass, each member a quad over the
  * whole target.
- * `groups` are the colour groups' members (group k's record at k · 256 B), `luminance` the luminance filter's.
+ * `groups` are the colour groups' members (group k's record at k · 256 B).
  * `shown.balance` adds the anchor pass. Returns the composite pair, the resolve's and the output pass's rgb at
  * CHECK_TEXEL.
  */
@@ -49,7 +49,6 @@ export async function groupOnce(
     { accumulate, composite, resolve, output, anchor, format }: CheckPipelines,
     shown: MosaicDisplay,
     groups: AccumulateMember[][],
-    luminance: AccumulateMember[] = [],
 ): Promise<CompositeTexel> {
     const sized = (format: GPUTextureFormat, usage: number) =>
         device.createTexture({
@@ -65,7 +64,7 @@ export async function groupOnce(
     const resolved = sized(DISPLAY_TARGET.format, readable);
     const target = sized(format, GPUTextureUsage.COPY_SRC);
 
-    const sources = [...groups.flat(), ...luminance];
+    const sources = groups.flat();
     const packed = packDisplay(
         shown,
         sources.map((m) => m.draw),
@@ -109,7 +108,6 @@ export async function groupOnce(
         display: resolved,
         groupCounts: groups.map((group) => group.length),
         firstRecord: 0,
-        luminanceCount: luminance.length,
         sourceGroup: (k) =>
             memberBindGroup(textures, sources[k], k, accumulate.getBindGroupLayout(1), records),
         sourceMesh: () => quad,

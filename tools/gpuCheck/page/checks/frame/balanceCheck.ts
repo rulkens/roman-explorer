@@ -6,7 +6,6 @@
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
-import type { LayerParams } from '../../../../../packages/explorer/src/@types/overlay/LayerParams';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OUTPUT_FORMAT, HALF_FLOAT_TOLERANCE, NOISE_DRAW } from '../../../gpuCheck.constants';
 import { checkPipelines } from '../../harness/checkPipelines';
@@ -33,10 +32,10 @@ export async function balanceCheck(): Promise<GpuCheckResult[]> {
             values: Array<number>(4).fill(values[k]),
             draw: { ...NOISE_DRAW, filter: shown.layers[k].filter },
         });
-        const of = (group: LayerParams['group']) =>
-            shown.layers.flatMap((layer, k) => (layer.group === group ? [member(k)] : []));
-        const groups = shown.groupWeights.map((_, g) => of(g));
-        return (await groupOnce(device, pipelines, shown, groups, of('luminance'))).linear;
+        const groups = shown.groupWeights.map((_, g) =>
+            shown.layers.flatMap((layer, k) => (layer.group === g ? [member(k)] : [])),
+        );
+        return (await groupOnce(device, pipelines, shown, groups)).linear;
     };
     const skies = BALANCE_ANCHORS.map((a) => a.p50);
     const sky = await resolved(BALANCE_DISPLAY, skies);

@@ -51,11 +51,9 @@ export const GROUP_RECORD_BYTES = 16;
 export const RECORD_STRIDE_BYTES = 256;
 export const RECORD_STRIDE_FLOATS = RECORD_STRIDE_BYTES / 4;
 /** Balance anchors are a storage array, packed tight; one per mixed filter, so never more than the imaging filters. */
-export const ANCHOR_RECORD_BYTES = 32;
+export const ANCHOR_RECORD_BYTES = 48;
 export const ANCHOR_RECORD_FLOATS = ANCHOR_RECORD_BYTES / 4;
 export const ANCHOR_BUFFER_BYTES = IMAGING_FILTERS.length * ANCHOR_RECORD_BYTES;
-/** An Anchor record's group for the luminance filter, which takes no colour group. */
-export const LUMINANCE_GROUP_CODE = -1;
 /** Draw records the layer buffer holds before it first grows (doubling). */
 export const INITIAL_DRAW_CAPACITY = 64;
 
@@ -66,7 +64,8 @@ const SUMMED: GPUBlendState = {
 };
 /** Accumulate's target, one colour group at a time: r Σn, g Σ1 over members with a finite sample, b Σsoftness. */
 export const GROUP_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
-/** The luminance filter sums as a colour group does, into its own texture; the resolve reads it, no composite. */
+/** Every group pass also sums its draws' luminance-weighted samples here (r Σ w·n, g Σ w, b Σ w·softness); the resolve
+ * reads it, no composite. */
 export const LUMINANCE_TARGET = GROUP_TARGET;
 /** The composite's pair, summed over groups: rgb the weighted group values (add: stretched) and alpha the weight, so the resolve
  * can divide by the weight; r16float Σ softness · mean(weight), which the resolve divides by alpha. */

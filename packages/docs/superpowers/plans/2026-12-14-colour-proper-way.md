@@ -192,14 +192,16 @@ export function layerGroups(colours: Record<FilterId, Vec3>, mix: MixLayer[]): L
 - `resolveColour` drops its "luminance alone draws grey" branch (`select(l, mix(y, l, d.lumAmount), sum.a > 0.0)` → `mix(y, l, d.lumAmount)`), and `fs_resolve` its `!lumLanded` guard: every luminance filter is now hued and drawn in its group, so luminance cannot land where colour did not.
 - Until Task 8, `mosaicDisplay` sets weight 1 on the luminance step's filter when it is drawn and mixed, 0 elsewhere.
 
-- [ ] Test `the luminance filter keeps its hue` (layerColours: F106/F129/F158 under hues, luminance F129 on → the same three spread colours as with the step off). Delete the test that the luminance filter takes no hue.
-- [ ] Test `mosaicDisplay weighs the luminance step's filter 1 and every other layer 0; step off weighs all 0`.
-- [ ] Test `packDisplay writes the luminance weight at byte 12 and an anchor's group at 12 and weight at 32, no -1 sentinel`.
-- [ ] Update `planDraws.test.ts`: no luminance list; every draw lands in its colour group.
-- [ ] GPU: rewrite the three `luminance-*` cases as hued layers: group 0 filter A at n 0.25, group 1 filter B at n 0.5 with luminance weight 1, grey weights 0.5 each, linear 0 to 1, add → `luminance-weight-amount-1` sRGB 0.7354 (luma 0.375 → 0.5), `luminance-weight-amount-half` sRGB 0.6926 (luma 0.4375), `luminance-weight-no-data` (B NaN: colour alone, 0.25 → sRGB 0.5371). Update `balance-sky-neutral-mixed` (the F146 layer now in a colour group with weight 1). 1e-3.
-- [ ] `seam-check`: all five modes pass on both fields.
-- [ ] By-eye gate: Spread hues at NGC 2862 with luminance F129 on (spec `scratchpad/lum/AB.png` case): no magenta; Abell 3128 and Fornax A (F146 now hued; C8 lands in Task 12).
-- [ ] Verify. Commit.
+*As built:* `SizedTargets` and `viewTargets` needed no change: the luminance target keeps its size and format, only its writer moved into the accumulate pass. The gpu-check harness's `accumulateOnce` binds a scratch luminance target so its single-target cases keep running.
+
+- [x] Test `the luminance filter keeps its hue` (layerColours: F106/F129/F158 under hues, luminance F129 on → the same three spread colours as with the step off). Delete the test that the luminance filter takes no hue.
+- [x] Test `mosaicDisplay weighs the luminance step's filter 1 and every other layer 0; step off weighs all 0`.
+- [x] Test `packDisplay writes the luminance weight at byte 12 and an anchor's group at 12 and weight at 32, no -1 sentinel`.
+- [x] Update `planDraws.test.ts`: no luminance list; every draw lands in its colour group.
+- [x] GPU: rewrite the three `luminance-*` cases as hued layers: group 0 filter A at n 0.25, group 1 filter B at n 0.5 with luminance weight 1, grey weights 0.5 each, linear 0 to 1, add → `luminance-weight-amount-1` sRGB 0.7354 (luma 0.375 → 0.5), `luminance-weight-amount-half` sRGB 0.6926 (luma 0.4375), `luminance-weight-no-data` (B NaN: colour alone, 0.25 → sRGB 0.5371). Update `balance-sky-neutral-mixed` (the F146 layer now in a colour group with weight 1). 1e-3.
+- [x] `seam-check`: all five modes pass on both fields.
+- [x] By-eye gate: Spread hues at NGC 2862 with luminance F129 on (spec `scratchpad/lum/AB.png` case): no magenta; Abell 3128 and Fornax A (F146 now hued; C8 lands in Task 12).
+- [x] Verify. Commit.
 
 ### Task 6: A channel no group feeds is synthesised
 

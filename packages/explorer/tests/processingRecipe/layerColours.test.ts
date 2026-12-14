@@ -25,7 +25,7 @@ describe('layerColours', () => {
             const mix: MixLayer[] = FILTERS.filter(() => random() < 0.5).map((filter) =>
                 random() < 0.5 ? { filter, color: colour() } : { filter },
             );
-            const out = layerColours(HUES, mix, null);
+            const out = layerColours(HUES, mix);
             for (const layer of mix)
                 if (layer.color) expect(out[layer.filter]).toEqual(layer.color);
         }
@@ -37,7 +37,7 @@ describe('layerColours', () => {
             { filter: 'F158', color: [0, 1, 0] },
             { filter: 'F213' },
         ];
-        expect(layerColours(HUES, mix, null)).toEqual({
+        expect(layerColours(HUES, mix)).toEqual({
             F062: [0, 0, 1],
             F158: [0, 1, 0],
             F213: [1, 0, 0],
@@ -46,23 +46,11 @@ describe('layerColours', () => {
 
     it('colormap ignores entry colours', () => {
         const mix: MixLayer[] = [{ filter: 'F106', color: [1, 0, 0] }, { filter: 'F158' }];
-        const out = layerColours({ kind: 'colour', mode: 'colormap', map: 'afmhot' }, mix, null);
+        const out = layerColours({ kind: 'colour', mode: 'colormap', map: 'afmhot' }, mix);
         expect(out).toEqual({ F106: [1, 1, 1], F158: [1, 1, 1] });
     });
 
     it('hues over one filter is white', () => {
-        expect(layerColours(HUES, [{ filter: 'F158' }], null)).toEqual({ F158: [1, 1, 1] });
-    });
-
-    it('the luminance filter takes no hue, even with a colour', () => {
-        const mix: MixLayer[] = [
-            { filter: 'F062' },
-            { filter: 'F146', color: [0, 1, 0] },
-            { filter: 'F213' },
-        ];
-        expect(layerColours(HUES, mix, 'F146')).toEqual({
-            F062: [0, 0, 1],
-            F213: [1, 0, 0],
-        });
+        expect(layerColours(HUES, [{ filter: 'F158' }])).toEqual({ F158: [1, 1, 1] });
     });
 });

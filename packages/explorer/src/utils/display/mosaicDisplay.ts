@@ -21,7 +21,6 @@ import {
 } from './display.constants';
 import { sigmaMedians } from '../levels/sigmaMedians';
 import { drawnRecipe } from '../processingRecipe/drawnRecipe';
-import { luminanceFilter } from '../processingRecipe/luminanceFilter';
 import { enabledStep } from '../processingRecipe/steps/enabledStep';
 import { stepOf } from '../processingRecipe/steps/stepOf';
 
@@ -29,7 +28,8 @@ import { stepOf } from '../processingRecipe/steps/stepOf';
  * The one row the overlay draws from: the processing recipe's steps as the area draws them (drawnRecipe) over its effective `mix`, with each
  * filter's sky and spread from its pooled percentiles unless the processing recipe overrides them, and its pooled σ. Weights
  * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
- * The luminance step's filter is a layer of its own, though it takes no colour; its amount is 0 while it draws off.
+ * Every mixed filter takes its colour; the luminance step's filter also weighs 1 in the luminance target (amount 0
+ * while the step draws off).
  * A tone, saturation or local contrast step that is off draws the identity (display.constants); balance waits until
  * every mixed filter is measured (`anchorLayers`).
  */
@@ -49,8 +49,8 @@ export function mosaicDisplay(
     const { saturation, vibrance } =
         enabledStep(processingRecipe, 'saturation') ?? SATURATION_IDENTITY;
     const { kind: _contrastKind, ...localContrast } = localContrastOf(processingRecipe);
-    const luminance = luminanceFilter(processingRecipe);
-    const groups = layerGroups(layerColours(colour, mix, luminance), mix, luminance);
+    const luminance = enabledStep(processingRecipe, 'luminance');
+    const groups = layerGroups(layerColours(colour, mix), mix);
     const ranges = measuredRanges(
         { low, high },
         mix.map((layer) => layer.filter),
@@ -65,6 +65,7 @@ export function mosaicDisplay(
             {
                 filter,
                 group,
+                luminance: filter === luminance?.filter ? 1 : 0,
                 sky: set.sky ?? measured?.sky ?? UNMEASURED_SKY,
                 spread: set.spread ?? measured?.spread ?? UNMEASURED_SPREAD,
                 gain: set.gain ?? UNSET_GAIN,
@@ -86,7 +87,7 @@ export function mosaicDisplay(
         fade: enabledStep(processingRecipe, 'fade')?.k ?? null,
         gain,
         opacity,
-        luminance: luminance ? stepOf(processingRecipe, 'luminance').amount : 0,
+        luminance: luminance?.amount ?? 0,
         tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
         saturation: { saturation, vibrance },
         localContrast,

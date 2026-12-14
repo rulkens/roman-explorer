@@ -159,13 +159,11 @@ export function startFrameLoop(
                       display.groupWeights.length,
                       textures.has,
                   )
-                : { groups: [], luminance: [] },
+                : { groups: [] },
         );
-        // Records in pass order: per view, every group's draws, then the luminance draws.
-        const counts = plans.map(
-            ({ groups, luminance }) => groups.flat().length + luminance.length,
-        );
-        const sources = plans.flatMap(({ groups, luminance }) => [...groups.flat(), ...luminance]);
+        // Records in pass order: per view, every group's draws.
+        const counts = plans.map(({ groups }) => groups.flat().length);
+        const sources = plans.flatMap(({ groups }) => groups.flat());
         const gpuMeshes = sources.map((source) => meshes.of(source));
         let anchor: FullscreenPass | null = null;
         if (display) {
@@ -188,7 +186,7 @@ export function startFrameLoop(
 
         const drawLayout = accumulate.getBindGroupLayout(1);
         const encoder = device.createCommandEncoder();
-        plans.forEach(({ groups, luminance }, k) =>
+        plans.forEach(({ groups }, k) =>
             encodeFrame(device, encoder, {
                 anchor,
                 accumulate,
@@ -199,7 +197,6 @@ export function startFrameLoop(
                 groupBuffer,
                 firstRecord: counts.slice(0, k).reduce((sum, n) => sum + n, 0),
                 groupCounts: groups.map((group) => group.length),
-                luminanceCount: luminance.length,
                 sourceGroup: (r) => textures.bindGroup(sources[r].id, drawLayout, layerBuffer),
                 sourceMesh: (r) => gpuMeshes[r],
             }),

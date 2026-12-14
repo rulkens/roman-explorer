@@ -27,9 +27,10 @@ const scene: OverlayScene = {
     })),
 };
 const view: OverlayView = { centre: [0, 0], fovDeg: 1, rotationDeg: 0, size: [4, 4], dpr: 1 };
-const layer = (filter: string, group: LayerParams['group']): LayerParams => ({
+const layer = (filter: string, group: number, luminance = 0): LayerParams => ({
     filter,
     group,
+    luminance,
     sky: 0,
     spread: 1,
     gain: 1,
@@ -48,14 +49,16 @@ describe('planDraws', () => {
         ]);
     });
 
-    it('luminance sources land in the luminance pass', () => {
-        const layers = [layer('F062', 0), layer('F106', 'luminance'), layer('F158', 1)];
-        const { groups, luminance } = planDraws(scene, view, layers, 2, coarsest);
-        expect(groups.map((g) => g.map((s) => s.id))).toEqual([
-            ['a_F062/5/0_0', 'b_F062/5/0_0'],
-            ['a_F158/5/0_0', 'b_F158/5/0_0'],
+    it('a luminance layer draws in its colour group, with no pass of its own', () => {
+        const layers = [layer('F062', 0), layer('F106', 1, 1), layer('F158', 1)];
+        const plan = planDraws(scene, view, layers, 2, coarsest);
+        expect(Object.keys(plan)).toEqual(['groups']);
+        expect(plan.groups[1].map((s) => s.id)).toEqual([
+            'a_F106/5/0_0',
+            'a_F158/5/0_0',
+            'b_F106/5/0_0',
+            'b_F158/5/0_0',
         ]);
-        expect(luminance.map((s) => s.id)).toEqual(['a_F106/5/0_0', 'b_F106/5/0_0']);
     });
 
     it('planDraws draws nothing for a layer whose visible chunks are not all resident', () => {

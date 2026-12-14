@@ -11,7 +11,7 @@ import { drawableLevel } from './drawableLevel';
  * One source per cell × layer: the finest level whose visible chunks are all resident once the layer is
  * measured, else nothing. A coadd whose filter has no layer draws nothing.
  * Each source lands in its layer's colour group (one of the display's `groupCount`): a group sums
- * in one pass. The luminance layer's sources land in `luminance`.
+ * in one pass.
  */
 export function planDraws(
     scene: OverlayScene,
@@ -21,12 +21,10 @@ export function planDraws(
     isResident: (id: string) => boolean,
 ): DrawPlan {
     const groups: DrawSource[][] = Array.from({ length: groupCount }, () => []);
-    const luminance: DrawSource[] = [];
     for (const coadd of scene.cells.flatMap(({ coadds }) => coadds)) {
         const { filter, manifest } = coadd;
         const layer = layers.find((l) => l.filter === filter);
         if (!layer) continue;
-        const pass = layer.group === 'luminance' ? luminance : groups[layer.group];
         if (!layer.measured || !manifest) continue;
         const visible = Array.from({ length: manifest.levels }, (_, level) =>
             visibleChunks(manifest, view, level),
@@ -34,7 +32,7 @@ export function planDraws(
         const level = drawableLevel(visible, (key) => isResident(chunkId(key)));
         if (level === null) continue;
         for (const key of visible[level])
-            pass.push({ id: chunkId(key), coadd, chunk: { key, manifest } });
+            groups[layer.group].push({ id: chunkId(key), coadd, chunk: { key, manifest } });
     }
-    return { groups, luminance };
+    return { groups };
 }

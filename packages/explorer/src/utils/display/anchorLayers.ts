@@ -21,8 +21,9 @@ export function anchorLayers(
     const filters = layers.map((layer) => layer.filter);
     if (!mixMeasured(filters, stats)) return null;
     const ranges = measuredRanges(normalise, filters, stats);
-    return layers.map(({ filter, group, sigmas }) => ({
+    return layers.map(({ filter, group, luminance, sigmas }) => ({
         group,
+        luminance,
         p50: histogramPercentile(stats[filter], ANCHOR_SKY_PERCENT),
         low: ranges[filter].sky,
         spread: ranges[filter].spread,

@@ -94,27 +94,57 @@ describe('mosaicDisplay', () => {
         expect(spread.layers.map((l) => l.group)).toEqual([0, 1, 2]);
     });
 
-    it('the luminance layer gets its own group; amount 0 when its filter is not mixed', () => {
+    it('the luminance filter keeps its hue', () => {
+        const mix = ['F106', 'F129', 'F158'].map((filter) => ({ filter }));
+        const luminance = { kind: 'luminance' as const, filter: 'F129', amount: 1 };
+        const on = mosaicDisplay(
+            withStep(spreadHues, { ...luminance, enabled: true }),
+            mix,
+            {},
+            {},
+            {},
+        );
+        const off = mosaicDisplay(
+            withStep(spreadHues, { ...luminance, enabled: false }),
+            mix,
+            {},
+            {},
+            {},
+        );
+        expect(on.layers.map((l) => l.group)).toEqual([0, 1, 2]);
+        expect(on.groupWeights).toEqual(off.groupWeights);
+    });
+
+    it("mosaicDisplay weighs the luminance step's filter 1 and every other layer 0; step off weighs all 0", () => {
         const luminance = { kind: 'luminance' as const, filter: 'F146', amount: 0.6 };
-        const lrgb = withStep(spreadHues, { ...luminance, enabled: true });
         const mix = [
             { filter: 'F062', color: [0, 0, 1] as Vec3 },
-            { filter: 'F146' },
+            { filter: 'F146', color: [0, 1, 0] as Vec3 },
             { filter: 'F213', color: [1, 0, 0] as Vec3 },
         ];
-        const shown = mosaicDisplay(lrgb, mix, {}, {}, {});
-        expect(shown.layers.map((l) => [l.filter, l.group])).toEqual([
-            ['F062', 0],
-            ['F146', 'luminance'],
-            ['F213', 1],
+        const on = mosaicDisplay(
+            withStep(spreadHues, { ...luminance, enabled: true }),
+            mix,
+            {},
+            {},
+            {},
+        );
+        expect(on.layers.map((l) => [l.filter, l.group, l.luminance])).toEqual([
+            ['F062', 0, 0],
+            ['F146', 1, 1],
+            ['F213', 2, 0],
         ]);
-        expect(shown.groupWeights).toHaveLength(2);
-        expect(shown.luminance).toBe(0.6);
+        expect(on.luminance).toBe(0.6);
 
-        const unmixed = mosaicDisplay(lrgb, [mix[0], mix[2]], {}, {}, {});
-        expect(unmixed.luminance).toBe(0);
-        const off = withStep(spreadHues, { ...luminance, enabled: false });
-        expect(mosaicDisplay(off, mix, {}, {}, {}).luminance).toBe(0);
+        const off = mosaicDisplay(
+            withStep(spreadHues, { ...luminance, enabled: false }),
+            mix,
+            {},
+            {},
+            {},
+        );
+        expect(off.layers.map((l) => l.luminance)).toEqual([0, 0, 0]);
+        expect(off.luminance).toBe(0);
     });
 
     it('tone and saturation draw the identity while off, their kept values once on', () => {

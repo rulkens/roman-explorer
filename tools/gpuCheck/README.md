@@ -32,9 +32,9 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `groups-lupton` | the same two members (0.2, 0.6) under combine lupton, the default preset's path: accumulate, composite, then the resolve and output pass into rgba32float | composite rgb W · mean(n) = 0.4 unstretched, alpha 1, softness 0.1; resolved sRGB of asinh(4) / asinh(10): 0.85358 (1e-3) |
 | `screen-two-groups` | two groups of one filter each, W 0.5 grey, linear 0 to 1, values 0.6 and 0.4, combine screen, composited, then the resolve and output pass into rgba32float | sRGB of 1 − 0.7 · 0.8 = 0.44: 0.6944 (1e-3) |
 | `screen-missing-group` | the same with the 0.4 member NaN | sRGB of 1 − exp(−(−ln 0.7) / 0.5) = 0.51: 0.7419, coverage renormalised (1e-3) |
-| `luminance-amount-1` | one colour group of W 1 at n 0.25 plus a luminance layer at n 0.5, linear 0 to 1, add, luminance amount 1: the luminance draw summed into its own target, then the resolve and output pass into rgba32float | the luma set to 0.5, chromaticity kept: sRGB 0.7354 (1e-3) |
-| `luminance-amount-half` | the same at amount 0.5 | luma mix(0.25, 0.5, 0.5) = 0.375: sRGB 0.6461 (1e-3) |
-| `luminance-no-data` | the same at amount 1 with the luminance member NaN | the colour alone, 0.25: sRGB 0.5371 (1e-3) |
+| `luminance-weight-amount-1` | two grey groups (W 0.5 each) of one filter each, at n 0.25 and 0.5, the second with luminance weight 1, linear 0 to 1, add, amount 1: its group pass sums the weighted sample into the luminance target, then the resolve and output pass into rgba32float | the luma 0.375 set to 0.5, chromaticity kept: sRGB 0.7354 (1e-3) |
+| `luminance-weight-amount-half` | the same at amount 0.5 | luma mix(0.375, 0.5, 0.5) = 0.4375: sRGB 0.6926 (1e-3) |
+| `luminance-weight-no-data` | the same at amount 1 with the weighted member NaN | no luminance lands; the first group alone, 0.25: sRGB 0.5371 (1e-3) |
 | `finish-identity-<rgb>` | the resolve and output pass over a cleared composite texel of seven colours (in range, grey, over range, one channel over, one alone, a negative channel, black), add, every finishing step absent, into rgba32float | the output with no finishing step: the colour over max(1, peak), clamped, sRGB (1e-3) |
 | `finish-identity-gain-0.5` | (2, 1, 0.5) at display gain 0.5 | gain runs before the clip: sRGB of (1, 0.5, 0.25) (1e-3) |
 | `finish-saturation-0` | the same over linear (0.5, 0.2, 0.1) at saturation 0 | grey at its OKLab L 0.6433: 0.6433³ = 0.2662, sRGB 0.5528 (1e-3) |
@@ -49,7 +49,7 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `contrast-hole-rim` | the flat field of `contrast-flat-to-the-edge` with a 12 × 12 px coverage hole in screen and base | every pixel on the hole's rim equals the far field, sRGB 0.629083 (1e-3) |
 | `balance-sky-neutral` | three one-filter groups (blue, green, red primaries), asinh 0 to 2, add, noise softening at 2σ with σ a different share of each spread, balance on; every filter drawn at its median (the sky anchor) | the resolve's display-linear rgb is neutral at the sky anchor's hand luma 0.175351 (1e-3, half floats) |
 | `balance-white-neutral` | the same, every filter at its high percentile (the white anchor) | neutral at the white anchor's luma 0.855309 (1e-3) |
-| `balance-sky-neutral-mixed` | the anchor pass's other branches: blue a two-filter group, combine Lupton, an F146 luminance layer at amount 1, every filter at its median | neutral at the luminance filter's own stretch, asinh(1) / asinh(50) = 0.191384 (1e-3) |
+| `balance-sky-neutral-mixed` | the anchor pass's other branches: blue a two-filter group, combine Lupton, F146 in the green group with luminance weight 1 at amount 1, every filter at its median | neutral at the luminance filter's own stretch, asinh(1) / asinh(50) = 0.191384 (1e-3) |
 | `balance-two-hues-green-identity` | blue and red only, at their medians | green stays 0: no lift, no NaN (1e-3) |
 | `balance-absent-identity` | the three groups at their medians, balance off | the unbalanced, bluish sky (0.150512, 0.180133, 0.201127) (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |

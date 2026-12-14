@@ -57,6 +57,7 @@ export const CHECK_DISPLAY: MosaicDisplay = {
         {
             filter: 'F158',
             group: 0,
+            luminance: 0,
             sky: 0,
             spread: 1,
             gain: 1,

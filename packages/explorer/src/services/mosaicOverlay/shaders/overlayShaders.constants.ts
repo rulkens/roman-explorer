@@ -7,17 +7,19 @@
  *   lumAmount @48 (0 = no luminance step), curveY vec4f @64 and curveY4 @96 (the tone knots' output L),
  *   curveM vec4f @80 and curveM4 @100 (their slopes), toneContrast @104, saturation @108, vibrance @112, balanceOn @116 (0 off, 1 on),
  *   contrastCompress @120, contrastKnee @124, contrastDetail @128 (identity: 0, any, 1), padded to 144 B.
- * Layer, accumulate g1 b0, dynamic offset at a 256 B stride (48 B): anchor vec3f @0, padding @12, background vec3f
+ * Layer, accumulate g1 b0, dynamic offset at a 256 B stride (48 B): anchor vec3f @0, luminance @12 (the layer's
+ *   weight in the luminance target, 0 = none), background vec3f
  *   @16 (constant, d/du, d/dv over the chunk's interior uv, MJy/sr), sky @28, spread @32, filterGain @36,
  *   stretchSigma @40 and fadeSigma @44 (the filter's pooled σ at level 0 and at the drawn level, over the spread;
  *   NaN = none). Accumulate g1 b1: the r16float
- *   chunk values, 'unfilterable-float'. Target: the group target, rgba16float r Σn, g Σ1 (finite members), b Σsoftness.
+ *   chunk values, 'unfilterable-float'. Targets: the group target, rgba16float r Σn, g Σ1 (finite members), b Σsoftness;
+ *   the luminance target, the same sums times each layer's luminance weight w.
  * Group, composite g1 b0, dynamic offset at a 256 B stride (16 B): weight vec3f @0. Composite g0 b1: the group target.
  * Composite targets = resolve g0 b1, g0 b2: rgba16float (weighted rgb, screen: Σ −ln(1 − weighted rgb); alpha the
  *   weight), r16float Σ softness · mean(weight).
- * Luminance target = resolve g0 b3: the group target's layout, the luminance filter's draws summed by accumulate.
- * Anchor, anchor g0 b1, a storage array at a 32 B stride: weight vec3f @0 (its group's), group i32 @12 (-1 the
- *   luminance filter), sky @16, low @20, spread @24, stretchSigma @28. Anchor target = resolve g0 b4: rgba16float
+ * Luminance target = resolve g0 b3: rgba16float r Σ w·n, g Σ w, b Σ w·softness, a 0; every group pass sums into it.
+ * Anchor, anchor g0 b1, a storage array at a 48 B stride: weight vec3f @0 (its group's), group i32 @12, sky @16,
+ *   low @20, spread @24, stretchSigma @28, luminance @32 (its layer's weight). Anchor target = resolve g0 b4: rgba16float
  *   2×1, the sky anchor's display-linear rgb at x 0, the white's at x 1.
  * Display target = output g0 b1 (the main view's) = contrast-across g0 b1 (the base view's): rgba16float,
  *   display-linear rgb (combine, luminance, balance, gain), alpha coverage 0 or 1.
@@ -29,14 +31,7 @@
 import { GUTTER_PX } from '@roman-explorer/data/utils/levels/levels.constants';
 import { BALANCE_MIN_SPAN, LOCAL_CONTRAST_FLOOR } from '../../../utils/display/display.constants';
 import { LOCAL_CONTRAST_PAD_SIGMAS } from '../../../utils/display/frame/frame.constants';
-import {
-    CHROMA_MAX,
-    CONTRAST_PIVOT,
-    LUMA,
-    LUMA_MIN,
-    LUMINANCE_GROUP_CODE,
-    SCREEN_MAX,
-} from '../mosaicOverlay.constants';
+import { CHROMA_MAX, CONTRAST_PIVOT, LUMA, LUMA_MIN, SCREEN_MAX } from '../mosaicOverlay.constants';
 import accumulate from './accumulate.wgsl?raw';
 import anchor from './anchor.wgsl?raw';
 import blur from './blur/blur.wgsl?raw';
@@ -69,12 +64,7 @@ export const ACCUMULATE_WGSL = [
     accumulate,
 ].join('\n');
 export const COMPOSITE_WGSL = [PIXEL_WGSL, fullscreen, composite].join('\n');
-export const ANCHOR_WGSL = [
-    PIXEL_WGSL,
-    fullscreen,
-    `const LUMINANCE_GROUP_CODE: i32 = ${LUMINANCE_GROUP_CODE};`,
-    anchor,
-].join('\n');
+export const ANCHOR_WGSL = [PIXEL_WGSL, fullscreen, anchor].join('\n');
 export const RESOLVE_WGSL = [
     PIXEL_WGSL,
     fullscreen,

@@ -24,7 +24,7 @@ export type MosaicDisplay = {
     fade: number | null;
     gain: number;
     opacity: number;
-    /** The luminance step's amount (0–1); 0 when the step is absent or its filter is not mixed. */
+    /** The luminance step's amount (0–1); 0 when the step is absent. */
     luminance: number;
     /** Identity when the step is absent (contrast 1, straight curve), as is saturation (1, vibrance 0). */
     tone: ToneParams;

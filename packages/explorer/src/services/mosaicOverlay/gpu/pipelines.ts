@@ -2,6 +2,7 @@ import {
     ANCHOR_TARGET,
     COMPOSITE_TARGET,
     DISPLAY_TARGET,
+    LUMINANCE_TARGET,
     MESH_VERTEX_BUFFERS,
     SOFTNESS_TARGET,
 } from '../mosaicOverlay.constants';
@@ -15,7 +16,8 @@ import {
 } from '../shaders/overlayShaders.constants';
 
 /**
- * The accumulate pipeline into `target` (the overlay's GROUP_TARGET; the GPU check's unblended rgba32float).
+ * The accumulate pipeline into `target` (the overlay's GROUP_TARGET; the GPU check's unblended rgba32float) and
+ * LUMINANCE_TARGET.
  * Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'. r16float
  * chunks bind the same way: hardware filtering would bleed NaN, so the shader filters by hand.
  */
@@ -44,7 +46,7 @@ export function accumulatePipeline(
     return device.createRenderPipeline({
         layout: device.createPipelineLayout({ bindGroupLayouts: [frame, draw] }),
         vertex: { module, entryPoint: 'vs_accumulate', buffers: MESH_VERTEX_BUFFERS },
-        fragment: { module, entryPoint: 'fs_accumulate', targets: [target] },
+        fragment: { module, entryPoint: 'fs_accumulate', targets: [target, LUMINANCE_TARGET] },
     });
 }
 

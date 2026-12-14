@@ -10,7 +10,6 @@ import { selectDrawnRecipe } from '../../store/@global/selectors/selectDrawnReci
 import { mixChanged } from '../../store/processingRecipe/actions';
 import { selectMix } from '../../store/processingRecipe/selectors/selectMix';
 import { mixAfterPick } from '../../utils/color/mixAfterPick';
-import { luminanceFilter } from '../../utils/processingRecipe/luminanceFilter';
 import { stepOf } from '../../utils/processingRecipe/steps/stepOf';
 import FilterChart from '../FilterChart/FilterChart';
 
@@ -35,7 +34,6 @@ function FilterChartContainer(): ReactNode {
             skycellCount={skycellCount}
             mix={shown}
             colours={colours}
-            luminance={luminanceFilter(drawn)}
             colormap={stepOf(drawn, 'colour').mode === 'colormap'}
             onPick={onPick}
         />

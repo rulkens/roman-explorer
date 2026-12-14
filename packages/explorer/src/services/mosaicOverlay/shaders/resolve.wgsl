@@ -21,7 +21,7 @@ fn balanceColour(c: vec3f, s: vec3f, w: vec3f) -> vec3f {
     let at = vec2i(pos.xy);
     let s = textureLoad(summed, at, 0);
     let l = textureLoad(luminance, at, 0);
-    if (s.a <= 0.0 && !lumLanded(l, display)) {
+    if (s.a <= 0.0) {
         return vec4f(0.0); // no data: the output pass leaves Aladin showing through
     }
     var c = resolveColour(s, textureLoad(softnesses, at, 0).r, l, display);

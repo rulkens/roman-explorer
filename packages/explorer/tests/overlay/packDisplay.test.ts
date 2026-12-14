@@ -8,6 +8,7 @@ const display: MosaicDisplay = {
         {
             filter: 'F158',
             group: 0,
+            luminance: 1,
             sky: 0.36,
             spread: 1.6,
             gain: 2,
@@ -17,6 +18,7 @@ const display: MosaicDisplay = {
         {
             filter: 'F213',
             group: 1,
+            luminance: 0,
             sky: 0.5,
             spread: 3,
             gain: 1,
@@ -73,7 +75,7 @@ describe('packDisplay', () => {
         ]);
         expect(layers.byteLength).toBe(2 * 256);
         expect(Array.from(layers.subarray(0, 10))).toEqual(
-            f32([1, 2, 3, 0, 0.02, 0, 0, 0.36, 1.6, 2]),
+            f32([1, 2, 3, 1, 0.02, 0, 0, 0.36, 1.6, 2]),
         );
         // A filter with no σ pooled writes NaN.
         expect(Array.from(layers.subarray(64, 76))).toEqual(
@@ -116,11 +118,12 @@ describe('packDisplay', () => {
         expect([plain[8], plain[10], plain[11]]).toEqual([0, 0, 0]);
     });
 
-    it("packDisplay writes a draw's background at bytes 16-27 and leaves 12 as padding", () => {
-        const { layers } = packDisplay(display, [
+    it("packDisplay writes a draw's background at bytes 16-27 and its luminance weight at 12", () => {
+        const weighted = { ...display, layers: [{ ...display.layers[0], luminance: 1.6 }] };
+        const { layers } = packDisplay(weighted, [
             { anchor: [1, 2, 3], filter: 'F158', background: [0.3, -0.02, 0.01], level: 0 },
         ]);
-        expect(layers[3]).toBe(0);
+        expect(layers[3]).toBe(Math.fround(1.6));
         expect(Array.from(layers.subarray(4, 7))).toEqual(f32([0.3, -0.02, 0.01]));
         expect(layers[7]).toBe(Math.fround(0.36));
     });
@@ -151,24 +154,25 @@ describe('packDisplay', () => {
         expect(Array.from(row.subarray(30, 33))).toEqual(f32([0.4, 0.2, 1.3]));
     });
 
-    it('packDisplay writes balanceOn at 116 and one 32 B anchor record per layer', () => {
+    it('packDisplay writes balanceOn at 116 and one 48 B anchor record per layer: its group at 12, weight at 32', () => {
         expect(packDisplay(display, []).display[29]).toBe(0);
         expect(packDisplay(display, []).anchors.length).toBe(0);
         const anchor = { p50: 0.4, low: 0.36, spread: 1.6, sigma: 0.016 };
         const balance = [
-            { ...anchor, group: 1 },
-            { ...anchor, group: 'luminance' as const },
+            { ...anchor, group: 1, luminance: 0 },
+            { ...anchor, group: 0, luminance: 1.5 },
         ];
         const { display: row, anchors } = packDisplay({ ...display, balance }, []);
         expect(row[29]).toBe(1);
-        expect(anchors.byteLength).toBe(2 * 32);
-        // weight vec3f @0 (its group's), group i32 @12 (-1 luminance), sky @16, low @20, spread @24, stretchSigma @28
-        // (σ 0.016 over spread 1.6).
+        expect(anchors.byteLength).toBe(2 * 48);
+        // weight vec3f @0 (its group's), group i32 @12, sky @16, low @20, spread @24, stretchSigma @28 (σ 0.016 over
+        // spread 1.6), luminance @32. No sentinel: every record's group is a colour group.
         const groups = new Int32Array(anchors.buffer);
-        expect([groups[3], groups[8 + 3]]).toEqual([1, -1]);
+        expect([groups[3], groups[12 + 3]]).toEqual([1, 0]);
         expect(Array.from(anchors.subarray(0, 3))).toEqual([0, 0, 1]);
-        expect(Array.from(anchors.subarray(4, 8))).toEqual(f32([0.4, 0.36, 1.6, 0.01]));
-        expect(Array.from(anchors.subarray(8, 11))).toEqual([0, 0, 0]);
+        expect(Array.from(anchors.subarray(4, 9))).toEqual(f32([0.4, 0.36, 1.6, 0.01, 0]));
+        expect(Array.from(anchors.subarray(12, 15))).toEqual(f32([1, 0.5, 0.25]));
+        expect(anchors[12 + 8]).toBe(1.5);
     });
 
     it('packBlurFrame lays the uv map at 0 and 8 and sigmaPx at 16', () => {

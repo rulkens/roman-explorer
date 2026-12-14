@@ -34,8 +34,6 @@ export type FilterChartProps = {
     readonly mix: MixLayer[];
     /** What each mixed filter draws as, filled into its band's dot; absent, no dot is filled. */
     readonly colours?: Record<FilterId, Vec3>;
-    /** The mixed filter the luminance step takes (no colour of its own), else null. */
-    readonly luminance?: FilterId | null;
     /** The colour step is a map: every band takes no hue. */
     readonly colormap?: boolean;
     /** Absent: display only. */
@@ -47,7 +45,6 @@ function FilterChart({
     skycellCount,
     mix,
     colours,
-    luminance = null,
     colormap = false,
     onPick,
 }: FilterChartProps): ReactNode {
@@ -68,7 +65,7 @@ function FilterChart({
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
                 const covered = coverage.find((c) => c.filter === layout.filter);
                 const layer = mix.find((l) => l.filter === layout.filter);
-                const noHue = colormap || layout.filter === luminance;
+                const noHue = colormap;
                 // A hue the filter cannot take draws as Auto, so the band and menu show Auto.
                 const picked = layer ? (layer.color ?? 'auto') : 'off';
                 const pick = noHue && picked !== 'off' ? 'auto' : picked;

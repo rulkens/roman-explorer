@@ -15,10 +15,11 @@ const attach = (texture: GPUTexture, loadOp: GPULoadOp): GPURenderPassColorAttac
 
 /**
  * A frame's pass sequence, shared by the frame loop and gpu-check so the check proves this order, not a copy of it.
- * The anchor pass when balance is on; clears the composite pair; per colour group with sources, sums them into the
- * group target and composites that into the pair (the group's record at g · RECORD_STRIDE_BYTES); sums the luminance
- * sources into their target (cleared even when there are none); the resolve draws the pair, that target and the
- * anchors into `display`. With nothing drawn every summed alpha stays 0, and the resolve writes coverage 0 there.
+ * The anchor pass when balance is on; clears the composite pair and the luminance target; per colour group with
+ * sources, sums them into the group target (cleared) and their luminance-weighted samples into the luminance target
+ * (loaded), then composites the group target into the pair (the group's record at g · RECORD_STRIDE_BYTES); the
+ * resolve draws the pair, the luminance target and the anchors into `display`. With nothing drawn every summed alpha
+ * stays 0, and the resolve writes coverage 0 there.
  * The blur and output passes follow it.
  */
 export function encodeFrame(
@@ -26,10 +27,12 @@ export function encodeFrame(
     encoder: GPUCommandEncoder,
     frame: FramePasses,
 ): void {
-    const { accumulate, composite, resolve, sums, softnesses } = frame;
+    const { accumulate, composite, resolve, sums, softnesses, luminance } = frame;
     if (frame.anchor) encodeFullscreen(encoder, [frame.anchor]);
     encoder
-        .beginRenderPass({ colorAttachments: [sums, softnesses].map((t) => attach(t, 'clear')) })
+        .beginRenderPass({
+            colorAttachments: [sums, softnesses, luminance].map((t) => attach(t, 'clear')),
+        })
         .end();
     const record = device.createBindGroup({
         layout: composite.getBindGroupLayout(1),
@@ -38,9 +41,12 @@ export function encodeFrame(
         ],
     });
     let k = frame.firstRecord;
-    /** Sums the next `count` sources into `target`, cleared first; `k` walks the records in order. */
-    const sumInto = (target: GPUTexture, count: number) => {
-        const sum = encoder.beginRenderPass({ colorAttachments: [attach(target, 'clear')] });
+    /** Sums the next `count` sources into the group target, cleared first, and the luminance target; `k` walks the
+     * records in order. */
+    const sumGroup = (count: number) => {
+        const sum = encoder.beginRenderPass({
+            colorAttachments: [attach(frame.members, 'clear'), attach(luminance, 'load')],
+        });
         sum.setPipeline(accumulate);
         sum.setBindGroup(0, frame.frameGroup);
         for (const end = k + count; k < end; k++) {
@@ -55,7 +61,7 @@ export function encodeFrame(
     };
     frame.groupCounts.forEach((count, g) => {
         if (!count) return;
-        sumInto(frame.members, count);
+        sumGroup(count);
         const mix = encoder.beginRenderPass({
             colorAttachments: [sums, softnesses].map((t) => attach(t, 'load')),
         });
@@ -65,7 +71,6 @@ export function encodeFrame(
         mix.draw(FULLSCREEN_VERTICES);
         mix.end();
     });
-    sumInto(frame.luminance, frame.luminanceCount);
     encodeFullscreen(encoder, [
         { pipeline: resolve, group: frame.resolveGroup, target: frame.display },
     ]);
