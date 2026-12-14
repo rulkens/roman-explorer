@@ -1,7 +1,7 @@
 import { createAnchorPass } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createAnchorPass';
 import { createChromaPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createChromaPasses';
 import { encodeFrame } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFrame';
-import { encodeOutput } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeOutput';
+import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
 import { createHistogramCount } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createHistogramCount';
 import { createHistogramReadback } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/histogramReadback';
 import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/outputBindGroup';
@@ -116,11 +116,11 @@ export function frameRig(
             sourceGroup: (k) => members[k],
             sourceMesh: () => quad,
         });
-        encodeOutput(encoder, [...(frame.sigmaPx > 0 ? chroma.passes : []), ...fill.passes], {
-            pipeline: output,
-            group: outputGroup,
-            target,
-        });
+        encodeFullscreen(encoder, [
+            ...(frame.sigmaPx > 0 ? chroma.passes : []),
+            ...fill.passes,
+            { pipeline: output, group: outputGroup, target },
+        ]);
     };
     return {
         encode,

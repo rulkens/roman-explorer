@@ -1,7 +1,7 @@
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { OverlayView } from '../../../../../packages/explorer/src/@types/overlay/OverlayView';
 import { createChromaPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createChromaPasses';
-import { encodeOutput } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeOutput';
+import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
 import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/outputBindGroup';
 import {
     BLUR_SAMPLER,
@@ -81,11 +81,11 @@ export async function chromaOutput(
         },
     );
     const encoder = device.createCommandEncoder();
-    encodeOutput(encoder, [...(frame.sigmaPx > 0 ? chroma.passes : []), ...fill.passes], {
-        pipeline: output,
-        group,
-        target,
-    });
+    encodeFullscreen(encoder, [
+        ...(frame.sigmaPx > 0 ? chroma.passes : []),
+        ...fill.passes,
+        { pipeline: output, group, target },
+    ]);
     device.queue.submit([encoder.finish()]);
     return new Float32Array(await readTexture(device, target, width * 16));
 }

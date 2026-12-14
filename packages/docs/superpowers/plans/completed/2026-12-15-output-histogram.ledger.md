@@ -45,3 +45,4 @@ Baseline (9aa0bb5 + docs): typecheck clean; vitest 197 files / 697 tests pass; g
 - deletion pass · sonnet · 4f699af→1beceb4 · +81/-119; suite 203/724; gpu-check 80 PASS
 - Final at 1beceb4: build OK; seam-check 748/748 identical; /feature-done READY (35/35 boxes, no TODOs; unexpected files: App.module.css overlap fix, vite-env.d.ts COMPUTE, gpu-check CheckPipelines/timeFrame/frameCostCheck, tests/mosaic/histogram/histogramOf.ts helper; needs ruling: encodeOutput deletion; browser states not reached: lost GPU, touch tap, live look-slider drag)
 - Completion: plan + spec moved to */completed/, ledger archived; PR next
+- Owner ruling 7 (pre-merge): encodeOutput deleted; frame loop and gpu-check call encodeFullscreen directly

@@ -70,6 +70,8 @@ tools/gpuCheck/
 
 ### Task 1: Pass builders into `gpu/passes/`; the output pass into `encodeOutput`
 
+_Deleted before merge (spec, owner ruling 7): `encodeOutput` only forwarded to `encodeFullscreen`, which its callers now call directly._
+
 **Files:** move (git mv, imports rewritten) `services/mosaicOverlay/gpu/{blurPasses,createAnchorPass,createChromaPasses,fullscreenPass,encodeFullscreen,outputBindGroup}.ts` → `gpu/passes/`; create `gpu/passes/encodeOutput.ts`; modify `gpu/frameLoop.ts`, `gpu/encodeFrame.ts`, `gpu/pipelines.ts` (imports, if any), `tools/gpuCheck/page/harness/output/outputOnto.ts`, and every importer the typecheck names (`tools/gpuCheck/page/checks/frame/contrastCheck.ts`, `page/harness/{groupOnce,resolveTexel}.ts`, `page/harness/output/chromaOutput.ts`, `page/harness/cost/frameRig.ts`), `tools/gpuCheck/README.md` (paths).
 
 **Rule for `passes/`:** every file that builds or encodes a fullscreen pass. `encodeFrame` (the per-view mesh draws, composite and resolve), `frameLoop`, `pipelines`, `sceneMeshes`, `textures`, `viewTargets` stay in `gpu/`, which drops from 12 entries to 7.
@@ -419,7 +421,7 @@ export function clipShare(share: number): string;
 ## Definition of Done
 
 - **Deliverables:**
-  - Prep: `services/mosaicOverlay/gpu/passes/` with `encodeOutput`; `components/viewTools/` with `DebugToolbar` and `FilterCountLegend`.
+  - Prep: `services/mosaicOverlay/gpu/passes/` (`encodeOutput` deleted before merge, ruling 7); `components/viewTools/` with `DebugToolbar` and `FilterCountLegend`.
   - Types: `RgbChannel`, `ClipSide`, `ClipInspect`, `OutputHistogram`.
   - GPU: `outputColour` shared by the output fragment and the count pass; the count pass's bins and clip counters; the fragment's tint; `Display.clipInspect` at word 34; `outputGroupLayout`; `createHistogramCount`; `createHistogramReadback`; `outputHistogramOf`.
   - Overlay: `MosaicOverlay.setInspect`, `MosaicOverlay.subscribe`.

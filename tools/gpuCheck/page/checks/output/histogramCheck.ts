@@ -1,6 +1,6 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): the output pass's histogram and clip overlay, through the
- * overlay's own outputBindGroup, encodeOutput, createHistogramCount and createHistogramReadback (the first two through `outputOnto`), onto
+ * overlay's own outputBindGroup, encodeFullscreen, createHistogramCount and createHistogramReadback (the first two through `outputOnto`), onto
  * rgba8unorm. The display target holds HISTOGRAM_QUADRANTS at the finish identity, opacity 1, no saturation; the
  * counts arrive through the readback's own `markDrawn`, `poll` (the count pass) and `subscribe`, as the frame loop's do.
  */

@@ -1,4 +1,4 @@
-import { encodeOutput } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeOutput';
+import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
 import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/outputBindGroup';
 import {
     CHROMA_TARGET,
@@ -35,6 +35,6 @@ export function outputOnto(
             fill: blankBlur(device, CHROMA_TARGET.format),
         },
     );
-    encodeOutput(encoder, [], { pipeline: output, group, target });
+    encodeFullscreen(encoder, [{ pipeline: output, group, target }]);
     return group;
 }

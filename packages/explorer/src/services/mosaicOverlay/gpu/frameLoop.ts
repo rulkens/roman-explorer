@@ -34,7 +34,7 @@ import { createChromaPasses } from './passes/createChromaPasses';
 import { encodeFrame } from './encodeFrame';
 import { outputBindGroup } from './passes/outputBindGroup';
 import { outputGroupLayout } from './passes/outputGroupLayout';
-import { encodeOutput } from './passes/encodeOutput';
+import { encodeFullscreen } from './passes/encodeFullscreen';
 import {
     accumulatePipeline,
     anchorPipeline,
@@ -55,7 +55,7 @@ import { viewTargets } from './viewTargets';
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
  * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here). A frame
  * draws each of `frameViews` through `encodeFrame` (the screen's, then local contrast's base view), then
- * `encodeOutput`: the blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the
+ * `encodeFullscreen`'s tail: the blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the
  * coverage fill always) and the output pass. Each tick then lets `readback` recount the drawn screen, at its
  * own cadence.
  */
@@ -220,15 +220,12 @@ export function startFrameLoop(
         );
         const target = context.getCurrentTexture();
         const final: FullscreenPass = { pipeline: output, group: outputGroup, target };
-        encodeOutput(
-            encoder,
-            [
-                ...(views.length > 1 ? blur : []),
-                ...(chroma.sigmaPx > 0 ? chromaBlur.passes : []),
-                ...fillBlur.passes,
-            ],
+        encodeFullscreen(encoder, [
+            ...(views.length > 1 ? blur : []),
+            ...(chroma.sigmaPx > 0 ? chromaBlur.passes : []),
+            ...fillBlur.passes,
             final,
-        );
+        ]);
         device.queue.submit([encoder.finish()]);
         readback.markDrawn();
         state.dirty = false;
