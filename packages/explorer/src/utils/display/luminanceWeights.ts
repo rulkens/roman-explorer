@@ -1,6 +1,7 @@
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { LuminanceStep } from '@roman-explorer/shared/@types/processingRecipe/steps/colour/LuminanceStep';
 import type { LayerParams } from '../../@types/overlay/LayerParams';
+import { MIN_FILTER_GAIN } from './display.constants';
 
 /**
  * Each layer's weight in the luminance target, (spread / σ₀)² / gain, normalised to mean 1 over the step's set
@@ -17,7 +18,7 @@ export function luminanceWeights(
     );
     const precision = ({ sigmas, gain, spread }: LayerParams) => {
         const sigmaN = sigmas[0] / spread;
-        return sigmaN > 0 ? sigmaN ** -2 / gain : null;
+        return sigmaN > 0 ? sigmaN ** -2 / Math.max(gain, MIN_FILTER_GAIN) : null;
     };
     const known = inSet.map(precision).filter((p): p is number => p !== null);
     const mean = known.reduce((s, p) => s + p, 0) / known.length;

@@ -46,4 +46,15 @@ describe('luminanceWeights', () => {
     it('the step off weighs every filter 0', () => {
         expect(luminanceWeights(undefined, [A, B])).toEqual({ F106: 0, F158: 0 });
     });
+
+    it('a named filter with gain 0 still weighs 1 and the rest 0', () => {
+        const w = luminanceWeights(step('F158'), [A, layer('F158', 0.4, 4, 0)]);
+        expect(w).toEqual({ F106: 0, F158: 1 });
+    });
+
+    it("'mix' with a gain-0 layer weighs it at the gain floor (precisions 100 and 1e5, mean 50050)", () => {
+        const w = luminanceWeights(step('mix'), [A, layer('F158', 0.4, 4, 0)]);
+        expect(w.F106).toBeCloseTo(2 / 1001, 9);
+        expect(w.F158).toBeCloseTo(2000 / 1001, 9);
+    });
 });

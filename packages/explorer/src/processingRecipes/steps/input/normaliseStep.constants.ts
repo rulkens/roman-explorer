@@ -33,6 +33,6 @@ export const NORMALISE_STEP: StepDef<'normalise'> = {
             field: 'spread',
             above: 0,
         },
-        { type: 'filterNumbers', key: 'perFilter', label: 'Gain', field: 'gain' },
+        { type: 'filterNumbers', key: 'perFilter', label: 'Gain', field: 'gain', above: 0 },
     ],
 };

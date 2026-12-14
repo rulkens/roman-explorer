@@ -13,8 +13,6 @@ export const MESH_GRID = 8;
 const HALF_FLOAT_MAX = 65504;
 /** The brightest value the level histogram spans (sinh of its asinh ceiling, MJy/sr) stays finite at filterGain 1. */
 export const MIN_SPREAD = Math.sinh(HISTOGRAM_ASINH_MAX) / HALF_FLOAT_MAX;
-/** Per-filter gain floor: accumulate divides by it to find a saturated pixel's raw value, so 0 would draw a hole. */
-export const MIN_FILTER_GAIN = 1e-3;
 /** white - black floor (normalised units): the stretch divides by the span. */
 export const MIN_STRETCH_SPAN = 1e-6;
 

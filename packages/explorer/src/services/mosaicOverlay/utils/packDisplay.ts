@@ -8,11 +8,11 @@ import {
     CURVE_CODES,
     DISPLAY_BYTES,
     RECORD_STRIDE_FLOATS,
-    MIN_FILTER_GAIN,
     MIN_SPREAD,
     MIN_STRETCH_SPAN,
     SOFTEN_CODES,
 } from '../mosaicOverlay.constants';
+import { MIN_FILTER_GAIN } from '../../../utils/display/display.constants';
 
 /**
  * The display row every pass but the blur binds, one Layer record per draw and one Group record (its weight) per colour group,

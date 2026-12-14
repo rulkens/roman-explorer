@@ -12,6 +12,11 @@ export const UNMEASURED_SKY = 0;
 export const UNMEASURED_SPREAD = 1;
 /** The gain of a filter without a per-filter override. */
 export const UNSET_GAIN = 1;
+/**
+ * Per-filter gain floor: accumulate divides by it to find a saturated pixel's raw value, so 0 would draw a hole, and the
+ * luminance weights divide by it, so 0 would make them NaN.
+ */
+export const MIN_FILTER_GAIN = 1e-3;
 
 /**
  * What an absent tone or saturation step draws: the identity, written here rather than read from the registry
