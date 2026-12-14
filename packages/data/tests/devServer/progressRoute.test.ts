@@ -82,7 +82,7 @@ test("progress streams a cold build's stages in order and its reads up to the to
     expect(builds[0].phase).toBe('idle');
     const stages = builds.map((build) => build.stage).filter((stage) => stage !== null);
     const steps = stages.filter((stage, i) => stage !== stages[i - 1]);
-    expect(steps).toEqual(['source', 'verify', 'mask', 'crop', 'bin']);
+    expect(steps).toEqual(['source', 'verify', 'stack', 'mask', 'crop', 'bin']);
     const { read, total } = builds.at(-1)!;
     expect(total).toBeGreaterThan(0);
     expect(read).toBe(total);

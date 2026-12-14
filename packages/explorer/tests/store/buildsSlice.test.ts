@@ -9,6 +9,7 @@ const done: CoaddBuild = {
     stage: null,
     read: 0,
     total: 0,
+    stageDone: 0,
     reason: null,
 };
 
@@ -19,6 +20,14 @@ test('buildsWatched keeps a name still watched, adds new ones idle and drops the
 
     expect(after).toEqual({
         a: done,
-        c: { fileSetName: 'c', phase: 'idle', stage: null, read: 0, total: 0, reason: null },
+        c: {
+            fileSetName: 'c',
+            phase: 'idle',
+            stage: null,
+            read: 0,
+            total: 0,
+            stageDone: 0,
+            reason: null,
+        },
     });
 });

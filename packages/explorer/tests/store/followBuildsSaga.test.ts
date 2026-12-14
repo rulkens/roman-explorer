@@ -12,6 +12,7 @@ const build = (fileSetName: string, read: number): CoaddBuild => ({
     stage: 'source',
     read,
     total: 100,
+    stageDone: 0,
     reason: null,
 });
 

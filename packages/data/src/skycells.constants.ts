@@ -1,5 +1,5 @@
-import type { VisitRule } from './@types/skycells/VisitRule';
-import type { VisitRuleName } from './@types/skycells/VisitRuleName';
+import type { VisitRule } from './@types/skycells/visits/VisitRule';
+import type { VisitRuleName } from './@types/skycells/visits/VisitRuleName';
 import { latestVisit } from './utils/skycells/latestVisit';
 import { longestExposure } from './utils/skycells/longestExposure';
 
@@ -18,8 +18,10 @@ export const MIN_REGION_NUMBERS = 6;
 export const FILE_SET_SKYCELL_FIELD = 3;
 /** HEALPix order of the coverage map: 1.7' pixels, about a third of a 4.6' skycell, so edges follow its footprint. */
 export const COVERAGE_ORDER = 11;
-/** How each skycell × filter's coadd is picked among its visits; a region's `visit` names the rule. */
+/** How each skycell × filter's visits are ranked, best first, and whether they stack; a region's `visit` names the rule. */
 export const VISIT_RULES: Record<VisitRuleName, VisitRule> = {
-    longestExposure,
-    latest: latestVisit,
+    deepest: { order: longestExposure, stacks: true },
+    latest: { order: latestVisit, stacks: false },
 };
+/** The rule outside every region, and in a region that names none. */
+export const DEFAULT_VISIT_RULE: VisitRuleName = 'deepest';

@@ -1,8 +1,8 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { createBuildQueue } from '../../src/devServer/levels/buildQueue';
-import type { CoaddRef } from '../../src/@types/levels/CoaddRef';
-import type { LevelManifest } from '../../src/@types/levels/LevelManifest';
-import { QUEUED_BUILD_STALE_MS } from '../../src/devServer/levels/levels.constants';
+import { createBuildQueue } from '../../../src/devServer/levels/buildQueue';
+import type { CoaddRef } from '../../../src/@types/levels/CoaddRef';
+import type { LevelManifest } from '../../../src/@types/levels/LevelManifest';
+import { QUEUED_BUILD_STALE_MS } from '../../../src/devServer/levels/levels.constants';
 
 /** A fake build per call, settled by hand; `started` lists the coadds in the order builds began. */
 function deferredBuilds() {

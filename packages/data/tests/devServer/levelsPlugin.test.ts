@@ -19,6 +19,7 @@ import { writePreview } from './helpers/writePreview';
 import {
     BUILD_TEST_TIMEOUT_MS,
     coadd,
+    coaddUrl,
     fakeReader,
     silentReport,
     syntheticAsdf,
@@ -237,7 +238,7 @@ test('a failure is not reported once the coadd has been built since', async () =
     await failing;
     const quiet = { info() {}, warn() {} };
     await buildCoaddLevels(
-        coadd,
+        [coadd],
         fakeReader(syntheticAsdf()),
         createLevelStore(root),
         quiet,
@@ -325,4 +326,24 @@ test('a whole set missing a coarser level answers 500 and starts no build', asyn
 
     expect((await fetch(`${origin}${base}/1/0_0`)).status).toBe(500);
     expect(counter.calls).toBe(reads);
+});
+
+test('a full build over a stacked preview reads every visit its manifest names', async () => {
+    const donor = { program: 1083, fileSetName: 'r01083_p_v04003001006001_142p27x59y40_f158' };
+    const inner = fakeReader(syntheticAsdf(1), [[donor, syntheticAsdf(3)]]);
+    const urls = new Set<string>();
+    const reader: RangeReader = {
+        size: (url) => (urls.add(url), inner.size(url)),
+        read: inner.read,
+    };
+    const { root, origin } = await serveLevels(reader);
+    const quiet = { info() {}, warn() {} };
+    await buildCoaddLevels([coadd, donor], reader, createLevelStore(root), quiet, silentReport, 3);
+    urls.clear();
+
+    expect((await fetch(`${origin}${base}/0/0_0`)).status).toBe(202);
+    await until(async () => (await fetch(`${origin}${base}/0/0_0`)).status === 200);
+    expect(urls).toEqual(new Set([coaddUrl(coadd), coaddUrl(donor)]));
+    const manifest = await (await fetch(`${origin}${base}/manifest.json`)).json();
+    expect(manifest.visits).toEqual([coadd.fileSetName, donor.fileSetName]);
 });

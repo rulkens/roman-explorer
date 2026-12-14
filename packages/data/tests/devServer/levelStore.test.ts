@@ -46,6 +46,7 @@ test('a version-3 manifest counts as absent; the rebuild leaves no v3 file', asy
     const manifest = {
         ...LEVEL_BUILD_FIELDS,
         coadd: { program: 1020, fileSetName },
+        visits: [fileSetName],
     } as LevelManifest;
     await store.write(manifest, [chunkOf(fileSetName, 0)], edges);
     expect(readdirSync(dir).sort()).toEqual(['L0', 'edges.f32.gz', 'manifest.json']);
@@ -59,6 +60,7 @@ test('a write that fails part-way leaves nothing behind', async () => {
     const manifest = {
         ...LEVEL_BUILD_FIELDS,
         coadd: { program: 1020, fileSetName },
+        visits: [fileSetName],
     } as LevelManifest;
     // Two values in a 1 × 1 chunk overrun its body: the second chunk throws after the first has landed.
     const broken = chunkOf(fileSetName, 1, 2);
@@ -74,11 +76,17 @@ test('a write that finds a current manifest keeps that folder and discards its o
     const fileSetName = 'r01020_p_v04003001005001_142p27x59y40_f158';
     const store = createLevelStore(parent);
     const coadd = { program: 1020, fileSetName };
-    const first = { ...LEVEL_BUILD_FIELDS, coadd, histogram: 'first' } as unknown as LevelManifest;
+    const first = {
+        ...LEVEL_BUILD_FIELDS,
+        coadd,
+        histogram: 'first',
+        visits: [fileSetName],
+    } as unknown as LevelManifest;
     const second = {
         ...LEVEL_BUILD_FIELDS,
         coadd,
         histogram: 'second',
+        visits: [fileSetName],
     } as unknown as LevelManifest;
     await store.write(first, [chunkOf(fileSetName, 0)], edges);
     const chunk = { fileSetName, level: 0, cx: 0, cy: 0 };
@@ -95,7 +103,11 @@ test('a manifest built with other build constants counts as absent', async () =>
     const fileSetName = 'r01020_p_v04003001005001_142p27x59y40_f158';
     const store = createLevelStore(parent);
     const dir = join(parent, fileSetName);
-    const built = { ...LEVEL_BUILD_FIELDS, coadd: { program: 1020, fileSetName } };
+    const built = {
+        ...LEVEL_BUILD_FIELDS,
+        coadd: { program: 1020, fileSetName },
+        visits: [fileSetName],
+    };
     await store.write(built as LevelManifest, [chunkOf(fileSetName, 0)], edges);
     expect(await store.readManifest(fileSetName)).not.toBeNull();
 
@@ -109,11 +121,12 @@ const chunksAt = (fileSetName: string, levels: number[]) =>
         ...chunkOf(fileSetName, 0),
         key: { fileSetName, level, cx: 0, cy: 0 },
     }));
-const manifestOf = (fileSetName: string, histogram: string) =>
+const manifestOf = (fileSetName: string, histogram: string, visits = [fileSetName]) =>
     ({
         ...LEVEL_BUILD_FIELDS,
         coadd: { program: 1020, fileSetName },
         histogram,
+        visits,
     }) as unknown as LevelManifest;
 
 test('a full write replaces a partial set; a partial write keeps a full one', async () => {
@@ -155,4 +168,42 @@ test('coaddsWithLevel lists partial and full sets, not a temp folder nor a stale
 
     expect(await store.coaddsWithLevel(3)).toEqual(new Set([full, partial]));
     expect(await store.coaddsWithLevel(0)).toEqual(new Set([full]));
+});
+
+const STACKED = 'r01020_p_v04003001005001_142p27x59y40_f158';
+const DONOR = 'r01020_p_v04003001006001_142p27x59y40_f158';
+const OTHER = 'r01020_p_v04003001007001_142p27x59y40_f158';
+
+test('a manifest written without visits reads as built from its own coadd', async () => {
+    parent = mkdtempSync(join(tmpdir(), 'rx-store-'));
+    const dir = join(parent, STACKED);
+    mkdirSync(join(dir, 'L3'), { recursive: true });
+    const coadd = { program: 1020, fileSetName: STACKED };
+    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ ...LEVEL_BUILD_FIELDS, coadd }));
+
+    const manifest = await createLevelStore(parent).readManifest(STACKED);
+    expect(manifest?.visits).toEqual([STACKED]);
+});
+
+test('a write from other visits replaces a set that holds its levels; one from the same visits in another order keeps it', async () => {
+    parent = mkdtempSync(join(tmpdir(), 'rx-store-'));
+    const store = createLevelStore(parent);
+    await store.write(manifestOf(STACKED, 'alone'), chunksAt(STACKED, [0, 3]), edges);
+
+    const stacked = manifestOf(STACKED, 'stacked', [STACKED, DONOR, OTHER]);
+    await store.write(stacked, chunksAt(STACKED, [3]), edges);
+    expect(await store.readManifest(STACKED)).toEqual(stacked);
+
+    const reordered = manifestOf(STACKED, 'reordered', [STACKED, OTHER, DONOR]);
+    await store.write(reordered, chunksAt(STACKED, [3]), edges);
+    expect(await store.readManifest(STACKED)).toEqual(stacked);
+});
+
+test('write refuses visits whose first is not the coadd', async () => {
+    parent = mkdtempSync(join(tmpdir(), 'rx-store-'));
+    const store = createLevelStore(parent);
+    await expect(
+        store.write(manifestOf(STACKED, 'x', [DONOR, STACKED]), chunksAt(STACKED, [3]), edges),
+    ).rejects.toThrow(/visits start at/);
+    expect(readdirSync(parent)).toEqual([]);
 });

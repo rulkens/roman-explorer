@@ -1,4 +1,5 @@
-import { SCIENCE_ARRAY_FORMAT, YAML_NUMBER } from './asdf.constants';
+import { VISIT_ARRAY_BYTEORDER, VISIT_ARRAY_DATATYPES, YAML_NUMBER } from './asdf.constants';
+import type { VisitArray } from '../../@types/asdf/VisitArray';
 import type { AsdfTree } from '../../@types/asdf/AsdfTree';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
@@ -13,20 +14,59 @@ function numbers(text: string): number[] {
     return text.split(',').map(Number);
 }
 
-/** Reads the science block index, its shape and the TAN WCS shifted by `cropPx` onto the core; throws unless the array is little-endian float32. */
-export function parseAsdfTree(yaml: string, cropPx: number): AsdfTree {
-    const [dataBlock] = capture(
+/** The `roman.<name>` ndarray entry's fields; throws unless its datatype and byte order are what the decode assumes. */
+function arrayFields(yaml: string, name: VisitArray): Map<string, string> {
+    const [block] = capture(
         yaml,
-        /^ {2}data: !core\/ndarray-[\d.]+\n((?: {4}\w+: .*\n)+)/m,
-        'roman.data',
+        new RegExp(`^ {2}${name}: !core/ndarray-[\\d.]+\\n((?: {4}\\w+: .*\\n)+)`, 'm'),
+        `roman.${name}`,
     );
-    const data = new Map([...dataBlock.matchAll(/^ {4}(\w+): (.*)$/gm)].map((m) => [m[1], m[2]]));
-    const [source] = capture(data.get('source') ?? '', /^(\d+)$/, 'roman.data source');
+    const fields = new Map([...block.matchAll(/^ {4}(\w+): (.*)$/gm)].map((m) => [m[1], m[2]]));
+    // The decoders read the bytes as little-endian; anything else would decode to noise.
+    for (const [key, wanted] of [
+        ['datatype', VISIT_ARRAY_DATATYPES[name]],
+        ['byteorder', VISIT_ARRAY_BYTEORDER],
+    ]) {
+        if (fields.get(key) !== wanted)
+            throw new Error(`ASDF tree: roman.${name} ${key} is ${fields.get(key)}, not ${wanted}`);
+    }
+    return fields;
+}
+
+const blockOf = (fields: Map<string, string>, name: VisitArray) =>
+    Number(capture(fields.get('source') ?? '', /^(\d+)$/, `roman.${name} source`)[0]);
+
+/**
+ * Reads the block index of the science array and of each other of `arrays`, the science shape, the context's
+ * planes (0 unless asked for) and the TAN WCS shifted by `cropPx` onto the core. Throws unless each array read
+ * is little-endian in the type the build decodes, and the weight and context cover the science image. An array
+ * not asked for is not looked at: a one-visit build reads only the science.
+ */
+export function parseAsdfTree(
+    yaml: string,
+    cropPx: number,
+    arrays: readonly VisitArray[],
+): AsdfTree {
+    const data = arrayFields(yaml, 'data');
     const [rows, cols] = capture(data.get('shape') ?? '', /^\[(\d+), (\d+)\]$/, 'roman.data shape');
-    // The decoder reads the bytes as little-endian float32; anything else would decode to noise.
-    for (const [key, wanted] of SCIENCE_ARRAY_FORMAT) {
-        if (data.get(key) !== wanted)
-            throw new Error(`ASDF tree: roman.data ${key} is ${data.get(key)}, not ${wanted}`);
+    const blocks: AsdfTree['blocks'] = { data: blockOf(data, 'data') };
+    let planes = 0;
+    if (arrays.includes('weight')) {
+        const weight = arrayFields(yaml, 'weight');
+        if (weight.get('shape') !== data.get('shape'))
+            throw new Error(
+                `ASDF tree: roman.weight shape ${weight.get('shape')} is not ${data.get('shape')}`,
+            );
+        blocks.weight = blockOf(weight, 'weight');
+    }
+    if (arrays.includes('context')) {
+        const context = arrayFields(yaml, 'context');
+        const [k] = capture(
+            context.get('shape') ?? '',
+            new RegExp(`^\\[(\\d+), ${rows}, ${cols}\\]$`),
+            `roman.context shape [k, ${rows}, ${cols}]`,
+        );
+        [planes, blocks.context] = [Number(k), blockOf(context, 'context')];
     }
     const wcsStart = yaml.indexOf('fitswcs_imaging');
     if (wcsStart < 0) throw new Error('ASDF tree: fitswcs_imaging not found');
@@ -55,7 +95,8 @@ export function parseAsdfTree(yaml: string, cropPx: number): AsdfTree {
     const [cdelt0, cdelt1] = vec('cdelt');
     const [crpixX, crpixY] = vec('crpix');
     return {
-        source: Number(source),
+        blocks,
+        contextPlanes: planes,
         shape: [Number(rows), Number(cols)] satisfies Vec2,
         wcs: {
             crval: vec('crval') as Vec2,

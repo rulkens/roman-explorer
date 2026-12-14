@@ -1,7 +1,7 @@
 # Visit gap fill and stacking: design
 
-Status: **draft for owner sign-off, 2026-12-14.** Ships in its own PR, after the preview pyramid PR lands.
-- **Builds on:** the preview pyramid spec's visit rule, [`2026-12-14-preview-pyramid-design.md`](completed/2026-12-14-preview-pyramid-design.md) (Rulings: "one coadd fills each skycell × filter pair", and Design: "Seed", where `VISIT_RULES` lives).
+Status: **decided by the controller while the owner was away, 2026-12-14** (see Decisions). Ships in its own PR, after the preview pyramid PR lands.
+- **Builds on:** the preview pyramid spec's visit rule, [`2026-12-14-preview-pyramid-design.md`](2026-12-14-preview-pyramid-design.md) (Rulings: "one coadd fills each skycell × filter pair", and Design: "Seed", where `VISIT_RULES` lives).
 - **Evidence:** scripts and raw arrays in the session scratchpad `gapfill/` (`visits.py`, `sample.py`, `margin.py`, `stack.py`); Orion screenshots in `orion-artifacts/`.
 
 Owner rulings are marked **owner**. Calls the owner did not make are marked *controller's call*, each with a one-line reason.
@@ -100,17 +100,21 @@ All three keep the pair's D1 row and folder on the rule's first visit (its `file
    - For each visit: its tree, then its science, `context` and `weight` blocks.
    - Every visit must have the first visit's shape and WCS, or the build throws.
    - Then the MD5s are checked.
-   - From every `SKY_MATCH_STRIDE`-th pixel where a visit has exactly one input, the build keeps the pixel index, the value and the input.
+   - From every `SKY_MATCH_STRIDE`-th pixel some input made, the build keeps the pixel index, the value and the input combination (its context word).
    - The compressed blocks are kept in memory for pass 2. The decoded arrays die.
 2. **Stack** (a new stage `stack`, between `verify` and `mask`).
-   - **Solve the offsets:** `skyOffsets` solves one offset per (visit, input) node.
-   - **Decode and weight each visit:** decode it, subtract each pixel's offset (the mean of its inputs' offsets), feather its weight, and add it into running `Σ w·x` and `Σ w`.
+   - **Solve the offsets:** `skyOffsets` solves one offset per (visit, input combination) node.
+   - **Decode and weight each visit:** decode it, subtract its combination's offset (for a combination that matched nothing, the mean of its inputs' offsets), feather its weight, and add it into running `Σ w·x` and `Σ w`.
    - The stacked image is `Σ w·x / Σ w`, NaN where `Σ w` is 0.
    - Then the build runs on as today: hole pass, crop, edges, bin.
 
 **Sky match** (`skyOffsets`).
-- For every node pair with at least `SKY_MATCH_MIN_SAMPLES` shared single-input samples: `d = median(x_a − x_b)`.
-- A least-squares solve of `o_a − o_b = d`, weighted by the shared count, with the count-weighted sum of each connected component's offsets at 0. A node that overlaps nothing gets 0.
+- A node is a visit's input combination: one input alone, or several drizzled together.
+  - *Builder's call, found on the trial:* the plan's single-input nodes, with a multi-input pixel taking the mean of its inputs' offsets, left an imprint of 006 on the stack of 0.54 MJy/sr over 13% of the pixels and 1.2 over 0.7%.
+  - Two causes: an input never alone (006's input 1, always with input 2) took 0, and drizzle weighs each input per pixel (006's pixels of inputs 0, 2 and 4 sit 2 MJy/sr off the mean of the three inputs' offsets).
+  - With one node per combination every imprint is under 0.06, bar a 0.1% class at 0.16.
+- For every node pair with at least `SKY_MATCH_MIN_SAMPLES` shared samples: `d = median(x_a − x_b)`.
+- A least-squares solve of `o_a − o_b = d`, weighted by the shared count, with the count-weighted sum of each connected component's offsets at 0, and each visit's combinations tied weakly (`SKY_TIE_WEIGHT`) so a component split never steps inside one visit. The build logs the component count. A combination that matches nothing takes the mean of its inputs' offsets: a single-input node's where one matched, else its visit's sample-weighted mean (0 when nothing of the visit matched); a pixel of no input takes that mean too.
 - *Controller's call:* zero-sum, not anchored on the first visit. In x39y58 the first visit is the outlier.
 - The client's seam offsets (`pairOffset`) still level the pair against its neighbours.
 
@@ -146,8 +150,12 @@ All three keep the pair's D1 row and folder on the rule's first visit (its `file
 
 **Memory.**
 - Pass 1 keeps each visit's compressed blocks, about 123 MB a visit: about 0.5 GB for an Orion pair (3–4 visits), and up to 1.8 GB for the Galactic Centre's 15-visit pairs.
-- Pass 2 holds two f32 accumulators, plus one visit's decoded data, weight and context: about 0.5 GB.
+- Pass 2 holds about 0.65 GB a build: two f32 accumulators (200 MB), one visit's decoded data, weight and context (300 MB), and `featherWeights`' squared distances (100 MB), gap mask (25 MB) and run labels.
 - *Controller's call:* keep the bytes rather than re-read them. The re-read costs another ~63 MB a visit of network; on a dev machine that is the scarcer of the two.
+- **The visit budget (`VISIT_BUDGET` = 24).** A build costs one slot a visit, from a budget shared by every running build, in `build-previews` and in the dev server's builds alike (`createLimiter` with costs).
+  - Derivation: 24 visits × 123 MB ≈ 3 GB of pass-1 bytes, plus BUILD_LIMIT (3) × 0.65 GB ≈ 2 GB of pass 2: about 5 GB at peak.
+  - Without it, three 15-visit Galactic Centre pairs at once hold 45 × 123 MB ≈ 5.5 GB, plus 2 GB: about 7.5 GB.
+  - A pair of more than 24 visits runs alone. First come, first served: a waiting costly build holds back the cheap ones behind it, so it is never starved.
 
 **Cost of the rerun.**
 - 2,470 pairs, about 1.0 TB read on Nexus. At the local 125 MB/s cap (24 parts) that is about 2.2 h of transfer.
@@ -180,7 +188,16 @@ The from-scratch shape: a pair is an ordered list of visits, the build reads a l
 
 **Growth, in one line:** `VISIT_RULES` rows `{ order, stacks }` · `GroupedSkycells.visits` · `parseAsdfTree`'s weight and context · `skyOffsets`, `featherWeights`, `stackVisits` · the `stack` stage · the dev server reading `manifest.visits` · `build-previews`' identity skip.
 
-## Open decisions
+## Decisions
+
+*Controller's calls*, made 2026-12-14 while the owner was away, each the pick below. Owner requirements they serve: "take a little margin around the gap and blend them nicely with the other runs" (the 32 px smoothstep feather), and "we're creating art here": the eye decides, metrics only flag defects.
+
+1. **Stack** every visit of a pair, not gap-only fill: one rule fixes gaps, specks, grain and the chosen visit's own steps.
+2. **Weights** are the pipeline's inverse-variance `weight` array: it is what the pipeline drizzled with, and it sees 006's junk clumps.
+3. **The LMC** stays latest-visit only: the owner's ruling stands.
+4. **Downloaded bytes stay in memory** between the two build passes: the network is scarcer than memory, and the sources are never written to disk.
+
+## Open decisions (as put to the owner)
 
 1. **Approach:**
    - stack (1.0 TB, fixes all four symptoms; *pick*);
@@ -197,10 +214,7 @@ The from-scratch shape: a pair is an ordered list of visits, the build reads a l
 ## Left out
 
 - Stacking outside the curated regions.
-- Per-input drizzle weights inside a multi-input pixel: a pixel's offset is the plain mean of its inputs' offsets.
-  - That is exact where the inputs agree (006's inputs 1 + 2: 12% of its pixels).
-  - Where they disagree (006's inputs 2 + 4: 0.7% of its pixels) it can be off by about 1 MJy/sr.
-  - The context does not say how much each input weighed in a pixel.
+- A combination with too few shared samples to match (fewer than `SKY_MATCH_MIN_SAMPLES` at the stride) takes the mean of its inputs' offsets, which drizzle weights can put off by up to ~1 MJy/sr. On x39y58 that is 0.1% of the pixels.
 - A client view of which visits a pair used.
 - Re-sky-matching single-visit pairs.
 

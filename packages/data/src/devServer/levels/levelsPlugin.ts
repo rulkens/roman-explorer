@@ -8,37 +8,30 @@ import type { LevelsPluginOptions } from '../../@types/devServer/LevelsPluginOpt
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 import { buildFinestLevel } from '../../utils/levels/buildFinestLevel';
+import { coaddRefOf } from '../../utils/skycells/coaddRefOf';
 import { buildCoaddLevels } from './buildCoaddLevels';
 import { createBuildBoard } from './buildBoard';
 import { cacheBytes } from './cache/cacheBytes';
 import { gitCommonDir } from './cache/gitCommonDir';
 import { levelsCacheRoot } from './cache/levelsCacheRoot';
 import { createBuildQueue } from './buildQueue';
+import { createLimiter } from './createLimiter';
 import { createHttpRangeReader } from './httpRangeReader';
 import { parseLevelRoute } from './levelRoutes';
 import { progressRoute } from './progressRoute';
 import {
     BUILD_LIMIT,
     BYTES_PER_GB,
-    BYTES_PER_MB,
     CACHE_LABEL,
     FINEST_QUERY,
     LEVELS_ROUTE_PREFIX,
     RETRY_AFTER_S,
+    VISIT_BUDGET,
 } from './levels.constants';
 import { createLevelStore } from './levelStore';
+import { memoryLine } from './memoryLine';
 
 const gzipAsync = promisify(gzip);
-
-/**
- * macOS RSS keeps freed malloc pages, so RSS alone reads like a leak; the heap and the
- * ArrayBuffer total show what is still alive.
- */
-function memoryLine(): string {
-    const { rss, heapUsed, arrayBuffers } = process.memoryUsage();
-    const mb = (bytes: number) => (bytes / BYTES_PER_MB).toFixed(0);
-    return `rss ${mb(rss)} MB, heap ${mb(heapUsed)} MB, arrayBuffers ${mb(arrayBuffers)} MB`;
-}
 
 async function send(
     req: IncomingMessage,
@@ -86,6 +79,7 @@ function levelsMiddleware(
     const store = createLevelStore(root);
     const readOf = { chunk: store.readChunk, mask: store.readMask };
     const board = createBuildBoard();
+    const visitBudget = createLimiter(VISIT_BUDGET);
     // Per coadd, the paths its failure has been answered 500 on: delivery bookkeeping, so the
     // route keeps it, not the board.
     const answered = new Map<string, Set<string>>();
@@ -108,20 +102,23 @@ function levelsMiddleware(
                 board.done(fileSetName);
                 return cached;
             }
-            const manifest = await buildCoaddLevels(
-                coadd,
-                reader,
-                store,
-                logger,
-                {
-                    stage: (stage) => {
-                        if (live) board.stage(fileSetName, stage);
-                    },
-                    read: (read, total) => {
-                        if (live) board.read(fileSetName, read, total);
-                    },
-                },
-                finestLevel,
+            // A stacked preview's full build stacks the same visits; a coadd never built builds alone.
+            const visits = cached ? cached.visits.map(coaddRefOf) : [coadd];
+            const manifest = await visitBudget(
+                () =>
+                    buildCoaddLevels(
+                        visits,
+                        reader,
+                        store,
+                        logger,
+                        {
+                            stage: (stage) => live && board.stage(fileSetName, stage),
+                            read: (read, total) => live && board.read(fileSetName, read, total),
+                            step: (done, total) => live && board.step(fileSetName, done / total),
+                        },
+                        finestLevel,
+                    ),
+                visits.length,
             );
             board.done(fileSetName);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);
