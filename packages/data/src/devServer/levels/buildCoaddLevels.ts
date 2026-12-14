@@ -163,6 +163,7 @@ export async function buildCoaddLevels(
         wcs,
         histogram,
         sigma,
+        visits: [fileSetName],
     };
     await store.write(manifest, chunks, edges);
     return manifest;

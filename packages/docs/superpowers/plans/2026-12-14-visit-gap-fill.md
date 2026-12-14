@@ -129,10 +129,10 @@ export function sameVisits(a: readonly string[], b: readonly string[]): boolean;
 - **The guard** (`levelStore.ts`, the `hasLevel(fileSetName, finest)` early return): the set already there is kept only when it holds `finest` **and** `sameVisits(existing.visits, manifest.visits)`. The `LevelStore` doc states the new guard.
 - `buildCoaddLevels` stamps `visits: [coadd.fileSetName]` for now.
 
-- [ ] Test `a manifest written without visits reads as built from its own coadd` (write the JSON by hand into the temp cache).
-- [ ] Test `a write from other visits replaces a set that holds its levels; one from the same visits in another order keeps it`.
-- [ ] Test `write refuses visits whose first is not the coadd`.
-- [ ] Verify, commit.
+- [x] Test `a manifest written without visits reads as built from its own coadd` (write the JSON by hand into the temp cache).
+- [x] Test `a write from other visits replaces a set that holds its levels; one from the same visits in another order keeps it`.
+- [x] Test `write refuses visits whose first is not the coadd`.
+- [x] Verify, commit.
 
 ---
 

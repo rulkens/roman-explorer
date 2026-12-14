@@ -8,8 +8,10 @@ import type { LevelManifest } from '../levels/LevelManifest';
  * coarse levels only): a manifest means the edges and some levels exist, and `hasLevel` says which.
  * `write` swaps a complete folder in. `readManifest` gives null when there is none, or for one built with
  * other `LEVEL_BUILD_FIELDS` (version, sizes), whose folder the next `write` replaces whole.
- * A write keeps the current set already there only when that set holds the write's finest chunk level, so a
- * full write replaces a partial set and a partial write over a full set is discarded.
+ * A manifest written without `visits` reads as built from its own coadd alone.
+ * A write keeps the current set already there only when that set holds the write's finest chunk level and was
+ * built from the same visits (in any order): a full write replaces a partial set, a partial write over a full
+ * set from the same visits is discarded, and a write from other visits always replaces.
  * `write` stores each chunk's mask beside it.
  * Reads return the stored gzip bytes (RXH1 chunks, RXM1 masks, the RXL1 edges).
  * Callers have validated `fileSetName`: it becomes a path.
