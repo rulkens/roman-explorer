@@ -21,12 +21,10 @@ import {
 } from '../../utils/stack/stack.constants';
 import { stackedImage } from '../../utils/stack/stackedImage';
 import { decodeVisitBlock } from './decodeVisitBlock';
+import { f32View } from './f32View';
 import { readVisitBlocks } from './readVisitBlocks';
 import { verifyVisitBlock } from './verifyVisitBlock';
 import { visitScience } from './visitScience';
-
-const f32 = (raw: Uint8Array) =>
-    new Float32Array(raw.buffer, raw.byteOffset, raw.length / Float32Array.BYTES_PER_ELEMENT);
 
 /**
  * Pass 1 for one visit: every block's MD5 checked (the only check), and its samples with their input
@@ -42,7 +40,7 @@ function samplesOf(visit: VisitBlocks, logger: BuildLogger): SkySamples {
 function addDecoded(stack: VisitStack, visit: VisitBlocks, offsets: VisitOffsets) {
     const { data, context, planes } = visitScience(visit);
     const image: LevelImage = { width: stack.width, height: stack.height, data };
-    const weight = f32(decodeVisitBlock(visit, 'weight'));
+    const weight = f32View(decodeVisitBlock(visit, 'weight'));
     featherWeights(image, weight, BLEND_MARGIN_PX, SMALL_HOLE_MAX_PX);
     addVisit(stack, image.data, weight, context, planes, offsets);
 }
@@ -106,7 +104,7 @@ export async function stackVisits(
     const image = {
         width: shape[1],
         height: shape[0],
-        data: f32(decodeVisitBlock(blocks[0], 'data')),
+        data: f32View(decodeVisitBlock(blocks[0], 'data')),
     };
     report.stage('stack');
     return { image, wcs };
