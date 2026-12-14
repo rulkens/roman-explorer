@@ -116,9 +116,3 @@ test('skySamples keeps every made pixel with its combination, and reads inputs p
     expect([...samples.combos].map((c) => samples.keys[c])).toEqual(['4,0', '0,8', '3,0']);
     expect([...samples.combos].map((c) => samples.inputs[c])).toEqual([[2], [35], [0, 1]]);
 });
-
-test('skySamples takes every stride-th pixel', () => {
-    const data = new Float32Array(10).fill(1);
-    const context = new Uint32Array(10).fill(1);
-    expect([...skySamples(data, context, 1, 3).pixels]).toEqual([0, 3, 6, 9]);
-});

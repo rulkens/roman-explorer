@@ -1,12 +1,10 @@
-/** Solves the dense `a · x = b` in place by Gaussian elimination with partial pivoting. */
+/**
+ * Solves the dense `a · x = b` in place by Gaussian elimination without pivoting, so `a` must be symmetric
+ * positive definite (the sky match's grounded Laplacian is: its pivots never shrink to 0).
+ */
 export function solveLinear(a: number[][], b: number[]): number[] {
     const n = b.length;
     for (let col = 0; col < n; col++) {
-        let pivot = col;
-        for (let row = col + 1; row < n; row++)
-            if (Math.abs(a[row][col]) > Math.abs(a[pivot][col])) pivot = row;
-        [a[col], a[pivot]] = [a[pivot], a[col]];
-        [b[col], b[pivot]] = [b[pivot], b[col]];
         for (let row = col + 1; row < n; row++) {
             const f = a[row][col] / a[col][col];
             for (let k = col; k < n; k++) a[row][k] -= f * a[col][k];

@@ -1,6 +1,6 @@
 import type { VisitArray } from '../../@types/asdf/VisitArray';
 
-/** Inputs per context plane: input `i` is bit `i % 32` of plane `Math.floor(i / 32)`. */
+/** Inputs per context plane (the bit layout: `contextInputs`). */
 export const CONTEXT_PLANE_BITS = 32;
 /** Odd, so no column repeats; ~800 k samples of a 25 M px visit. */
 export const SKY_MATCH_STRIDE = 31;

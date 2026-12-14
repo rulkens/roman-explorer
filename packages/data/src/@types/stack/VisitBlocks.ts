@@ -4,7 +4,7 @@ import type { CoaddRef } from '../levels/CoaddRef';
 
 /**
  * One visit as read from MAST: its parsed head and the compressed bytes of each block asked for, by array.
- * The bytes are what `decodeVisitBlock` checks and decodes; nothing else reads them.
+ * The bytes are what `verifyVisitBlock` checks and `decodeVisitBlock` decodes; nothing else reads them.
  */
 export type VisitBlocks = {
     coadd: CoaddRef;

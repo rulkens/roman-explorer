@@ -97,21 +97,6 @@ test("a pixel NaN in every visit stays NaN, and one NaN in one visit takes the o
     expect(image[onlyB + 1]).toBeCloseTo(3, 6);
 });
 
-test('a one-visit stack is the visit', () => {
-    const v = visit(
-        () => true,
-        (x) => Math.sin(x),
-    );
-    // Isolated NaN pixels (specks, so nothing feathers), and powers of two that keep w·x / w exact in f32.
-    for (let p = 0; p < v.data.length; p += 37) [v.data[p], v.context[p]] = [NaN, 0];
-    v.weight.forEach((_, p) => (v.weight[p] = 2 ** ((p % 4) - 1)));
-    const image = stackOf([v]);
-    image.forEach((value, p) => {
-        if (Number.isNaN(v.data[p])) expect(value).toBeNaN();
-        else expect(value).toBe(v.data[p]);
-    });
-});
-
 test('a combination no sample matched takes the mean of its inputs’ offsets', () => {
     const stack: VisitStack = {
         width: 2,

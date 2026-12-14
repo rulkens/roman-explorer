@@ -239,7 +239,7 @@ The owner's blend requirement is pinned by the first two tests. They run `skySam
   - Every row's neighbouring values differ by less than 1e-5.
 - [x] Test `a ramp stays monotone across the blend band`: the same coverage, both sampling 0.01·x, with B +2.7. Every row strictly increases.
 - [x] Test `a pixel NaN in every visit stays NaN, and one NaN in one visit takes the other's value` (no feather: a 1-px speck).
-- [x] Test `a one-visit stack is the visit` (data with NaN and varied weight → equal, NaN where NaN).
+- [x] Test `a one-visit stack is the visit` (data with NaN and varied weight → equal, NaN where NaN). Removed by the deletion audit: a one-visit build never reaches the stack.
 - [x] Verify, commit.
 
 ### Task 8: A build stacks its visits · review: yes
@@ -320,7 +320,7 @@ export type GroupedSkycells = { skycells: Skycell[]; dropped: number; visits: Re
 3. **A rebuild loop, or a stale set kept.**
    - `a write from other visits replaces a set that holds its levels; one from the same visits in another order keeps it` and `a manifest written without visits reads as built from its own coadd` (Task 3).
    - `a full build over a stacked preview reads every visit its manifest names` (Task 9).
-4. **One-visit builds pay for stacking.** `a one-visit build reads only the science block` (Task 8) and `a one-visit stack is the visit` (Task 7).
+4. **One-visit builds pay for stacking.** `a one-visit build reads only the science block` (Task 8).
 5. **Visits on different grids.** `a build throws when a visit's WCS differs from the first's, and writes nothing` (Task 8).
 
 ## Definition of Done

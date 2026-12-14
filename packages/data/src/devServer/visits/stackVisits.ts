@@ -41,12 +41,7 @@ function samplesOf(visit: VisitBlocks, logger: BuildLogger): SkySamples {
 }
 
 /** Pass 2 for one visit: decoded, its weight feathered, added to `stack`. Its ~300 MB die at this return. */
-function addDecoded(
-    stack: VisitStack,
-    visit: VisitBlocks,
-    offsets: VisitOffsets,
-    logger: BuildLogger,
-) {
+function addDecoded(stack: VisitStack, visit: VisitBlocks, offsets: VisitOffsets) {
     const image: LevelImage = {
         width: stack.width,
         height: stack.height,
@@ -86,7 +81,7 @@ function stackBlocks(
         weight: new Float32Array(rows * cols),
     };
     visits.forEach((visit, i) => {
-        addDecoded(stack, visit, offsets[i], logger);
+        addDecoded(stack, visit, offsets[i]);
         report.step(i + 1, visits.length);
     });
     return stackedImage(stack);
