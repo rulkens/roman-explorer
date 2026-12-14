@@ -7,7 +7,7 @@ import type { DisplayStep } from './steps/finish/DisplayStep';
 import type { FadeStep } from './steps/input/FadeStep';
 import type { GradientStep } from './steps/input/GradientStep';
 import type { LocalContrastStep } from './steps/finish/LocalContrastStep';
-import type { LookStep } from './steps/finish/LookStep';
+import type { LookStep } from './steps/quick/LookStep';
 import type { LuminanceStep } from './steps/colour/LuminanceStep';
 import type { NormaliseStep } from './steps/input/NormaliseStep';
 import type { SaturationStep } from './steps/finish/SaturationStep';

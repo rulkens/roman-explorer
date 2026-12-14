@@ -10,7 +10,7 @@ import { DISPLAY_STEP } from './steps/finish/displayStep.constants';
 import { FADE_STEP } from './steps/input/fadeStep.constants';
 import { GRADIENT_STEP } from './steps/input/gradientStep.constants';
 import { LOCAL_CONTRAST_STEP } from './steps/finish/localContrastStep.constants';
-import { LOOK_STEP } from './steps/finish/lookStep.constants';
+import { LOOK_STEP } from './steps/quick/lookStep.constants';
 import { LUMINANCE_STEP } from './steps/colour/luminanceStep.constants';
 import { NORMALISE_STEP } from './steps/input/normaliseStep.constants';
 import { SATURATION_STEP } from './steps/finish/saturationStep.constants';
