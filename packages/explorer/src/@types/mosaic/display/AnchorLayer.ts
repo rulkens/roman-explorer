@@ -1,5 +1,6 @@
 /**
- * One mixed filter's balance anchors, from its pooled stats alone (no overrides, no gain).
+ * One mixed filter's balance anchors, from its pooled stats (no overrides, no gain); `low` also carries the
+ * Background trim (applyLook), as its layer's sky does.
  * The anchor pass draws the sky anchor at `p50` and the white one at `low + spread`, MJy/sr.
  * Both are normalised over `low`..`low + spread`, the filter's measured sky and spread.
  * `group` and `luminance` are its layer's: the colour group it sums in and its luminance weight.

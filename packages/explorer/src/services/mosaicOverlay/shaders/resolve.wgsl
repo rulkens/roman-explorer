@@ -9,14 +9,22 @@
 @group(0) @binding(4) var anchors: texture_2d<f32>;
 @group(0) @binding(5) var weakestSnr: texture_2d<f32>;
 
-// Two-point balance per channel (spec "Balance"): the sky anchor s lands on neutral grey at its own luma, the white
-// anchor w on neutral at its. A channel whose anchors lie closer than BALANCE_MIN_SPAN has nothing to balance.
+// Balance per channel (spec "Balance"), piecewise linear through (0, 0), (s, ys) and (w, yw): the sky anchor s lands
+// on neutral grey at its own luma, the white anchor w on neutral at its, and black stays black, so a sky trimmed below
+// black takes no cast. A channel whose anchors lie closer than BALANCE_MIN_SPAN has nothing to balance; one whose sky
+// anchor is not above 0 runs (0, 0) to (w, yw), so black still stays black.
 fn balanceColour(c: vec3f, s: vec3f, w: vec3f) -> vec3f {
     let ys = dot(s, LUMA);
+    let yw = dot(w, LUMA);
     let span = w - s;
     let live = abs(span) >= vec3f(BALANCE_MIN_SPAN);
-    let mapped = ys + (c - s) * (dot(w, LUMA) - ys) / select(vec3f(1.0), span, live);
-    return select(c, mapped, live);
+    let skyAbove = s > vec3f(0.0);
+    let below = live & (c < s) & skyAbove;
+    let fromZero = live & !skyAbove & (w > vec3f(0.0));
+    let upper = ys + (c - s) * (yw - ys) / select(vec3f(1.0), span, live);
+    let lower = c * ys / select(vec3f(1.0), s, below);
+    let noSky = c * yw / select(vec3f(1.0), w, fromZero);
+    return select(c, select(select(upper, lower, below), noSky, fromZero), live);
 }
 
 @fragment fn fs_resolve(@builtin(position) pos: vec4f) -> @location(0) vec4f {

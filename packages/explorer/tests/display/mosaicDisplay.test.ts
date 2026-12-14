@@ -10,6 +10,7 @@ import {
 } from '../../src/store/processingRecipe/processingRecipe.constants';
 import type { BackgroundPlane } from '../../src/@types/mosaic/BackgroundPlane';
 import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
+import { stepOf } from '../../src/utils/processingRecipe/steps/stepOf';
 
 const spreadHues = PROCESSING_RECIPE_INITIAL_STATE.current;
 // Two equal bins over asinh(v) in [0, 2]: p50 = sinh(1), p99.5 = sinh(1.99).
@@ -28,10 +29,13 @@ function withNormalise(
     return { ...processingRecipe, steps };
 }
 
-/** The processing recipe with `step` in place of its own of that kind. */
-function withStep(processingRecipe: ProcessingRecipe, step: Step): ProcessingRecipe {
-    const steps = processingRecipe.steps.map((s) => (s.kind === step.kind ? step : s));
-    return { ...processingRecipe, steps };
+/** The processing recipe with these steps in place of its own of their kinds, added if it has none. */
+function withSteps(processingRecipe: ProcessingRecipe, steps: Step[]): ProcessingRecipe {
+    const kinds = new Set(steps.map((step) => step.kind));
+    return {
+        ...processingRecipe,
+        steps: [...processingRecipe.steps.filter((s) => !kinds.has(s.kind)), ...steps],
+    };
 }
 
 describe('mosaicDisplay', () => {
@@ -57,7 +61,7 @@ describe('mosaicDisplay', () => {
 
     it('background off empties offsets', () => {
         const offsets = { r1_f158: 0.5 };
-        const off = withStep(spreadHues, { kind: 'background', enabled: false });
+        const off = withSteps(spreadHues, [{ kind: 'background', enabled: false }]);
         expect(mosaicDisplay(spreadHues, [], {}, offsets, {}, {}).offsets).toEqual(offsets);
         expect(mosaicDisplay(off, [], {}, offsets, {}, {}).offsets).toEqual({});
     });
@@ -66,15 +70,15 @@ describe('mosaicDisplay', () => {
         const planes = {
             F158: { centre: [1, 0, 0], coefficients: [0.1, 0.02, -0.01] } as BackgroundPlane,
         };
-        const on = withStep(spreadHues, { kind: 'gradient', enabled: true });
+        const on = withSteps(spreadHues, [{ kind: 'gradient', enabled: true }]);
         expect(mosaicDisplay(spreadHues, [], {}, {}, {}, planes).planes).toEqual({});
         expect(mosaicDisplay(on, [], {}, {}, {}, planes).planes).toEqual(planes);
     });
 
     it('mosaicDisplay carries fade k, null while the step is off', () => {
-        const withFade = withStep(spreadHues, { kind: 'fade', k: 2.5, enabled: true });
+        const withFade = withSteps(spreadHues, [{ kind: 'fade', k: 2.5, enabled: true }]);
         expect(mosaicDisplay(withFade, [], {}, {}, {}, {}).fade).toBe(2.5);
-        const off = withStep(spreadHues, { kind: 'fade', k: 2.5, enabled: false });
+        const off = withSteps(spreadHues, [{ kind: 'fade', k: 2.5, enabled: false }]);
         expect(mosaicDisplay(off, [], {}, {}, {}, {}).fade).toBeNull();
     });
 
@@ -128,7 +132,7 @@ describe('mosaicDisplay', () => {
             { filter: 'F213', color: [1, 0, 0] as Vec3 },
         ];
         const on = mosaicDisplay(
-            withStep(spreadHues, { ...luminance, enabled: true }),
+            withSteps(spreadHues, [{ ...luminance, enabled: true }]),
             mix,
             {},
             {},
@@ -143,7 +147,7 @@ describe('mosaicDisplay', () => {
         expect(on.luminance).toBe(0.6);
 
         const off = mosaicDisplay(
-            withStep(spreadHues, { ...luminance, enabled: false }),
+            withSteps(spreadHues, [{ ...luminance, enabled: false }]),
             mix,
             {},
             {},
@@ -158,7 +162,10 @@ describe('mosaicDisplay', () => {
         const tone = { kind: 'tone' as const, contrast: 1.4, curve: [0, 0.35, 0.6, 0.8, 1] };
         const saturation = { kind: 'saturation' as const, saturation: 1.2, vibrance: 0.3 };
         const turned = (enabled: boolean) =>
-            withStep(withStep(spreadHues, { ...tone, enabled }), { ...saturation, enabled });
+            withSteps(spreadHues, [
+                { ...tone, enabled },
+                { ...saturation, enabled },
+            ]);
 
         const off = mosaicDisplay(turned(false), [], {}, {}, {}, {});
         expect(off.tone.contrast).toBe(1);
@@ -173,7 +180,7 @@ describe('mosaicDisplay', () => {
     });
 
     it('balance is null without its step and until every mixed filter is measured', () => {
-        const balanced = withStep(spreadHues, { kind: 'balance', enabled: true });
+        const balanced = withSteps(spreadHues, [{ kind: 'balance', enabled: true }]);
         const mix = [{ filter: 'F106' }, { filter: 'F158' }];
         const both = { F106: histogram, F158: histogram };
         expect(mosaicDisplay(spreadHues, mix, both, {}, {}, {}).balance).toBeNull();
@@ -190,17 +197,88 @@ describe('mosaicDisplay', () => {
             knee: 0.2,
             detail: 1.3,
         };
-        const off = withStep(spreadHues, { ...step, enabled: false });
+        const off = withSteps(spreadHues, [{ ...step, enabled: false }]);
         expect(mosaicDisplay(off, [], {}, {}, {}, {}).localContrast).toMatchObject({
             compress: 0,
             detail: 1,
         });
-        const on = withStep(spreadHues, { ...step, enabled: true });
+        const on = withSteps(spreadHues, [{ ...step, enabled: true }]);
         expect(mosaicDisplay(on, [], {}, {}, {}, {}).localContrast).toEqual({
             radius: 30,
             compress: 0.4,
             knee: 0.2,
             detail: 1.3,
+        });
+    });
+
+    describe("the Background trim moves every filter's black by the same number of its own σ0", () => {
+        // σ0 0.05 and 0.2 on different spreads (F158 on a wider histogram) and gains (F158 at 2.5).
+        const wide: Histogram = { min: 0, max: 3, counts: [1, 1] };
+        const SIGMA = { F062: 0.05, F158: 0.2 };
+        const mix = [{ filter: 'F062' }, { filter: 'F158' }];
+        const stats = { F062: histogram, F158: wide };
+        const sigmas = { F062: [[SIGMA.F062]], F158: [[SIGMA.F158]] };
+        const gained = withSteps(spreadHues, [
+            {
+                ...stepOf(spreadHues, 'normalise'),
+                perFilter: { F158: { gain: 2.5 } },
+            },
+        ]);
+        const trimmed = (background: number, base = gained) =>
+            mosaicDisplay(
+                withSteps(base, [{ ...stepOf(base, 'look'), background }]),
+                mix,
+                stats,
+                {},
+                sigmas,
+                {},
+            );
+        /** Each layer's black move from trim 0, in its own σ0. */
+        const moves = (background: number) => {
+            const still = trimmed(0).layers;
+            return trimmed(background).layers.map(
+                (l, i) => (l.sky - still[i].sky) / SIGMA[l.filter as 'F062'],
+            );
+        };
+
+        it('every black moves the same number of σ0 at any trim; +0.5 is 0.1 and 0.4 MJy/sr', () => {
+            for (const v of [-1, -0.5, 0.25, 0.5, 0.75, 1]) {
+                const [a, b] = moves(v);
+                expect(a, `trim ${v}`).toBeCloseTo(b, 9);
+            }
+            const [still, half] = [0, 0.5].map((v) => trimmed(v).layers);
+            expect(half[0].sky - still[0].sky).toBeCloseTo(0.1, 9);
+            expect(half[1].sky - still[1].sky).toBeCloseTo(0.4, 9);
+        });
+
+        it('a filter without σ0 keeps its black and anchor where they were, and nothing is NaN', () => {
+            const unpooled = { F062: [[SIGMA.F062]] };
+            const balanced = withSteps(gained, [{ kind: 'balance', enabled: true }]);
+            const [still, moved] = [0, 1].map((background) =>
+                mosaicDisplay(
+                    withSteps(balanced, [{ ...stepOf(balanced, 'look'), background }]),
+                    mix,
+                    stats,
+                    {},
+                    unpooled,
+                    {},
+                ),
+            );
+            expect(moved.layers[1].sky).toBe(still.layers[1].sky);
+            expect(moved.balance![1].low).toBe(still.balance![1].low);
+            expect(moved.layers[0].sky - still.layers[0].sky).toBeCloseTo(0.2, 9);
+            const values = [...moved.layers.map((l) => l.sky), ...moved.balance!.map((a) => a.low)];
+            values.forEach((value) => expect(Number.isFinite(value)).toBe(true));
+        });
+
+        it("with balance on, the trim moves each anchor's low as far as its layer's sky", () => {
+            const balanced = withSteps(gained, [{ kind: 'balance', enabled: true }]);
+            const [still, moved] = [0, 0.5].map((v) => trimmed(v, balanced));
+            still.layers.forEach((layer, i) => {
+                const skyMove = moved.layers[i].sky - layer.sky;
+                expect(skyMove).not.toBeCloseTo(0, 6);
+                expect(moved.balance![i].low - still.balance![i].low).toBeCloseTo(skyMove, 9);
+            });
         });
     });
 });

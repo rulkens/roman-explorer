@@ -53,6 +53,9 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `balance-white-neutral` | the same, every filter at its high percentile (the white anchor) | neutral at the white anchor's luma 0.855309 (1e-3) |
 | `balance-sky-neutral-mixed` | the anchor pass's other branches: blue a two-filter group, combine Lupton, F146 in the green group with luminance weight 1 at amount 1, every filter at its median | neutral at the luminance filter's own stretch, asinh(1) / asinh(50) = 0.191384 (1e-3) |
 | `balance-two-hues-bicolour` | blue and red only, at their medians | green synthesised: the sky is neutral, r = g = b, no NaN (1e-3) |
+| `balance-black-to-black` | the three groups with every filter at its layer's sky (n = 0, so every channel stretches to 0), balance on | balance runs through (0, 0): black stays (0, 0, 0) (1e-3); the line through the two anchors alone gave (0.029, −0.005, −0.038) |
+| `balance-black-to-black-no-sky` | the same, with red's median at its low percentile, so red's sky anchor stretches to 0 | red runs (0, 0) to its white anchor: black stays (0, 0, 0) (1e-3) |
+| `balance-continuous-at-sky` | every filter just under, then just over its median (p50 · (1 ∓ 2⁻¹⁰), f16) | no jump at the sky anchor's kink: the two differ by their f16 steps' slope alone, 2.3e-3 (5e-3) |
 | `balance-absent-identity` | the three groups at their medians, balance off | the unbalanced, bluish sky (0.150512, 0.180133, 0.201127) (1e-3) |
 | `chroma-fade-weakest-group` | three primary groups, linear 0 to 1, add: R and G at n 0.6 with σ 0.06 (SNR 10), B at n 0.3 with σ 0.2 (SNR 1.5), chroma fade 3 | half the chroma about luma 0.57834: display-linear (0.58917, 0.58917, 0.43917) (1e-3) |
 | `chroma-fade-off-identity` | the same at fade 0 | (0.6, 0.6, 0.3) (1e-3) |

@@ -191,6 +191,8 @@ Two spread filters (blue, red) give short = (0, ½, 1) and long = (1, ½, 0) in 
 - **Resolve:** after balance, `c = mix(vec3(Y(c)), c, smoothstep(0, display.chromaFade, weakest))`. Luma is preserved. `chromaFade` 0 is the identity, by a `select` (WGSL's `smoothstep` is undefined at edge0 = edge1).
 - **Order:** balance first, so a desaturated sky is neutral rather than re-tinted by balance's per-channel slope.
 
+**Balance.** Each channel runs piecewise linear through (0, 0), (s, Y(s)) and (w, Y(w)), so black stays black and a sky the Background trim puts below black takes no cast.
+
 **Chroma smoothing (C5, C6).**
 - **Chroma frame (pure util `chromaFrame(view, radiusArcsec)`):**
   - σ_s = the radius in screen device px.
@@ -299,7 +301,7 @@ export type LookStep = {
 | brightness | Brightness | gain | × 2^(2 v), ±2 stops |
 | contrast | Contrast | tone.contrast | × 2^v |
 | colour | Colour | saturation.saturation | × 2^v |
-| background | Background | stretch.black | + v · 0.06 % of (white − black); positive is darker |
+| background | Background | each layer's `sky` (its black) and its balance anchor's `low` | + v · 4 σ₀ of that filter; positive is darker, every filter's black moving the same number of its own σ |
 | stars | Star softness | the stretch knee: `STAR_KNEE_FIELD[stretch.soften]` (softness, or noiseSigmas) | × 2^(−1.5 v); positive is a lower knee, softer and larger stars |
 | nebula | Nebula detail | localContrast.detail, compress | detail × 2^v, compress + 0.5 v, clamped 0–1 |
 
@@ -527,6 +529,7 @@ Each row is judged first as an image; the expected change is what to check is th
 - **Plane fit:** in a small selection on a big galaxy (Fornax A at ≤ 16 skycells), a halo that survives the start mask can tilt the plane. It is opt-in, and the bench's background slope shows a tilt.
 - **Screen edge:** the chroma blur is one-sided within 3σ_s of the screen edge, so colour there can shift slightly while panning at high magnification (σ_s up to tens of px).
 - **Grey sky:** with `'mix'` luminance and the fade at k 3, faint coloured nebulosity can go grey. The fade is per preset, and 0 is off.
+- **Black at trim 0:** each filter's black is still its `low` percentile, so on Fornax A F213's sky sits 0.3–0.5σ higher above black than the others' and its noise can tint the sky red. The next round is a robust per-filter sky estimate (the pooled p50 is nebula or halo in Carina, Orion and Fornax A, 4–8σ₀ above the true sky), with black a fixed number of σ₀ below it.
 
 ## Left to the builder
 

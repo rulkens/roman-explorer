@@ -10,13 +10,13 @@ export const STAR_KNEE_FIELD: Record<StretchStep['soften'], 'softness' | 'noiseS
 };
 
 // The trims' reach at ±1, tuned by eye on Carina and Orion (spec C11): each end a different mood. Stops are
-// powers of two of the field they scale. Background is the touchiest: the sky sits a hair above black in
-// normalised units, so 0.06 % of the span (0.012 at white 20) already takes Fornax A's sky to black.
+// powers of two of the field they scale.
 const BRIGHTNESS_STOPS = 2;
 const CONTRAST_STOPS = 1;
 const COLOUR_STOPS = 1;
-/** Black's move as a fraction of the stretch's span (white − black); positive is darker. */
-const BACKGROUND_SPAN = 0.0006;
+/** Each filter's black moves by this many of its own level-0 σ, positive darker: in σ, not a share of the span, so
+ * every filter's noise crosses black together and no one channel speckles. */
+const BACKGROUND_SIGMAS = 4;
 const STAR_KNEE_STOPS = 1.5;
 const NEBULA_DETAIL_STOPS = 1;
 const NEBULA_COMPRESS = 0.5;
@@ -49,14 +49,17 @@ export const LOOK_MACROS: Record<Exclude<keyof LookStep, 'kind'>, LookMacro> = {
     },
     background: {
         label: 'Background',
-        hint: `Black point ±${BACKGROUND_SPAN * 100} % of the stretch range`,
-        apply: (v, { stretch, ...d }) => ({
-            ...d,
-            stretch: {
-                ...stretch,
-                black: stretch.black + v * BACKGROUND_SPAN * (stretch.white - stretch.black),
-            },
-        }),
+        hint: `Black point ±${BACKGROUND_SIGMAS} σ of each filter's sky noise`,
+        // Balance's anchors move with their layers, or the sky lands off neutral; a filter without σ stays.
+        apply: (v, d) => {
+            const lift = (sigma: number) =>
+                Number.isFinite(sigma) ? v * BACKGROUND_SIGMAS * sigma : 0;
+            return {
+                ...d,
+                layers: d.layers.map((l) => ({ ...l, sky: l.sky + lift(l.sigmas[0]) })),
+                balance: d.balance?.map((a) => ({ ...a, low: a.low + lift(a.sigma) })) ?? null,
+            };
+        },
     },
     stars: {
         label: 'Star softness',

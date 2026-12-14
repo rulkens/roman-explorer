@@ -39,6 +39,25 @@ export const BALANCE_SKY_RGB: Vec3 = [0.150512, 0.180133, 0.201127];
 export const BALANCE_SKY_LUMA = 0.175351;
 export const BALANCE_WHITE_LUMA = 0.855309;
 
+/** Every layer's sky at its f16, so a pixel drawn there is n = 0 exactly and stretches to 0 in every channel: balance
+ * must leave it at 0 (black to black), where the two-point line through the anchors would lift it. */
+export const BLACK_DISPLAY: MosaicDisplay = {
+    ...BALANCE_DISPLAY,
+    layers: BALANCE_DISPLAY.layers.map((layer) => ({ ...layer, sky: Math.f16round(layer.sky) })),
+};
+/** The same with red's median at its low percentile, so red's sky anchor stretches to 0: that channel runs (0, 0) to
+ * its white anchor, and black still stays black. */
+export const NO_SKY_DISPLAY: MosaicDisplay = {
+    ...BLACK_DISPLAY,
+    balance: BALANCE_ANCHORS.map((a, k) => (k === 2 ? { ...a, p50: a.low } : a)),
+};
+/** Just under and over each median, as a share of it: one or two f16 steps, either side of balance's kink at the sky
+ * anchor. */
+export const KINK_STEP = 2 ** -10;
+/** The pixel under and the one over the median differ by their draws' f16 steps times each channel's slope there,
+ * 2.3e-3 measured; a jump at the kink would add the gap between the two lines on top. */
+export const KINK_TOLERANCE = 5e-3;
+
 /** Blue and red only: no group carries green, so each gets green at its fed channels' mean (balanceWeights of the
  * pair) and the sky must still come out neutral. */
 export const TWO_HUE_DISPLAY: MosaicDisplay = {

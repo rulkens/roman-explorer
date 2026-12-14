@@ -13,8 +13,11 @@ const drawn = mosaicDisplay(
     {},
     {},
 );
+// One layer with a pooled σ0 and one balance anchor, so the background trim has a black to move.
 const row = {
     ...drawn,
+    layers: drawn.layers.map((layer) => ({ ...layer, sigmas: [0.02] })),
+    balance: [{ group: 0, luminance: 0, p50: 1, low: 0.9, spread: 2, sigma: 0.02 }],
     gain: 1,
     stretch: { ...drawn.stretch, soften: 'noise' as const, noiseSigmas: 20, softness: 0.15 },
     localContrast: { ...drawn.localContrast, compress: 0, detail: 1 },
@@ -52,7 +55,7 @@ describe('applyLook', () => {
             brightness: ['gain'],
             contrast: ['tone.contrast'],
             colour: ['saturation.saturation'],
-            background: ['stretch.black'],
+            background: ['balance.0.low', 'layers.0.sky'],
             stars: ['stretch.noiseSigmas'],
             nebula: ['localContrast.compress', 'localContrast.detail'],
         };
