@@ -1,11 +1,14 @@
 import type { CSSProperties, ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
+import IconButton from '@roman-explorer/shared/components/common/IconButton/IconButton';
+import ReloadIcon from '@roman-explorer/shared/components/icons/ReloadIcon/ReloadIcon';
 import type { MosaicState } from '../../../@types/store/MosaicState';
 import { MAX_MOSAIC_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
 import {
     LOST_TEXT,
     PROGRESS_LABEL,
     RESTART_LABEL,
+    RETRY_ICON_SIZE,
     RETRY_LABEL,
     cappedText,
     failedText,
@@ -40,9 +43,11 @@ function MosaicStatus({ mosaic, skycellCount, onRetry, onRestart }: MosaicStatus
             note(
                 'failed',
                 failedText(failed),
-                <Button variant="ghost" onClick={onRetry}>
-                    {RETRY_LABEL}
-                </Button>,
+                <span className={styles.action}>
+                    <IconButton label={RETRY_LABEL} title={RETRY_LABEL} onClick={onRetry}>
+                        <ReloadIcon size={RETRY_ICON_SIZE} />
+                    </IconButton>
+                </span>,
             ),
         gpu === 'lost' &&
             note(
