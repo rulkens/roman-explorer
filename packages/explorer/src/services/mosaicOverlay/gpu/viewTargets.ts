@@ -19,21 +19,25 @@ export function viewTargets(
     anchors: GPUTexture,
     size: Vec2,
 ): SizedTargets {
-    const [members, sums, softnesses, luminance, weakest, display] = [
-        GROUP_TARGET,
-        COMPOSITE_TARGET,
-        SOFTNESS_TARGET,
-        LUMINANCE_TARGET,
-        WEAKEST_SNR_TARGET,
-        DISPLAY_TARGET,
-    ].map(({ format }) =>
+    const [members, sums, softnesses, luminance, weakest, display] = (
+        [
+            [GROUP_TARGET, 'group-target'],
+            [COMPOSITE_TARGET, 'composite-target'],
+            [SOFTNESS_TARGET, 'softness-target'],
+            [LUMINANCE_TARGET, 'luminance-target'],
+            [WEAKEST_SNR_TARGET, 'weakest-snr-target'],
+            [DISPLAY_TARGET, 'display-target'],
+        ] as const
+    ).map(([{ format }, label]) =>
         device.createTexture({
+            label,
             size,
             format,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
         }),
     );
     const compositeGroup = device.createBindGroup({
+        label: 'composite-frame-group',
         layout: composite.getBindGroupLayout(0),
         entries: [
             { binding: 0, resource: { buffer: displayBuffer } },
@@ -41,6 +45,7 @@ export function viewTargets(
         ],
     });
     const resolveGroup = device.createBindGroup({
+        label: 'resolve-group',
         layout: resolve.getBindGroupLayout(0),
         entries: [
             { binding: 0, resource: { buffer: displayBuffer } },

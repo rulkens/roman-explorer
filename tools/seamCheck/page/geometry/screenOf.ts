@@ -5,7 +5,7 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { OverlayView } from '../../../../packages/explorer/src/@types/overlay/OverlayView';
 
 /**
- * [ra, dec] to canvas device px (x right, y down): projection.wgsl's skyToClip in f64 on the CPU, `m` the
+ * [ra, dec] to canvas device px (x right, y down): lib/projection.wesl's skyToClip in f64 on the CPU, `m` the
  * view's `viewBasis`. The projection check pins that WGSL to Aladin's world2pix within 0.001 px.
  */
 export function screenOf(m: Mat3, view: OverlayView, sky: Vec2): Vec2 {

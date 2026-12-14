@@ -40,10 +40,5 @@ export const LOCAL_CONTRAST_IDENTITY: LocalContrastStep = {
 };
 /** What an absent colour noise step draws: radius 0 (chromaFrame's σ 0 skips the passes) and no fade. */
 export const CHROMA_IDENTITY: Omit<ChromaStep, 'kind'> = { radius: 0, fade: 0 };
-/** Display luma floor before log2: below 8-bit sRGB's first step (3e-4 linear), so every shown level keeps its log. */
-export const LOCAL_CONTRAST_FLOOR = 1e-4;
 /** Balance's sky anchor is each filter's pooled median, whatever `normalise.low` sets the sky's level to. */
 export const ANCHOR_SKY_PERCENT = 50;
-/** A channel whose white and sky anchors differ by less (display-linear) stays as it is: the balance slope divides
- * by that span, which is about 0 when a filter's anchors are degenerate (p50 ≈ low + spread). */
-export const BALANCE_MIN_SPAN = 1e-4;

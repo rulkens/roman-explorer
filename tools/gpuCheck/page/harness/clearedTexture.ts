@@ -7,8 +7,10 @@ export function clearedTexture(
     device: GPUDevice,
     format: GPUTextureFormat,
     value: GPUColorDict,
+    label: string,
 ): GPUTexture {
     const texture = device.createTexture({
+        label,
         size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
         format,
         usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,

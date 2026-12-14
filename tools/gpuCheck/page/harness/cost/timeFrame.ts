@@ -33,10 +33,12 @@ export async function timeFrame(
     if (2 * passes > TIMESTAMP_SLOTS) throw new Error(`${passes} passes: raise TIMESTAMP_SLOTS`);
     const bytes = 8 * TIMESTAMP_SLOTS;
     const resolved = device.createBuffer({
+        label: 'gpucheck-timestamps',
         size: bytes,
         usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC,
     });
     const readback = device.createBuffer({
+        label: 'gpucheck-timestamps-readback',
         size: bytes,
         usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });

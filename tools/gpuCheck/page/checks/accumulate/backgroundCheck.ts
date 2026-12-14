@@ -24,6 +24,7 @@ export async function backgroundCheck(): Promise<GpuCheckResult[]> {
     const { device } = await initGpu(document.createElement('canvas'));
     device.pushErrorScope('validation');
     const target = device.createTexture({
+        label: 'gpucheck-accumulate-target',
         size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
         format: 'rgba32float',
         usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,

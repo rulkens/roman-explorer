@@ -58,7 +58,12 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
     const [width, height] = CONTRAST_VIEW.size;
     const [baseWidth, baseHeight] = frame.view.size;
     const [cx, cy] = [width / 2, height / 2];
-    const contrastRow = gpuBuffer(device, packBlurFrame(frame), GPUBufferUsage.UNIFORM);
+    const contrastRow = gpuBuffer(
+        device,
+        packBlurFrame(frame),
+        GPUBufferUsage.UNIFORM,
+        'gpucheck-contrast-row',
+    );
 
     /** An rgba32float texture whose texel at screen point (x, y) holds `picture(x, y)`; the base's texel centres are
      * taken to the screen through the inverse of the uv map. */
@@ -72,6 +77,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
                 data.set(picture(x, y), (j * w + i) * 4);
             }
         const t = device.createTexture({
+            label: base ? 'gpucheck-base-display-target' : 'gpucheck-display-target',
             size: [w, h],
             format: 'rgba32float',
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
@@ -82,6 +88,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
     /** The frame's blur of `base` and output pass over `screen`; the output's rgba, row-major. */
     const run = async (shown: MosaicDisplay, screen: GPUTexture, base: GPUTexture) => {
         const target = device.createTexture({
+            label: 'gpucheck-output-target',
             size: [width, height],
             format: CHECK_OUTPUT_FORMAT,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
@@ -91,10 +98,12 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             device,
             packDisplay(shown, CHECK_OPACITY, []).display,
             GPUBufferUsage.UNIFORM,
+            'gpucheck-display-row',
         );
         // No chroma blurs: zero rows (σ 0) and blank targets; full coverage never reads the fill.
         // Zero-initialised: no saturation.
         const luminance = device.createTexture({
+            label: 'gpucheck-luminance-target',
             size: [width, height],
             format: LUMINANCE_TARGET.format,
             usage: GPUTextureUsage.TEXTURE_BINDING,

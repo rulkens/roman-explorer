@@ -17,28 +17,52 @@ export function createChromaPasses(
     [boxAcross, boxDown, across, down]: GPURenderPipeline[],
     screen: Pick<SizedTargets, 'display' | 'luminance'>,
 ) {
-    const uniform = (size: number) =>
-        device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
-    const row = { buffer: uniform(BLUR_FRAME_BYTES) };
-    const coarse = { buffer: uniform(CHROMA_COARSE_BYTES) };
+    const uniform = (size: number, label: string) =>
+        device.createBuffer({
+            label,
+            size,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
+    const row = { buffer: uniform(BLUR_FRAME_BYTES, 'chroma-row') };
+    const coarse = { buffer: uniform(CHROMA_COARSE_BYTES, 'chroma-coarse-row') };
     let source = screen;
     let passes: FullscreenPass[] = [];
+    const texture = (size: number[], label: string) =>
+        device.createTexture({
+            label,
+            size,
+            format: CHROMA_TARGET.format,
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
+        });
     const build = (from: typeof screen, size: number[]) => {
         passes.forEach(({ target }) => target.destroy());
-        const [strip, result, acrossTarget] = [[size[0], from.display.height], size, size].map(
-            (textureSize) =>
-                device.createTexture({
-                    size: textureSize,
-                    format: CHROMA_TARGET.format,
-                    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.TEXTURE_BINDING,
-                }),
-        );
+        const strip = texture([size[0], from.display.height], 'chroma-strip-target');
+        const result = texture(size, 'chroma-target');
+        const acrossTarget = texture(size, 'chroma-across-target');
         const sources = [coarse, from.display.createView(), from.luminance.createView()];
         passes = [
-            fullscreenPass(device, boxAcross, sources, strip),
-            fullscreenPass(device, boxDown, [coarse, strip.createView()], result),
-            fullscreenPass(device, across, [row, result.createView()], acrossTarget),
-            fullscreenPass(device, down, [row, acrossTarget.createView()], result),
+            fullscreenPass(device, boxAcross, sources, strip, 'chroma-box-across-group'),
+            fullscreenPass(
+                device,
+                boxDown,
+                [coarse, strip.createView()],
+                result,
+                'chroma-box-down-group',
+            ),
+            fullscreenPass(
+                device,
+                across,
+                [row, result.createView()],
+                acrossTarget,
+                'chroma-across-group',
+            ),
+            fullscreenPass(
+                device,
+                down,
+                [row, acrossTarget.createView()],
+                result,
+                'chroma-down-group',
+            ),
         ];
         source = from;
     };

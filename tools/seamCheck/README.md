@@ -21,7 +21,7 @@ step already in its input, `balance` (noise with the balance step on), whose per
 and whose blur runs over the screen, and `gradient` (noise with the gradient step on), whose plane each chunk
 draws linearised.
 It reads the overlay canvas back (8-bit sRGB, what a person sees) and projects the block's lines
-with a CPU twin of `projection.wgsl` (which the GPU check pins to Aladin).
+with a CPU twin of `lib/projection.wesl` (which the GPU check pins to Aladin).
 
 Both fields (`SEAM_FIELDS`) run every time, and each must pass on its own:
 

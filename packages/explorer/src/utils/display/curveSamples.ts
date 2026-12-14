@@ -1,7 +1,7 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { monotoneTangents } from './monotoneTangents';
 
-/** The tone curve as `perSegment` points per segment (plus the last knot), as finish.wgsl's Hermite renders it. */
+/** The tone curve as `perSegment` points per segment (plus the last knot), as output/finish.wesl's Hermite renders it. */
 export function curveSamples(curve: readonly number[], perSegment: number): Vec2[] {
     const segments = curve.length - 1;
     const h = 1 / segments;

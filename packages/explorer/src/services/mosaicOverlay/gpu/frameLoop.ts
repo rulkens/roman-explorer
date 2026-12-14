@@ -14,14 +14,12 @@ import type { SizedTargets } from '../@types/SizedTargets';
 import {
     BLUR_FRAME_BYTES,
     BLUR_SAMPLER,
-    LOCAL_CONTRAST_TARGET,
     DISPLAY_BYTES,
     GROUP_TARGET,
     INITIAL_DRAW_CAPACITY,
     RECORD_STRIDE_BYTES,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
-import { LOCAL_CONTRAST_WGSL } from '../shaders/overlayShaders.constants';
 import { drawBackground } from '../utils/drawBackground';
 import { packBlurFrame } from '../utils/packBlurFrame';
 import { packDisplay } from '../utils/packDisplay';
@@ -38,9 +36,9 @@ import { encodeFullscreen } from './encodeFullscreen';
 import {
     accumulatePipeline,
     anchorPipeline,
-    blurPipelines,
     chromaPipelines,
     compositePipeline,
+    localContrastPipelines,
     outputPipeline,
     resolvePipeline,
 } from './pipelines';
@@ -67,23 +65,31 @@ export function startFrameLoop(
     const composite = compositePipeline(device);
     const resolve = resolvePipeline(device);
     const output = outputPipeline(device, format);
-    const blurs = blurPipelines(device, LOCAL_CONTRAST_WGSL, LOCAL_CONTRAST_TARGET.format);
-    const uniform = (size: number) =>
-        device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+    const blurs = localContrastPipelines(device);
+    const uniform = (size: number, label: string) =>
+        device.createBuffer({
+            label,
+            size,
+            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+        });
     /** `buffer`, or a larger one (doubling) when `records` records at the dynamic-offset stride do not fit. */
     const fit = (buffer: GPUBuffer, records: number): GPUBuffer => {
         if (records * RECORD_STRIDE_BYTES <= buffer.size) return buffer;
         buffer.destroy();
-        return uniform(Math.max(records * RECORD_STRIDE_BYTES, 2 * buffer.size));
+        return uniform(Math.max(records * RECORD_STRIDE_BYTES, 2 * buffer.size), buffer.label);
     };
-    const displayBuffer = uniform(DISPLAY_BYTES);
-    const contrastBuffer = uniform(BLUR_FRAME_BYTES);
+    const displayBuffer = uniform(DISPLAY_BYTES, 'display-row');
+    const contrastBuffer = uniform(BLUR_FRAME_BYTES, 'contrast-row');
     const sampler = device.createSampler(BLUR_SAMPLER);
     const anchors = createAnchorPass(device, anchorPipeline(device), displayBuffer);
     // Per view, in frameViews order: its view row and frame group, and its targets.
-    const viewBuffers = [uniform(VIEW_BYTES), uniform(VIEW_BYTES)];
+    const viewBuffers = [
+        uniform(VIEW_BYTES, 'screen-view-row'),
+        uniform(VIEW_BYTES, 'base-view-row'),
+    ];
     const frameGroups = viewBuffers.map((viewBuffer) =>
         device.createBindGroup({
+            label: 'accumulate-frame-group',
             layout: accumulate.getBindGroupLayout(0),
             entries: [
                 { binding: 0, resource: { buffer: viewBuffer } },
@@ -103,8 +109,8 @@ export function startFrameLoop(
         createChromaPasses(device, chromaStages, sized[0]),
     );
     let outputGroup: GPUBindGroup | null = null;
-    let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES);
-    let groupBuffer = uniform(RECORD_STRIDE_BYTES);
+    let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES, 'layer-records');
+    let groupBuffer = uniform(RECORD_STRIDE_BYTES, 'group-records');
     let drawn = '';
 
     /** View `k`'s targets at `size`, rebuilt (with what reads them) only when the size changed. */

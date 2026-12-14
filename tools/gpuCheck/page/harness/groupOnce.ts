@@ -52,20 +52,29 @@ export async function groupOnce(
     shown: MosaicDisplay,
     groups: AccumulateMember[][],
 ): Promise<CompositeTexel> {
-    const sized = (format: GPUTextureFormat, usage: number) =>
+    const sized = (format: GPUTextureFormat, usage: number, label: string) =>
         device.createTexture({
+            label,
             size: [CHECK_TARGET_PX, CHECK_TARGET_PX],
             format,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | usage,
         });
     const readable = GPUTextureUsage.COPY_SRC | GPUTextureUsage.TEXTURE_BINDING;
-    const members = sized(GROUP_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
-    const sums = sized(COMPOSITE_TARGET.format, readable);
-    const softnesses = sized(SOFTNESS_TARGET.format, readable);
-    const lit = sized(LUMINANCE_TARGET.format, readable);
-    const weakest = sized(WEAKEST_SNR_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
-    const resolved = sized(DISPLAY_TARGET.format, readable);
-    const target = sized(format, GPUTextureUsage.COPY_SRC);
+    const members = sized(
+        GROUP_TARGET.format,
+        GPUTextureUsage.TEXTURE_BINDING,
+        'gpucheck-group-target',
+    );
+    const sums = sized(COMPOSITE_TARGET.format, readable, 'gpucheck-composite-target');
+    const softnesses = sized(SOFTNESS_TARGET.format, readable, 'gpucheck-softness-target');
+    const lit = sized(LUMINANCE_TARGET.format, readable, 'gpucheck-luminance-target');
+    const weakest = sized(
+        WEAKEST_SNR_TARGET.format,
+        GPUTextureUsage.TEXTURE_BINDING,
+        'gpucheck-weakest-snr-target',
+    );
+    const resolved = sized(DISPLAY_TARGET.format, readable, 'gpucheck-display-target');
+    const target = sized(format, GPUTextureUsage.COPY_SRC, 'gpucheck-output-target');
 
     const sources = groups.flat();
     const packed = packDisplay(
@@ -73,15 +82,17 @@ export async function groupOnce(
         CHECK_OPACITY,
         sources.map((m) => m.draw),
     );
-    const uniform = (data: Float32Array<ArrayBuffer>) =>
-        gpuBuffer(device, data, GPUBufferUsage.UNIFORM);
-    const displayRow = uniform(packed.display);
-    const records = uniform(packed.layers);
+    const uniform = (data: Float32Array<ArrayBuffer>, label: string) =>
+        gpuBuffer(device, data, GPUBufferUsage.UNIFORM, label);
+    const displayRow = uniform(packed.display, 'gpucheck-display-row');
+    const records = uniform(packed.layers, 'gpucheck-layer-records');
     const view = uniform(
         packView(viewBasis(CHECK_VIEW.centre, CHECK_VIEW.rotationDeg), CHECK_VIEW),
+        'gpucheck-view-row',
     );
-    const bind = (pipeline: GPURenderPipeline, resources: GPUBindingResource[]) =>
+    const bind = (pipeline: GPURenderPipeline, resources: GPUBindingResource[], label: string) =>
         device.createBindGroup({
+            label,
             layout: pipeline.getBindGroupLayout(0),
             entries: resources.map((resource, binding) => ({ binding, resource })),
         });
@@ -95,17 +106,29 @@ export async function groupOnce(
         accumulate,
         composite,
         resolve,
-        frameGroup: bind(accumulate, [{ buffer: view }, { buffer: displayRow }]),
-        compositeGroup: bind(composite, [{ buffer: displayRow }, members.createView()]),
-        resolveGroup: bind(resolve, [
-            { buffer: displayRow },
-            sums.createView(),
-            softnesses.createView(),
-            lit.createView(),
-            anchors.target.createView(),
-            weakest.createView(),
-        ]),
-        groupBuffer: uniform(packed.groups),
+        frameGroup: bind(
+            accumulate,
+            [{ buffer: view }, { buffer: displayRow }],
+            'gpucheck-accumulate-frame-group',
+        ),
+        compositeGroup: bind(
+            composite,
+            [{ buffer: displayRow }, members.createView()],
+            'gpucheck-composite-frame-group',
+        ),
+        resolveGroup: bind(
+            resolve,
+            [
+                { buffer: displayRow },
+                sums.createView(),
+                softnesses.createView(),
+                lit.createView(),
+                anchors.target.createView(),
+                weakest.createView(),
+            ],
+            'gpucheck-resolve-group',
+        ),
+        groupBuffer: uniform(packed.groups, 'gpucheck-group-records'),
         members,
         sums,
         softnesses,

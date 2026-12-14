@@ -5,11 +5,11 @@
  */
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { MASK_SATURATED } from '@roman-explorer/data/utils/source/source.constants';
+import { createShaderModuleWithDevLog } from '@roman-explorer/shared/services/gpu/shaderCompileLogger';
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import { ACCUMULATE_WGSL } from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/overlayShaders.constants';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { gpuBuffer } from '../../harness/gpuBuffer';
-import probe from './satSeamProbe.wgsl?raw';
+import probe from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/probes/satSeamProbe.wesl?static';
 import {
     SEAM_CHUNK_SIZE,
     SEAM_EXPECTED,
@@ -25,6 +25,7 @@ export async function satSeamCheck(): Promise<GpuCheckResult[]> {
     const [width, height] = SEAM_CHUNK_SIZE;
     const texture = (format: GPUTextureFormat, data: Uint16Array | Uint8Array) => {
         const t = device.createTexture({
+            label: 'gpucheck-seam-chunk',
             size: [width, height],
             format,
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
@@ -44,13 +45,15 @@ export async function satSeamCheck(): Promise<GpuCheckResult[]> {
         return bytes;
     };
     const sats = device.createBuffer({
+        label: 'gpucheck-seam-sats',
         size: 16,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
     });
     const pipeline = device.createComputePipeline({
+        label: 'gpucheck-sat-seam-pipeline',
         layout: 'auto',
         compute: {
-            module: device.createShaderModule({ code: [ACCUMULATE_WGSL, probe].join('\n') }),
+            module: createShaderModuleWithDevLog(device, probe, 'probes/satSeamProbe'),
             entryPoint: 'probe',
         },
     });
@@ -65,14 +68,17 @@ export async function satSeamCheck(): Promise<GpuCheckResult[]> {
                 device,
                 new Float32Array([...SEAM_HEIGHTS, 0, 0]),
                 GPUBufferUsage.UNIFORM,
+                'gpucheck-seam-heights',
             ),
         },
     ];
     const group = device.createBindGroup({
+        label: 'gpucheck-sat-seam-group',
         layout: pipeline.getBindGroupLayout(0),
         entries: resources.map((resource, k) => ({ binding: 10 + k, resource })),
     });
     const readback = device.createBuffer({
+        label: 'gpucheck-seam-readback',
         size: 16,
         usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });

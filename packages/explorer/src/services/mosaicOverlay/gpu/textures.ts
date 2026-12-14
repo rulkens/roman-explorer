@@ -19,12 +19,14 @@ export function createTextures(device: GPUDevice) {
     }
 
     function upload(
+        label: string,
         format: GPUTextureFormat,
         data: Uint16Array | Uint8Array,
         width: number,
         height: number,
     ): GPUTexture {
         const texture = device.createTexture({
+            label,
             size: [width, height],
             format,
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
@@ -45,8 +47,8 @@ export function createTextures(device: GPUDevice) {
         cache.set(id, {
             id,
             owner: key.fileSetName,
-            texture: upload('r16float', bits, width, height),
-            mask: upload('r8uint', mask, width, height),
+            texture: upload('chunk-texture', 'r16float', bits, width, height),
+            mask: upload('chunk-mask', 'r8uint', mask, width, height),
             bindGroup: null,
             boundTo: null,
         });
@@ -67,6 +69,7 @@ export function createTextures(device: GPUDevice) {
             const entry = cache.get(id)!;
             if (entry.boundTo !== layers) {
                 entry.bindGroup = device.createBindGroup({
+                    label: 'accumulate-draw-group',
                     layout,
                     entries: [
                         { binding: 0, resource: { buffer: layers, size: LAYER_RECORD_BYTES } },

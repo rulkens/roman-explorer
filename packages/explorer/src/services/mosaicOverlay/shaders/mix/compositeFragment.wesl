@@ -2,20 +2,19 @@
 // members' Σn, their count where the sample was finite and Σsoftness, so the stretch runs once on the members' mean:
 // filters of one hue stretch as one, and a member without data never darkens its group. Its members' mean colour SNR
 // goes to the weakest-SNR target, which keeps the minimum over groups (blend min).
-struct Group {
-    weight: vec3f,
-};
+import package::lib::display::Display;
+import package::lib::pixel::groupContribution;
+import package::mix::io::{CompositeOut, FullscreenOut, Group};
+
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var members: texture_2d<f32>;
 @group(1) @binding(0) var<uniform> record: Group;
 
-struct FOut { @location(0) sum: vec4f, @location(1) softness: f32, @location(2) weakest: f32 };
-
-@fragment fn fs_composite(@builtin(position) pos: vec4f) -> FOut {
-    let s = textureLoad(members, vec2i(pos.xy), 0);
-    if (s.g <= 0.0) {
+@fragment fn fs(in: FullscreenOut) -> CompositeOut {
+    let groupTexel = textureLoad(members, vec2i(in.pos.xy), 0);
+    if (groupTexel.g <= 0.0) {
         discard;
     }
-    let g = groupContribution(s.rgb, record.weight, display);
-    return FOut(g.sum, g.softness, s.a / s.g);
+    let contribution = groupContribution(groupTexel.rgb, record.weight, display);
+    return CompositeOut(contribution.sum, contribution.softness, groupTexel.a / groupTexel.g);
 }

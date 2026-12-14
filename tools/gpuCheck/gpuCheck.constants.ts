@@ -196,6 +196,6 @@ export const PROJECTION_SKY_STYLE: Partial<CSSStyleDeclaration> = {
     height: '640px',
     zIndex: '1000',
 };
-/** projectionProbe.wgsl: one corner per invocation; a Corner is two vec3f, each padded to 16 B. */
+/** Mirrored in probes/projectionProbe.wesl: one corner per invocation; a Corner is two vec3f, each padded to 16 B. */
 export const PROBE_WORKGROUP = 64;
 export const CORNER_FLOATS = 8;
