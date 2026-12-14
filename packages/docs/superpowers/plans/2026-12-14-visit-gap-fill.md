@@ -300,12 +300,18 @@ export type GroupedSkycells = { skycells: Skycell[]; dropped: number; visits: Re
 
 **Files:** none (a scratch Playwright script in the session scratchpad, launched through `tools/shot/launchGpuChromium.ts`).
 
-- [ ] **Nexus:** run `npm run build-previews -w @roman-explorer/data -- Orion` first, then the Galactic Centre and Carina. The log shows Fornax A, Abell 3128, the LMC and every one-visit pair as already there. About 723 Orion pairs restack.
-- [ ] **Locally:** copy the rebuilt sets in, then run `build-index` and `seed`. Headless, metal GPU flags, 1728 × 1117, log the WebGL renderer.
-- [ ] **083m06x39y58 F158:** the grain region of `orion-artifacts/grain-F158.png` is filled and even, and no straight edge shows where visit 006's coverage ends. Screenshot at the same view.
-- [ ] **083m06x39y56 F158:** the strip only visit 002 lacked is filled, with no seam over the 32 px band. Screenshot.
-- [ ] **A one-visit Fornax A pair:** its folder's mtime did not change.
-- [ ] **A small selection inside Orion zoomed to L0:** the dev server log shows the full build reading every visit the manifest names.
+- [x] **Nexus:** run `npm run build-previews -w @roman-explorer/data -- Orion` first, then the Galactic Centre and Carina. The log shows Fornax A, Abell 3128, the LMC and every one-visit pair as already there. About 723 Orion pairs restack.
+  - Done as one run of all three regions, 6 shards: 4,102 pairs (2,470 stacked, 1,632 one-visit), 4,063 built in the first pass in 15,960 s, the 39 fetch failures all built on retry. CPU-bound; peak memory 11.6–19.8 GB of 61 GB.
+- [x] **Locally:** copy the rebuilt sets in, then run `build-index` and `seed`. Headless, metal GPU flags, 1728 × 1117, log the WebGL renderer.
+  - The 4,102 sets replaced their same-named v7 sets; the cache holds exactly the 6,606 v7 sets (221 dev-server strays removed). `build-index`: previewed pairs 6,606.
+- [x] **083m06x39y58 F158:** the grain region of `orion-artifacts/grain-F158.png` is filled and even, and no straight edge shows where visit 006's coverage ends. Screenshot at the same view.
+  - Grain view (ra 83.8831, dec −5.3007, fov 0.113): the salt-and-pepper sheet is gone. A faint speckle stays in the dark lane where only visit 006 has data, with no straight edge.
+- [x] **083m06x39y56 F158:** the strip only visit 002 lacked is filled, with no seam over the 32 px band. Screenshot.
+  - Cuts view (ra 83.8125, dec −5.3543, fov 0.0718): the flat wedge is filled with nebula, no seam.
+- [x] **A one-visit Fornax A pair:** its folder's mtime did not change.
+  - None of the 476 Fornax A folders changed in the merge.
+- [x] **A small selection inside Orion zoomed to L0:** the dev server log shows the full build reading every visit the manifest names.
+  - The two views' 44 full builds: 40 stacked 2–4 visits (`levels: stacking N visits in 1 component(s)`), the rest one visit.
 
 ## Review Focus
 
