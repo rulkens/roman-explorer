@@ -9,4 +9,5 @@ export const MOSAIC_INITIAL_STATE: MosaicState = {
     stats: {},
     sigmas: {},
     offsets: {},
+    planes: {},
 };

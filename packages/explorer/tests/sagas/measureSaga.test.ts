@@ -11,6 +11,7 @@ import {
     levelEdgesArrived,
     levelManifestArrived,
     offsetsMeasured,
+    planesMeasured,
     statsMeasured,
 } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
@@ -119,6 +120,21 @@ test('edges for a 3-tile chain dispatch the hand-solved offsets', async () => {
     expect(offsets.A).toBeCloseTo(0.016667, 5);
     expect(offsets.B).toBeCloseTo(-0.013333, 5);
     expect(offsets.C).toBeCloseTo(-0.003333, 5);
+    task.cancel();
+});
+
+test('edges arriving put planesMeasured after offsetsMeasured', async () => {
+    // The planes take the offsets out of each coadd's bins, so a consumer that sees planes has the offsets too.
+    const { put, dispatched, task } = start(['A', 'B']);
+    put(levelManifestArrived(manifestAt('A', 0, 0)));
+    put(levelManifestArrived(manifestAt('B', -4800, 0)));
+    put(levelEdgesArrived({ fileSetName: 'A', edges: edgesOf(5, 1.03) }));
+    put(levelEdgesArrived({ fileSetName: 'B', edges: edgesOf(1, 2) }));
+    await vi.advanceTimersByTimeAsync(2000);
+
+    const planes = dispatched.findLastIndex(planesMeasured.match);
+    expect(planes).toBeGreaterThan(dispatched.findLastIndex(offsetsMeasured.match));
+    expect(dispatched.findLastIndex(offsetsMeasured.match)).toBeGreaterThanOrEqual(0);
     task.cancel();
 });
 

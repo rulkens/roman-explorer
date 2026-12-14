@@ -417,13 +417,19 @@ export const planesMeasured: ActionCreatorWithPayload<Record<FilterId, Backgroun
 - No plane under 3 non-collinear kept samples.
 - `measureBatchSaga`: when manifests or edges changed, it puts `planesMeasured(backgroundPlanes(…))` from `poolStats` and `seamOffsets` of the run's records (recomputed, not copied from the store). `planes` sits in `MOSAIC_INITIAL_STATE` (so `selectionReset` empties it) and `planesMeasured` in `DISPLAY_WRITERS`.
 
-- [ ] Test `a tilted mosaic recovers its plane` (2 × 2 synthetic coadds, v = 1 + 0.02 ξ − 0.01 η in arcmin units plus noise-free sky; coefficients within 1e-6).
-- [ ] Test `a bright blob does not tilt the plane` (the same with one coadd's bins +50 σ₀ in a disc; coefficients within 1e-3 of the truth).
-- [ ] Test `seam offsets are taken out before the fit` (one coadd raised by 0.5 and its offset 0.5 given → the same plane).
-- [ ] Test `the plane's residual median over its kept samples is 0`.
-- [ ] Test `a filter with under three non-collinear samples gets no plane`.
-- [ ] Test (measureSaga) `edges arriving put planesMeasured after offsetsMeasured`.
-- [ ] Verify. Commit.
+*As built:*
+- The edge bins go on the sky through `utils/seams/edgeSamples.ts` (an `EdgeSample`: direction and value less offset), and the clipped fit lives in `utils/seams/fitPlane.ts`; `backgroundPlanes` only gathers. ξ, η are arcmin (`ARCMIN_PER_RAD`), east and north as `makeTangentProjector` has them.
+- The MAD is median |residual| about the plane, over the rows the last fit kept; every start row is re-judged each round. Bins on one line are caught by the (ξ, η) spread's determinant (`PLANE_COLLINEAR`).
+- A filter without a histogram or σ gets no start cut, rather than no plane.
+- `measureBatchSaga` recomputes both pools and offsets whenever either changed; it still puts each only when its own input changed.
+
+- [x] Test `a tilted mosaic recovers its plane` (2 × 2 synthetic coadds, v = 1 + 0.02 ξ − 0.01 η in arcmin units plus noise-free sky; coefficients within 1e-6).
+- [x] Test `a bright blob does not tilt the plane` (the same with one coadd's bins +50 σ₀ in a disc; coefficients within 1e-3 of the truth).
+- [x] Test `seam offsets are taken out before the fit` (one coadd raised by 0.5 and its offset 0.5 given → the same plane).
+- [x] Test `the plane's residual median over its kept samples is 0`.
+- [x] Test `a filter with under three non-collinear samples gets no plane`.
+- [x] Test (measureSaga) `edges arriving put planesMeasured after offsetsMeasured`.
+- [x] Verify. Commit.
 
 ### Task 14: The gradient step subtracts the planes · review: yes
 

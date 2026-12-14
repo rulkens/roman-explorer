@@ -4,7 +4,7 @@ import {
 } from '../processingRecipe/processingRecipeWriters.constants';
 import { selectionChanged, selectionCleared } from '../selection/actions';
 import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
-import { mosaicRetried, offsetsMeasured, statsMeasured } from './actions';
+import { mosaicRetried, offsetsMeasured, planesMeasured, statsMeasured } from './actions';
 
 // Not in mosaic.constants.ts: mosaicSlice imports that file, and this one imports actions.
 /** What the mosaic is computed from: the selection, its cache, the area's verdict and the mix's filters (a colour pick leaves the plan as it was). */
@@ -26,6 +26,7 @@ export const DISPLAY_WRITERS: string[] = [
     ...CURRENT_WRITERS,
     statsMeasured.type,
     offsetsMeasured.type,
+    planesMeasured.type,
 ];
 
 /** Float chunks kept on the GPU: 256 × 600² r16float is about 185 MB. */

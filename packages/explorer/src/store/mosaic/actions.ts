@@ -10,6 +10,7 @@ export const {
     mosaicCleared,
     statsMeasured,
     offsetsMeasured,
+    planesMeasured,
     gpuStatusChanged,
 } = mosaicSlice.actions;
 
