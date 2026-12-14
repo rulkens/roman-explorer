@@ -2,7 +2,7 @@ import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/Mi
 import type { MosaicDisplay } from '../../../@types/mosaic/display/MosaicDisplay';
 import type { RootState } from '../../../@types/store/RootState';
 import { mosaicDisplay } from '../../../utils/display/mosaicDisplay';
-import { selectMosaic } from '../../mosaic/selectors';
+import { selectMosaic } from '../../mosaic/selectors/selectMosaic';
 import { selectCurrentProcessingRecipe } from '../../processingRecipe/selectors/selectCurrentProcessingRecipe';
 
 /**

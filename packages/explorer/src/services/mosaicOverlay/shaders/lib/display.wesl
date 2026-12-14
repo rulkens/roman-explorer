@@ -5,7 +5,8 @@
 //   noiseSigmas @36, fade u32 @40 (0 off, 1 on), fadeK @44, lumAmount @48 (0 = no luminance step), curveY vec4f @64
 //   and curveY4 @96 (the tone knots' output L), curveM vec4f @80 and curveM4 @100 (their slopes), toneContrast @104,
 //   saturation @108, vibrance @112, balanceOn @116 (0 off, 1 on), contrastCompress @120, contrastKnee @124,
-//   contrastDetail @128 (identity: 0, any, 1), chromaFade @132 (0 = off), padded to 144 B.
+//   contrastDetail @128 (identity: 0, any, 1), chromaFade @132 (0 = off), clipInspect u32 @136 (the clip overlays:
+//   CLIP_INSPECT_SHADOWS 1 | CLIP_INSPECT_HIGHLIGHTS 2, 0 off), padded to 144 B.
 //   The codes live in lib/constants.wesl; FADE_ON here has no TS twin (packDisplay writes a literal 1).
 struct Display {
     curve: u32,
@@ -33,6 +34,7 @@ struct Display {
     contrastKnee: f32,
     contrastDetail: f32,
     chromaFade: f32,
+    clipInspect: u32,
 };
 
 const FADE_ON = 1u;

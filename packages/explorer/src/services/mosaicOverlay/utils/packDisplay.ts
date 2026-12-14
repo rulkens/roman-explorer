@@ -1,4 +1,5 @@
 import type { MosaicDisplay } from '../../../@types/mosaic/display/MosaicDisplay';
+import type { ClipInspect } from '../../../@types/overlay/histogram/ClipInspect';
 import type { OverlayDraw } from '../@types/OverlayDraw';
 import type { PackedDisplay } from '../@types/PackedDisplay';
 import {
@@ -13,17 +14,19 @@ import {
     SOFTEN_CODES,
 } from '../mosaicOverlay.constants';
 import { MIN_FILTER_GAIN } from '../../../utils/display/display.constants';
+import { CLIP_INSPECT_BITS, CLIP_SIDES } from '../../../utils/mosaic/histogram/histogram.constants';
 
 /**
  * The display row every pass but the blur binds, one Layer record per draw and one Group record (its weight) per colour group,
  * each at the dynamic-offset stride (layouts: shaders/lib/display.wesl, accumulate/io.wesl, mix/io.wesl). σ goes over the MJy/sr spread, so it is
  * normalised like n. `planDraws` plans no draw whose filter has no layer; the guard below only narrows the type. `anchors`
  * holds one Anchor record per balance anchor, packed tight (a storage array), its group's weight beside it.
- * `opacity` is the viewer's (`setOpacity`), not the recipe's, so it comes beside the row, not in it.
+ * `opacity` and `inspect` (the clip overlay) are the viewer's, not the recipe's, so they come beside the row, not in it.
  */
 export function packDisplay(
     display: MosaicDisplay,
     opacity: number,
+    inspect: ClipInspect,
     draws: OverlayDraw[],
 ): PackedDisplay {
     const { curve, black, white, softness, soften, noiseSigmas } = display.stretch;
@@ -47,6 +50,10 @@ export function packDisplay(
     row.set([compress, knee, detail], 30);
     row[29] = display.balance ? 1 : 0;
     row[33] = display.chroma.fade;
+    words[34] = CLIP_SIDES.filter((side) => inspect[side]).reduce(
+        (code, side) => code | CLIP_INSPECT_BITS[side],
+        0,
+    );
 
     const layers = new Float32Array(draws.length * RECORD_STRIDE_FLOATS);
     draws.forEach(({ anchor, filter, background, level }, k) => {

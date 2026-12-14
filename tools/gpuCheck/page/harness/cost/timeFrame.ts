@@ -1,9 +1,10 @@
 import { TIMESTAMP_SLOTS } from '../../checks/cost/frameCostCheck.constants';
 
 /**
- * Runs in the page: the GPU milliseconds from the first to the last render pass `encode` records, by timestamp-query
- * (the device must have the feature). Each pass gets its own begin and end slot through a wrapper over the encoder, so
- * the frame's own pass code needs no hook; the frame is first begin to last end, gaps between passes included.
+ * Runs in the page: the GPU milliseconds from the first to the last pass (render or compute) `encode` records, by
+ * timestamp-query (the device must have the feature). Each pass gets its own begin and end slot through a wrapper over
+ * the encoder, so the frame's own pass code needs no hook; the frame is first begin to last end, gaps between passes
+ * included.
  */
 export async function timeFrame(
     device: GPUDevice,
@@ -14,12 +15,11 @@ export async function timeFrame(
     let passes = 0;
     const timed = new Proxy(encoder, {
         get(target, name) {
-            if (name !== 'beginRenderPass') {
-                const member = Reflect.get(target, name, target);
+            const member = Reflect.get(target, name, target);
+            if (name !== 'beginRenderPass' && name !== 'beginComputePass')
                 return typeof member === 'function' ? member.bind(target) : member;
-            }
-            return (descriptor: GPURenderPassDescriptor) =>
-                target.beginRenderPass({
+            return (descriptor: GPURenderPassDescriptor | GPUComputePassDescriptor = {}) =>
+                member.call(target, {
                     ...descriptor,
                     timestampWrites: {
                         querySet,

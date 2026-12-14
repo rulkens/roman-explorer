@@ -25,3 +25,16 @@ const COMBINE_SCREEN = 2u;
 const COLORMAP_AFMHOT = 1u;
 const COLORMAP_GREY = 2u;
 const SOFTEN_NOISE = 1u;
+
+// utils/mosaic/histogram/histogram.constants and mosaicOverlay.constants: the output histogram's bins buffer
+// (HISTOGRAM_WORDS, HISTOGRAM_CLIP_WORDS), the count pass's tile (HISTOGRAM_TILE_PX), the display row's clip bits
+// (CLIP_INSPECT_BITS) and tints (CLIP_TINTS).
+const HISTOGRAM_LEVELS = 256u;
+const HISTOGRAM_WORDS = 770u;
+const HISTOGRAM_SHADOWS_WORD = 768u;
+const HISTOGRAM_HIGHLIGHTS_WORD = 769u;
+const CLIP_INSPECT_SHADOWS = 1u;
+const CLIP_INSPECT_HIGHLIGHTS = 2u;
+const CLIP_TINT_SHADOWS = vec3f(0.0, 0.0, 1.0);
+const CLIP_TINT_HIGHLIGHTS = vec3f(1.0, 0.0, 0.0);
+const HISTOGRAM_TILE_PX = 64u;

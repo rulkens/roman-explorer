@@ -5,8 +5,8 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { layerToggled, mosaicOpacityChanged } from '../../store/layers/actions';
 import { LAYERS } from '../../store/layers/layers.constants';
 import { isTyping } from '../../utils/dom/isTyping';
-import DebugToolbar from '../DebugToolbar/DebugToolbar';
-import { DEBUG_KEYS } from '../DebugToolbar/DebugToolbar.constants';
+import DebugToolbar from '../viewTools/DebugToolbar/DebugToolbar';
+import { DEBUG_KEYS } from '../viewTools/DebugToolbar/DebugToolbar.constants';
 import { selectDebugOpen } from '../../store/debug/selectors';
 import { selectLayersVisible, selectMosaicOpacity } from '../../store/layers/selectors';
 

@@ -1,19 +1,23 @@
 import { createSlice } from '@reduxjs/toolkit';
-import type { PayloadAction } from '@reduxjs/toolkit';
+import type { Draft, PayloadAction } from '@reduxjs/toolkit';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { BackgroundPlane } from '../../@types/mosaic/BackgroundPlane';
 import type { MeasuredPools } from '../../@types/mosaic/MeasuredPools';
 import type { MosaicProgress } from '../../@types/mosaic/MosaicProgress';
 import type { GpuStatus } from '../../@types/overlay/GpuStatus';
+import type { ClipInspect } from '../../@types/overlay/histogram/ClipInspect';
+import type { ClipSide } from '../../@types/overlay/histogram/ClipSide';
+import type { OutputHistogram } from '../../@types/overlay/histogram/OutputHistogram';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import { MOSAIC_INITIAL_STATE } from './mosaic.constants';
 
-// An empty or capped plan restarts progress, offsets and planes; its pools are measureBatchSaga's to empty, their one writer.
+// An empty or capped plan restarts progress, offsets, planes and the hovered clip side; its pools are
+// measureBatchSaga's to empty, their one writer.
 function selectionReset(
-    { stats, sigmas, gpu }: MosaicState,
+    { stats, sigmas, gpu, histogram, clipInspect }: MosaicState,
     status: MosaicState['status'],
 ): MosaicState {
-    return { ...MOSAIC_INITIAL_STATE, status, stats, sigmas, gpu };
+    return { ...MOSAIC_INITIAL_STATE, status, stats, sigmas, gpu, histogram, clipInspect };
 }
 
 export const mosaicSlice = createSlice({
@@ -46,6 +50,15 @@ export const mosaicSlice = createSlice({
         },
         gpuStatusChanged(state, action: PayloadAction<GpuStatus>) {
             state.gpu = action.payload;
+        },
+        histogramMeasured(state, action: PayloadAction<OutputHistogram>) {
+            state.histogram = action.payload as Draft<OutputHistogram>; // immer's castDraft: readonly arrays in a draft
+        },
+        clipInspectSet(state, action: PayloadAction<ClipInspect>) {
+            state.clipInspect = action.payload;
+        },
+        clipPreviewSet(state, action: PayloadAction<ClipSide | null>) {
+            state.clipPreview = action.payload;
         },
     },
 });

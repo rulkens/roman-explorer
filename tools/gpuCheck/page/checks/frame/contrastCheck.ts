@@ -5,9 +5,9 @@
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
-import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/blurPasses';
-import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
-import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
+import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/blurPasses';
+import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
+import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/outputBindGroup';
 import {
     CHROMA_TARGET,
     BLUR_SAMPLER,
@@ -15,6 +15,7 @@ import {
 } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packBlurFrame } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packBlurFrame';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import { CLIP_INSPECT_OFF } from '../../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
 import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/frame/contrastFrame';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
@@ -96,7 +97,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
         const blur = blurPasses(device, pipelines.blurs, contrastRow, base);
         const displayRow = gpuBuffer(
             device,
-            packDisplay(shown, CHECK_OPACITY, []).display,
+            packDisplay(shown, CHECK_OPACITY, CLIP_INSPECT_OFF, []).display,
             GPUBufferUsage.UNIFORM,
             'gpucheck-display-row',
         );
@@ -110,7 +111,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
         });
         const group = outputBindGroup(
             device,
-            pipelines.output,
+            pipelines.outputLayout,
             displayRow,
             { display: screen, luminance },
             device.createSampler(BLUR_SAMPLER),

@@ -118,6 +118,12 @@
     --color-filter-f213: #d07178;
     --color-filter-f146: #8d989a;
 
+    /* ── Histogram channels: pure primaries at one intensity, so the three screen-blended read neutral grey where they overlap ── */
+
+    --color-histogram-red: rgb(217 0 0);
+    --color-histogram-green: rgb(0 217 0);
+    --color-histogram-blue: rgb(0 0 217);
+
     /* ── Disabled ─────────────────────────────────────────────────────────── */
     /* The one muted look: every disabled control, option and switch fades by this, so a swatch or icon reads dead too. */
     --opacity-disabled: 0.45;

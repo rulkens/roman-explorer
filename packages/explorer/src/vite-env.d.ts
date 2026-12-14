@@ -21,6 +21,7 @@ declare const GPUTextureUsage: {
 declare const GPUShaderStage: {
     readonly VERTEX: number;
     readonly FRAGMENT: number;
+    readonly COMPUTE: number;
 };
 declare const GPUMapMode: { readonly READ: number };
 

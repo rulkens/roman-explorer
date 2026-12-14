@@ -2,11 +2,11 @@ import type { ReactNode } from 'react';
 import CollapsibleSection from '@roman-explorer/shared/components/common/CollapsibleSection/CollapsibleSection';
 import Slider from '@roman-explorer/shared/components/common/Slider/Slider';
 import ToggleRow from '@roman-explorer/shared/components/common/ToggleRow/ToggleRow';
-import type { LayerId } from '../../@types/layers/LayerId';
-import Panel from '../common/Panel/Panel';
-import PanelContent from '../common/Panel/PanelContent/PanelContent';
-import PanelHeader from '../common/Panel/PanelHeader/PanelHeader';
-import PanelSection from '../common/Panel/PanelSection/PanelSection';
+import type { LayerId } from '../../../@types/layers/LayerId';
+import Panel from '../../common/Panel/Panel';
+import PanelContent from '../../common/Panel/PanelContent/PanelContent';
+import PanelHeader from '../../common/Panel/PanelHeader/PanelHeader';
+import PanelSection from '../../common/Panel/PanelSection/PanelSection';
 import { DEBUG_TITLE, LAYERS_HEADING, MOSAIC_OPACITY_LABEL } from './DebugToolbar.constants';
 import styles from './DebugToolbar.module.css';
 

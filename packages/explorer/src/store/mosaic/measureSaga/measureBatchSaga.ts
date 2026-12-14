@@ -17,7 +17,7 @@ import {
     statsMeasured,
 } from '../actions';
 import { currentSkycellsSaga } from '../mosaicSaga/currentSkycellsSaga';
-import { selectMosaic } from '../selectors';
+import { selectMosaic } from '../selectors/selectMosaic';
 
 /**
  * Keeps the area's manifests and edges, then re-pools when its manifests changed and re-solves the offsets when its

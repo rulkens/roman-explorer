@@ -9,7 +9,8 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectAreaMix } from '../../store/@global/selectors/selectAreaMix';
 import { selectDrawnRecipe } from '../../store/@global/selectors/selectDrawnRecipe';
 import { selectPrepStages } from '../../store/builds/selectors';
-import { selectMosaic, selectMosaicDrawing } from '../../store/mosaic/selectors';
+import { selectMosaic } from '../../store/mosaic/selectors/selectMosaic';
+import { selectMosaicDrawing } from '../../store/mosaic/selectors/selectMosaicDrawing';
 import {
     stepEnabled,
     stepPatched,

@@ -72,6 +72,8 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null, view = VIEW 
         uploadLevel: vi.fn(),
         evict: vi.fn(),
         clear: vi.fn(),
+        setInspect: vi.fn(),
+        subscribe: vi.fn(() => () => {}),
     } as unknown as MosaicOverlay;
     // Manifests never arrive: the stream waits on its first requests for the whole test.
     const never = () => new Promise(() => {});

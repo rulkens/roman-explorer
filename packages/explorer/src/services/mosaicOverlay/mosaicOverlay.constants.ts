@@ -3,8 +3,10 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { StretchStep } from '@roman-explorer/shared/@types/processingRecipe/steps/input/StretchStep';
 import type { MosaicDisplay } from '../../@types/mosaic/display/MosaicDisplay';
+import type { ClipSide } from '../../@types/overlay/histogram/ClipSide';
 import type { OverlayScene } from '../../@types/overlay/OverlayScene';
 import { IMAGING_FILTERS } from '../../utils/filters/filters.constants';
+import { HISTOGRAM_LEVELS } from '../../utils/mosaic/histogram/histogram.constants';
 
 /** Quads per mesh side: enough that a TAN-to-sphere chord stays under a pixel across one 600 px chunk. */
 export const MESH_GRID = 8;
@@ -44,6 +46,17 @@ export const RECORD_STRIDE_FLOATS = RECORD_STRIDE_BYTES / 4;
 export const ANCHOR_RECORD_BYTES = 48;
 export const ANCHOR_RECORD_FLOATS = ANCHOR_RECORD_BYTES / 4;
 export const ANCHOR_BUFFER_BYTES = IMAGING_FILTERS.length * ANCHOR_RECORD_BYTES;
+/** The output histogram's storage words: three channels of one count per level, then the shadows and highlights clip counts. */
+export const HISTOGRAM_WORDS = 3 * HISTOGRAM_LEVELS + 2;
+export const HISTOGRAM_CLIP_WORDS: Record<ClipSide, number> = {
+    shadows: 3 * HISTOGRAM_LEVELS,
+    highlights: 3 * HISTOGRAM_LEVELS + 1,
+};
+/** The count pass's tile, px a side: one workgroup's shared bins cover it, so a flat tile merges a few words into the
+ * global bins instead of ~5 per pixel. A multiple of the 16 × 16 workgroup (histogram/compute.wesl). */
+export const HISTOGRAM_TILE_PX = 64;
+/** The least time between histogram readbacks: a chart reads well at 4 Hz, and each read is a copy, a map and a store put. */
+export const READBACK_INTERVAL_MS = 250;
 /** Draw records the layer buffer holds before it first grows (doubling). */
 export const INITIAL_DRAW_CAPACITY = 64;
 

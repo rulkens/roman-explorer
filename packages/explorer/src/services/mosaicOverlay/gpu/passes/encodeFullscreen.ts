@@ -1,5 +1,5 @@
-import type { FullscreenPass } from '../@types/FullscreenPass';
-import { FULLSCREEN_VERTICES } from '../mosaicOverlay.constants';
+import type { FullscreenPass } from '../../@types/FullscreenPass';
+import { FULLSCREEN_VERTICES } from '../../mosaicOverlay.constants';
 
 /**
  * Draws each fullscreen pass in order into its own target, cleared first. `encodeFrame` uses it for the anchor pass and

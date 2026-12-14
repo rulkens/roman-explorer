@@ -27,21 +27,25 @@ import { packView } from '../utils/packView';
 import { planDraws } from '../utils/planDraws';
 import { viewAnchor } from '../utils/viewAnchor';
 import { viewBasis } from '../utils/viewBasis';
-import { blurPasses } from './blurPasses';
-import { createAnchorPass } from './createAnchorPass';
-import { createChromaPasses } from './createChromaPasses';
+import { blurPasses } from './passes/blurPasses';
+import { createHistogramCount } from './passes/createHistogramCount';
+import { createAnchorPass } from './passes/createAnchorPass';
+import { createChromaPasses } from './passes/createChromaPasses';
 import { encodeFrame } from './encodeFrame';
-import { outputBindGroup } from './outputBindGroup';
-import { encodeFullscreen } from './encodeFullscreen';
+import { outputBindGroup } from './passes/outputBindGroup';
+import { outputGroupLayout } from './passes/outputGroupLayout';
+import { encodeFullscreen } from './passes/encodeFullscreen';
 import {
     accumulatePipeline,
     anchorPipeline,
     chromaPipelines,
     compositePipeline,
+    histogramCountPipeline,
     localContrastPipelines,
     outputPipeline,
     resolvePipeline,
 } from './pipelines';
+import type { createHistogramReadback } from './histogramReadback';
 import type { createSceneMeshes } from './sceneMeshes';
 import type { createTextures } from './textures';
 import { viewTargets } from './viewTargets';
@@ -51,8 +55,9 @@ import { viewTargets } from './viewTargets';
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
  * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here). A frame
  * draws each of `frameViews` through `encodeFrame` (the screen's, then local contrast's base view), then
- * `encodeFullscreen`'s blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the
- * coverage fill always) and the output pass.
+ * `encodeFullscreen`'s tail: the blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the
+ * coverage fill always) and the output pass. Each tick then lets `readback` recount the drawn screen, at its
+ * own cadence.
  */
 export function startFrameLoop(
     { device, context, format, canvas }: GpuContext,
@@ -60,18 +65,18 @@ export function startFrameLoop(
     state: OverlayState,
     textures: ReturnType<typeof createTextures>,
     meshes: ReturnType<typeof createSceneMeshes>,
+    readback: ReturnType<typeof createHistogramReadback>,
 ): () => void {
     const accumulate = accumulatePipeline(device, GROUP_TARGET);
     const composite = compositePipeline(device);
     const resolve = resolvePipeline(device);
-    const output = outputPipeline(device, format);
+    const outputLayout = outputGroupLayout(device);
+    const output = outputPipeline(device, format, outputLayout);
+    const countPipeline = histogramCountPipeline(device, outputLayout);
+    const count = createHistogramCount(device, countPipeline, readback.bins);
     const blurs = localContrastPipelines(device);
-    const uniform = (size: number, label: string) =>
-        device.createBuffer({
-            label,
-            size,
-            usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
-        });
+    const usage = GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST;
+    const uniform = (size: number, label: string) => device.createBuffer({ label, size, usage });
     /** `buffer`, or a larger one (doubling) when `records` records at the dynamic-offset stride do not fit. */
     const fit = (buffer: GPUBuffer, records: number): GPUBuffer => {
         if (records * RECORD_STRIDE_BYTES <= buffer.size) return buffer;
@@ -83,10 +88,7 @@ export function startFrameLoop(
     const sampler = device.createSampler(BLUR_SAMPLER);
     const anchors = createAnchorPass(device, anchorPipeline(device), displayBuffer);
     // Per view, in frameViews order: its view row and frame group, and its targets.
-    const viewBuffers = [
-        uniform(VIEW_BYTES, 'screen-view-row'),
-        uniform(VIEW_BYTES, 'base-view-row'),
-    ];
+    const viewBuffers = ['screen', 'base'].map((v) => uniform(VIEW_BYTES, `${v}-view-row`));
     const frameGroups = viewBuffers.map((viewBuffer) =>
         device.createBindGroup({
             label: 'accumulate-frame-group',
@@ -149,7 +151,7 @@ export function startFrameLoop(
             fillBlur.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), sized[0]),
         ];
         if (rebuilt.some(Boolean)) outputGroup = null;
-        outputGroup ??= outputBindGroup(device, output, displayBuffer, sized[0], sampler, {
+        outputGroup ??= outputBindGroup(device, outputLayout, displayBuffer, sized[0], sampler, {
             contrast: { row: contrastBuffer, target: blur[1].target },
             chroma: chromaBlur,
             fill: fillBlur,
@@ -183,6 +185,7 @@ export function startFrameLoop(
             const packed = packDisplay(
                 display,
                 state.opacity,
+                state.inspect,
                 sources.map((source, k) => ({
                     anchor: viewAnchor(m, gpuMeshes[k].anchor),
                     filter: source.coadd.filter,
@@ -224,6 +227,7 @@ export function startFrameLoop(
             final,
         ]);
         device.queue.submit([encoder.finish()]);
+        readback.markDrawn();
         state.dirty = false;
         drawn = signature;
     }
@@ -232,6 +236,9 @@ export function startFrameLoop(
     const tick = () => {
         frame = requestAnimationFrame(tick);
         draw();
+        const group = outputGroup;
+        const { width, height } = sized[0].display;
+        if (group) readback.poll(performance.now(), (e) => count.encode(e, group, [width, height]));
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);

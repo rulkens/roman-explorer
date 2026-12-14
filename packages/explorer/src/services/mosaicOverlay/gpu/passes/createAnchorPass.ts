@@ -1,5 +1,9 @@
-import type { FullscreenPass } from '../@types/FullscreenPass';
-import { ANCHOR_BUFFER_BYTES, ANCHOR_TARGET, ANCHOR_TARGET_SIZE } from '../mosaicOverlay.constants';
+import type { FullscreenPass } from '../../@types/FullscreenPass';
+import {
+    ANCHOR_BUFFER_BYTES,
+    ANCHOR_TARGET,
+    ANCHOR_TARGET_SIZE,
+} from '../../mosaicOverlay.constants';
 
 /**
  * The anchor target every view's resolve binds, and `passOver(records)`, the anchor pass over packDisplay's anchors,

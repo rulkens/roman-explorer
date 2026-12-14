@@ -1,6 +1,6 @@
 .root {
-    composes: root from '../common/Panel/Panel.module.css';
-    composes: passive from '../shared/floating.module.css';
+    composes: root from '../../common/Panel/Panel.module.css';
+    composes: passive from '../../shared/floating.module.css';
 }
 
 .ramp {

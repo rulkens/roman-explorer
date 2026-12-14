@@ -7,8 +7,9 @@ import {
     SOFTNESS_TARGET,
     WEAKEST_SNR_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
+import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import { CLIP_INSPECT_OFF } from '../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import type { CheckPipelines } from '../../@types/CheckPipelines';
 import type { ResolveCase } from '../../@types/ResolveCase';
 import { CHECK_OPACITY, CHECK_TARGET_PX } from '../../gpuCheck.constants';
@@ -23,7 +24,7 @@ import { readTexture } from './readTexture';
  */
 export async function resolveTexel(
     device: GPUDevice,
-    { resolve, output, format }: CheckPipelines,
+    { resolve, output, outputLayout, format }: CheckPipelines,
     { summed, softness, display: shown }: Pick<ResolveCase, 'summed' | 'softness' | 'display'>,
 ): Promise<ArrayBuffer> {
     const encoder = device.createCommandEncoder();
@@ -75,7 +76,7 @@ export async function resolveTexel(
     );
     const displayRow = gpuBuffer(
         device,
-        packDisplay(shown, CHECK_OPACITY, []).display,
+        packDisplay(shown, CHECK_OPACITY, CLIP_INSPECT_OFF, []).display,
         GPUBufferUsage.UNIFORM,
         'gpucheck-display-row',
     );
@@ -94,7 +95,14 @@ export async function resolveTexel(
         ],
     });
     encodeFullscreen(encoder, [{ pipeline: resolve, group, target: resolved }]);
-    outputOnto(device, encoder, output, displayRow, { display: resolved, luminance: lum }, target);
+    outputOnto(
+        device,
+        encoder,
+        { output, outputLayout },
+        displayRow,
+        { display: resolved, luminance: lum },
+        target,
+    );
     device.queue.submit([encoder.finish()]);
     return readTexture(device, target);
 }
