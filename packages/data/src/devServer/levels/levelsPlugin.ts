@@ -81,8 +81,8 @@ function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
  * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: a
  * manifest request for a cold coadd, or a chunk request for a level a partial set lacks, answers
  * 202 at once and the client polls, so neither a slow build nor a client that hangs up ever
- * holds or cancels it. A failed build answers the next such request 500 with its reason, once;
- * the request after that builds again.
+ * holds or cancels it. A failed build answers each path that asks next 500 with its reason, once
+ * (a coadd has several chunk pollers); that path asking again builds again.
  */
 function levelsMiddleware(
     root: string,
@@ -91,8 +91,9 @@ function levelsMiddleware(
 ): Connect.NextHandleFunction {
     const store = createLevelStore(root);
     const board = createBuildBoard();
-    // Failures already answered 500: delivery bookkeeping, so the route keeps it, not the board.
-    const answered = new Set<string>();
+    // Per coadd, the paths its failure has been answered 500 on: delivery bookkeeping, so the
+    // route keeps it, not the board.
+    const answered = new Map<string, Set<string>>();
     // A 500 body or a log line names the cache folder, never its absolute path.
     const reasonOf = (error: unknown) =>
         (error instanceof Error ? error.message : String(error)).replaceAll(root, CACHE_LABEL);
@@ -134,12 +135,13 @@ function levelsMiddleware(
     }
     const queue = createBuildQueue(build, BUILD_LIMIT);
 
-    /** 202 and a background build, unless the board holds a failure not yet answered: that goes out 500, once. */
-    function coldBuild(coadd: CoaddRef, req: IncomingMessage, res: ServerResponse) {
+    /** 202 and a background build, unless the board holds a failure not yet answered on `path`: that goes out 500, once. */
+    function coldBuild(coadd: CoaddRef, path: string, req: IncomingMessage, res: ServerResponse) {
         const { fileSetName } = coadd;
         const known = board.get(fileSetName);
-        if (known?.phase === 'failed' && !answered.has(fileSetName)) {
-            answered.add(fileSetName);
+        const told = answered.get(fileSetName) ?? new Set<string>();
+        if (known?.phase === 'failed' && !told.has(path)) {
+            answered.set(fileSetName, told.add(path));
             return send(req, res, 500, 'text/plain', known.reason ?? '');
         }
         answered.delete(fileSetName);
@@ -149,7 +151,12 @@ function levelsMiddleware(
         return send(req, res, 202, 'text/plain', '');
     }
 
-    async function answer(route: LevelRoute, req: IncomingMessage, res: ServerResponse) {
+    async function answer(
+        route: LevelRoute,
+        path: string,
+        req: IncomingMessage,
+        res: ServerResponse,
+    ) {
         // A HEAD would open a stream that never ends.
         if (route.kind === 'progress')
             return req.method === 'GET'
@@ -161,13 +168,13 @@ function levelsMiddleware(
             const manifest = await store.readManifest(fileSetName);
             // A partial manifest answers too, so a big selection never starts a build.
             if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
-            return coldBuild(route.coadd, req, res);
+            return coldBuild(route.coadd, path, req, res);
         }
         if (!(await store.readManifest(fileSetName))) return send(req, res, 404, 'text/plain', '');
         if (route.kind === 'edges') return sendStored(res, await store.readEdges(fileSetName));
         // A level a partial set lacks is wanted by a small selection: build the whole pyramid.
         if (!(await store.hasLevel(fileSetName, route.key.level)))
-            return coldBuild(route.coadd, req, res);
+            return coldBuild(route.coadd, path, req, res);
         return sendStored(res, await store.readChunk(route.key));
     }
 
@@ -177,7 +184,7 @@ function levelsMiddleware(
         if (!ours || (req.method !== 'GET' && req.method !== 'HEAD')) return next();
         const route = parseLevelRoute(pathname);
         if (!route) return void send(req, res, 400, 'text/plain', 'not a levels path');
-        answer(route, req, res)
+        answer(route, pathname, req, res)
             // Once headers are out a 500 cannot follow; a failing 500 itself just drops the socket.
             .catch((error) =>
                 res.headersSent

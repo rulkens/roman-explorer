@@ -233,3 +233,29 @@ test('a failed build answers 500 once, then the next request builds again', asyn
     expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
     await builtManifest(origin);
 });
+
+test('a failed build answers every waiting chunk 500, and only a repeated request builds again', async () => {
+    let builds = 0;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    // Held until every poller has its 202, so the failure lands while all four wait.
+    const broken: RangeReader = {
+        size: async () => (builds++, await gate, Promise.reject(new Error('S3 is down'))),
+        read: async () => new Uint8Array(),
+    };
+    const { root, origin } = await serveLevels(broken);
+    await writePreview(root);
+    // The chunk route's pollers on one coadd: four pieces of the levels the preview lacks.
+    const paths = ['0/0_0', '0/1_0', '1/0_0', '2/0_0'].map((p) => `${origin}${base}/${p}`);
+    for (const path of paths) expect((await fetch(path)).status).toBe(202);
+    release();
+
+    let first: Response | undefined;
+    await until(async () => (first = await fetch(paths[0])).status !== 202);
+    expect(first!.status).toBe(500);
+    for (const path of paths.slice(1)) expect((await fetch(path)).status).toBe(500);
+    expect(builds).toBe(1);
+
+    expect((await fetch(paths[0])).status).toBe(202);
+    await until(async () => builds === 2);
+});
