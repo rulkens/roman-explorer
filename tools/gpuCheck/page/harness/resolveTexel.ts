@@ -5,6 +5,7 @@ import {
     DISPLAY_TARGET,
     LUMINANCE_TARGET,
     SOFTNESS_TARGET,
+    WEAKEST_SNR_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
@@ -13,7 +14,7 @@ import type { ResolveCase } from '../../@types/ResolveCase';
 import { CHECK_TARGET_PX } from '../../gpuCheck.constants';
 import { clearedTexture } from './clearedTexture';
 import { gpuBuffer } from './gpuBuffer';
-import { outputOnto } from './outputOnto';
+import { outputOnto } from './output/outputOnto';
 import { readTexture } from './readTexture';
 
 /**
@@ -33,7 +34,7 @@ export async function resolveTexel(
         b: 0,
         a: 0,
     });
-    // No luminance sample (g 0): the colour stands alone.
+    // No luminance sample (g 0): the colour stands alone; no saturation (a 0).
     const lum = clearedTexture(encoder, device, LUMINANCE_TARGET.format, {
         r: 0,
         g: 0,
@@ -53,6 +54,7 @@ export async function resolveTexel(
         format: ANCHOR_TARGET.format,
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
+    const weakest = sized(WEAKEST_SNR_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
     const displayRow = gpuBuffer(device, packDisplay(shown, []).display, GPUBufferUsage.UNIFORM);
     const group = device.createBindGroup({
         layout: resolve.getBindGroupLayout(0),
@@ -63,10 +65,12 @@ export async function resolveTexel(
             { binding: 3, resource: lum.createView() },
             // Never drawn: these cases draw no balance, and balanceOn 0 leaves it unread.
             { binding: 4, resource: anchors.createView() },
+            // Never read into the colour: these cases draw chroma fade 0.
+            { binding: 5, resource: weakest.createView() },
         ],
     });
     encodeFullscreen(encoder, [{ pipeline: resolve, group, target: resolved }]);
-    outputOnto(device, encoder, output, displayRow, resolved, target);
+    outputOnto(device, encoder, output, displayRow, { display: resolved, luminance: lum }, target);
     device.queue.submit([encoder.finish()]);
     return readTexture(device, target);
 }

@@ -1,5 +1,5 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 
 /**
  * One finishCheck case: a composite colour run through the real resolve and its finishing steps.

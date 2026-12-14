@@ -1,5 +1,5 @@
 import { call, fork, put, select } from 'redux-saga/effects';
-import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../@types/mosaic/display/MosaicDisplay';
 import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { MosaicPlan } from '../../../@types/mosaic/MosaicPlan';

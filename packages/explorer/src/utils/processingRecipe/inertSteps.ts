@@ -1,6 +1,6 @@
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
-import { COLOUR_MAP_DRAWS } from '../../processingRecipes/steps/colourStep.constants';
+import { COLOUR_MAP_DRAWS } from '../../processingRecipes/steps/colour/colourStep.constants';
 import { stepOf } from './steps/stepOf';
 
 /** The steps the colour step makes inert, drawn as COLOUR_MAP_DRAWS says and hidden in the editor. */

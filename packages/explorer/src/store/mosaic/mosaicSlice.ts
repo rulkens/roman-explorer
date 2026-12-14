@@ -1,12 +1,14 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
+import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
+import type { BackgroundPlane } from '../../@types/mosaic/BackgroundPlane';
 import type { MeasuredPools } from '../../@types/mosaic/MeasuredPools';
 import type { MosaicProgress } from '../../@types/mosaic/MosaicProgress';
 import type { GpuStatus } from '../../@types/overlay/GpuStatus';
 import type { MosaicState } from '../../@types/store/MosaicState';
 import { MOSAIC_INITIAL_STATE } from './mosaic.constants';
 
-// An empty or capped plan restarts progress and offsets; its pools are measureBatchSaga's to empty, their one writer.
+// An empty or capped plan restarts progress, offsets and planes; its pools are measureBatchSaga's to empty, their one writer.
 function selectionReset(
     { stats, sigmas, gpu }: MosaicState,
     status: MosaicState['status'],
@@ -38,6 +40,9 @@ export const mosaicSlice = createSlice({
         },
         offsetsMeasured(state, action: PayloadAction<Record<string, number>>) {
             state.offsets = action.payload;
+        },
+        planesMeasured(state, action: PayloadAction<Record<FilterId, BackgroundPlane>>) {
+            state.planes = action.payload;
         },
         gpuStatusChanged(state, action: PayloadAction<GpuStatus>) {
             state.gpu = action.payload;

@@ -6,6 +6,7 @@ import {
     GROUP_TARGET,
     LUMINANCE_TARGET,
     SOFTNESS_TARGET,
+    WEAKEST_SNR_TARGET,
 } from '../mosaicOverlay.constants';
 
 /** One view's targets at `size` (device px) and the composite and resolve groups over them, the resolve's reading the
@@ -18,11 +19,12 @@ export function viewTargets(
     anchors: GPUTexture,
     size: Vec2,
 ): SizedTargets {
-    const [members, sums, softnesses, luminance, display] = [
+    const [members, sums, softnesses, luminance, weakest, display] = [
         GROUP_TARGET,
         COMPOSITE_TARGET,
         SOFTNESS_TARGET,
         LUMINANCE_TARGET,
+        WEAKEST_SNR_TARGET,
         DISPLAY_TARGET,
     ].map(({ format }) =>
         device.createTexture({
@@ -46,7 +48,17 @@ export function viewTargets(
             { binding: 2, resource: softnesses.createView() },
             { binding: 3, resource: luminance.createView() },
             { binding: 4, resource: anchors.createView() },
+            { binding: 5, resource: weakest.createView() },
         ],
     });
-    return { members, sums, softnesses, luminance, display, compositeGroup, resolveGroup };
+    return {
+        members,
+        sums,
+        softnesses,
+        luminance,
+        weakest,
+        display,
+        compositeGroup,
+        resolveGroup,
+    };
 }

@@ -149,6 +149,7 @@ async function finestRequested(n: number) {
         height: 1,
         gutter: 0,
         bits: new Uint16Array(1),
+        mask: new Uint8Array(1),
     }));
     await select();
     for (let i = 0; i < 50; i++) await tick();
@@ -170,14 +171,26 @@ test('16 skycells stream from level 0, 17 from level 3; 257 cap', async () => {
 });
 
 test('a render edit or colour pick calls setDisplay and fetches nothing', async () => {
-    const { channel, task, overlay, levelSource, select, putProcessingRecipe } = start(cellsOf(2));
+    // Two filters: one colour group always balances to white, so only a pair shows a pick in the weights.
+    const { channel, task, overlay, levelSource, select, putProcessingRecipe, state } = start(
+        cellsOf(2, ['F129', 'F158']),
+    );
+    // A group with no measured layer weighs 0, so the pick shows in the weights only once the filters are measured.
+    const measured = { min: 0, max: 2, counts: [1, 1] };
+    state.mosaic = { ...state.mosaic, stats: { F106: measured, F129: measured, F158: measured } };
     await select();
     const manifests = vi.mocked(levelSource.manifest).mock.calls.length;
     vi.mocked(overlay.setScene).mockClear();
     vi.mocked(overlay.setDisplay).mockClear();
 
     channel.put(stepPatched({ kind: 'stretch', patch: { black: 0.1 } }));
-    putProcessingRecipe(mixChanged([{ filter: 'F129', color: [1, 0, 1] }]));
+    putProcessingRecipe(
+        mixChanged([
+            { filter: 'F106' },
+            { filter: 'F129', color: [1, 0, 1] },
+            { filter: 'F158', color: [1, 0, 0] },
+        ]),
+    );
     await tick();
 
     expect(overlay.setDisplay).toHaveBeenCalledTimes(2);

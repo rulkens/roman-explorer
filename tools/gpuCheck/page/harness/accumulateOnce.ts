@@ -1,17 +1,21 @@
 import { createTextures } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/textures';
-import { RECORD_STRIDE_BYTES } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import {
+    LUMINANCE_TARGET,
+    RECORD_STRIDE_BYTES,
+} from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { packView } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
 import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import type { AccumulateCase } from '../../@types/AccumulateCase';
 import { CHECK_VIEW } from '../../gpuCheck.constants';
-import { checkQuad } from './checkQuad';
+import { checkQuad } from './quad/checkQuad';
 import { gpuBuffer } from './gpuBuffer';
 import { memberBindGroup } from './memberBindGroup';
 
 /**
  * Runs in the page: the real accumulate shader draws each member as one quad over `target` (CHECK_TARGET_PX square,
- * cleared first), its layer record at the dynamic-offset stride, as the frame loop draws a group's sources.
+ * cleared first), its layer record at the dynamic-offset stride, as the frame loop draws a group's sources. The
+ * luminance output goes to a scratch texture no case reads.
  */
 export function accumulateOnce(
     device: GPUDevice,
@@ -36,15 +40,18 @@ export function accumulateOnce(
     });
     const records = gpuBuffer(device, layers, GPUBufferUsage.UNIFORM);
     const encoder = device.createCommandEncoder();
+    const luminance = device.createTexture({
+        size: [target.width, target.height],
+        format: LUMINANCE_TARGET.format,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT,
+    });
     const pass = encoder.beginRenderPass({
-        colorAttachments: [
-            {
-                view: target.createView(),
-                loadOp: 'clear',
-                storeOp: 'store',
-                clearValue: [0, 0, 0, 0],
-            },
-        ],
+        colorAttachments: [target, luminance].map((t) => ({
+            view: t.createView(),
+            loadOp: 'clear',
+            storeOp: 'store',
+            clearValue: [0, 0, 0, 0],
+        })),
     });
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, frame);
@@ -60,4 +67,5 @@ export function accumulateOnce(
     });
     pass.end();
     device.queue.submit([encoder.finish()]);
+    luminance.destroy();
 }

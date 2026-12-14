@@ -45,6 +45,11 @@
             "mode": "lupton"
         },
         {
+            "kind": "chroma",
+            "radius": 1.5,
+            "fade": 0
+        },
+        {
             "kind": "display",
             "gain": 1,
             "opacity": 0.8

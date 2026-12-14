@@ -21,6 +21,10 @@ export type FieldSpec =
           showWhen?: { key: string; equals: string };
           /** A tip on the field while it is disabled: why it does nothing, and what draws instead. */
           disabledNote?: string;
+          /** A trim's identity: the slider shows a signed value and a tick here, and a double-click returns to it. */
+          neutral?: number;
+          /** A tip on the slider while it is enabled: its unit and range. */
+          hint?: string;
       }
     | {
           type: 'choice';
@@ -30,8 +34,9 @@ export type FieldSpec =
           options: { value: string; label: string; hint?: string }[];
           /** The editor offers only the filters in the area's mix. */
           mixedOnly?: boolean;
-          /** A tip on the closed control while its value is not among those offered: why it draws nothing. */
-          unlistedNote?: (value: string) => string;
+          /** A tip on the closed control while its value is not among those offered (`offered`, the option values
+           * shown: for a `mixedOnly` choice, the mixed filters): what draws instead. */
+          unlistedNote?: (value: string, offered: string[]) => string;
       }
     | {
           type: 'filterNumbers';

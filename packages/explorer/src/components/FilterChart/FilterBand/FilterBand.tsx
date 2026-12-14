@@ -37,7 +37,7 @@ export type FilterBandProps = {
     readonly pick: MixPick;
     /** What the image draws this filter as; absent when it draws nothing or the caller does not know. */
     readonly colour?: Vec3;
-    /** The filter takes no colour (the luminance filter, or any under a colour map): its menu offers Auto and Off only. */
+    /** The filter takes no colour (any under a colour map): its menu offers Auto and Off only. */
     readonly noHue: boolean;
     readonly onPick?: (pick: MixPick) => void;
 };

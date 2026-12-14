@@ -83,6 +83,11 @@
             "mode": "screen"
         },
         {
+            "kind": "chroma",
+            "radius": 1.5,
+            "fade": 0
+        },
+        {
             "kind": "localContrast",
             "radius": 8,
             "compress": 0.5,

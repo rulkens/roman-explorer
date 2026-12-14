@@ -1,28 +1,34 @@
 import type { BuildStage } from '@roman-explorer/data/@types/levels/build/BuildStage';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
 import type { StepDef } from '../@types/processingRecipe/StepDef';
-import { BACKGROUND_STEP } from './steps/backgroundStep.constants';
-import { BALANCE_STEP } from './steps/balanceStep.constants';
-import { COLOUR_STEP } from './steps/colourStep.constants';
-import { COMBINE_STEP } from './steps/combineStep.constants';
-import { DISPLAY_STEP } from './steps/displayStep.constants';
-import { FADE_STEP } from './steps/fadeStep.constants';
-import { LOCAL_CONTRAST_STEP } from './steps/localContrastStep.constants';
-import { LUMINANCE_STEP } from './steps/luminanceStep.constants';
-import { NORMALISE_STEP } from './steps/normaliseStep.constants';
-import { SATURATION_STEP } from './steps/saturationStep.constants';
-import { STRETCH_STEP } from './steps/stretchStep.constants';
-import { TONE_STEP } from './steps/toneStep.constants';
+import { BACKGROUND_STEP } from './steps/input/backgroundStep.constants';
+import { BALANCE_STEP } from './steps/colour/balanceStep.constants';
+import { CHROMA_STEP } from './steps/colour/chromaStep.constants';
+import { COLOUR_STEP } from './steps/colour/colourStep.constants';
+import { COMBINE_STEP } from './steps/colour/combineStep.constants';
+import { DISPLAY_STEP } from './steps/finish/displayStep.constants';
+import { FADE_STEP } from './steps/input/fadeStep.constants';
+import { GRADIENT_STEP } from './steps/input/gradientStep.constants';
+import { LOCAL_CONTRAST_STEP } from './steps/finish/localContrastStep.constants';
+import { LOOK_STEP } from './steps/finish/lookStep.constants';
+import { LUMINANCE_STEP } from './steps/colour/luminanceStep.constants';
+import { NORMALISE_STEP } from './steps/input/normaliseStep.constants';
+import { SATURATION_STEP } from './steps/finish/saturationStep.constants';
+import { STRETCH_STEP } from './steps/input/stretchStep.constants';
+import { TONE_STEP } from './steps/finish/toneStep.constants';
 
 /** One entry per step kind, keyed in step order: STEP_KINDS reads the key order. */
 export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
+    look: LOOK_STEP,
     background: BACKGROUND_STEP,
+    gradient: GRADIENT_STEP,
     normalise: NORMALISE_STEP,
     fade: FADE_STEP,
     stretch: STRETCH_STEP,
     colour: COLOUR_STEP,
     combine: COMBINE_STEP,
     luminance: LUMINANCE_STEP,
+    chroma: CHROMA_STEP,
     balance: BALANCE_STEP,
     localContrast: LOCAL_CONTRAST_STEP,
     tone: TONE_STEP,

@@ -5,7 +5,7 @@
  * to the r16float target the resolve reads.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import {
     CHECK_OUTPUT_FORMAT,

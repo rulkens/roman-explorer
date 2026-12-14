@@ -22,9 +22,19 @@ describe('parseProcessingRecipe', () => {
         for (const preset of PRESET_PROCESSING_RECIPES) {
             const out = parseProcessingRecipe(preset);
             expect(Array.isArray(out)).toBe(false);
-            // Every listed step survives as the file wrote it, on: nothing filled in from a registry default.
+            // Every listed step survives as the file wrote it, on; the one step filled in is the look, neutral.
             const listed = (preset as ProcessingRecipe).steps;
-            const on = (out as ProcessingRecipe).steps.filter((s) => s.enabled);
+            const [look, ...on] = (out as ProcessingRecipe).steps.filter((s) => s.enabled);
+            expect(look).toEqual({
+                kind: 'look',
+                enabled: true,
+                brightness: 0,
+                contrast: 0,
+                colour: 0,
+                background: 0,
+                stars: 0,
+                nebula: 0,
+            });
             expect(on).toEqual(listed.map((s) => ({ ...s, enabled: true })));
             expect(mixOf(out)).toEqual((preset as ProcessingRecipe).mix);
         }
@@ -135,8 +145,13 @@ describe('parseProcessingRecipe', () => {
         const out = parseProcessingRecipe(
             file([{ kind: 'stretch' }, { kind: 'fade' }]),
         ) as ProcessingRecipe;
-        expect(out.steps.map((s) => s.kind).slice(1, 4)).toEqual(['normalise', 'fade', 'stretch']);
-        expect(out.steps[2]).toEqual({ kind: 'fade', k: 2, enabled: true });
+        const at = out.steps.findIndex((s) => s.kind === 'normalise');
+        expect(out.steps.map((s) => s.kind).slice(at, at + 3)).toEqual([
+            'normalise',
+            'fade',
+            'stretch',
+        ]);
+        expect(out.steps[at + 1]).toEqual({ kind: 'fade', k: 2, enabled: true });
     });
 
     it('localContrast and balance parse; an old processing recipe parses unchanged', () => {

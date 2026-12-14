@@ -1,5 +1,6 @@
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { OverlayView } from '../../packages/explorer/src/@types/overlay/OverlayView';
 import type { OverlayDraw } from '../../packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw';
 import type { ResolveCase } from './@types/ResolveCase';
@@ -16,6 +17,11 @@ export const PAGE_CHECKS = [
     'frame/finishCheck',
     'frame/contrastCheck',
     'frame/balanceCheck',
+    'frame/chromaCheck',
+    'accumulate/backgroundCheck',
+    'accumulate/saturationCheck',
+    'accumulate/satSeamCheck',
+    'cost/frameCostCheck',
 ];
 
 /** A row-major 2x2 chunk core: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
@@ -46,15 +52,40 @@ export const CHECK_VIEW: OverlayView = {
 export const CHECK_DRAW: OverlayDraw = {
     anchor: [1, 0, 0],
     filter: 'F158',
-    fileSetName: 'check',
+    background: [0, 0, 0],
     level: 0,
 };
+/** A constant 1.0 core in its NaN gutter (sky 0, spread 1) under a tilted background (constant, d/du, d/dv): at
+ * CHECK_TEXEL's uv 0.375 the background is 0.2 + 0.4·(−0.125) − 0.2·(−0.125) = 0.175, so n = 0.825. */
+export const BACKGROUND_CORE = [
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+    1,
+    1,
+    NaN,
+    NaN,
+    1,
+    1,
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+];
+export const BACKGROUND_PLANE: Vec3 = [0.2, 0.4, -0.2];
+export const BACKGROUND_EXPECTED = 0.825;
+/** The file set the check's chunks are uploaded under (their texture cache key). */
+export const CHECK_FILE_SET_NAME = 'check';
 /** One filter in one group, weight white; the accumulate pass writes its normalised sample unstretched. */
 export const CHECK_DISPLAY: MosaicDisplay = {
     layers: [
         {
             filter: 'F158',
             group: 0,
+            luminance: 0,
             sky: 0,
             spread: 1,
             gain: 1,
@@ -67,6 +98,7 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     combine: 'lupton',
     colormap: null,
     offsets: {},
+    planes: {},
     fade: null,
     gain: 1,
     opacity: 1,
@@ -74,6 +106,7 @@ export const CHECK_DISPLAY: MosaicDisplay = {
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
     localContrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
+    chroma: { radius: 0, fade: 0 },
     balance: null,
 };
 

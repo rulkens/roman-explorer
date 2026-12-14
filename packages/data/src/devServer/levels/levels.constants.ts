@@ -33,6 +33,8 @@ export const PROGRAM_PATTERN = /^\d{1,6}$/;
 export const FILE_SET_PATTERN = /^r(\d{5})_[a-z]_v\d+_\w+_f\d{3}$/;
 export const LEVEL_PATTERN = /^\d$/;
 export const CHUNK_SEGMENT_PATTERN = /^(\d{1,3})_(\d{1,3})$/;
+/** `<level>/<cx>_<cy>.mask` asks for that chunk's mask (MASK_EXTENSION on disk). */
+export const MASK_SEGMENT_SUFFIX = '.mask';
 
 /**
  * `GET /levels/progress?coadds=<fileSetName>,…` streams server-sent `build` events, each one

@@ -10,3 +10,16 @@ export const OPPOSITE_SIDE: Record<EdgeSide, EdgeSide> = {
     yLow: 'yHigh',
     yHigh: 'yLow',
 };
+/** A filter's plane starts from the bins under its pooled p50 plus this many level-0 σ: stars and nebulae stay out. */
+export const PLANE_START_SIGMAS = 3;
+/** Rounds of fit-then-clip; each refits on the bins the last one kept. */
+export const PLANE_ROUNDS = 3;
+/** The clip, in MADs of the residuals about the plane: bright sources sit above it, so the high side is tighter. */
+export const PLANE_CLIP_HIGH = 2.5;
+export const PLANE_CLIP_LOW = 4;
+/** A plane has three coefficients: fewer kept bins, or bins on one line, fit none. */
+export const PLANE_MIN_SAMPLES = 3;
+/** The plane's ξ, η unit: arcmin per radian. */
+export const ARCMIN_PER_RAD = (180 * 60) / Math.PI;
+/** Bins whose (ξ, η) spread has a determinant under this share of its squared trace lie on one line. */
+export const PLANE_COLLINEAR = 1e-9;

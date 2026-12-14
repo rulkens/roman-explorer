@@ -1,4 +1,4 @@
-import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../@types/mosaic/display/MosaicDisplay';
 import type { OverlayDraw } from '../@types/OverlayDraw';
 import type { PackedDisplay } from '../@types/PackedDisplay';
 import {
@@ -7,13 +7,12 @@ import {
     COMBINE_CODES,
     CURVE_CODES,
     DISPLAY_BYTES,
-    LUMINANCE_GROUP_CODE,
     RECORD_STRIDE_FLOATS,
-    MIN_FILTER_GAIN,
     MIN_SPREAD,
     MIN_STRETCH_SPAN,
     SOFTEN_CODES,
 } from '../mosaicOverlay.constants';
+import { MIN_FILTER_GAIN } from '../../../utils/display/display.constants';
 
 /**
  * The display row every pass but the blur binds, one Layer record per draw and one Group record (its weight) per colour group,
@@ -45,20 +44,21 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     const { compress, knee, detail } = display.localContrast;
     row.set([compress, knee, detail], 30);
     row[29] = display.balance ? 1 : 0;
+    row[33] = display.chroma.fade;
 
     const layers = new Float32Array(draws.length * RECORD_STRIDE_FLOATS);
-    draws.forEach(({ anchor, filter, fileSetName, level }, k) => {
+    draws.forEach(({ anchor, filter, background, level }, k) => {
         const layer = display.layers.find((l) => l.filter === filter);
         if (!layer) return;
         const spread = Math.max(layer.spread, MIN_SPREAD);
         layers.set(
             [
                 ...anchor,
-                display.offsets[fileSetName] ?? 0,
+                layer.luminance,
+                ...background,
                 layer.sky,
                 spread,
                 Math.max(layer.gain, MIN_FILTER_GAIN),
-                0,
                 (layer.sigmas[0] ?? NaN) / spread,
                 (layer.sigmas[level] ?? NaN) / spread,
             ],
@@ -70,13 +70,12 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     const balance = display.balance ?? [];
     const anchors = new Float32Array(balance.length * ANCHOR_RECORD_FLOATS);
     const anchorGroups = new Int32Array(anchors.buffer);
-    balance.forEach(({ group, p50, low, spread, sigma }, k) => {
+    balance.forEach(({ group, luminance, p50, low, spread, sigma }, k) => {
         const at = k * ANCHOR_RECORD_FLOATS;
-        const luminance = group === 'luminance';
         const clamped = Math.max(spread, MIN_SPREAD);
-        anchors.set(luminance ? [0, 0, 0] : display.groupWeights[group], at);
-        anchorGroups[at + 3] = luminance ? LUMINANCE_GROUP_CODE : group;
-        anchors.set([p50, low, clamped, sigma / clamped], at + 4);
+        anchors.set(display.groupWeights[group], at);
+        anchorGroups[at + 3] = group;
+        anchors.set([p50, low, clamped, sigma / clamped, luminance], at + 4);
     });
     return { display: row, layers, groups, anchors };
 }

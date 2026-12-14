@@ -95,16 +95,19 @@ describe('processingRecipe slice', () => {
         expect([chosen.disk, chosen.diskReason]).toEqual(['unknown', null]);
     });
 
-    it("a band pick marks the processing recipe modified; Auto back to the source's state does not", () => {
-        // Abell 3128 holds F146 uncoloured (its luminance filter).
+    it("a band pick marks the processing recipe modified; picking the preset's colour back does not", () => {
+        // Abell 3128 colours F146 green (C8).
         const abell = reducer(undefined, processingRecipeChosen('nasa-abell-3128'));
         const red = reducer(
             abell,
             mixChanged(mixAfterPick(abell.current.mix!, [], 'F146', [1, 0, 0])),
         );
         expect(modified(red)).toBe(true);
-        const auto = reducer(red, mixChanged(mixAfterPick(red.current.mix!, [], 'F146', 'auto')));
-        expect(modified(auto)).toBe(false);
+        const back = reducer(
+            red,
+            mixChanged(mixAfterPick(red.current.mix!, [], 'F146', [0, 1, 0])),
+        );
+        expect(modified(back)).toBe(false);
     });
 
     it("a pick on the area's default mix marks the processing recipe modified; Auto again does not", () => {

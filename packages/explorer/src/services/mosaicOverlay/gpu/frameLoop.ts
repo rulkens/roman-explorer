@@ -1,24 +1,29 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { GpuContext } from '../../../@types/overlay/GpuContext';
 import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
-import { contrastFrame } from '../../../utils/display/contrastFrame';
-import { devicePx } from '../../../utils/display/devicePx';
+import { chromaFrame } from '../../../utils/display/frame/chromaFrame';
+import { contrastFrame } from '../../../utils/display/frame/contrastFrame';
+import { COVERAGE_FILL_ARCSEC } from '../../../utils/display/frame/frame.constants';
+import { devicePx } from '../../../utils/display/frame/devicePx';
 import { LOCAL_CONTRAST_IDENTITY } from '../../../utils/display/display.constants';
-import { frameViews } from '../../../utils/display/frameViews';
+import { frameViews } from '../../../utils/display/frame/frameViews';
 import type { DrawPlan } from '../@types/DrawPlan';
 import type { FullscreenPass } from '../@types/FullscreenPass';
 import type { OverlayState } from '../@types/OverlayState';
 import type { SizedTargets } from '../@types/SizedTargets';
 import {
-    LOCAL_CONTRAST_BYTES,
-    LOCAL_CONTRAST_SAMPLER,
+    BLUR_FRAME_BYTES,
+    BLUR_SAMPLER,
+    LOCAL_CONTRAST_TARGET,
     DISPLAY_BYTES,
     GROUP_TARGET,
     INITIAL_DRAW_CAPACITY,
     RECORD_STRIDE_BYTES,
     VIEW_BYTES,
 } from '../mosaicOverlay.constants';
-import { packContrast } from '../utils/packContrast';
+import { LOCAL_CONTRAST_WGSL } from '../shaders/overlayShaders.constants';
+import { drawBackground } from '../utils/drawBackground';
+import { packBlurFrame } from '../utils/packBlurFrame';
 import { packDisplay } from '../utils/packDisplay';
 import { packView } from '../utils/packView';
 import { planDraws } from '../utils/planDraws';
@@ -26,6 +31,7 @@ import { viewAnchor } from '../utils/viewAnchor';
 import { viewBasis } from '../utils/viewBasis';
 import { blurPasses } from './blurPasses';
 import { createAnchorPass } from './createAnchorPass';
+import { createChromaPasses } from './createChromaPasses';
 import { encodeFrame } from './encodeFrame';
 import { outputBindGroup } from './outputBindGroup';
 import { encodeFullscreen } from './encodeFullscreen';
@@ -33,6 +39,7 @@ import {
     accumulatePipeline,
     anchorPipeline,
     blurPipelines,
+    chromaPipelines,
     compositePipeline,
     outputPipeline,
     resolvePipeline,
@@ -46,7 +53,8 @@ import { viewTargets } from './viewTargets';
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
  * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here). A frame
  * draws each of `frameViews` through `encodeFrame` (the screen's, then local contrast's base view), then
- * `encodeFullscreen`'s blur of the base and the output pass.
+ * `encodeFullscreen`'s blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the
+ * coverage fill always) and the output pass.
  */
 export function startFrameLoop(
     { device, context, format, canvas }: GpuContext,
@@ -59,7 +67,7 @@ export function startFrameLoop(
     const composite = compositePipeline(device);
     const resolve = resolvePipeline(device);
     const output = outputPipeline(device, format);
-    const blurs = blurPipelines(device);
+    const blurs = blurPipelines(device, LOCAL_CONTRAST_WGSL, LOCAL_CONTRAST_TARGET.format);
     const uniform = (size: number) =>
         device.createBuffer({ size, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
     /** `buffer`, or a larger one (doubling) when `records` records at the dynamic-offset stride do not fit. */
@@ -69,8 +77,8 @@ export function startFrameLoop(
         return uniform(Math.max(records * RECORD_STRIDE_BYTES, 2 * buffer.size));
     };
     const displayBuffer = uniform(DISPLAY_BYTES);
-    const contrastBuffer = uniform(LOCAL_CONTRAST_BYTES);
-    const sampler = device.createSampler(LOCAL_CONTRAST_SAMPLER);
+    const contrastBuffer = uniform(BLUR_FRAME_BYTES);
+    const sampler = device.createSampler(BLUR_SAMPLER);
     const anchors = createAnchorPass(device, anchorPipeline(device), displayBuffer);
     // Per view, in frameViews order: its view row and frame group, and its targets.
     const viewBuffers = [uniform(VIEW_BYTES), uniform(VIEW_BYTES)];
@@ -89,6 +97,11 @@ export function startFrameLoop(
     // draws the identity it is neither redrawn nor read.
     const sized: SizedTargets[] = [sizedAt([1, 1]), sizedAt([1, 1])];
     let blur = blurPasses(device, blurs, contrastBuffer, sized[1].display);
+    // The colour noise blur and the coverage fill run the same passes at their own radii (spec C17).
+    const chromaStages = chromaPipelines(device);
+    const [chromaBlur, fillBlur] = [0, 1].map(() =>
+        createChromaPasses(device, chromaStages, sized[0]),
+    );
     let outputGroup: GPUBindGroup | null = null;
     let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES);
     let groupBuffer = uniform(RECORD_STRIDE_BYTES);
@@ -98,8 +111,8 @@ export function startFrameLoop(
     function resize(k: number, [width, height]: Vec2): void {
         const { display } = sized[k];
         if (display.width === width && display.height === height) return;
-        const { members, sums, softnesses, luminance } = sized[k];
-        [members, sums, softnesses, luminance, display].forEach((t) => t.destroy());
+        const { members, sums, softnesses, luminance, weakest } = sized[k];
+        [members, sums, softnesses, luminance, weakest, display].forEach((t) => t.destroy());
         sized[k] = sizedAt([width, height]);
         if (k === 1) {
             blur.forEach(({ target }) => target.destroy());
@@ -124,15 +137,17 @@ export function startFrameLoop(
         const contrast = display?.localContrast ?? LOCAL_CONTRAST_IDENTITY;
         const views = frameViews(view, contrast);
         views.forEach((v, k) => resize(k, devicePx(v)));
-        outputGroup ??= outputBindGroup(
-            device,
-            output,
-            displayBuffer,
-            sized[0].display,
-            contrastBuffer,
-            blur[1].target,
-            sampler,
-        );
+        const chroma = chromaFrame(view, display?.chroma.radius ?? 0);
+        const rebuilt = [
+            chromaBlur.update(chroma, sized[0]),
+            fillBlur.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), sized[0]),
+        ];
+        if (rebuilt.some(Boolean)) outputGroup = null;
+        outputGroup ??= outputBindGroup(device, output, displayBuffer, sized[0], sampler, {
+            contrast: { row: contrastBuffer, target: blur[1].target },
+            chroma: chromaBlur,
+            fill: fillBlur,
+        });
 
         // Both views share the centre and rotation (contrastFrame), so one basis and one anchor per mesh.
         const m = viewBasis(view.centre, view.rotationDeg);
@@ -140,7 +155,7 @@ export function startFrameLoop(
         device.queue.writeBuffer(
             contrastBuffer,
             0,
-            packContrast(contrastFrame(view, contrast.radius)),
+            packBlurFrame(contrastFrame(view, contrast.radius)),
         );
         const plans = views.map((v): DrawPlan =>
             display
@@ -151,23 +166,21 @@ export function startFrameLoop(
                       display.groupWeights.length,
                       textures.has,
                   )
-                : { groups: [], luminance: [] },
+                : { groups: [] },
         );
-        // Records in pass order: per view, every group's draws, then the luminance draws.
-        const counts = plans.map(
-            ({ groups, luminance }) => groups.flat().length + luminance.length,
-        );
-        const sources = plans.flatMap(({ groups, luminance }) => [...groups.flat(), ...luminance]);
+        // Records in pass order: per view, every group's draws.
+        const counts = plans.map(({ groups }) => groups.flat().length);
+        const sources = plans.flatMap(({ groups }) => groups.flat());
         const gpuMeshes = sources.map((source) => meshes.of(source));
         let anchor: FullscreenPass | null = null;
         if (display) {
             const packed = packDisplay(
                 display,
-                sources.map(({ coadd, chunk }, k) => ({
+                sources.map((source, k) => ({
                     anchor: viewAnchor(m, gpuMeshes[k].anchor),
-                    filter: coadd.filter,
-                    fileSetName: coadd.ref.fileSetName,
-                    level: chunk.key.level,
+                    filter: source.coadd.filter,
+                    background: drawBackground(display, source),
+                    level: source.chunk.key.level,
                 })),
             );
             layerBuffer = fit(layerBuffer, sources.length);
@@ -180,7 +193,7 @@ export function startFrameLoop(
 
         const drawLayout = accumulate.getBindGroupLayout(1);
         const encoder = device.createCommandEncoder();
-        plans.forEach(({ groups, luminance }, k) =>
+        plans.forEach(({ groups }, k) =>
             encodeFrame(device, encoder, {
                 anchor,
                 accumulate,
@@ -191,14 +204,18 @@ export function startFrameLoop(
                 groupBuffer,
                 firstRecord: counts.slice(0, k).reduce((sum, n) => sum + n, 0),
                 groupCounts: groups.map((group) => group.length),
-                luminanceCount: luminance.length,
                 sourceGroup: (r) => textures.bindGroup(sources[r].id, drawLayout, layerBuffer),
                 sourceMesh: (r) => gpuMeshes[r],
             }),
         );
         const target = context.getCurrentTexture();
         const final: FullscreenPass = { pipeline: output, group: outputGroup, target };
-        encodeFullscreen(encoder, views.length > 1 ? [...blur, final] : [final]);
+        encodeFullscreen(encoder, [
+            ...(views.length > 1 ? blur : []),
+            ...(chroma.sigmaPx > 0 ? chromaBlur.passes : []),
+            ...fillBlur.passes,
+            final,
+        ]);
         device.queue.submit([encoder.finish()]);
         state.dirty = false;
         drawn = signature;

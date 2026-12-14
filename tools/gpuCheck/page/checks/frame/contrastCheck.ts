@@ -4,17 +4,22 @@
  * view `contrastFrame` lays out, both drawn from one picture in screen coordinates. Read back from rgba32float.
  */
 import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/blurPasses';
 import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
-import { LOCAL_CONTRAST_SAMPLER } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import { packContrast } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packContrast';
+import {
+    CHROMA_TARGET,
+    BLUR_SAMPLER,
+    LUMINANCE_TARGET,
+} from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import { packBlurFrame } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packBlurFrame';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
-import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/contrastFrame';
+import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/frame/contrastFrame';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
+import { blankBlur } from '../../harness/output/blankBlur';
 import { checkPipelines } from '../../harness/checkPipelines';
 import { gpuBuffer } from '../../harness/gpuBuffer';
 import { readTexture } from '../../harness/readTexture';
@@ -53,7 +58,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
     const [width, height] = CONTRAST_VIEW.size;
     const [baseWidth, baseHeight] = frame.view.size;
     const [cx, cy] = [width / 2, height / 2];
-    const contrastRow = gpuBuffer(device, packContrast(frame), GPUBufferUsage.UNIFORM);
+    const contrastRow = gpuBuffer(device, packBlurFrame(frame), GPUBufferUsage.UNIFORM);
 
     /** An rgba32float texture whose texel at screen point (x, y) holds `picture(x, y)`; the base's texel centres are
      * taken to the screen through the inverse of the uv map. */
@@ -87,19 +92,31 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             packDisplay(shown, []).display,
             GPUBufferUsage.UNIFORM,
         );
+        // No chroma blurs: zero rows (σ 0) and blank targets; full coverage never reads the fill.
+        // Zero-initialised: no saturation.
+        const luminance = device.createTexture({
+            size: [width, height],
+            format: LUMINANCE_TARGET.format,
+            usage: GPUTextureUsage.TEXTURE_BINDING,
+        });
         const group = outputBindGroup(
             device,
             pipelines.output,
             displayRow,
-            screen,
-            contrastRow,
-            blur[1].target,
-            device.createSampler(LOCAL_CONTRAST_SAMPLER),
+            { display: screen, luminance },
+            device.createSampler(BLUR_SAMPLER),
+            {
+                contrast: { row: contrastRow, target: blur[1].target },
+                chroma: blankBlur(device, CHROMA_TARGET.format),
+                fill: blankBlur(device, CHROMA_TARGET.format),
+            },
         );
         const encoder = device.createCommandEncoder();
         encodeFullscreen(encoder, [...blur, { pipeline: pipelines.output, group, target }]);
         device.queue.submit([encoder.finish()]);
-        return new Float32Array(await readTexture(device, target, CONTRAST_ROW_BYTES));
+        const out = new Float32Array(await readTexture(device, target, CONTRAST_ROW_BYTES));
+        luminance.destroy();
+        return out;
     };
     const at = (out: Float32Array, i: number, j: number) =>
         Array.from(out.subarray((j * width + i) * 4, (j * width + i) * 4 + 3));

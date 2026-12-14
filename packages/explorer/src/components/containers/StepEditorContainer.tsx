@@ -4,12 +4,12 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ColourMode } from '@roman-explorer/shared/@types/processingRecipe/ColourMode';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
-import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
+import { COLOUR_MODES } from '../../processingRecipes/steps/colour/colourStep.constants';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { selectAreaMix } from '../../store/@global/selectors/selectAreaMix';
 import { selectDrawnRecipe } from '../../store/@global/selectors/selectDrawnRecipe';
 import { selectPrepStages } from '../../store/builds/selectors';
-import { selectMosaic } from '../../store/mosaic/selectors';
+import { selectMosaic, selectMosaicDrawing } from '../../store/mosaic/selectors';
 import {
     stepEnabled,
     stepPatched,
@@ -36,6 +36,7 @@ function StepEditorContainer(): ReactNode {
     const drawn = useAppSelector(selectDrawnRecipe);
     const prepStages = useAppSelector(selectPrepStages);
     const { stats, sigmas } = useAppSelector(selectMosaic);
+    const drawing = useAppSelector(selectMosaicDrawing);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
     const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
@@ -48,10 +49,11 @@ function StepEditorContainer(): ReactNode {
     const idles = useMemo(
         () =>
             stepIdles(drawn.steps, {
+                drawing,
                 sigmaAvailable,
                 mixMeasured: mixMeasured(filters, stats),
             }),
-        [drawn.steps, sigmaAvailable, filters, stats],
+        [drawn.steps, drawing, sigmaAvailable, filters, stats],
     );
     const hidden = useMemo(() => inertSteps(processingRecipe), [processingRecipe]);
 

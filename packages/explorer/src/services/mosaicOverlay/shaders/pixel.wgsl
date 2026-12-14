@@ -1,7 +1,7 @@
 // The per-pixel math on values, not textures: the passes call it on their texels, and an anchor pass can call it on
 // uniform inputs, so both run one implementation. The display row is one uniform buffer every pass but the blur
 // binds (byte layout: overlayShaders.constants). Names it needs (isFiniteValue, SCREEN_MAX, LUMA, LUMA_MIN,
-// LOCAL_CONTRAST_FLOOR) come before it.
+// LOCAL_CONTRAST_FLOOR, COVERAGE_LOW, COVERAGE_FULL) come before it.
 struct Display {
     curve: u32,
     combine: u32,
@@ -27,11 +27,12 @@ struct Display {
     contrastCompress: f32,
     contrastKnee: f32,
     contrastDetail: f32,
+    chromaFade: f32,
 };
 
-// The contrast row (blur and output passes): a screen pixel p reads the base at uv p · uvScale + uvOffset; σ in base
-// pixels.
-struct Contrast {
+// A blur's row (the blur passes and the output): a screen pixel p reads the blurred target at uv p · uvScale +
+// uvOffset; σ in target pixels.
+struct BlurFrame {
     uvScale: vec2f,
     uvOffset: vec2f,
     sigmaPx: f32,
@@ -64,14 +65,14 @@ fn hasSigma(sigma: f32) -> bool {
     return isFiniteValue(sigma) && sigma > 0.0;
 }
 
-// The sample above the filter's sky in units of its spread, times its gain: n. `v` comes with the tile offset
-// already subtracted.
+// The sample above the filter's sky in units of its spread, times its gain: n. `v` comes with the draw's
+// background already subtracted.
 fn normalisedSample(v: f32, sky: f32, spread: f32, gain: f32) -> f32 {
     return (v - sky) / spread * gain;
 }
 
 // The inverse of normalisedSample: the raw sample whose normalised value is `n`, `sky` taking whatever offset the
-// caller keeps the raw value in (accumulate adds the tile offset).
+// caller keeps the raw value in (accumulate adds the draw's background).
 fn rawAt(n: f32, sky: f32, spread: f32, gain: f32) -> f32 {
     return sky + n * spread / gain;
 }
@@ -116,40 +117,42 @@ fn lumLanded(lum: vec4f, d: Display) -> bool {
     return d.lumAmount > 0.0 && lum.g > 0.0;
 }
 
-// A texel's display-linear colour where colour (sum.a > 0) or luminance (lumLanded) landed: weighted mean, Screen,
-// Lupton or colormap, then luminance. `softSum` and `lum` are the softness and luminance targets' texels. No gain, no
+// A texel's display-linear colour where colour landed (sum.a > 0): weighted mean, Screen, Lupton or colormap, then
+// luminance. `softSum` and `lum` are the softness and luminance targets' texels. No gain, no
 // balance: the caller applies them.
 fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f {
-    var c = vec3f(0.0);
-    if (sum.a > 0.0) {
-        c = sum.rgb / sum.a;
-        if (d.combine == COMBINE_SCREEN) {
-            c = 1.0 - exp(-c);
-        }
-        let mean = (c.r + c.g + c.b) / 3.0;
-        if (d.combine == COMBINE_LUPTON) {
-            // Lupton: stretch the shared intensity and scale every channel by the same factor. The channels scale
-            // from black, not 0 (Lupton 2004 subtracts the sky), so the hue kept is that of the colour above black:
-            // a black off 0 shifts the raw channel ratios, and a black below the sky lifts a pixel whose mean is
-            // negative. The softness is the groups' weight-mean (d.softness everywhere in fixed mode).
-            let soft = softSum / sum.a;
-            let above = mean - d.black;
-            c = select(vec3f(0.0), (c - d.black) * stretch(mean, d, soft) / above, above > 0.0);
-        } else if (d.colormap == COLORMAP_AFMHOT) {
-            c = clamp(vec3f(2.0 * mean, 2.0 * mean - 0.5, 2.0 * mean - 1.0), vec3f(0.0), vec3f(1.0));
-        } else if (d.colormap == COLORMAP_GREY) {
-            c = vec3f(mean);
-        }
+    var c = sum.rgb / sum.a;
+    if (d.combine == COMBINE_SCREEN) {
+        c = 1.0 - exp(-c);
     }
-    // LRGB: the luminance filter's stretched mean sets the pixel's luma, its chromaticity kept (as Lupton keeps hue).
-    // Where only one of the two landed it stands alone: colour as it is, luminance as grey.
+    let mean = (c.r + c.g + c.b) / 3.0;
+    if (d.combine == COMBINE_LUPTON) {
+        // Lupton: stretch the shared intensity and scale every channel by the same factor. The channels scale
+        // from black, not 0 (Lupton 2004 subtracts the sky), so the hue kept is that of the colour above black:
+        // a black off 0 shifts the raw channel ratios, and a black below the sky lifts a pixel whose mean is
+        // negative. The softness is the groups' weight-mean (d.softness everywhere in fixed mode).
+        let soft = softSum / sum.a;
+        let above = mean - d.black;
+        c = select(vec3f(0.0), (c - d.black) * stretch(mean, d, soft) / above, above > 0.0);
+    } else if (d.colormap == COLORMAP_AFMHOT) {
+        c = clamp(vec3f(2.0 * mean, 2.0 * mean - 0.5, 2.0 * mean - 1.0), vec3f(0.0), vec3f(1.0));
+    } else if (d.colormap == COLORMAP_GREY) {
+        c = vec3f(mean);
+    }
+    // LRGB: the luminance filters' weighted, stretched mean sets the pixel's luma, its chromaticity kept (as Lupton
+    // keeps hue). A luminance filter weighs in from its own colour group, so luminance lands only where colour did.
     if (lumLanded(lum, d)) {
         let y = dot(c, LUMA);
-        let l = stretch(lum.r / lum.g, d, lum.b / lum.g);
-        let yt = select(l, mix(y, l, d.lumAmount), sum.a > 0.0);
+        let yt = mix(y, stretch(lum.r / lum.g, d, lum.b / lum.g), d.lumAmount);
         c = select(vec3f(yt), c * yt / y, y > LUMA_MIN);
     }
     return c;
+}
+
+// How far a pixel's colour can be trusted from its coverage, the share of the mix's colour weight with data (spec
+// C17): 0 up to COVERAGE_LOW, 1 from COVERAGE_FULL. Every chroma blur tap is weighted by it.
+fn confidence(coverage: f32) -> f32 {
+    return smoothstep(COVERAGE_LOW, COVERAGE_FULL, coverage);
 }
 
 fn logLuma(c: vec3f) -> f32 {

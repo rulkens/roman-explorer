@@ -1,5 +1,4 @@
-/**
- * Runs in the app page, imported through Vite by seamCheck.ts, so it shares the running app's store and saga
+/** Runs in the app page, imported through Vite by seamCheck.ts, so it shares the running app's store and saga
  * context: it selects the block, says when a view is fully drawn, and measures the overlay's drawn frame along
  * the block's lines. Module state carries the block between the launcher's calls.
  */
@@ -18,7 +17,7 @@ import {
 import { selectMix } from '../../../packages/explorer/src/store/processingRecipe/selectors/selectMix';
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { skycellCache, store } from '../../../packages/explorer/src/store/store';
-import { devicePx } from '../../../packages/explorer/src/utils/display/devicePx';
+import { devicePx } from '../../../packages/explorer/src/utils/display/frame/devicePx';
 import { chunkId } from '../../../packages/explorer/src/utils/levels/chunkId';
 import { poolStats } from '../../../packages/explorer/src/utils/levels/poolStats';
 import { targetLevel } from '../../../packages/explorer/src/utils/levels/targetLevel';
@@ -97,13 +96,16 @@ export function seamGoto(fovDeg: number): void {
     appContext('skyAdapter').setView({ center: geometry.corner, fovDeg, rotationDeg: 0 });
 }
 
-export function seamMode({ soften, fade, contrast, balance }: SeamMode): void {
+export function seamMode({ soften, fade, contrast, balance, chroma, gradient }: SeamMode): void {
     store.dispatch(stepPatched({ kind: 'stretch', patch: { soften } }));
     store.dispatch(stepEnabled({ kind: 'fade', on: fade !== null }));
     if (fade !== null) store.dispatch(stepPatched({ kind: 'fade', patch: { k: fade } }));
     store.dispatch(stepEnabled({ kind: 'localContrast', on: contrast !== null }));
     if (contrast !== null) store.dispatch(stepPatched({ kind: 'localContrast', patch: contrast }));
     store.dispatch(stepEnabled({ kind: 'balance', on: balance }));
+    store.dispatch(stepEnabled({ kind: 'gradient', on: gradient }));
+    store.dispatch(stepEnabled({ kind: 'chroma', on: chroma !== null }));
+    if (chroma !== null) store.dispatch(stepPatched({ kind: 'chroma', patch: chroma }));
 }
 
 export function seamBackground(on: boolean): void {

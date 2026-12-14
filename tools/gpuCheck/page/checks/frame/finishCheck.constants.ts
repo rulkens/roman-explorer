@@ -1,5 +1,5 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import { monotoneTangents } from '../../../../../packages/explorer/src/utils/display/monotoneTangents';
 import type { FinishCase } from '../../../@types/FinishCase';
 import { CHECK_DISPLAY } from '../../../gpuCheck.constants';

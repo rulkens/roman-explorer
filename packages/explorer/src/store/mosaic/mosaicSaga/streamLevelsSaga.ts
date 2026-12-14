@@ -1,7 +1,6 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { F16Chunk } from '@roman-explorer/data/@types/levels/F16Chunk';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
 import { buffers, channel } from 'redux-saga';
 import type { Channel } from 'redux-saga';
 import { call, fork, put, race, select, take } from 'redux-saga/effects';
@@ -11,17 +10,19 @@ import type { LevelSource } from '../../../@types/levels/LevelSource';
 import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
+import type { MosaicDisplay } from '../../../@types/mosaic/display/MosaicDisplay';
 import type { OkMosaicPlan } from '../../../@types/mosaic/OkMosaicPlan';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { contextSaga } from '../../@global/sagas/contextSaga';
+import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
 import { CURRENT_WRITERS } from '../../processingRecipe/processingRecipeWriters.constants';
-import { selectLocalContrast } from '../../processingRecipe/selectors/selectLocalContrast';
 import { viewSettled } from '../../sky/actions';
 import { levelEdgesArrived, levelManifestArrived, mosaicProgress, mosaicReady } from '../actions';
 import { COARSE_PROGRESS_LEVEL, RESIDENT_CHUNK_LIMIT } from '../mosaicSaga.constants';
+import { currentMixSaga } from './currentMixSaga';
 import { levelWants } from './utils/levelWants';
 import { nextRequests } from './utils/nextRequests';
 import { progressOf } from './utils/progressOf';
@@ -49,6 +50,13 @@ async function fetchLevel(
         kind: 'chunk',
         chunk: await source.chunk(request.coadd, request.key, signal),
     };
+}
+
+/** Local contrast as the overlay draws it: the display row's, so the base view is fetched exactly when it is drawn. */
+function* drawnContrastSaga() {
+    const mix = yield* currentMixSaga();
+    const display: MosaicDisplay = yield select(selectMosaicDisplay, mix);
+    return display.localContrast;
 }
 
 /** One request, its result put on `results`; an aborted request reports nothing, it is no longer wanted. */
@@ -156,7 +164,7 @@ export function* streamLevelsSaga(
     const results = channel<LevelResult>(buffers.expanding());
     let scene = initial;
     let view = overlayHost.readView();
-    let contrast: LocalContrastStep = yield select(selectLocalContrast);
+    let contrast = yield* drawnContrastSaga();
     let complete = false;
     // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
     // Fine chunks are not, as the spec's throttle asks.
@@ -191,7 +199,7 @@ export function* streamLevelsSaga(
             if (!result) {
                 moved = Boolean(settled);
                 view = overlayHost.readView();
-                contrast = yield select(selectLocalContrast);
+                contrast = yield* drawnContrastSaga();
                 continue;
             }
             // Not in flight: aborted after its result was put. Dropped, so a restarted request counts once.
