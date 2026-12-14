@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { debugToggled } from '../../store/debug/actions';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../store/@global/hooks';
 import { layerToggled, mosaicOpacityChanged } from '../../store/layers/actions';
 import { LAYERS } from '../../store/layers/layers.constants';
 import { isTyping } from '../../utils/dom/isTyping';

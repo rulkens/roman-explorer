@@ -1,4 +1,4 @@
-import type { LayerId } from '../layers/LayerId';
+import type { LayerId } from '../../layers/LayerId';
 
 /**
  * What the sky shows over and under the mosaic: which sky layers are on, by layer id (each starts at its

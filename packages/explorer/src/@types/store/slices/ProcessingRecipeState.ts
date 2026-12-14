@@ -1,6 +1,6 @@
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
-import type { DiskStatus } from '../processingRecipe/DiskStatus';
-import type { ProcessingRecipeIssue } from '../processingRecipe/ProcessingRecipeIssue';
+import type { DiskStatus } from '../../processingRecipe/DiskStatus';
+import type { ProcessingRecipeIssue } from '../../processingRecipe/ProcessingRecipeIssue';
 
 /**
  * The processing recipe slice: the processing recipe being edited, the saved ones, and how the last save went.

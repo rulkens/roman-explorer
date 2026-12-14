@@ -1,11 +1,11 @@
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
-import type { BackgroundPlane } from '../mosaic/BackgroundPlane';
-import type { MeasuredPools } from '../mosaic/MeasuredPools';
-import type { MosaicProgress } from '../mosaic/MosaicProgress';
-import type { GpuStatus } from '../overlay/GpuStatus';
-import type { ClipInspect } from '../overlay/histogram/ClipInspect';
-import type { ClipSide } from '../overlay/histogram/ClipSide';
-import type { OutputHistogram } from '../overlay/histogram/OutputHistogram';
+import type { BackgroundPlane } from '../../mosaic/BackgroundPlane';
+import type { MeasuredPools } from '../../mosaic/MeasuredPools';
+import type { MosaicProgress } from '../../mosaic/MosaicProgress';
+import type { GpuStatus } from '../../overlay/GpuStatus';
+import type { ClipInspect } from '../../overlay/histogram/ClipInspect';
+import type { ClipSide } from '../../overlay/histogram/ClipSide';
+import type { OutputHistogram } from '../../overlay/histogram/OutputHistogram';
 
 /**
  * The mosaic slice: how far the selection's mosaic has got, and what was measured of it.

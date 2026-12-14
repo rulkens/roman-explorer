@@ -2,7 +2,7 @@ import type { Task } from 'redux-saga';
 import { call, cancel, fork, race, select, take } from 'redux-saga/effects';
 import { MAX_PROGRESS_COADDS } from '@roman-explorer/data/devServer/levels.constants';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
-import type { BuildsState } from '../../@types/store/BuildsState';
+import type { BuildsState } from '../../@types/store/slices/BuildsState';
 import { buildsSettled } from '../../utils/levels/build/buildsSettled';
 import { watchedBuilds } from '../../utils/mosaic/watchedBuilds';
 import { contextSaga } from '../@global/sagas/contextSaga';

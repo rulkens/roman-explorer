@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import IconButton from '@roman-explorer/shared/components/common/IconButton/IconButton';
 import ReloadIcon from '@roman-explorer/shared/components/icons/ReloadIcon/ReloadIcon';
-import type { MosaicState } from '../../../@types/store/MosaicState';
+import type { MosaicState } from '../../../@types/store/slices/MosaicState';
 import { MAX_MOSAIC_SKYCELLS } from '../../../utils/mosaic/mosaic.constants';
 import {
     LOST_TEXT,

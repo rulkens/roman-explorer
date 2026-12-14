@@ -1,4 +1,4 @@
-import type { LayersState } from '../../@types/store/LayersState';
+import type { LayersState } from '../../@types/store/slices/LayersState';
 import type { LayerDefinition } from '../../@types/layers/LayerDefinition';
 
 /** A new sky layer is one row here plus its case in the adapter's `setLayerVisible`. */

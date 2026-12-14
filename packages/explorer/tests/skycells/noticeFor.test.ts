@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import type { SkycellsState } from '../../src/@types/store/SkycellsState';
+import type { SkycellsState } from '../../src/@types/store/slices/SkycellsState';
 import { noticeFor } from '../../src/utils/skycells/noticeFor';
 
 const idle = { status: 'idle', error: null } as const;

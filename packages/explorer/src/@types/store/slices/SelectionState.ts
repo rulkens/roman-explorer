@@ -1,4 +1,4 @@
-import type { Selection } from '../selection/Selection';
+import type { Selection } from '../../selection/Selection';
 
 /**
  * The selection slice: what the user has picked on the sky.

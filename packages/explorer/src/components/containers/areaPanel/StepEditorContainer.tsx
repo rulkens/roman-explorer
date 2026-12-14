@@ -4,29 +4,29 @@ import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ColourMode } from '@roman-explorer/shared/@types/processingRecipe/ColourMode';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
-import { COLOUR_MODES } from '../../processingRecipes/steps/colour/colourStep.constants';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { selectAreaMix } from '../../store/@global/selectors/selectAreaMix';
-import { selectDrawnRecipe } from '../../store/@global/selectors/selectDrawnRecipe';
-import { selectPrepStages } from '../../store/builds/selectors';
-import { selectMosaic } from '../../store/mosaic/selectors/selectMosaic';
-import { selectMosaicDrawing } from '../../store/mosaic/selectors/selectMosaicDrawing';
+import { COLOUR_MODES } from '../../../processingRecipes/steps/colour/colourStep.constants';
+import { useAppDispatch, useAppSelector } from '../../../store/@global/hooks';
+import { selectAreaMix } from '../../../store/@global/selectors/selectAreaMix';
+import { selectDrawnRecipe } from '../../../store/@global/selectors/selectDrawnRecipe';
+import { selectPrepStages } from '../../../store/builds/selectors';
+import { selectMosaic } from '../../../store/mosaic/selectors/selectMosaic';
+import { selectMosaicDrawing } from '../../../store/mosaic/selectors/selectMosaicDrawing';
 import {
     stepEnabled,
     stepPatched,
     stepReplaced,
     stepReset,
-} from '../../store/processingRecipe/actions';
-import { selectCurrentProcessingRecipe } from '../../store/processingRecipe/selectors/selectCurrentProcessingRecipe';
-import { selectSourceProcessingRecipe } from '../../store/processingRecipe/selectors/selectSourceProcessingRecipe';
-import { measuredRanges } from '../../utils/display/measuredRanges';
-import { everyFilterHasSigma } from '../../utils/levels/everyFilterHasSigma';
-import { mixMeasured } from '../../utils/display/mixMeasured';
-import { stepIdles } from '../../utils/processingRecipe/editor/stepIdles';
-import { inertSteps } from '../../utils/processingRecipe/inertSteps';
-import { stepOf } from '../../utils/processingRecipe/steps/stepOf';
-import { withFilterOverride } from '../../utils/processingRecipe/editor/withFilterOverride';
-import StepEditor from '../processingRecipe/StepEditor/StepEditor';
+} from '../../../store/processingRecipe/actions';
+import { selectCurrentProcessingRecipe } from '../../../store/processingRecipe/selectors/selectCurrentProcessingRecipe';
+import { selectSourceProcessingRecipe } from '../../../store/processingRecipe/selectors/selectSourceProcessingRecipe';
+import { measuredRanges } from '../../../utils/display/measuredRanges';
+import { everyFilterHasSigma } from '../../../utils/levels/everyFilterHasSigma';
+import { mixMeasured } from '../../../utils/display/mixMeasured';
+import { stepIdles } from '../../../utils/processingRecipe/editor/stepIdles';
+import { inertSteps } from '../../../utils/processingRecipe/inertSteps';
+import { stepOf } from '../../../utils/processingRecipe/steps/stepOf';
+import { withFilterOverride } from '../../../utils/processingRecipe/editor/withFilterOverride';
+import StepEditor from '../../processingRecipe/StepEditor/StepEditor';
 
 /** The step editor on the current processing recipe; the area's mix picks the per-filter rows. */
 function StepEditorContainer(): ReactNode {

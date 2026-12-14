@@ -1,5 +1,5 @@
-import type { FetchState } from '../skycells/FetchState';
-import type { FetchTarget } from '../skycells/FetchTarget';
+import type { FetchState } from '../../skycells/FetchState';
+import type { FetchTarget } from '../../skycells/FetchTarget';
 
 /**
  * Skycell fetch status: one FetchState per stream (the live view, a drawn area).

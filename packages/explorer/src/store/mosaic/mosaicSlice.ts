@@ -8,7 +8,7 @@ import type { GpuStatus } from '../../@types/overlay/GpuStatus';
 import type { ClipInspect } from '../../@types/overlay/histogram/ClipInspect';
 import type { ClipSide } from '../../@types/overlay/histogram/ClipSide';
 import type { OutputHistogram } from '../../@types/overlay/histogram/OutputHistogram';
-import type { MosaicState } from '../../@types/store/MosaicState';
+import type { MosaicState } from '../../@types/store/slices/MosaicState';
 import { MOSAIC_INITIAL_STATE } from './mosaic.constants';
 
 // An empty or capped plan restarts progress, offsets, planes and the hovered clip side; its pools are

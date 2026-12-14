@@ -1,9 +1,9 @@
 import { useDispatch, useSelector } from 'react-redux';
-import type { AppDispatch } from '../@types/store/AppDispatch';
-import type { RootState } from '../@types/store/RootState';
-import type { SkycellCache } from '../@types/skycells/SkycellCache';
-import { skycellCache } from './store';
-import { selectGeneration } from './skycells/selectors';
+import type { AppDispatch } from '../../@types/store/AppDispatch';
+import type { RootState } from '../../@types/store/RootState';
+import type { SkycellCache } from '../../@types/skycells/SkycellCache';
+import { skycellCache } from '../store';
+import { selectGeneration } from '../skycells/selectors';
 
 export const useAppDispatch = useDispatch.withTypes<AppDispatch>();
 export const useAppSelector = useSelector.withTypes<RootState>();

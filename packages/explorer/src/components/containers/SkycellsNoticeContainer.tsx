@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useAppSelector } from '../../store/hooks';
+import { useAppSelector } from '../../store/@global/hooks';
 import { noticeFor } from '../../utils/skycells/noticeFor';
 import SkycellsNotice from '../SkycellsNotice/SkycellsNotice';
 import { selectSkycells } from '../../store/skycells/selectors';

@@ -3,7 +3,7 @@ import { expect, test, vi } from 'vitest';
 import type { ClipInspect } from '../../src/@types/overlay/histogram/ClipInspect';
 import type { ClipSide } from '../../src/@types/overlay/histogram/ClipSide';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
-import type { MosaicState } from '../../src/@types/store/MosaicState';
+import type { MosaicState } from '../../src/@types/store/slices/MosaicState';
 import { clipPreviewSet, mosaicCleared } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { followClipInspectSaga } from '../../src/store/mosaic/mosaicSaga/followClipInspectSaga';

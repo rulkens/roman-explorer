@@ -1,5 +1,5 @@
 import FilterCountLegend from './components/viewTools/FilterCountLegend/FilterCountLegend';
-import AreaPanelContainer from './components/containers/AreaPanelContainer';
+import AreaPanelContainer from './components/containers/areaPanel/AreaPanelContainer';
 import OutputHistogramContainer from './components/containers/OutputHistogramContainer';
 import DebugToolbarContainer from './components/containers/DebugToolbarContainer';
 import HoverCardContainer from './components/containers/HoverCardContainer';

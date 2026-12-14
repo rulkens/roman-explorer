@@ -4,7 +4,7 @@ import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 import { createMosaicOverlay } from '../../services/skyOverlay/createMosaicOverlay';
 import { gpuStatusChanged } from '../../store/mosaic/actions';
 import { skyReady } from '../../store/sky/actions';
-import { useAppDispatch } from '../../store/hooks';
+import { useAppDispatch } from '../../store/@global/hooks';
 import { sagaMiddleware } from '../../store/store';
 import SkyView from '../SkyView/SkyView';
 
