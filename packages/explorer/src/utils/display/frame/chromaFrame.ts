@@ -9,9 +9,9 @@ import { ARCSEC_PER_DEG, CHROMA_FRAME_OFF, CHROMA_SIGMA_MAX_PX } from './frame.c
 /**
  * A chroma blur's frame for `view`: σ_s, the radius in device px at the centre (measured in lib/projection.wesl's AIT
  * plane, as contrastFrame does); factor f = max(2, ⌈σ_s / CHROMA_SIGMA_MAX_PX⌉); σ = σ_s / f. The coarse grid is the
- * whole frame's (texel t spans frame px from t · f) and the target holds `window`'s ⌈size / f⌉ texels from
- * origin / f. The chroma box passes fill target texel t from window px t · f, so the window's origin must sit on that
- * grid (renderWindow snaps it); it throws otherwise. Radius 0 is off.
+ * whole frame's (texel t spans frame px from t · f) at any window: `phase` (origin mod f) is how far into its coarse
+ * texel the window starts, so target texel t spans window px from t · f − phase, the target holds
+ * ⌈(phase + size) / f⌉ texels and window px p reads coarse coordinate (p + phase) / f. Radius 0 is off.
  */
 export function chromaFrame(
     view: OverlayView,
@@ -24,14 +24,15 @@ export function chromaFrame(
     const sigmaScreen = (sigmaPlane * width) / (2 * halfWidth);
     if (!(sigmaScreen > 0)) return CHROMA_FRAME_OFF;
     const factor = Math.max(2, Math.ceil(sigmaScreen / CHROMA_SIGMA_MAX_PX));
-    if (origin.some((o) => o % factor !== 0))
-        throw new Error(`chromaFrame: window origin ${origin} is off the ${factor} px coarse grid`);
-    const size: Vec2 = [Math.ceil(w / factor), Math.ceil(h / factor)];
+    // Floored, so a negative origin (past the frame's edge) still lands on the frame's grid.
+    const phase = origin.map((o) => o - Math.floor(o / factor) * factor) as Vec2;
+    const size: Vec2 = [Math.ceil((phase[0] + w) / factor), Math.ceil((phase[1] + h) / factor)];
     return {
         uvScale: [1 / (factor * size[0]), 1 / (factor * size[1])],
-        uvOffset: [0, 0],
+        uvOffset: [phase[0] / (factor * size[0]), phase[1] / (factor * size[1])],
         sigmaPx: sigmaScreen / factor,
         size,
         factor,
+        phase,
     };
 }

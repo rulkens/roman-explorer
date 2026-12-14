@@ -42,32 +42,31 @@ describe('chromaFrame', () => {
         const frame: OverlayView = { ...viewAt(3), fovDeg: 0.1, size: [1200, 800], dpr: 1 };
         const { factor } = chromaFrame(frame, fullWindow(frame), 20);
 
-        it('a frame pixel reads the same coarse coordinate from any snapped window holding it', () => {
+        it('a frame pixel reads the same coarse coordinate from any window holding it', () => {
+            // Origins off the coarse grid, and on it, so a phase of 0 and of others meet.
             const tiles: PixelWindow[] = [
                 { origin: [0, 0], size: [700, 500] },
-                { origin: [15 * factor, 9 * factor], size: [1200 - 15 * factor, 800 - 9 * factor] },
+                { origin: [5 * factor + 3, 2 * factor + 1], size: [650, 450] },
+                { origin: [401, 299], size: [700, 500] },
             ];
             const coordinates = tiles.map((tile) => {
-                const { uvScale, uvOffset, size } = chromaFrame(frame, tile, 20);
+                const { uvScale, uvOffset, size, phase } = chromaFrame(frame, tile, 20);
                 return [600, 400].map((px, i) => {
-                    // The target covers the window, with less than one texel to spare.
-                    expect(size[i] * factor).toBeGreaterThanOrEqual(tile.size[i]);
-                    expect((size[i] - 1) * factor).toBeLessThan(tile.size[i]);
-                    // On the frame's coarse grid, where texel t spans frame px from t · f.
+                    // The target covers the window from its phase, with less than one texel to spare.
+                    expect(size[i] * factor).toBeGreaterThanOrEqual(phase[i] + tile.size[i]);
+                    expect((size[i] - 1) * factor).toBeLessThan(phase[i] + tile.size[i]);
+                    // On the frame's coarse grid, where texel t spans frame px from t · f: the target's texel 0 is
+                    // the frame's texel (origin − phase) / f.
                     const uv = (px - tile.origin[i]) * uvScale[i] + uvOffset[i];
-                    return tile.origin[i] / factor + uv * size[i];
+                    return (tile.origin[i] - phase[i]) / factor + uv * size[i];
                 });
             });
             expect(factor).toBeGreaterThan(2);
-            coordinates[0].forEach((c, i) => {
-                expect(Math.abs(c - coordinates[1][i])).toBeLessThan(1e-9);
-                expect(Math.abs(c * factor - [600, 400][i])).toBeLessThan(1e-9);
-            });
-        });
-
-        it('throws for an origin off the coarse grid', () => {
-            const tile: PixelWindow = { origin: [factor + 1, 0], size: [500, 500] };
-            expect(() => chromaFrame(frame, tile, 20)).toThrow();
+            coordinates.forEach((tile) =>
+                tile.forEach((c, i) =>
+                    expect(Math.abs(c * factor - [600, 400][i])).toBeLessThan(1e-9),
+                ),
+            );
         });
     });
 });
