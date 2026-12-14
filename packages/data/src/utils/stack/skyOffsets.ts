@@ -69,10 +69,10 @@ export function skyOffsets(samples: readonly SkySamples[], minShared: number): S
             if (s.inputs[combo].length === 1) single.set(s.inputs[combo][0], offsets[n]);
             [sum, weight] = [sum + degrees[n] * offsets[n], weight + degrees[n]];
         }
-        const fallback = weight > 0 ? sum / weight : 0;
+        const mean = weight > 0 ? sum / weight : 0;
         const count = s.inputs.reduce((m, made) => Math.max(m, ...made.map((i) => i + 1)), 0);
-        const inputs = Array.from({ length: count }, (_, i) => single.get(i) ?? fallback);
-        return { combos, inputs };
+        const inputs = Array.from({ length: count }, (_, i) => single.get(i) ?? mean);
+        return { combos, inputs, mean };
     });
     return { visits, components };
 }

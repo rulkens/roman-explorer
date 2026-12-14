@@ -119,7 +119,7 @@ test('a combination no sample matched takes the mean of its inputs’ offsets', 
         sum: new Float32Array(2),
         weight: new Float32Array(2),
     };
-    const offsets = { combos: new Map([['1', 1]]), inputs: [1, 3] };
+    const offsets = { combos: new Map([['1', 1]]), inputs: [1, 3], mean: 2 };
     // Pixel 0 is input 0 alone (matched: 1), pixel 1 inputs 0 and 1 (never matched: (1 + 3) / 2).
     addVisit(
         stack,
@@ -130,4 +130,18 @@ test('a combination no sample matched takes the mean of its inputs’ offsets', 
         offsets,
     );
     expect([...stackedImage(stack).data]).toEqual([4, 3]);
+});
+
+test("a pixel of no input, or of an input the visit never sampled, takes the visit's mean offset", () => {
+    const stack: VisitStack = {
+        width: 3,
+        height: 1,
+        sum: new Float32Array(3),
+        weight: new Float32Array(3),
+    };
+    const offsets = { combos: new Map([['1', 1]]), inputs: [1], mean: 2 };
+    // Context 0 (no input), 2 (input 1, past `inputs`), 3 (inputs 0 and 1: (1 + 2) / 2).
+    const context = new Uint32Array([0, 2, 3]);
+    addVisit(stack, new Float32Array([5, 5, 5]), new Float32Array([1, 1, 1]), context, 1, offsets);
+    expect([...stackedImage(stack).data]).toEqual([3, 3, 3.5]);
 });

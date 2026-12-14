@@ -5,8 +5,8 @@ import { contextKey } from './contextKey';
 
 /**
  * Adds one visit to `stack` in place: x is `data` less the offset of the input combination that made the
- * pixel (for one never matched, the mean of its inputs' offsets; an input past them counts 0). A NaN or a
- * weight of 0 adds nothing. `context` is `planes` planes of the image.
+ * pixel (for one never matched, the mean of its inputs' offsets; an input never sampled, or no input at
+ * all, takes the visit's mean). A NaN or a weight of 0 adds nothing. `context` is `planes` planes of the image.
  */
 export function addVisit(
     stack: VisitStack,
@@ -23,8 +23,8 @@ export function addVisit(
         let offset = known.get(key);
         if (offset === undefined) {
             const inputs = contextInputs(context, planes, n, p);
-            const sum = inputs.reduce((s, i) => s + (offsets.inputs[i] ?? 0), 0);
-            offset = inputs.length ? sum / inputs.length : 0;
+            const sum = inputs.reduce((s, i) => s + (offsets.inputs[i] ?? offsets.mean), 0);
+            offset = inputs.length ? sum / inputs.length : offsets.mean;
             known.set(key, offset);
         }
         return offset;
