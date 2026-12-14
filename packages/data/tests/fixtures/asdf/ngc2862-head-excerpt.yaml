@@ -61,3 +61,28 @@ roman: !<asdf://stsci.edu/datamodels/roman/tags/wfi_mosaic-2.1.0>
     datatype: float32
     byteorder: little
     shape: [5000, 5000]
+  context: !core/ndarray-1.1.0
+    source: 2
+    datatype: uint32
+    byteorder: little
+    shape: [1, 5000, 5000]
+  err: !core/ndarray-1.1.0
+    source: 3
+    datatype: float32
+    byteorder: little
+    shape: [5000, 5000]
+  weight: !core/ndarray-1.1.0
+    source: 1
+    datatype: float32
+    byteorder: little
+    shape: [5000, 5000]
+  var_poisson: !core/ndarray-1.1.0
+    source: 5
+    datatype: float32
+    byteorder: little
+    shape: [5000, 5000]
+  var_rnoise: !core/ndarray-1.1.0
+    source: 4
+    datatype: float32
+    byteorder: little
+    shape: [5000, 5000]

@@ -1,4 +1,5 @@
-import { SCIENCE_ARRAY_FORMAT, YAML_NUMBER } from './asdf.constants';
+import { VISIT_ARRAY_BYTEORDER, VISIT_ARRAY_DATATYPES, YAML_NUMBER } from './asdf.constants';
+import type { VisitArray } from '../../@types/asdf/VisitArray';
 import type { AsdfTree } from '../../@types/asdf/AsdfTree';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
@@ -13,21 +14,47 @@ function numbers(text: string): number[] {
     return text.split(',').map(Number);
 }
 
-/** Reads the science block index, its shape and the TAN WCS shifted by `cropPx` onto the core; throws unless the array is little-endian float32. */
-export function parseAsdfTree(yaml: string, cropPx: number): AsdfTree {
-    const [dataBlock] = capture(
+/** The `roman.<name>` ndarray entry's fields; throws unless its datatype and byte order are what the decode assumes. */
+function arrayFields(yaml: string, name: VisitArray): Map<string, string> {
+    const [block] = capture(
         yaml,
-        /^ {2}data: !core\/ndarray-[\d.]+\n((?: {4}\w+: .*\n)+)/m,
-        'roman.data',
+        new RegExp(`^ {2}${name}: !core/ndarray-[\\d.]+\\n((?: {4}\\w+: .*\\n)+)`, 'm'),
+        `roman.${name}`,
     );
-    const data = new Map([...dataBlock.matchAll(/^ {4}(\w+): (.*)$/gm)].map((m) => [m[1], m[2]]));
-    const [source] = capture(data.get('source') ?? '', /^(\d+)$/, 'roman.data source');
-    const [rows, cols] = capture(data.get('shape') ?? '', /^\[(\d+), (\d+)\]$/, 'roman.data shape');
-    // The decoder reads the bytes as little-endian float32; anything else would decode to noise.
-    for (const [key, wanted] of SCIENCE_ARRAY_FORMAT) {
-        if (data.get(key) !== wanted)
-            throw new Error(`ASDF tree: roman.data ${key} is ${data.get(key)}, not ${wanted}`);
+    const fields = new Map([...block.matchAll(/^ {4}(\w+): (.*)$/gm)].map((m) => [m[1], m[2]]));
+    // The decoders read the bytes as little-endian; anything else would decode to noise.
+    for (const [key, wanted] of [
+        ['datatype', VISIT_ARRAY_DATATYPES[name]],
+        ['byteorder', VISIT_ARRAY_BYTEORDER],
+    ]) {
+        if (fields.get(key) !== wanted)
+            throw new Error(`ASDF tree: roman.${name} ${key} is ${fields.get(key)}, not ${wanted}`);
     }
+    return fields;
+}
+
+const blockOf = (fields: Map<string, string>, name: VisitArray) =>
+    Number(capture(fields.get('source') ?? '', /^(\d+)$/, `roman.${name} source`)[0]);
+
+/**
+ * Reads the block index of the science, weight and context arrays, their shape, the context's planes and the
+ * TAN WCS shifted by `cropPx` onto the core. Throws unless each array is little-endian in the type the build
+ * decodes, and the weight and context cover the science image.
+ */
+export function parseAsdfTree(yaml: string, cropPx: number): AsdfTree {
+    const data = arrayFields(yaml, 'data');
+    const weight = arrayFields(yaml, 'weight');
+    const context = arrayFields(yaml, 'context');
+    const [rows, cols] = capture(data.get('shape') ?? '', /^\[(\d+), (\d+)\]$/, 'roman.data shape');
+    if (weight.get('shape') !== data.get('shape'))
+        throw new Error(
+            `ASDF tree: roman.weight shape ${weight.get('shape')} is not ${data.get('shape')}`,
+        );
+    const [planes] = capture(
+        context.get('shape') ?? '',
+        new RegExp(`^\\[(\\d+), ${rows}, ${cols}\\]$`),
+        `roman.context shape [k, ${rows}, ${cols}]`,
+    );
     const wcsStart = yaml.indexOf('fitswcs_imaging');
     if (wcsStart < 0) throw new Error('ASDF tree: fitswcs_imaging not found');
     const wcsBlock = yaml.slice(wcsStart);
@@ -55,7 +82,12 @@ export function parseAsdfTree(yaml: string, cropPx: number): AsdfTree {
     const [cdelt0, cdelt1] = vec('cdelt');
     const [crpixX, crpixY] = vec('crpix');
     return {
-        source: Number(source),
+        blocks: {
+            data: blockOf(data, 'data'),
+            weight: blockOf(weight, 'weight'),
+            context: blockOf(context, 'context'),
+        },
+        contextPlanes: Number(planes),
         shape: [Number(rows), Number(cols)] satisfies Vec2,
         wcs: {
             crval: vec('crval') as Vec2,

@@ -156,9 +156,9 @@ export type AsdfTree = { blocks: Record<VisitArray, number>; contextPlanes: numb
 - `data` and `weight` must be little-endian `float32`, and `context` little-endian `uint32` of shape `[k, rows, cols]`. Anything else throws, naming the array.
 - In the real head, `roman.data` is at block 0, `weight` at 1 and `context` at 2 (`context` has shape `[1, 5000, 5000]`).
 
-- [ ] Test `parseAsdfTree gives the block of data, weight and context, and the context planes` (the excerpt: 0, 1, 2, and 1 plane).
-- [ ] Test `parseAsdfTree rejects a weight that is not little-endian float32`.
-- [ ] Verify, commit.
+- [x] Test `parseAsdfTree gives the block of data, weight and context, and the context planes` (the excerpt: 0, 1, 2, and 1 plane).
+- [x] Test `parseAsdfTree rejects a weight that is not little-endian float32`.
+- [x] Verify, commit.
 
 ### Task 5: The sky match per input · review: yes
 

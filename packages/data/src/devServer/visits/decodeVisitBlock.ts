@@ -14,7 +14,7 @@ export function decodeVisitBlock(
     logger: BuildLogger,
 ): Uint8Array {
     const { fileSetName } = visit.coadd;
-    const index = visit.tree.source;
+    const index = visit.tree.blocks[array];
     const bytes = visit.bytes[array];
     if (!bytes) throw new Error(`${fileSetName}: ${array} block was not read`);
     const header = parseBlockHeader(bytes);
@@ -32,5 +32,7 @@ export function decodeVisitBlock(
             );
     }
     const [rows, cols] = visit.tree.shape;
-    return decodeLz4Chunks(used, rows * cols * Float32Array.BYTES_PER_ELEMENT);
+    const planes = array === 'context' ? visit.tree.contextPlanes : 1;
+    // f32 data and weight, u32 context: four bytes a value either way.
+    return decodeLz4Chunks(used, planes * rows * cols * Float32Array.BYTES_PER_ELEMENT);
 }

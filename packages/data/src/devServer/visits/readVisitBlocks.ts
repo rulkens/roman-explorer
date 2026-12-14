@@ -26,7 +26,7 @@ async function readHead(coadd: CoaddRef, reader: RangeReader, arrays: readonly V
     // A block runs to the next one's offset, or to the file end when it is the last (the index bytes
     // past it are cut off by the header's `usedSize`).
     const spans = arrays.map((array) => {
-        const index = tree.source;
+        const index = tree.blocks[array];
         if (offsets[index] === undefined)
             throw new Error(`${fileSetName}: the block index lists no block ${index}`);
         return { array, start: offsets[index], end: offsets[index + 1] ?? size };

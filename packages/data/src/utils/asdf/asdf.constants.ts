@@ -1,3 +1,5 @@
+import type { VisitArray } from '../../@types/asdf/VisitArray';
+
 /** `\xd3BLK`: every ASDF block starts with it. */
 export const BLOCK_MAGIC = [0xd3, 0x42, 0x4c, 0x4b];
 export const BLOCK_INDEX_MARKER = '#ASDF BLOCK INDEX';
@@ -22,8 +24,10 @@ export const LZ4_MIN_MATCH = 4;
 
 /** A YAML float token, used by the targeted tree extraction. */
 export const YAML_NUMBER = '[-+0-9.eE]+';
-/** The science array's `datatype` and `byteorder` that the lz4 decode and the levels build assume. */
-export const SCIENCE_ARRAY_FORMAT = [
-    ['datatype', 'float32'],
-    ['byteorder', 'little'],
-] as const;
+/** Each array's `datatype` and the byte order that the lz4 decode and the build assume. */
+export const VISIT_ARRAY_DATATYPES: Record<VisitArray, string> = {
+    data: 'float32',
+    weight: 'float32',
+    context: 'uint32',
+};
+export const VISIT_ARRAY_BYTEORDER = 'little';
