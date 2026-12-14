@@ -1,0 +1,72 @@
+{
+  "id": 1043,
+  "title": "Ice Characterization (Imaging)",
+  "car": "CAR-201",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-09-20",
+  "lastDate": "2026-12-06",
+  "visits": 191,
+  "exposures": 719,
+  "skycells": 219,
+  "areaDeg2": 1.28,
+  "fields": [
+    {
+      "centre": [
+        294.3296,
+        46.4275
+      ],
+      "fovDeg": 1.375,
+      "skycells": 128,
+      "areaDeg2": 0.75,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01043_p_v04001001005001_296p46x68y60_f158",
+      "footprint": {
+        "size": [
+          26,
+          23
+        ],
+        "path": "M15 0h4v1h-4zM15 1h4v1h-4zM6 2h15v1h-15zM6 3h15v1h-15zM2 4h21v1h-21zM2 5h21v1h-21zM2 6h21v1h-21zM0 7h25v1h-25zM0 8h25v1h-25zM0 9h25v1h-25zM0 10h25v1h-25zM0 11h25v1h-25zM0 12h25v1h-25zM0 13h25v1h-25zM0 14h25v1h-25zM2 15h21v1h-21zM2 16h21v1h-21zM2 17h10v1h-10zM18 17h5v1h-5zM2 18h10v1h-10zM18 18h5v1h-5zM4 19h7v1h-7zM20 19h3v1h-3zM4 20h7v1h-7zM20 20h3v1h-3zM5 21h4v1h-4zM5 22h4v1h-4z"
+      }
+    },
+    {
+      "centre": [
+        270.0588,
+        66.5935
+      ],
+      "fovDeg": 1.243,
+      "skycells": 91,
+      "areaDeg2": 0.53,
+      "filters": [
+        "F062"
+      ],
+      "thumb": "r01043_p_v02013001001001_270p68x50y27_f062",
+      "footprint": {
+        "size": [
+          26,
+          20
+        ],
+        "path": "M10 0h11v1h-11zM10 1h11v1h-11zM6 2h17v1h-17zM6 3h17v1h-17zM2 4h21v1h-21zM2 5h21v1h-21zM0 6h23v1h-23zM0 7h23v1h-23zM0 8h25v1h-25zM0 9h25v1h-25zM0 10h25v1h-25zM0 11h25v1h-25zM2 12h13v1h-13zM19 12h4v1h-4zM2 13h13v1h-13zM19 13h4v1h-4zM2 14h10v1h-10zM2 15h10v1h-10zM2 16h6v1h-6zM2 17h6v1h-6zM4 18h2v1h-2zM4 19h2v1h-2z"
+      }
+    }
+  ]
+}

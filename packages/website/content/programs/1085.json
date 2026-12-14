@@ -1,0 +1,49 @@
+{
+  "id": 1085,
+  "title": "CAR opportunity: prism with very bright stars",
+  "car": null,
+  "pi": null,
+  "category": null,
+  "elements": [
+    "DARK",
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213",
+    "PRISM"
+  ],
+  "firstDate": "2026-12-02",
+  "lastDate": "2026-12-08",
+  "visits": 331,
+  "exposures": 350,
+  "skycells": 282,
+  "areaDeg2": 1.64,
+  "fields": [
+    {
+      "centre": [
+        279.2215,
+        38.7745
+      ],
+      "fovDeg": 2.225,
+      "skycells": 282,
+      "areaDeg2": 1.64,
+      "filters": [
+        "F062",
+        "F087",
+        "F146"
+      ],
+      "thumb": "r01085_p_v03019001010001_280p38x62y61_f146",
+      "footprint": {
+        "size": [
+          44,
+          39
+        ],
+        "path": "M10 0h4v1h-4zM10 1h4v1h-4zM8 2h11v1h-11zM8 3h11v1h-11zM8 4h15v1h-15zM8 5h15v1h-15zM6 6h19v1h-19zM6 7h19v1h-19zM6 8h21v1h-21zM4 9h23v1h-23zM4 10h23v1h-23zM2 11h25v1h-25zM2 12h32v1h-32zM2 13h32v1h-32zM35 13h2v1h-2zM2 14h35v1h-35zM0 15h39v1h-39zM0 16h39v1h-39zM0 17h41v1h-41zM0 18h41v1h-41zM2 19h41v1h-41zM2 20h41v1h-41zM2 21h41v1h-41zM2 22h41v1h-41zM6 23h37v1h-37zM6 24h37v1h-37zM7 25h36v1h-36zM7 26h36v1h-36zM11 27h31v1h-31zM11 28h31v1h-31zM17 29h23v1h-23zM19 30h21v1h-21zM19 31h21v1h-21zM19 32h19v1h-19zM19 33h19v1h-19zM22 34h14v1h-14zM22 35h14v1h-14zM26 36h10v1h-10zM26 37h10v1h-10z"
+      }
+    }
+  ]
+}

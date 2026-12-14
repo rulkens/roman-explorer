@@ -1,0 +1,17 @@
+{
+  "id": 1063,
+  "title": "RCS post-decon cooldown monitor",
+  "car": "CAR-216",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "DARK"
+  ],
+  "firstDate": "2026-09-24",
+  "lastDate": "2026-11-29",
+  "visits": 1635,
+  "exposures": 2731,
+  "skycells": 0,
+  "areaDeg2": 0,
+  "fields": []
+}

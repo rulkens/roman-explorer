@@ -1,0 +1,39 @@
+{
+  "id": 1017,
+  "title": "Dispersion Solution (PRISM)",
+  "car": "CAR-149",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F158",
+    "PRISM"
+  ],
+  "firstDate": "2026-11-13",
+  "lastDate": "2026-11-13",
+  "visits": 163,
+  "exposures": 325,
+  "skycells": 103,
+  "areaDeg2": 0.6,
+  "fields": [
+    {
+      "centre": [
+        13.7426,
+        -70.2778
+      ],
+      "fovDeg": 1.335,
+      "skycells": 103,
+      "areaDeg2": 0.6,
+      "filters": [
+        "F158"
+      ],
+      "thumb": "r01017_p_v01001001001001_018m72x70y72_f158",
+      "footprint": {
+        "size": [
+          25,
+          21
+        ],
+        "path": "M5 0h7v1h-7zM5 1h7v1h-7zM3 2h15v1h-15zM3 3h17v1h-17zM3 4h17v1h-17zM2 5h17v1h-17zM2 6h21v1h-21zM0 7h23v1h-23zM0 8h23v1h-23zM0 9h23v1h-23zM2 10h22v1h-22zM2 11h22v1h-22zM9 12h15v1h-15zM11 13h13v1h-13zM11 14h11v1h-11zM13 15h9v1h-9zM13 16h9v1h-9zM15 17h5v1h-5zM15 18h5v1h-5zM16 19h4v1h-4zM18 20h2v1h-2z"
+      }
+    }
+  ]
+}

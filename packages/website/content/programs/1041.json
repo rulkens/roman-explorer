@@ -1,0 +1,42 @@
+{
+  "id": 1041,
+  "title": "Enable DFT WIM Guiding",
+  "car": "CAR-195",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F146",
+    "F213"
+  ],
+  "firstDate": "2026-10-18",
+  "lastDate": "2026-10-18",
+  "visits": 6,
+  "exposures": 12,
+  "skycells": 83,
+  "areaDeg2": 0.48,
+  "fields": [
+    {
+      "centre": [
+        80.345,
+        -69.532
+      ],
+      "fovDeg": 1.325,
+      "skycells": 83,
+      "areaDeg2": 0.48,
+      "filters": [
+        "F062",
+        "F146",
+        "F213"
+      ],
+      "thumb": "r01041_p_v01001001005001_082m68x60y33_f146",
+      "footprint": {
+        "size": [
+          23,
+          25
+        ],
+        "path": "M11 0h3v1h-3zM11 1h3v1h-3zM9 2h9v1h-9zM9 3h9v1h-9zM20 3h2v1h-2zM11 4h11v1h-11zM11 5h11v1h-11zM9 6h13v1h-13zM9 7h11v1h-11zM9 8h11v1h-11zM7 9h15v1h-15zM7 10h15v1h-15zM7 11h13v1h-13zM7 12h13v1h-13zM5 13h15v1h-15zM5 14h15v1h-15zM2 15h17v1h-17zM2 16h17v1h-17zM0 17h19v1h-19zM0 18h19v1h-19zM2 19h15v1h-15zM2 20h13v1h-13zM6 21h9v1h-9zM6 22h5v1h-5zM8 23h3v1h-3z"
+      }
+    }
+  ]
+}

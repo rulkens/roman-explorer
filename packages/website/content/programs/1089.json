@@ -1,0 +1,94 @@
+{
+  "id": 1089,
+  "title": "Gap Filling Opportunities 1",
+  "car": "CAR-922",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F158",
+    "F184",
+    "F213",
+    "GRISM",
+    "PRISM"
+  ],
+  "firstDate": "2026-11-05",
+  "lastDate": "2026-11-17",
+  "visits": 39,
+  "exposures": 346,
+  "skycells": 336,
+  "areaDeg2": 1.96,
+  "fields": [
+    {
+      "centre": [
+        55.5493,
+        -47.3897
+      ],
+      "fovDeg": 1.553,
+      "skycells": 137,
+      "areaDeg2": 0.8,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01089_p_v05033001001001_056m46x56y27_f158",
+      "footprint": {
+        "size": [
+          26,
+          28
+        ],
+        "path": "M4 0h13v1h-13zM4 1h13v1h-13zM4 2h13v1h-13zM4 3h13v1h-13zM2 4h17v1h-17zM2 5h17v1h-17zM2 6h19v1h-19zM2 7h19v1h-19zM0 8h21v1h-21zM0 9h23v1h-23zM2 10h21v1h-21zM2 11h21v1h-21zM4 12h19v1h-19zM8 13h17v1h-17zM8 14h17v1h-17zM6 15h19v1h-19zM6 16h19v1h-19zM6 17h19v1h-19zM6 18h19v1h-19zM6 19h19v1h-19zM5 20h20v1h-20zM5 21h20v1h-20zM5 22h18v1h-18zM5 23h16v1h-16zM5 24h14v1h-14zM5 25h14v1h-14zM13 26h4v1h-4zM13 27h4v1h-4z"
+      }
+    },
+    {
+      "centre": [
+        13.6662,
+        -37.6829
+      ],
+      "fovDeg": 1.407,
+      "skycells": 104,
+      "areaDeg2": 0.61,
+      "filters": [
+        "F062",
+        "F158",
+        "F184"
+      ],
+      "thumb": "r01089_p_v03038001001001_014m38x52y54_f158",
+      "footprint": {
+        "size": [
+          27,
+          27
+        ],
+        "path": "M8 0h2v1h-2zM8 1h2v1h-2zM6 2h9v1h-9zM6 3h9v1h-9zM4 4h15v1h-15zM4 5h15v1h-15zM2 6h19v1h-19zM2 7h19v1h-19zM0 8h23v1h-23zM0 9h23v1h-23zM0 10h25v1h-25zM0 11h25v1h-25zM2 12h23v1h-23zM2 13h25v1h-25zM4 14h23v1h-23zM10 15h17v1h-17zM10 16h17v1h-17zM12 17h13v1h-13zM12 18h13v1h-13zM13 19h12v1h-12zM13 20h12v1h-12zM13 21h10v1h-10zM13 22h10v1h-10zM15 23h6v1h-6zM15 24h6v1h-6zM17 25h2v1h-2zM17 26h2v1h-2z"
+      }
+    },
+    {
+      "centre": [
+        138.2209,
+        -69.7667
+      ],
+      "fovDeg": 1.305,
+      "skycells": 95,
+      "areaDeg2": 0.55,
+      "filters": [
+        "F158"
+      ],
+      "thumb": "r01089_p_v05039001001001_135m68x35y29_f158",
+      "footprint": {
+        "size": [
+          23,
+          24
+        ],
+        "path": "M12 0h4v1h-4zM12 1h4v1h-4zM10 2h9v1h-9zM10 3h9v1h-9zM10 4h11v1h-11zM10 5h11v1h-11zM10 6h13v1h-13zM10 7h13v1h-13zM10 8h11v1h-11zM8 9h13v1h-13zM8 10h13v1h-13zM7 11h14v1h-14zM6 12h15v1h-15zM5 13h16v1h-16zM4 14h17v1h-17zM2 15h17v1h-17zM2 16h17v1h-17zM0 17h19v1h-19zM0 18h19v1h-19zM2 19h15v1h-15zM4 20h11v1h-11zM4 21h11v1h-11zM5 22h6v1h-6z"
+      }
+    }
+  ]
+}

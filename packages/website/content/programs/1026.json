@@ -1,0 +1,39 @@
+{
+  "id": 1026,
+  "title": "Dark Attenuation",
+  "car": "CAR-174",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "DARK",
+    "F146"
+  ],
+  "firstDate": "2026-10-23",
+  "lastDate": "2026-10-23",
+  "visits": 5,
+  "exposures": 5,
+  "skycells": 90,
+  "areaDeg2": 0.52,
+  "fields": [
+    {
+      "centre": [
+        282.2572,
+        38.3803
+      ],
+      "fovDeg": 1.324,
+      "skycells": 90,
+      "areaDeg2": 0.52,
+      "filters": [
+        "F146"
+      ],
+      "thumb": "r01026_p_v01001001001001_284p38x67y56_f146",
+      "footprint": {
+        "size": [
+          25,
+          18
+        ],
+        "path": "M6 0h17v1h-17zM6 1h17v1h-17zM4 2h19v1h-19zM4 3h19v1h-19zM0 4h23v1h-23zM0 5h23v1h-23zM0 6h25v1h-25zM0 7h25v1h-25zM0 8h25v1h-25zM2 9h23v1h-23zM2 10h23v1h-23zM2 11h23v1h-23zM2 12h11v1h-11zM19 12h6v1h-6zM2 13h6v1h-6zM2 14h6v1h-6zM2 15h6v1h-6zM2 16h6v1h-6z"
+      }
+    }
+  ]
+}

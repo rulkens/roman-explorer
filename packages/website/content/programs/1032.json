@@ -1,0 +1,38 @@
+{
+  "id": 1032,
+  "title": "Alignment WFI to CGI",
+  "car": "CAR-055",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F129"
+  ],
+  "firstDate": "2026-10-18",
+  "lastDate": "2026-10-22",
+  "visits": 2,
+  "exposures": 8,
+  "skycells": 109,
+  "areaDeg2": 0.64,
+  "fields": [
+    {
+      "centre": [
+        78.9539,
+        -70.1124
+      ],
+      "fovDeg": 1.397,
+      "skycells": 109,
+      "areaDeg2": 0.64,
+      "filters": [
+        "F129"
+      ],
+      "thumb": "r01032_p_v02002001001001_081m72x59y75_f129",
+      "footprint": {
+        "size": [
+          21,
+          27
+        ],
+        "path": "M8 0h4v1h-4zM8 1h4v1h-4zM7 2h10v1h-10zM7 3h10v1h-10zM7 4h12v1h-12zM7 5h12v1h-12zM7 6h11v1h-11zM7 7h11v1h-11zM7 8h13v1h-13zM5 9h15v1h-15zM5 10h15v1h-15zM5 11h15v1h-15zM5 12h15v1h-15zM4 13h14v1h-14zM4 14h14v1h-14zM2 15h16v1h-16zM2 16h16v1h-16zM0 17h17v1h-17zM0 18h17v1h-17zM0 19h17v1h-17zM0 20h17v1h-17zM0 21h15v1h-15zM0 22h13v1h-13zM4 23h9v1h-9zM4 24h7v1h-7zM8 25h3v1h-3z"
+      }
+    }
+  ]
+}

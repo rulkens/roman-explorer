@@ -1,0 +1,40 @@
+{
+  "id": 1095,
+  "title": "HLIS PIT Pipeline Risk Reduction",
+  "car": "CAR-926",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F106",
+    "F158"
+  ],
+  "firstDate": "2026-12-07",
+  "lastDate": "2026-12-07",
+  "visits": 8,
+  "exposures": 24,
+  "skycells": 264,
+  "areaDeg2": 1.54,
+  "fields": [
+    {
+      "centre": [
+        150.4375,
+        2.3125
+      ],
+      "fovDeg": 1.838,
+      "skycells": 264,
+      "areaDeg2": 1.54,
+      "filters": [
+        "F106",
+        "F158"
+      ],
+      "thumb": "r01095_p_v01001001002001_149p03x28y41_f158",
+      "footprint": {
+        "size": [
+          39,
+          37
+        ],
+        "path": "M15 0h3v1h-3zM15 1h3v1h-3zM13 2h7v1h-7zM13 3h7v1h-7zM10 4h13v1h-13zM10 5h13v1h-13zM10 6h15v1h-15zM10 7h15v1h-15zM10 8h17v1h-17zM10 9h17v1h-17zM8 10h21v1h-21zM6 11h25v1h-25zM6 12h25v1h-25zM2 13h33v1h-33zM2 14h33v1h-33zM0 15h39v1h-39zM0 16h39v1h-39zM0 17h39v1h-39zM0 18h39v1h-39zM0 19h39v1h-39zM0 20h39v1h-39zM0 21h39v1h-39zM0 22h39v1h-39zM0 23h37v1h-37zM0 24h37v1h-37zM4 25h33v1h-33zM4 26h33v1h-33zM8 27h27v1h-27zM8 28h27v1h-27zM11 29h24v1h-24zM11 30h24v1h-24zM13 31h20v1h-20zM13 32h20v1h-20zM18 33h13v1h-13zM18 34h13v1h-13zM21 35h6v1h-6zM21 36h6v1h-6z"
+      }
+    }
+  ]
+}

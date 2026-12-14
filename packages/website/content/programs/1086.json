@@ -1,0 +1,38 @@
+{
+  "id": 1086,
+  "title": "Opportunity: HLWAS region target tiling checkout",
+  "car": "CAR-920",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F106"
+  ],
+  "firstDate": "2026-10-09",
+  "lastDate": "2026-10-09",
+  "visits": 32,
+  "exposures": 96,
+  "skycells": 2255,
+  "areaDeg2": 13.15,
+  "fields": [
+    {
+      "centre": [
+        312.214,
+        -20.0362
+      ],
+      "fovDeg": 5.954,
+      "skycells": 2255,
+      "areaDeg2": 13.15,
+      "filters": [
+        "F106"
+      ],
+      "thumb": "r01086_p_v01001001001005_312m21x41y64_f106",
+      "footprint": {
+        "size": [
+          62,
+          64
+        ],
+        "path": "M41 0h7v1h-7zM39 1h12v1h-12zM29 2h23v1h-23zM27 3h25v1h-25zM27 4h25v1h-25zM17 5h36v1h-36zM15 6h38v1h-38zM5 7h48v1h-48zM2 8h52v1h-52zM0 9h54v1h-54zM0 10h54v1h-54zM1 11h53v1h-53zM1 12h53v1h-53zM1 13h53v1h-53zM1 14h54v1h-54zM1 15h54v1h-54zM1 16h54v1h-54zM1 17h54v1h-54zM1 18h54v1h-54zM2 19h53v1h-53zM2 20h53v1h-53zM2 21h54v1h-54zM3 22h53v1h-53zM3 23h53v1h-53zM3 24h53v1h-53zM4 25h52v1h-52zM4 26h52v1h-52zM4 27h53v1h-53zM4 28h53v1h-53zM4 29h53v1h-53zM4 30h53v1h-53zM4 31h53v1h-53zM4 32h53v1h-53zM5 33h52v1h-52zM5 34h53v1h-53zM5 35h53v1h-53zM5 36h53v1h-53zM5 37h53v1h-53zM5 38h53v1h-53zM5 39h53v1h-53zM6 40h54v1h-54zM6 41h54v1h-54zM6 42h54v1h-54zM6 43h54v1h-54zM6 44h54v1h-54zM6 45h54v1h-54zM6 46h54v1h-54zM8 47h53v1h-53zM8 48h53v1h-53zM8 49h53v1h-53zM8 50h53v1h-53zM8 51h53v1h-53zM8 52h53v1h-53zM8 53h54v1h-54zM8 54h54v1h-54zM9 55h44v1h-44zM58 55h2v1h-2zM9 56h42v1h-42zM9 57h32v1h-32zM9 58h30v1h-30zM10 59h18v1h-18zM10 60h18v1h-18zM10 61h16v1h-16zM11 62h5v1h-5zM11 63h4v1h-4z"
+      }
+    }
+  ]
+}

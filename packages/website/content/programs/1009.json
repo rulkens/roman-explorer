@@ -1,0 +1,180 @@
+{
+  "id": 1009,
+  "title": "WFI Spectrophotometric Response",
+  "car": "CAR-141",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-10-27",
+  "lastDate": "2026-10-31",
+  "visits": 692,
+  "exposures": 2768,
+  "skycells": 1620,
+  "areaDeg2": 9.45,
+  "fields": [
+    {
+      "centre": [
+        244.9208,
+        55.5388
+      ],
+      "fovDeg": 2.227,
+      "skycells": 291,
+      "areaDeg2": 1.7,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01009_p_v02022001012001_245p57x51y28_f158",
+      "footprint": {
+        "size": [
+          46,
+          36
+        ],
+        "path": "M8 0h7v1h-7zM8 1h7v1h-7zM8 2h13v1h-13zM8 3h13v1h-13zM6 4h19v1h-19zM6 5h19v1h-19zM6 6h21v1h-21zM6 7h21v1h-21zM4 8h23v1h-23zM29 8h2v1h-2zM4 9h23v1h-23zM29 9h2v1h-2zM4 10h32v1h-32zM2 11h38v1h-38zM2 12h38v1h-38zM2 13h40v1h-40zM2 14h40v1h-40zM0 15h42v1h-42zM0 16h42v1h-42zM2 17h44v1h-44zM2 18h44v1h-44zM4 19h40v1h-40zM4 20h40v1h-40zM6 21h38v1h-38zM6 22h38v1h-38zM8 23h34v1h-34zM8 24h35v1h-35zM9 25h34v1h-34zM11 26h31v1h-31zM14 27h27v1h-27zM18 28h23v1h-23zM18 29h21v1h-21zM22 30h17v1h-17zM22 31h17v1h-17zM24 32h15v1h-15zM24 33h14v1h-14zM30 34h8v1h-8z"
+      }
+    },
+    {
+      "centre": [
+        239.421,
+        55.7379
+      ],
+      "fovDeg": 2.169,
+      "skycells": 279,
+      "areaDeg2": 1.63,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146"
+      ],
+      "thumb": "r01009_p_v02017001012001_240p57x54y31_f146",
+      "footprint": {
+        "size": [
+          44,
+          38
+        ],
+        "path": "M10 0h7v1h-7zM10 1h7v1h-7zM8 2h13v1h-13zM8 3h13v1h-13zM6 4h19v1h-19zM6 5h19v1h-19zM6 6h21v1h-21zM6 7h21v1h-21zM4 8h23v1h-23zM4 9h23v1h-23zM4 10h28v1h-28zM2 11h30v1h-30zM2 12h34v1h-34zM0 13h36v1h-36zM0 14h40v1h-40zM0 15h42v1h-42zM0 16h42v1h-42zM2 17h40v1h-40zM2 18h40v1h-40zM2 19h42v1h-42zM2 20h42v1h-42zM6 21h38v1h-38zM6 22h38v1h-38zM8 23h36v1h-36zM8 24h36v1h-36zM11 25h31v1h-31zM11 26h31v1h-31zM17 27h23v1h-23zM17 28h23v1h-23zM19 29h21v1h-21zM19 30h21v1h-21zM20 31h18v1h-18zM21 32h17v1h-17zM24 33h13v1h-13zM24 34h13v1h-13zM28 35h8v1h-8zM28 36h8v1h-8z"
+      }
+    },
+    {
+      "centre": [
+        254.7027,
+        34.313
+      ],
+      "fovDeg": 2.21,
+      "skycells": 277,
+      "areaDeg2": 1.62,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01009_p_v02031001012001_256p34x66y50_f158",
+      "footprint": {
+        "size": [
+          44,
+          29
+        ],
+        "path": "M4 0h13v1h-13zM4 1h13v1h-13zM4 2h19v1h-19zM4 3h19v1h-19zM4 4h30v1h-30zM4 5h30v1h-30zM4 6h36v1h-36zM4 7h36v1h-36zM2 8h40v1h-40zM2 9h40v1h-40zM2 10h42v1h-42zM2 11h42v1h-42zM2 12h42v1h-42zM2 13h42v1h-42zM2 14h42v1h-42zM2 15h42v1h-42zM2 16h42v1h-42zM0 17h42v1h-42zM0 18h42v1h-42zM0 19h42v1h-42zM0 20h42v1h-42zM4 21h38v1h-38zM4 22h38v1h-38zM8 23h34v1h-34zM8 24h34v1h-34zM21 25h19v1h-19zM21 26h19v1h-19zM24 27h16v1h-16zM24 28h16v1h-16z"
+      }
+    },
+    {
+      "centre": [
+        120.0479,
+        -10.7843
+      ],
+      "fovDeg": 2.17,
+      "skycells": 273,
+      "areaDeg2": 1.59,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F213"
+      ],
+      "thumb": "r01009_p_v02005001016001_121m12x65y64_f158",
+      "footprint": {
+        "size": [
+          43,
+          42
+        ],
+        "path": "M29 0h2v1h-2zM29 1h2v1h-2zM23 2h10v1h-10zM23 3h10v1h-10zM21 4h13v1h-13zM21 5h13v1h-13zM19 6h17v1h-17zM19 7h17v1h-17zM17 8h21v1h-21zM15 9h24v1h-24zM15 10h24v1h-24zM15 11h26v1h-26zM15 12h26v1h-26zM11 13h32v1h-32zM11 14h32v1h-32zM8 15h35v1h-35zM8 16h35v1h-35zM6 17h35v1h-35zM6 18h35v1h-35zM4 19h37v1h-37zM4 20h37v1h-37zM4 21h35v1h-35zM4 22h35v1h-35zM2 23h36v1h-36zM2 24h33v1h-33zM2 25h33v1h-33zM0 26h33v1h-33zM0 27h33v1h-33zM0 28h29v1h-29zM0 29h29v1h-29zM2 30h27v1h-27zM2 31h27v1h-27zM4 32h23v1h-23zM4 33h23v1h-23zM6 34h19v1h-19zM6 35h19v1h-19zM8 36h15v1h-15zM8 37h15v1h-15zM10 38h9v1h-9zM10 39h9v1h-9zM12 40h3v1h-3zM12 41h3v1h-3z"
+      }
+    },
+    {
+      "centre": [
+        165.2118,
+        71.6215
+      ],
+      "fovDeg": 2.208,
+      "skycells": 268,
+      "areaDeg2": 1.56,
+      "filters": [
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01009_p_v02010001012001_162p72x36y46_f158",
+      "footprint": {
+        "size": [
+          30,
+          43
+        ],
+        "path": "M10 0h8v1h-8zM10 1h8v1h-8zM9 2h14v1h-14zM9 3h20v1h-20zM7 4h22v1h-22zM7 5h22v1h-22zM7 6h22v1h-22zM7 7h22v1h-22zM5 8h24v1h-24zM5 9h24v1h-24zM5 10h24v1h-24zM5 11h24v1h-24zM6 12h23v1h-23zM6 13h23v1h-23zM6 14h24v1h-24zM6 15h24v1h-24zM6 16h22v1h-22zM6 17h22v1h-22zM6 18h22v1h-22zM3 19h25v1h-25zM3 20h23v1h-23zM3 21h23v1h-23zM3 22h22v1h-22zM3 23h22v1h-22zM3 24h22v1h-22zM3 25h22v1h-22zM1 26h24v1h-24zM1 27h24v1h-24zM0 28h25v1h-25zM0 29h25v1h-25zM0 30h25v1h-25zM0 31h25v1h-25zM0 32h25v1h-25zM2 33h21v1h-21zM2 34h21v1h-21zM1 35h22v1h-22zM1 36h21v1h-21zM5 37h17v1h-17zM5 38h15v1h-15zM11 39h9v1h-9zM11 40h2v1h-2zM16 40h4v1h-4zM16 41h4v1h-4z"
+      }
+    },
+    {
+      "centre": [
+        74.5263,
+        -56.6449
+      ],
+      "fovDeg": 2.116,
+      "skycells": 232,
+      "areaDeg2": 1.35,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01009_p_v03046001004001_075m57x54y57_f158",
+      "footprint": {
+        "size": [
+          27,
+          41
+        ],
+        "path": "M13 0h12v1h-12zM13 1h12v1h-12zM4 2h21v1h-21zM4 3h21v1h-21zM4 4h23v1h-23zM4 5h23v1h-23zM4 6h23v1h-23zM4 7h23v1h-23zM4 8h23v1h-23zM4 9h23v1h-23zM4 10h23v1h-23zM4 11h23v1h-23zM4 12h23v1h-23zM4 13h23v1h-23zM4 14h23v1h-23zM4 15h21v1h-21zM4 16h21v1h-21zM2 17h23v1h-23zM2 18h23v1h-23zM0 19h25v1h-25zM0 20h25v1h-25zM0 21h23v1h-23zM0 22h23v1h-23zM2 23h21v1h-21zM2 24h21v1h-21zM4 25h19v1h-19zM4 26h19v1h-19zM2 27h21v1h-21zM2 28h21v1h-21zM2 29h21v1h-21zM2 30h21v1h-21zM2 31h21v1h-21zM2 32h21v1h-21zM0 33h23v1h-23zM0 34h21v1h-21zM0 35h21v1h-21zM0 36h21v1h-21zM0 37h21v1h-21zM6 38h13v1h-13zM6 39h13v1h-13z"
+      }
+    }
+  ]
+}

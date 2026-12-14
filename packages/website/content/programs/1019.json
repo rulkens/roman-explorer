@@ -1,0 +1,44 @@
+{
+  "id": 1019,
+  "title": "Crowded Field Guiding",
+  "car": "CAR-167",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F106",
+    "F158",
+    "F184",
+    "GRISM",
+    "PRISM"
+  ],
+  "firstDate": "2026-11-16",
+  "lastDate": "2026-11-16",
+  "visits": 16,
+  "exposures": 48,
+  "skycells": 148,
+  "areaDeg2": 0.86,
+  "fields": [
+    {
+      "centre": [
+        177.6208,
+        -62.0516
+      ],
+      "fovDeg": 1.816,
+      "skycells": 148,
+      "areaDeg2": 0.86,
+      "filters": [
+        "F106",
+        "F158",
+        "F184"
+      ],
+      "thumb": "r01019_p_v02009001003001_180m61x65y34_f158",
+      "footprint": {
+        "size": [
+          32,
+          21
+        ],
+        "path": "M17 0h5v1h-5zM0 1h4v1h-4zM17 1h5v1h-5zM0 2h22v1h-22zM0 3h22v1h-22zM0 4h27v1h-27zM0 5h27v1h-27zM0 6h30v1h-30zM0 7h30v1h-30zM0 8h32v1h-32zM0 9h32v1h-32zM0 10h32v1h-32zM0 11h32v1h-32zM2 12h30v1h-30zM2 13h30v1h-30zM4 14h28v1h-28zM4 15h2v1h-2zM8 15h24v1h-24zM8 16h24v1h-24zM12 17h16v1h-16zM12 18h16v1h-16zM15 19h9v1h-9zM15 20h6v1h-6zM22 20h2v1h-2z"
+      }
+    }
+  ]
+}

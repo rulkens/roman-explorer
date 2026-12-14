@@ -1,0 +1,52 @@
+{
+  "id": 1054,
+  "title": "Early GBTDS observations",
+  "car": "CAR-910",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-09-15",
+  "lastDate": "2026-10-20",
+  "visits": 384,
+  "exposures": 978,
+  "skycells": 2274,
+  "areaDeg2": 13.26,
+  "fields": [
+    {
+      "centre": [
+        266.9405,
+        -29.0366
+      ],
+      "fovDeg": 5.713,
+      "skycells": 2274,
+      "areaDeg2": 13.26,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01054_p_v04007001001011_267m27x45y29_f158",
+      "footprint": {
+        "size": [
+          64,
+          63
+        ],
+        "path": "M36 0h7v1h-7zM34 1h10v1h-10zM32 2h12v1h-12zM31 3h14v1h-14zM31 4h14v1h-14zM30 5h16v1h-16zM25 6h22v1h-22zM23 7h24v1h-24zM22 8h26v1h-26zM21 9h27v1h-27zM21 10h28v1h-28zM18 11h31v1h-31zM15 12h35v1h-35zM13 13h38v1h-38zM12 14h39v1h-39zM11 15h41v1h-41zM10 16h42v1h-42zM8 17h45v1h-45zM7 18h47v1h-47zM4 19h50v1h-50zM3 20h51v1h-51zM1 21h54v1h-54zM1 22h54v1h-54zM0 23h56v1h-56zM0 24h57v1h-57zM1 25h56v1h-56zM1 26h57v1h-57zM2 27h56v1h-56zM3 28h56v1h-56zM3 29h56v1h-56zM4 30h56v1h-56zM4 31h57v1h-57zM5 32h56v1h-56zM5 33h57v1h-57zM6 34h56v1h-56zM6 35h57v1h-57zM7 36h56v1h-56zM8 37h56v1h-56zM9 38h55v1h-55zM10 39h53v1h-53zM10 40h49v1h-49zM11 41h47v1h-47zM11 42h46v1h-46zM12 43h44v1h-44zM12 44h43v1h-43zM13 45h41v1h-41zM13 46h36v1h-36zM14 47h34v1h-34zM15 48h31v1h-31zM15 49h31v1h-31zM16 50h28v1h-28zM17 51h24v1h-24zM17 52h21v1h-21zM18 53h19v1h-19zM18 54h18v1h-18zM19 55h17v1h-17zM20 56h14v1h-14zM20 57h10v1h-10zM21 58h7v1h-7zM22 59h5v1h-5zM23 60h3v1h-3zM24 61h2v1h-2z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": 1087,
+  "title": "Kepler mega tile",
+  "car": "CAR-916.4",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F146"
+  ],
+  "firstDate": "2026-10-09",
+  "lastDate": "2026-11-03",
+  "visits": 499,
+  "exposures": 988,
+  "skycells": 30207,
+  "areaDeg2": 176.12,
+  "fields": [
+    {
+      "centre": [
+        290.3099,
+        44.5502
+      ],
+      "fovDeg": 20.254,
+      "skycells": 29892,
+      "areaDeg2": 174.28,
+      "filters": [
+        "F146"
+      ],
+      "thumb": "r01087_p_v01011001001012_289p46x35y34_f146",
+      "footprint": {
+        "size": [
+          61,
+          64
+        ],
+        "path": "M29 0h5v1h-5zM27 1h7v1h-7zM27 2h7v1h-7zM27 3h11v1h-11zM12 4h7v1h-7zM26 4h12v1h-12zM12 5h7v1h-7zM24 5h14v1h-14zM12 6h10v1h-10zM24 6h14v1h-14zM41 6h2v1h-2zM10 7h13v1h-13zM24 7h19v1h-19zM9 8h35v1h-35zM9 9h14v1h-14zM24 9h23v1h-23zM9 10h38v1h-38zM9 11h38v1h-38zM9 12h39v1h-39zM49 12h3v1h-3zM6 13h46v1h-46zM6 14h27v1h-27zM34 14h19v1h-19zM6 15h27v1h-27zM34 15h22v1h-22zM5 16h51v1h-51zM3 17h54v1h-54zM3 18h14v1h-14zM18 18h39v1h-39zM3 19h54v1h-54zM3 20h38v1h-38zM43 20h15v1h-15zM3 21h38v1h-38zM43 21h15v1h-15zM1 22h54v1h-54zM0 23h55v1h-55zM0 24h4v1h-4zM7 24h20v1h-20zM28 24h27v1h-27zM0 25h1v1h-1zM3 25h1v1h-1zM7 25h15v1h-15zM23 25h32v1h-32zM7 26h15v1h-15zM23 26h29v1h-29zM12 27h13v1h-13zM26 27h26v1h-26zM11 28h43v1h-43zM9 29h28v1h-28zM39 29h18v1h-18zM9 30h27v1h-27zM37 30h12v1h-12zM50 30h10v1h-10zM9 31h13v1h-13zM23 31h38v1h-38zM7 32h15v1h-15zM23 32h38v1h-38zM6 33h14v1h-14zM21 33h13v1h-13zM35 33h12v1h-12zM48 33h13v1h-13zM6 34h14v1h-14zM21 34h40v1h-40zM6 35h53v1h-53zM6 36h53v1h-53zM7 37h37v1h-37zM45 37h14v1h-14zM3 38h40v1h-40zM44 38h14v1h-14zM3 39h40v1h-40zM44 39h13v1h-13zM3 40h54v1h-54zM1 41h56v1h-56zM0 42h14v1h-14zM15 42h26v1h-26zM42 42h13v1h-13zM0 43h14v1h-14zM15 43h40v1h-40zM0 44h54v1h-54zM0 45h53v1h-53zM0 46h39v1h-39zM40 46h11v1h-11zM0 47h50v1h-50zM1 48h23v1h-23zM25 48h25v1h-25zM4 49h19v1h-19zM25 49h26v1h-26zM4 50h32v1h-32zM37 50h14v1h-14zM4 51h5v1h-5zM10 51h39v1h-39zM10 52h38v1h-38zM10 53h38v1h-38zM10 54h23v1h-23zM34 54h14v1h-14zM13 55h19v1h-19zM34 55h14v1h-14zM13 56h20v1h-20zM35 56h11v1h-11zM13 57h5v1h-5zM19 57h14v1h-14zM35 57h11v1h-11zM19 58h14v1h-14zM35 58h2v1h-2zM38 58h8v1h-8zM19 59h14v1h-14zM39 59h7v1h-7zM19 60h11v1h-11zM39 60h2v1h-2zM42 60h1v1h-1zM19 61h2v1h-2zM23 61h7v1h-7zM23 62h7v1h-7zM23 63h5v1h-5zM29 63h1v1h-1z"
+      }
+    },
+    {
+      "centre": [
+        301.2825,
+        44.7004
+      ],
+      "fovDeg": 2.587,
+      "skycells": 315,
+      "areaDeg2": 1.84,
+      "filters": [
+        "F146"
+      ],
+      "thumb": "r01087_p_v02042001001002_300p46x38y36_f146",
+      "footprint": {
+        "size": [
+          33,
+          48
+        ],
+        "path": "M9 0h10v1h-10zM9 1h10v1h-10zM4 2h21v1h-21zM4 3h21v1h-21zM2 4h23v1h-23zM2 5h23v1h-23zM0 6h25v1h-25zM0 7h25v1h-25zM0 8h25v1h-25zM0 9h27v1h-27zM2 10h25v1h-25zM2 11h25v1h-25zM2 12h25v1h-25zM2 13h25v1h-25zM2 14h25v1h-25zM2 15h25v1h-25zM2 16h25v1h-25zM3 17h24v1h-24zM3 18h24v1h-24zM3 19h24v1h-24zM3 20h24v1h-24zM3 21h26v1h-26zM3 22h26v1h-26zM3 23h26v1h-26zM3 24h26v1h-26zM3 25h26v1h-26zM3 26h26v1h-26zM4 27h25v1h-25zM4 28h25v1h-25zM4 29h25v1h-25zM4 30h27v1h-27zM6 31h25v1h-25zM6 32h25v1h-25zM6 33h25v1h-25zM6 34h25v1h-25zM6 35h25v1h-25zM6 36h25v1h-25zM6 37h25v1h-25zM6 38h25v1h-25zM6 39h25v1h-25zM6 40h25v1h-25zM6 41h27v1h-27zM8 42h25v1h-25zM8 43h13v1h-13zM27 43h6v1h-6zM8 44h10v1h-10zM27 44h6v1h-6zM8 45h8v1h-8zM7 46h9v1h-9zM7 47h8v1h-8z"
+      }
+    }
+  ]
+}

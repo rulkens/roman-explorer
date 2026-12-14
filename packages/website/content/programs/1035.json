@@ -1,0 +1,17 @@
+{
+  "id": 1035,
+  "title": "WFI Defocused Imaging (ACM Focus Sweep) #1",
+  "car": "CAR-050",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F158"
+  ],
+  "firstDate": "2026-09-14",
+  "lastDate": "2026-10-29",
+  "visits": 87,
+  "exposures": 329,
+  "skycells": 0,
+  "areaDeg2": 0,
+  "fields": []
+}

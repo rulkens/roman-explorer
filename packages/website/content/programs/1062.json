@@ -1,0 +1,49 @@
+{
+  "id": 1062,
+  "title": "Early Demonstration of HLTDS observation strategy and performance",
+  "car": "CAR-915",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F158",
+    "F184",
+    "PRISM"
+  ],
+  "firstDate": "2026-09-29",
+  "lastDate": "2026-10-11",
+  "visits": 56,
+  "exposures": 120,
+  "skycells": 176,
+  "areaDeg2": 1.03,
+  "fields": [
+    {
+      "centre": [
+        58.8517,
+        -49.3386
+      ],
+      "fovDeg": 1.615,
+      "skycells": 176,
+      "areaDeg2": 1.03,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184"
+      ],
+      "thumb": "r01062_p_v02001001005002_057m50x36y53_f158",
+      "footprint": {
+        "size": [
+          31,
+          31
+        ],
+        "path": "M10 0h6v1h-6zM10 1h6v1h-6zM8 2h10v1h-10zM8 3h10v1h-10zM7 4h15v1h-15zM7 5h15v1h-15zM8 6h19v1h-19zM7 7h20v1h-20zM7 8h24v1h-24zM7 9h24v1h-24zM7 10h24v1h-24zM7 11h24v1h-24zM7 12h24v1h-24zM4 13h27v1h-27zM4 14h27v1h-27zM2 15h29v1h-29zM2 16h29v1h-29zM0 17h31v1h-31zM0 18h31v1h-31zM0 19h29v1h-29zM0 20h29v1h-29zM2 21h27v1h-27zM2 22h27v1h-27zM6 23h23v1h-23zM6 24h2v1h-2zM10 24h19v1h-19zM10 25h17v1h-17zM13 26h14v1h-14zM13 27h12v1h-12zM15 28h10v1h-10zM15 29h8v1h-8z"
+      }
+    }
+  ]
+}
