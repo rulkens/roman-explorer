@@ -8,7 +8,6 @@ import type { LevelsPluginOptions } from '../../@types/devServer/LevelsPluginOpt
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 import { buildFinestLevel } from '../../utils/levels/buildFinestLevel';
-import { coaddRefOf } from '../../utils/skycells/coaddRefOf';
 import { buildCoaddLevels } from './buildCoaddLevels';
 import { createBuildBoard } from './buildBoard';
 import { cacheBytes } from './cache/cacheBytes';
@@ -17,6 +16,8 @@ import { levelsCacheRoot } from './cache/levelsCacheRoot';
 import { createBuildQueue } from './buildQueue';
 import { createLimiter } from './createLimiter';
 import { createHttpRangeReader } from './httpRangeReader';
+import { createVisitPlanner } from '../visits/createVisitPlanner';
+import { inventoryVisits } from '../visits/inventoryVisits';
 import { parseLevelRoute } from './levelRoutes';
 import { progressRoute } from './progressRoute';
 import {
@@ -74,6 +75,7 @@ function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
 function levelsMiddleware(
     root: string,
     reader: RangeReader,
+    plannedVisits: (fileSetName: string) => Promise<CoaddRef[]>,
     logger: Logger,
 ): Connect.NextHandleFunction {
     const store = createLevelStore(root);
@@ -102,8 +104,7 @@ function levelsMiddleware(
                 board.done(fileSetName);
                 return cached;
             }
-            // A stacked preview's full build stacks the same visits; a coadd never built builds alone.
-            const visits = cached ? cached.visits.map(coaddRefOf) : [coadd];
+            const visits = await plannedVisits(fileSetName);
             const manifest = await visitBudget(
                 () =>
                     buildCoaddLevels(
@@ -226,6 +227,7 @@ function levelsMiddleware(
 export function levelsPlugin({
     root: given,
     reader = createHttpRangeReader(),
+    planVisits = inventoryVisits,
 }: LevelsPluginOptions = {}): Plugin {
     return {
         name: 'roman:levels',
@@ -241,7 +243,8 @@ export function levelsPlugin({
                     ),
                 (error) => logger.warn(`levels cache: size of ${where} unknown (${error})`),
             );
-            server.middlewares.use(levelsMiddleware(root, reader, logger));
+            const plannedVisits = createVisitPlanner(planVisits);
+            server.middlewares.use(levelsMiddleware(root, reader, plannedVisits, logger));
         },
     };
 }
