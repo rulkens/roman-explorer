@@ -70,10 +70,10 @@ export const VISIT_RULES: Record<VisitRuleName, VisitOrder>; // longestExposure,
 - `longestExposure` and `latestVisit` return a number with today's precedence: exposure, then program, then fileSetName; and the start time as a string, then `longestExposure`.
 - `groupSkycells` collects each pair's rows and sorts them with the cell's order, in place of the `best` map's running winner (`groupSkycells.ts:25,48-50`). It builds `SkycellFilter` from the first row. Its output is unchanged.
 
-- [ ] The two `visitRules` cases become comparator cases: `latestVisit ranks the later start first whatever its precision` (`2026-11-10T02:00:00` against `2026-11-09T11:58:00.5170000` < 0, the reverse > 0), and `latestVisit breaks a tied start by the longest exposure, then program`.
-- [ ] Add `longestExposure is 0 only for a row against itself` (two rows equal in exposure and program but not in fileSetName → non-zero, with opposite signs).
-- [ ] Existing `groupSkycells` tests pass unchanged.
-- [ ] Verify, commit.
+- [x] The two `visitRules` cases become comparator cases: `latestVisit ranks the later start first whatever its precision` (`2026-11-10T02:00:00` against `2026-11-09T11:58:00.5170000` < 0, the reverse > 0), and `latestVisit breaks a tied start by the longest exposure, then program`.
+- [x] Add `longestExposure is 0 only for a row against itself` (two rows equal in exposure and program but not in fileSetName → non-zero, with opposite signs).
+- [x] Existing `groupSkycells` tests pass unchanged.
+- [x] Verify, commit.
 
 ### Task 2: The per-visit read is its own function · review: yes · prep
 
