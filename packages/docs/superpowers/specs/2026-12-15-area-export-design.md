@@ -164,9 +164,9 @@ from. Three callers compose it: the live overlay (canvas + host + rAF + histogra
   the whole frame would not reproduce today's base. `uvScale`/`uvOffset` map a window-local screen pixel to
   that base window's uv. For the whole frame, every value equals today's.
 - `chromaFrame(view, window, radius)`: the coarse grid is anchored at the frame's origin (texel t spans frame px from
-  t · f). The box passes fill coarse texel t from window px t · f, so the window's origin must be a multiple of f
-  (`renderWindow` snaps it; `chromaFrame` throws otherwise). The coarse target then starts at texel origin / f and
-  covers the window. For the whole frame it equals today's.
+  t · f). Its `phase` is the window origin mod f; the box passes fill coarse texel t from window px t · f − phase, so
+  any window origin keeps the frame's grid. The target holds ⌈(phase + size) / f⌉ texels, and window px p reads
+  coarse coordinate (p + phase) / f. For the whole frame (phase 0) it equals today's.
 - `devicePx(view)` stays the frame's size, used for scale. Targets are sized by `window.size`.
 - `windowView(view, window)`: the `OverlayView` a window covers, for `visibleChunks`/`planDraws`/`targetLevel`
   (centre the window centre's sky position, rotation the frame's, fov and size the window's). It returns the
@@ -240,8 +240,9 @@ export function windowView(view: OverlayView, window: PixelWindow): OverlayView;
 `W` out of it equals the `W`-crop of a whole-frame render, within half-float rounding.
 `renderWindow` grows `W` by `windowMargin`: the farthest any spatial pass reads, which is the larger of the colour
 noise and coverage fill blurs' reach (box, Gaussian taps to 3σ and the bilinear read, in coarse texels times the
-factor). Local contrast's base window brings its own pad. The grown window's origin snaps down to a multiple of
-both chroma factors, so its coarse grids line up with the frame's.
+factor). Local contrast's base window brings its own pad. The grown window is clamped to the frame, so an outer
+tile sees the same edge as the whole render; chroma's phase keeps the coarse grids on the frame's at any origin (a
+snap to both factors' common multiple was rejected: coprime factors give windows past the texture limit).
 
 ### Export
 

@@ -185,8 +185,8 @@ The whole frame packs `(1, 1, 0, 0)`.
   (`devicePx(view)`). The base window is the base-pixel range covering the screen window's plane extent ± `pad`,
   floor/ceil on the base grid (centred: `baseSize` is even). `uvScale`/`uvOffset` map a window-local screen pixel to
   that base window's uv. For `fullWindow(view)` every field equals today's.
-- `chromaFrame`: `factor` and `sigmaPx` as today. The window origin must be a multiple of `f` on both axes (the box
-  passes fill coarse texel t from window px t · f); it throws otherwise. The coarse target starts at texel `origin / f` and covers the window. For the whole window it equals today's.
+- `chromaFrame`: `factor` and `sigmaPx` as today, plus `phase` = window origin mod `f`. The box passes (`coarse.yz`)
+  fill coarse texel t from window px t · f − phase, so any origin keeps the frame's grid. The target holds ⌈(phase + size) / f⌉ texels. For the whole window it equals today's.
 - `frameRenderer.render` sizes each frame view's targets from its window (`resize(k, window.size)`), packs each view
   with its window, and builds the chroma and fill frames with `frame.window`. `sceneDraws.plan` runs `planDraws` on
   `windowView(view, window)`.
@@ -198,7 +198,7 @@ The whole frame packs `(1, 1, 0, 0)`.
 - [x] Test `packView maps a window's centre to the clip origin`: frame `size [100, 50]`, dpr 1, window origin `[50, 0]` size `[50, 25]` → `(2, 2, −1, −1)`.
 - [x] Test `contrastFrame of the whole window is today's frame`: the existing `contrastFrame.test.ts` cases pass with `fullWindow(view)` unchanged. No new copy of their numbers.
 - [x] Test `contrastFrame: two overlapping tiles read the same base position for a shared frame pixel`: frame 1200 × 800 at fov 0.1°, radius 20″; tiles `(0,0,700,500)` and `(500,300,700,500)`. Frame pixel (600, 400) maps through each tile's uv and base window to the same base-frame coordinate (within 1e-9), and each base window's origin is an integer.
-- [x] Test `chromaFrame: a frame pixel reads the same coarse texel from any window holding it`: same frame, radius 20″, two overlapping tiles with origins snapped to multiples of f. The coarse target covers each window, and frame pixel (600, 400) lands on the same coarse-grid coordinate through both (within 1e-9). An unsnapped origin throws.
+- [x] Test `chromaFrame: a frame pixel reads the same coarse texel from any window holding it`: same frame, radius 20″, two overlapping tiles with origins off the coarse grid. The coarse target covers each window, and frame pixel (600, 400) lands on the same coarse-grid coordinate through both (within 1e-9). (Landed first with a snap-or-throw; replaced after Task 6 by `phase`.)
 - [x] Test `windowView of the whole window is the view itself` (`toBe`). Test `windowView of a quarter window is centred on that quarter's sky position`: frame centred at (ra 0, dec 0), fov 1°, 1000 × 1000, rotation 0. The window `(500, 0, 500, 500)` (top right) centres near (ra −0.25°, dec +0.25°), hand-computed through the AIT inverse to 1e-6°. East is left, so top right is negative ra offset.
 - [x] `npm run gpu-check` and `npm run seam-check`: identical to baseline.
 - [x] Verify. Commit `P2: the view window: tiles are pixel windows of one frame`.
@@ -283,7 +283,7 @@ export function stageDisplay(display: MosaicDisplay, stage: RenderStage): Mosaic
 ```ts
 /** The farthest any spatial pass reads, in frame device px: the larger of the colour noise and coverage fill blurs' reach. */
 export function windowMargin(view: OverlayView, display: MosaicDisplay): number;
-/** `tile` grown by windowMargin, its origin snapped down to a multiple of both chroma factors, clamped to nothing (it may pass the frame's edge). */
+/** `tile` grown by windowMargin per side, clamped to the frame (chroma's phase keeps the coarse grid at any origin). */
 export function renderWindow(tile: PixelWindow, view: OverlayView, display: MosaicDisplay): PixelWindow;
 /** Every chunk of `level` the frame views touch, for coadds of `filters`, each once. */
 export function exportChunks(scene: OverlayScene, frameViews: FrameView[], level: number, filters: FilterId[]): ChunkKey[];
@@ -298,7 +298,7 @@ in `filters`. `renderWindow` is pinned by Task 7's `tile-seams`, not by a unit t
 
 - [ ] Test `exportChunks: a filter stage wants only its filter's chunks`: a scene of two coadds (F106, F158) with hand-built manifests; filters `[F158]` → only F158 keys.
 - [ ] Test `exportChunks: a chunk two frame views both touch is listed once`.
-- [ ] Test `exportChunks: tiles of a rotated, high-dec frame want every chunk the whole frame wants`: frame at dec 60°, rotation 25°, fov wide enough to span several chunks; the union over a 3 × 2 tiling's `renderWindow`s ⊇ `exportChunks` of the whole window (`windowView` keeps the frame's rotation at a shifted centre, so a corner chunk could drop).
+- [ ] Test `exportChunks: tiles of a rotated, high-dec frame want every chunk the whole frame shows`: frame at dec 60°, rotation 25°, fov wide enough to span several chunks; the union over a 3 × 2 tiling's `renderWindow`s ⊇ the chunks with a pixel projecting inside the frame (`visibleChunks` of the whole frame over-reaches to its diagonal circle) (`windowView` keeps the frame's rotation at a shifted centre, so a corner chunk could drop).
 - [ ] Verify. Commit.
 
 ### Task 7: The tile reader and the seam check · review: yes
