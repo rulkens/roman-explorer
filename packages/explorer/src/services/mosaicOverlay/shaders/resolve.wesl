@@ -26,8 +26,8 @@ fn balanceColour(c: vec3f, s: vec3f, w: vec3f) -> vec3f {
     return select(c, select(select(upper, lower, below), noSky, fromZero), live);
 }
 
-@fragment fn fs_resolve(@builtin(position) pos: vec4f) -> @location(0) vec4f {
-    let at = vec2i(pos.xy);
+@fragment fn fs(in: FullscreenOut) -> @location(0) vec4f {
+    let at = vec2i(in.pos.xy);
     let s = textureLoad(summed, at, 0);
     let l = textureLoad(luminance, at, 0);
     if (s.a <= 0.0) {

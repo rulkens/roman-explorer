@@ -11,8 +11,8 @@ struct Group {
 
 struct FOut { @location(0) sum: vec4f, @location(1) softness: f32, @location(2) weakest: f32 };
 
-@fragment fn fs_composite(@builtin(position) pos: vec4f) -> FOut {
-    let s = textureLoad(members, vec2i(pos.xy), 0);
+@fragment fn fs(in: FullscreenOut) -> FOut {
+    let s = textureLoad(members, vec2i(in.pos.xy), 0);
     if (s.g <= 0.0) {
         discard;
     }

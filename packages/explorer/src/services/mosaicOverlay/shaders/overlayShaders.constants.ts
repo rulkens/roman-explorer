@@ -110,7 +110,7 @@ const BLUR_WGSL = [
 ].join('\n');
 export const LOCAL_CONTRAST_WGSL = [BLUR_WGSL, contrast].join('\n');
 export const BLUR_DOWN_WGSL = [BLUR_WGSL, texelTap].join('\n');
-export const CHROMA_WGSL = [PIXEL_WGSL, fullscreen, chroma].join('\n');
+export const CHROMA_WGSL = [BLUR_WGSL, chroma].join('\n');
 export const OUTPUT_WGSL = [
     PIXEL_WGSL,
     fullscreen,

@@ -19,8 +19,8 @@ fn anchorSample(a: Anchor, white: bool) -> vec3f {
     return memberSample(normalisedSample(v, a.low, a.spread, 1.0), a.stretchSigma, display);
 }
 
-@fragment fn fs_anchor(@builtin(position) pos: vec4f) -> @location(0) vec4f {
-    let white = pos.x > 1.0;
+@fragment fn fs(in: FullscreenOut) -> @location(0) vec4f {
+    let white = in.pos.x > 1.0;
     let count = arrayLength(&anchors);
     var sum = vec4f(0.0);
     var softSum = 0.0;

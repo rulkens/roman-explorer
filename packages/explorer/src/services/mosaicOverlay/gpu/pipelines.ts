@@ -56,8 +56,8 @@ export function accumulatePipeline(
             label: 'accumulate-layout',
             bindGroupLayouts: [frame, draw],
         }),
-        vertex: { module, entryPoint: 'vs_accumulate', buffers: MESH_VERTEX_BUFFERS },
-        fragment: { module, entryPoint: 'fs_accumulate', targets: [target, LUMINANCE_TARGET] },
+        vertex: { module, entryPoint: 'vs', buffers: MESH_VERTEX_BUFFERS },
+        fragment: { module, entryPoint: 'fs', targets: [target, LUMINANCE_TARGET] },
     });
 }
 
@@ -87,10 +87,10 @@ export function compositePipeline(device: GPUDevice): GPURenderPipeline {
             label: 'composite-layout',
             bindGroupLayouts: [frame, group],
         }),
-        vertex: { module, entryPoint: 'vs_fullscreen' },
+        vertex: { module, entryPoint: 'vs' },
         fragment: {
             module,
-            entryPoint: 'fs_composite',
+            entryPoint: 'fs',
             targets: [COMPOSITE_TARGET, SOFTNESS_TARGET, WEAKEST_SNR_TARGET],
         },
     });
@@ -102,8 +102,8 @@ export function resolvePipeline(device: GPUDevice): GPURenderPipeline {
     return device.createRenderPipeline({
         label: 'resolve-pipeline',
         layout: 'auto',
-        vertex: { module, entryPoint: 'vs_fullscreen' },
-        fragment: { module, entryPoint: 'fs_resolve', targets: [DISPLAY_TARGET] },
+        vertex: { module, entryPoint: 'vs' },
+        fragment: { module, entryPoint: 'fs', targets: [DISPLAY_TARGET] },
     });
 }
 
@@ -113,8 +113,8 @@ export function anchorPipeline(device: GPUDevice): GPURenderPipeline {
     return device.createRenderPipeline({
         label: 'anchor-pipeline',
         layout: 'auto',
-        vertex: { module, entryPoint: 'vs_fullscreen' },
-        fragment: { module, entryPoint: 'fs_anchor', targets: [ANCHOR_TARGET] },
+        vertex: { module, entryPoint: 'vs' },
+        fragment: { module, entryPoint: 'fs', targets: [ANCHOR_TARGET] },
     });
 }
 
@@ -125,14 +125,14 @@ export function blurPipelines(
     format: GPUTextureFormat,
 ): GPURenderPipeline[] {
     return [
-        [acrossWgsl, 'fs_blurAcross', 'blur-across'],
-        [BLUR_DOWN_WGSL, 'fs_blurDown', 'blur-down'],
+        [acrossWgsl, 'fsAcross', 'blur-across'],
+        [BLUR_DOWN_WGSL, 'fsDown', 'blur-down'],
     ].map(([code, entryPoint, pass]) => {
         const module = createShaderModuleWithDevLog(device, code, pass);
         return device.createRenderPipeline({
             label: `${pass}-pipeline`,
             layout: 'auto',
-            vertex: { module, entryPoint: 'vs_fullscreen' },
+            vertex: { module, entryPoint: 'vs' },
             fragment: { module, entryPoint, targets: [{ format }] },
         });
     });
@@ -143,13 +143,13 @@ export function blurPipelines(
 export function chromaPipelines(device: GPUDevice): GPURenderPipeline[] {
     const module = createShaderModuleWithDevLog(device, CHROMA_WGSL, 'chroma');
     const box = [
-        ['fs_chromaBoxAcross', 'chroma-box-across-pipeline'],
-        ['fs_chromaBoxDown', 'chroma-box-down-pipeline'],
+        ['fsAcross', 'chroma-box-across-pipeline'],
+        ['fsDown', 'chroma-box-down-pipeline'],
     ].map(([entryPoint, label]) =>
         device.createRenderPipeline({
             label,
             layout: 'auto',
-            vertex: { module, entryPoint: 'vs_fullscreen' },
+            vertex: { module, entryPoint: 'vs' },
             fragment: { module, entryPoint, targets: [CHROMA_TARGET] },
         }),
     );
@@ -162,7 +162,7 @@ export function outputPipeline(device: GPUDevice, format: GPUTextureFormat): GPU
     return device.createRenderPipeline({
         label: 'output-pipeline',
         layout: 'auto',
-        vertex: { module, entryPoint: 'vs_fullscreen' },
-        fragment: { module, entryPoint: 'fs_output', targets: [{ format }] },
+        vertex: { module, entryPoint: 'vs' },
+        fragment: { module, entryPoint: 'fs', targets: [{ format }] },
     });
 }

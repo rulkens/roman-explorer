@@ -1,9 +1,22 @@
-// The down passes' and chroma's across tap: the source texel as it is, 0 past its edge.
+// The down passes' and chroma's across blur: the source texel as it is, 0 past its edge.
+@group(0) @binding(0) var<uniform> frame: BlurFrame;
 @group(0) @binding(1) var source: texture_2d<f32>;
 
-fn blurTap(at: vec2i) -> vec4f {
-    if (any(at < vec2i(0)) || any(at >= vec2i(textureDimensions(source)))) {
-        return vec4f(0.0);
+fn blur(pos: vec2f, along: vec2i) -> vec4f {
+    let at = vec2i(pos);
+    let sigma = frame.sigmaPx;
+    let reach = blurReach(sigma);
+    var sum = vec4f(0.0);
+    for (var i = -reach; i <= reach; i++) {
+        sum += gaussianWeight(i, sigma) * texelOrZero(source, at + along * i);
     }
-    return textureLoad(source, at, 0);
+    return sum;
+}
+
+@fragment fn fsAcross(in: FullscreenOut) -> @location(0) vec4f {
+    return blur(in.pos.xy, vec2i(1, 0));
+}
+
+@fragment fn fsDown(in: FullscreenOut) -> @location(0) vec4f {
+    return blur(in.pos.xy, vec2i(0, 1));
 }

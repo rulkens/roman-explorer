@@ -17,6 +17,7 @@ struct Layer {
     stretchSigma: f32,
     fadeSigma: f32,
 };
+@group(0) @binding(0) var<uniform> view: View;
 @group(0) @binding(1) var<uniform> display: Display;
 @group(1) @binding(0) var<uniform> layer: Layer;
 @group(1) @binding(1) var values: texture_2d<f32>;
@@ -27,13 +28,13 @@ struct Layer {
 
 struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f };
 
-@vertex fn vs_accumulate(@location(0) offset: vec3f, @location(1) uv: vec2f) -> VOut {
-    return VOut(skyToClip(layer.anchor, offset), uv);
+@vertex fn vs(@location(0) offset: vec3f, @location(1) uv: vec2f) -> VOut {
+    return VOut(skyToClip(view, layer.anchor, offset), uv);
 }
 
 struct FOut { @location(0) members: vec4f, @location(1) luminance: vec4f };
 
-@fragment fn fs_accumulate(in: VOut) -> FOut {
+@fragment fn fs(in: VOut) -> FOut {
     let background = dot(layer.background, vec3f(1.0, in.uv - 0.5));
     // A saturated pixel is the raw value whose n below is the stretch's white: drawn white, not as a hole.
     let saturated = rawAt(display.white, layer.sky + background, layer.spread, layer.filterGain);

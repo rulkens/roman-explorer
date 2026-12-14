@@ -4,7 +4,7 @@
 // tints it with its one clipped filter's hue; 0 off the screen. The weight is per texel, so the block sum separates:
 // across means f texels of a row into a ⌈W/f⌉ × H strip, down f strip texels into the coarse target, so no fragment
 // loops more than f (a single f² loop cost 60 ms at fov 0.1°). The mean is the magnitude the output's B.a > LUMA_MIN
-// and the fill's neutral test read. The generic blur then runs over it with texelTap.wgsl.
+// and the fill's neutral test read. The generic blur then runs over it with texelTap.wesl.
 // x: the screen device px one coarse texel spans (ChromaFrame.factor).
 @group(0) @binding(0) var<uniform> coarse: vec4f;
 // Across: the main view's display target; down: the strip.
@@ -12,12 +12,8 @@
 // The main view's luminance target: a is Σ sat, its draws' feathered core weights.
 @group(0) @binding(2) var luminance: texture_2d<f32>;
 
-fn outside(at: vec2i) -> bool {
-    return any(at < vec2i(0)) || any(at >= vec2i(textureDimensions(source)));
-}
-
 fn screenTexel(at: vec2i) -> vec4f {
-    if (outside(at)) {
+    if (outsideTexture(source, at)) {
         return vec4f(0.0);
     }
     let t = textureLoad(source, at, 0);
@@ -25,9 +21,9 @@ fn screenTexel(at: vec2i) -> vec4f {
     return vec4f(t.rgb, dot(t.rgb, LUMA)) * confidence(t.a) * (1.0 - sat);
 }
 
-@fragment fn fs_chromaBoxAcross(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+@fragment fn fsAcross(in: FullscreenOut) -> @location(0) vec4f {
     let f = i32(coarse.x);
-    let at = vec2i(pos.xy);
+    let at = vec2i(in.pos.xy);
     var sum = vec4f(0.0);
     for (var i = 0; i < f; i++) {
         sum += screenTexel(vec2i(at.x * f + i, at.y));
@@ -35,13 +31,13 @@ fn screenTexel(at: vec2i) -> vec4f {
     return sum / f32(f);
 }
 
-@fragment fn fs_chromaBoxDown(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+@fragment fn fsDown(in: FullscreenOut) -> @location(0) vec4f {
     let f = i32(coarse.x);
-    let at = vec2i(pos.xy);
+    let at = vec2i(in.pos.xy);
     var sum = vec4f(0.0);
     for (var j = 0; j < f; j++) {
         let s = vec2i(at.x, at.y * f + j);
-        if (!outside(s)) {
+        if (!outsideTexture(source, s)) {
             sum += textureLoad(source, s, 0);
         }
     }

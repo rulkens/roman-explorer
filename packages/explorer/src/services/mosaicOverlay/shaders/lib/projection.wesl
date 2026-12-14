@@ -1,7 +1,6 @@
 // m: viewBasis (sky unit vector to view space: centre +x, east +y, north +z, Aladin's roll applied), built in f64.
 // p: (fov rad, 0, width CSS px, height CSS px).
 struct View { m: mat3x3f, p: vec4f };
-@group(0) @binding(0) var<uniform> view: View;
 
 // Keeps the divisions below finite at the poles (cphi = 0) and the antipode (ch = 0).
 const TINY = 1e-30;
@@ -29,7 +28,7 @@ fn aitoffRef(lam: f32) -> f32 {
 // comes from the CPU in f64, so the f32 error scales with the small offset, not with the whole unit vector.
 // A vertex in the seam band gets z = 2 (past the far plane, w = 1): a triangle all of whose vertices are there
 // is clipped away, and one that only touches the band keeps its true, same-side positions.
-fn skyToClip(anchor: vec3f, offset: vec3f) -> vec4f {
+fn skyToClip(view: View, anchor: vec3f, offset: vec3f) -> vec4f {
     let n = anchor + view.m * offset;
     let xy = aitoff(n) / aitoffRef(0.5 * view.p.x);
     let culled = n.x < 0.0 && abs(n.y) < SEAM_BAND;

@@ -231,7 +231,7 @@ The CLAUDE.md line goes in "Project conventions":
 
 No new test: gpu-check is the test.
 
-- [ ] Reshape. Gates (this is where a pixel drift would show). Commit.
+- [x] Reshape. Gates (this is where a pixel drift would show). Commit.
 
 ### Task 6: Link · review: yes
 

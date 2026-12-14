@@ -17,8 +17,8 @@ fn srgbEncode(c: vec3f) -> vec3f {
     return select(1.055 * pow(c, vec3f(1.0 / 2.4)) - 0.055, 12.92 * c, c <= vec3f(0.0031308));
 }
 
-@fragment fn fs_output(@builtin(position) pos: vec4f) -> @location(0) vec4f {
-    let d = textureLoad(displayLinear, vec2i(pos.xy), 0);
+@fragment fn fs(in: FullscreenOut) -> @location(0) vec4f {
+    let d = textureLoad(displayLinear, vec2i(in.pos.xy), 0);
     if (d.a <= 0.0) {
         return vec4f(0.0); // no data: Aladin shows through
     }
@@ -29,13 +29,13 @@ fn srgbEncode(c: vec3f) -> vec3f {
     let y = dot(d.rgb, LUMA);
     var own = select(vec3f(1.0), d.rgb / y, y > LUMA_MIN);
     if (chroma.sigmaPx > 0.0) {
-        let b = textureSampleLevel(chromaBlur, blurSampler, pos.xy * chroma.uvScale + chroma.uvOffset, 0.0);
+        let b = textureSampleLevel(chromaBlur, blurSampler, in.pos.xy * chroma.uvScale + chroma.uvOffset, 0.0);
         own = select(own, b.rgb / b.a, b.a > LUMA_MIN);
     }
-    let f = textureSampleLevel(fillBlur, blurSampler, pos.xy * fill.uvScale + fill.uvOffset, 0.0);
+    let f = textureSampleLevel(fillBlur, blurSampler, in.pos.xy * fill.uvScale + fill.uvOffset, 0.0);
     let filled = select(vec3f(1.0), f.rgb / f.a, f.a > LUMA_MIN);
     var c = y * mix(filled, own, confidence(d.a));
-    let b = textureSampleLevel(baseLuma, blurSampler, pos.xy * contrast.uvScale + contrast.uvOffset, 0.0).rg;
+    let b = textureSampleLevel(baseLuma, blurSampler, in.pos.xy * contrast.uvScale + contrast.uvOffset, 0.0).rg;
     // No base coverage within reach (its chunks still on the way): the pixel stands alone. The step fades out as σ
     // drops below one base pixel, which contrastFrame makes LOCAL_CONTRAST_MIN_PX screen pixels there (owner ruling 5).
     if (b.g > 0.0) {
@@ -46,7 +46,7 @@ fn srgbEncode(c: vec3f) -> vec3f {
     // on a plateau the preset clipped to a colour reads as a sticker. The chroma taps left the cores out, so their halos
     // keep the stars' own colour (spec C14).
     let finished = finish(c, display);
-    let sat = min(textureLoad(luminance, vec2i(pos.xy), 0).a, 1.0);
+    let sat = min(textureLoad(luminance, vec2i(in.pos.xy), 0).a, 1.0);
     let w = sat * smoothstep(CORE_WHITE_LUMA_LOW, CORE_WHITE_LUMA_HIGH, dot(finished, LUMA));
     let out = srgbEncode(mix(finished, vec3f(1.0), w));
     return vec4f(out * display.opacity, display.opacity);
