@@ -1,4 +1,4 @@
-import FilterCountLegend from './components/FilterCountLegend/FilterCountLegend';
+import FilterCountLegend from './components/viewTools/FilterCountLegend/FilterCountLegend';
 import AreaPanelContainer from './components/containers/AreaPanelContainer';
 import DebugToolbarContainer from './components/containers/DebugToolbarContainer';
 import HoverCardContainer from './components/containers/HoverCardContainer';

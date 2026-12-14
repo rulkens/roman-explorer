@@ -97,9 +97,9 @@ export function encodeOutput(
 
 **Why:** `components/` holds 12 entries; this takes it to 11, and the histogram lands in `viewTools/` (Task 8).
 
-- [ ] No new test: moves only. The folder-size and CSS convention tests are the check.
-- [ ] The app looks unchanged: Debug (press `d`) and the legend at 1728 wide, one headless screenshot.
-- [ ] Verify. Commit.
+- [x] No new test: moves only. The folder-size and CSS convention tests are the check.
+- [x] The app looks unchanged: Debug (press `d`) and the legend at 1728 wide, one headless screenshot.
+- [x] Verify. Commit.
 
 ---
 

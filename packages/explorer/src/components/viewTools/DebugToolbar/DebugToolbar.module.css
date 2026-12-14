@@ -1,5 +1,5 @@
 .root {
-    composes: root from '../common/Panel/Panel.module.css';
+    composes: root from '../../common/Panel/Panel.module.css';
     /* Its column passes pointer events through to the sky; the toolbar takes them back. */
     pointer-events: auto;
 }

@@ -1,9 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { filterCountColor } from '../../utils/skycells/filterCountColor';
-import Panel from '../common/Panel/Panel';
-import PanelContent from '../common/Panel/PanelContent/PanelContent';
-import PanelHeader from '../common/Panel/PanelHeader/PanelHeader';
-import PanelSection from '../common/Panel/PanelSection/PanelSection';
+import { filterCountColor } from '../../../utils/skycells/filterCountColor';
+import Panel from '../../common/Panel/Panel';
+import PanelContent from '../../common/Panel/PanelContent/PanelContent';
+import PanelHeader from '../../common/Panel/PanelHeader/PanelHeader';
+import PanelSection from '../../common/Panel/PanelSection/PanelSection';
 import { LEGEND_COUNTS, LEGEND_TITLE } from './FilterCountLegend.constants';
 import styles from './FilterCountLegend.module.css';
 
