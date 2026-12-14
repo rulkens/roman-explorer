@@ -109,6 +109,7 @@ function levelsMiddleware(
                 {
                     stage: (stage) => live && board.stage(fileSetName, stage),
                     read: (read, total) => live && board.read(fileSetName, read, total),
+                    step: (done, total) => live && board.step(fileSetName, done / total),
                 },
                 finestLevel,
             );

@@ -64,7 +64,11 @@ function stackBlocks(
     logger: BuildLogger,
     report: BuildReporter,
 ): LevelImage {
-    const samples = visits.map((visit) => samplesOf(visit, logger));
+    const samples = visits.map((visit, i) => {
+        const sampled = samplesOf(visit, logger);
+        report.step(i + 1, visits.length);
+        return sampled;
+    });
     report.stage('stack');
     const { visits: offsets, components } = skyOffsets(samples, SKY_MATCH_MIN_SAMPLES);
     const listed = visits.map(({ coadd }, i) => {
@@ -81,13 +85,16 @@ function stackBlocks(
         sum: new Float32Array(rows * cols),
         weight: new Float32Array(rows * cols),
     };
-    visits.forEach((visit, i) => addDecoded(stack, visit, offsets[i], logger));
+    visits.forEach((visit, i) => {
+        addDecoded(stack, visit, offsets[i], logger);
+        report.step(i + 1, visits.length);
+    });
     return stackedImage(stack);
 }
 
 /**
  * The stacked science image of `visits`, before the hole pass, read in two passes: every visit's blocks
- * are read and sampled (`verify`), then the per-input offsets are solved and each visit is decoded again,
+ * are read and sampled (`verify`), then one offset per input combination is solved and each visit is decoded again,
  * feathered and added (`stack`). The compressed blocks stay in memory between the passes, ~123 MB a visit:
  * the network is the scarcer of the two. One visit reads its science block alone and stacks nothing.
  */

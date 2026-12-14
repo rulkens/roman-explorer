@@ -16,7 +16,7 @@ function visit(n: number, value: (p: number) => number, context: (p: number) => 
 // Sky plus signal both visits see: a ramp with a bump, so no node's level is a constant.
 const sky = (p: number) => 10 + 0.001 * p + (p % 7 === 0 ? 3 : 0);
 
-test('skyOffsets recovers per-input offsets from shared samples and sums them to zero', () => {
+test("skyOffsets recovers each input combination's offset from shared samples and sums them to zero", () => {
     const a = visit(
         2000,
         (p) => sky(p) + (p < 1000 ? 0 : 2.7),

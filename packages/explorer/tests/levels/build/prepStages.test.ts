@@ -8,6 +8,7 @@ const build = (patch: Partial<CoaddBuild>): CoaddBuild => ({
     stage: null,
     read: 0,
     total: 0,
+    stageDone: 0,
     reason: null,
     ...patch,
 });

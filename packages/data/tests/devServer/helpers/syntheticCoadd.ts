@@ -110,7 +110,7 @@ export function fakeReader(
 }
 
 /** A reporter that drops everything, for tests that do not look at progress. */
-export const silentReport: BuildReporter = { stage() {}, read() {} };
+export const silentReport: BuildReporter = { stage() {}, read() {}, step() {} };
 
 /**
  * ms: a cold build of this 100 MB coadd takes ~1.5 s alone but nears vitest's 5 s default with the whole suite

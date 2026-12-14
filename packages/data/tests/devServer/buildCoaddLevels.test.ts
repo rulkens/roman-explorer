@@ -131,6 +131,7 @@ function recordingReport() {
     const report: BuildReporter = {
         stage: (stage) => stages.push(stage),
         read: (read, total) => reads.push([read, total]),
+        step: () => {},
     };
     return { report, stages, reads };
 }

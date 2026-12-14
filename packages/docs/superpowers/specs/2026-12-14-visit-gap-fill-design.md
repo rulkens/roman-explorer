@@ -114,7 +114,7 @@ All three keep the pair's D1 row and folder on the rule's first visit (its `file
   - Two causes: an input never alone (006's input 1, always with input 2) took 0, and drizzle weighs each input per pixel (006's pixels of inputs 0, 2 and 4 sit 2 MJy/sr off the mean of the three inputs' offsets).
   - With one node per combination every imprint is under 0.06, bar a 0.1% class at 0.16.
 - For every node pair with at least `SKY_MATCH_MIN_SAMPLES` shared samples: `d = median(x_a − x_b)`.
-- A least-squares solve of `o_a − o_b = d`, weighted by the shared count, with the count-weighted sum of each connected component's offsets at 0. A combination that matches nothing takes the mean of its inputs' offsets: a single-input node's where one matched, else its visit's sample-weighted mean (0 when nothing of the visit matched).
+- A least-squares solve of `o_a − o_b = d`, weighted by the shared count, with the count-weighted sum of each connected component's offsets at 0, and each visit's combinations tied weakly (`SKY_TIE_WEIGHT`) so a component split never steps inside one visit. The build logs the component count. A combination that matches nothing takes the mean of its inputs' offsets: a single-input node's where one matched, else its visit's sample-weighted mean (0 when nothing of the visit matched); a pixel of no input takes that mean too.
 - *Controller's call:* zero-sum, not anchored on the first visit. In x39y58 the first visit is the outlier.
 - The client's seam offsets (`pairOffset`) still level the pair against its neighbours.
 

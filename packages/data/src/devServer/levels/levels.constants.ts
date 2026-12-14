@@ -69,6 +69,7 @@ export const IDLE_BUILD: Omit<CoaddBuild, 'fileSetName'> = {
     stage: null,
     read: 0,
     total: 0,
+    stageDone: 0,
     reason: null,
 };
 

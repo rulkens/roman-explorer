@@ -4,7 +4,7 @@ import type { VisitArray } from '../../@types/asdf/VisitArray';
 export const CONTEXT_PLANE_BITS = 32;
 /** Odd, so no column repeats; ~800 k samples of a 25 M px visit. */
 export const SKY_MATCH_STRIDE = 31;
-/** The shared samples a pair of inputs needs: IQR ~0.13 MJy/sr (measured) → median error ~0.005. */
+/** The shared samples a pair of input combinations needs: IQR ~0.13 MJy/sr (measured) → median error ~0.005. */
 export const SKY_MATCH_MIN_SAMPLES = 1000;
 /** Spreads (visit, input combination) into one number key; a combination id is a u16. */
 export const NODE_KEY_BASE = 65536;

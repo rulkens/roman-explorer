@@ -74,7 +74,7 @@ console.log(
 
 const reader = createHttpRangeReader();
 const logger: BuildLogger = console;
-const silent = { stage: () => {}, read: () => {} };
+const silent = { stage: () => {}, read: () => {}, step: () => {} };
 const limited = createLimiter(BUILD_LIMIT);
 let built = 0;
 let failed = 0;

@@ -23,8 +23,10 @@ export function createBuildBoard(): BuildBoard {
             change(fileSetName, { ...IDLE_BUILD, phase: 'queued' });
         },
         running: (fileSetName) => change(fileSetName, { phase: 'running' }),
-        stage: (fileSetName, stage) => change(fileSetName, { phase: 'running', stage }),
+        stage: (fileSetName, stage) =>
+            change(fileSetName, { phase: 'running', stage, stageDone: 0 }),
         read: (fileSetName, read, total) => change(fileSetName, { read, total }),
+        step: (fileSetName, stageDone) => change(fileSetName, { stageDone }),
         done: (fileSetName) => change(fileSetName, { phase: 'done', stage: null }),
         failed: (fileSetName, reason) => change(fileSetName, { phase: 'failed', reason }),
         dropped: (fileSetName) => change(fileSetName, IDLE_BUILD),

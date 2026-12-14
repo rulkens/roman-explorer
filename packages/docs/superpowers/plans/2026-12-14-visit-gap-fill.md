@@ -2,11 +2,11 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
 
-**Goal:** a curated skycell × filter pair is built from every visit its region's rule names. The visits are stacked by inverse-variance weight after a sky match per input exposure, with each visit's weight feathered over 32 px towards its own gaps. Only pairs whose visit list changed rebuild, with no manifest version bump.
+**Goal:** a curated skycell × filter pair is built from every visit its region's rule names. The visits are stacked by inverse-variance weight after a sky match per input combination (one input alone, or several drizzled together), with each visit's weight feathered over 32 px towards its own gaps. Only pairs whose visit list changed rebuild, with no manifest version bump.
 
 **Architecture:** `VISIT_RULES` rank a pair's visits; the first stays the pair's D1 row and folder. `buildCoaddLevels` takes the visit list and builds in two passes:
-1. Read every visit's science, `context` and `weight` blocks, and sample the single-input pixels.
-2. Solve per-input offsets (`skyOffsets`), then decode each visit, feather its weight (`featherWeights`) and add it to the stack (`addVisit`).
+1. Read every visit's science, `context` and `weight` blocks, and sample every made pixel with its input combination.
+2. Solve one offset per input combination (`skyOffsets`), then decode each visit, feather its weight (`featherWeights`) and add it to the stack (`addVisit`).
 
 The hole pass, crop, edges and bin run on the stacked image, unchanged. A one-visit build reads only its science block, as today. The manifest records `visits`. The store's write guard and `build-previews`' skip compare them, and the dev server builds a coadd from the visits its manifest names.
 
@@ -185,13 +185,13 @@ export const SKY_MATCH_MIN_SAMPLES = 1000; // IQR ~0.13 MJy/sr (measured) → me
 
 **Why per input, not per visit** (put this in `skyOffsets`' doc comment): in Orion 083m06x39y58 F158, visit 006's input 2 sits 2.7 MJy/sr under all three inputs of visit 003, while its input 4 sits within 0.09 of them.
 
-- [x] Test `skyOffsets recovers per-input offsets from shared samples and sums them to zero`.
+- [x] Test `skyOffsets recovers each input combination's offset from shared samples and sums them to zero`.
   - Visit 0: input 0 at true offset 0 over pixels 0–999, input 1 at +2.7 over pixels 1000–1999.
   - Visit 1: input 0 at −1.5 over all 2000.
   - The same sky plus signal in both.
   - Expect, up to 1e-6, the true offsets minus their count-weighted mean: 0, +2.7 and −1.5 less (1000·0 + 1000·2.7 + 2000·(−1.5))/4000 = −0.075.
 - [x] Test `skyOffsets gives 0 to an input that shares too few samples` (a third visit sharing 999 with `minShared` 1000).
-- [x] Test `skySamples keeps only single-input pixels, and reads inputs past 32 from the next plane` (one pixel with bit 3 of plane 1 → input 35; a two-bit pixel is skipped).
+- [x] Test `skySamples keeps every made pixel with its combination, and reads inputs past 32 from the next plane` (one pixel with bit 3 of plane 1 → input 35; a two-bit pixel is its own combination).
 - [x] Verify, commit.
 
 ### Task 6: The feathered weight · review: yes
