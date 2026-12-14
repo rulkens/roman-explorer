@@ -1,5 +1,6 @@
 import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import type { BackgroundPlane } from '../../@types/mosaic/BackgroundPlane';
@@ -29,9 +30,11 @@ import { enabledStep } from '../processingRecipe/steps/enabledStep';
 import { stepOf } from '../processingRecipe/steps/stepOf';
 
 /**
- * The one row the overlay draws from: the processing recipe's steps as the area draws them (drawnRecipe) over its effective `mix`, with each
- * filter's sky and spread from its pooled percentiles unless the processing recipe overrides them, and its pooled σ. Weights
- * are balanced over colour groups, not filters: filters of one colour stretch as one, their gains scaling the mean.
+ * The one row the overlay draws from: the processing recipe's steps as the area draws them (drawnRecipe) over its
+ * effective `mix`, with each filter's sky and spread from its pooled percentiles unless the processing recipe
+ * overrides them, and its pooled σ. Weights are balanced over colour groups, not filters: filters of one colour
+ * stretch as one, their gains scaling the mean. A group with no measured layer weighs 0 (planDraws skips unmeasured
+ * layers), so the groups that draw sum to 1 and coverage reaches 1.
  * Every mixed filter takes its colour and a weight in the luminance target (luminanceWeights; amount 0 while the step
  * draws off).
  * A tone, saturation or local contrast step that is off draws the identity (display.constants); balance waits until
@@ -92,12 +95,15 @@ export function mosaicDisplay(
 
     const weights = luminanceWeights(luminance, unweighed);
     const layers = unweighed.map((layer) => ({ ...layer, luminance: weights[layer.filter] }));
+    const drawn = new Set(layers.filter((l) => l.measured).map((l) => l.group));
     const balanced = enabledStep(processingRecipe, 'balance') !== undefined;
 
     return applyLook(
         {
             layers,
-            groupWeights: balanceWeights(groups.colours),
+            groupWeights: balanceWeights(
+                groups.colours.map((c, g): Vec3 => (drawn.has(g) ? c : [0, 0, 0])),
+            ),
             stretch,
             combine: stepOf(processingRecipe, 'combine').mode,
             colormap: colour.mode === 'colormap' ? colour.map : null,

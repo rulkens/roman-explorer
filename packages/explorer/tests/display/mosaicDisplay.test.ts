@@ -95,14 +95,29 @@ describe('mosaicDisplay', () => {
             [1, 0, 0],
         ];
         const nasaCarina = PRESETS['nasa-carina'];
-        const grouped = mosaicDisplay(nasaCarina, nasaCarina.mix ?? [], {}, {}, {}, {});
+        const carinaStats = Object.fromEntries(
+            (nasaCarina.mix ?? []).map(({ filter }) => [filter, histogram]),
+        );
+        const grouped = mosaicDisplay(nasaCarina, nasaCarina.mix ?? [], carinaStats, {}, {}, {});
         expect(grouped.groupWeights).toEqual(primaries);
         expect(grouped.layers.map((l) => l.group)).toEqual([0, 0, 1, 1, 2, 2, 2]);
 
         const three = ['F062', 'F129', 'F213'].map((filter) => ({ filter }));
-        const spread = mosaicDisplay(spreadHues, three, {}, {}, {}, {});
+        const threeStats = { F062: histogram, F129: histogram, F213: histogram };
+        const spread = mosaicDisplay(spreadHues, three, threeStats, {}, {}, {});
         expect(spread.groupWeights).toEqual(primaries);
         expect(spread.layers.map((l) => l.group)).toEqual([0, 1, 2]);
+    });
+
+    it('a group with no measured layer weighs 0 so the groups that draw still sum to 1', () => {
+        const three = ['F062', 'F129', 'F213'].map((filter) => ({ filter }));
+        const stats = { F062: histogram, F129: histogram };
+        const { groupWeights } = mosaicDisplay(spreadHues, three, stats, {}, {}, {});
+        expect(groupWeights[2]).toEqual([0, 0, 0]);
+        for (const k of [0, 1, 2]) {
+            const sum = groupWeights[0][k] + groupWeights[1][k];
+            expect(sum).toBeCloseTo(1, 6);
+        }
     });
 
     it("mosaicDisplay weighs the luminance step's filter 1 and every other layer 0; step off weighs all 0", () => {
