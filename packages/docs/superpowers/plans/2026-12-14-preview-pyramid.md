@@ -426,8 +426,8 @@ Spec: "Big scenes build missing previews". Owner rulings (ask vzrK): a selection
 Four commits, in this order: build depth, the queue, nearest first on the client, the big scene.
 
 **Files:**
-- data: `src/utils/levels/buildFinestLevel.ts` (create), `src/devServer/levels/{levelsPlugin,buildQueue,buildBoard,levels.constants}.ts`, `src/@types/devServer/{BuildQueue,BuildBoard}.ts`, `src/@types/levels/build/QueuedBuild.ts` (create; `@types/devServer/` is full). Tests: `tests/devServer/{levelsPlugin,buildQueue,buildBoard}.test.ts`.
-- explorer: `src/utils/sky/nearestFirst.ts`, `src/utils/mosaic/{watchedBuilds,pendingStripes}.ts`, `src/store/mosaic/mosaicSaga/{watchBuildsSaga,followStripesSaga}.ts` (create); `src/@types/mosaic/MosaicPlan.ts`, `src/@types/levels/LevelSource.ts`, `src/utils/mosaic/{planMosaic,mosaicSignature}.ts`, `src/services/levelSource/levelSource.ts`, `src/services/buildProgressSource/{buildProgressSource,buildProgressSource.constants}.ts`, `src/store/mosaic/mosaicSaga/{showPlanSaga,streamLevelsSaga}.ts`, `src/store/mosaic/mosaicSaga/utils/levelWants.ts` (modify); delete `src/utils/mosaic/planCoadds.ts` and `tests/mosaic/planCoadds.test.ts` (`toBuild` replaces it). Tests: `tests/sky/nearestFirst.test.ts`, `tests/mosaic/{watchedBuilds,pendingStripes}.test.ts` (create); `tests/mosaic/{planMosaic,mosaicSignature}.test.ts`, `tests/services/levelSource.test.ts`, `tests/sagas/{mosaicSaga,streamLevelsSaga}.test.ts`.
+- data: `src/utils/levels/buildFinestLevel.ts` (create), `src/devServer/levels/{levelsPlugin,buildQueue,buildBoard,levels.constants,levelsCacheRoot}.ts` (`cacheBytes` and `gitCommonDir` move beside `levelsCacheRoot` to keep `levelsPlugin` under 250 lines), `src/@types/devServer/{BuildQueue,BuildBoard}.ts`, `src/@types/levels/build/QueuedBuild.ts` (create; `@types/devServer/` is full). Tests: `tests/devServer/{levelsPlugin,buildQueue,buildBoard}.test.ts`.
+- explorer: `src/utils/mosaic/{nearestFirst,watchedBuilds,pendingStripes}.ts`, `src/@types/mosaic/CellCorners.ts`, `src/utils/levels/build/buildsSettled.ts`, `src/store/builds/watchBuildsSaga.ts` (it reads the builds slice, beside `followBuildsSaga`), `src/store/mosaic/mosaicSaga/followStripesSaga.ts` (create); `src/@types/mosaic/MosaicPlan.ts`, `src/@types/levels/LevelSource.ts`, `src/utils/mosaic/{planMosaic,mosaicSignature}.ts`, `src/services/levelSource/levelSource.ts`, `src/services/buildProgressSource/{buildProgressSource,buildProgressSource.constants}.ts`, `src/store/mosaic/mosaicSaga/{showPlanSaga,streamLevelsSaga}.ts`, `src/store/mosaic/mosaicSaga/utils/levelWants.ts`, `tools/seamCheck/page/seamPage.ts` (modify); delete `src/utils/mosaic/planCoadds.ts` and `tests/mosaic/planCoadds.test.ts` (`toBuild` replaces it). Tests: `tests/mosaic/{nearestFirst,watchedBuilds,pendingStripes}.test.ts` (create); `tests/mosaic/{planMosaic,mosaicSignature}.test.ts`, `tests/services/levelSource.test.ts`, `tests/sagas/{mosaicSaga,streamLevelsSaga}.test.ts`, `tests/mosaic/{residentAcrossScenes,manifestsAcrossScenes}.test.ts` (the harnesses gain a builds slice; the mosaicSaga harness puts dispatched actions back on the channel, as the store does).
 
 **Contract, data:**
 ```ts
@@ -462,8 +462,8 @@ export type MosaicPlan =
 // LevelSource
 manifest(coadd: CoaddRef, finestLevel: number, signal: AbortSignal): Promise<LevelManifest>;
 /** `items` by the angle from `centre` to each one's corner centroid, nearest first; a new array. */
-export function nearestFirst<T extends { corners: readonly Vec2[] }>(items: readonly T[], centre: Vec2): T[];
-/** All of `plan.toBuild` when it fits `cap`; else the `cap` nearest `centre` whose manifest `known` lacks. Nearest first. */
+export function nearestFirst<T extends CellCorners>(items: readonly T[], centre: Vec2): T[];
+/** All of `plan.toBuild` when it fits `cap`; else the `cap` nearest `centre` whose manifest `known` lacks. Sorted by name. */
 export function watchedBuilds(plan: OkMosaicPlan, centre: Vec2, known: KnownManifests['byFileSet'], cap: number): string[];
 /** `plan.striped` less every skycell whose tile has a coadd in `known`; none for a capped plan. */
 export function pendingStripes(plan: MosaicPlan, known: KnownManifests['byFileSet']): Skycell[];
@@ -477,21 +477,21 @@ export function pendingStripes(plan: MosaicPlan, known: KnownManifests['byFileSe
 - `streamLevelsSaga`: on `viewSettled` only, it aborts in-flight requests outside `nextRequests(wants, new Map())` (the first of each lane), then fills as usual. After any other wake it aborts only the unwanted, so a manifest arriving never aborts a chunk mid-flight.
 - `showPlanSaga` forks `followStripesSaga(plan, known)` and `watchBuildsSaga(plan, known)` in place of its `setStripes` call and its `followBuildsSaga` fork, before the capped / empty branch.
   - `followStripesSaga` sets `pendingStripes`, then after each `levelManifestArrived` sets it again when it shrank; it ends when none are left.
-  - `watchBuildsSaga` forks `followBuildsSaga(watchedBuilds(…, MAX_PROGRESS_COADDS))`. It picks again on `viewSettled`, or once every watched build in the builds slice is in `SETTLED_BUILD_PHASES`, and re-forks only when the picked set changed. When the pick did not change and all of it has settled, it waits for `viewSettled` alone (no busy loop over an all-failed set). A capped or empty plan watches `[]`.
+  - `watchBuildsSaga` forks `followBuildsSaga(watchedBuilds(…, MAX_PROGRESS_COADDS))`. It picks again on `viewSettled`, or once every watched build in the builds slice is in `SETTLED_BUILD_PHASES` (`buildsSettled`), and re-forks only when the picked set changed; an empty pick ends it. When the pick did not change and all of it has settled, it waits for `viewSettled` alone (no busy loop over an all-failed set). A capped or empty plan watches `[]`.
 - `MAX_PROGRESS_COADDS`' comment: it is now also the client's cap.
 
-- [ ] Test `a cold manifest asked for finest 3 builds L3–L5 only; its L0 chunk then builds the whole pyramid` (levelsPlugin: no `L0` folder after the first build; the L0 chunk answers 202, then 200).
-- [ ] Tests `when a slot frees, the most recently asked queued build starts first`, `a queued build nobody asked for within the stale window is dropped, never started, and reported`, `asking again keeps a queued build in line`, `a queued build asked again for a finer level builds down to it; a running one keeps its own` (buildQueue; `vi.useFakeTimers({ toFake: ['Date'] })`). Move the existing three onto the new signature.
-- [ ] Test `dropped puts a queued entry back to idle, so building() is false` (buildBoard).
-- [ ] Test `nearestFirst orders by angle from the centre, across RA 0`: centre [0.05, 0]; cells centred at RA 359.95, 0.5 and 2 → that order.
-- [ ] Tests `watchedBuilds follows every pair to build when they fit the cap` and `watchedBuilds over the cap follows the nearest pairs whose manifest has not landed`.
-- [ ] Test `pendingStripes drops a skycell once one of its manifests is known`.
-- [ ] Test `planMosaic above 16 keeps every pair, lists the unpreviewed to build and stripes skycells with none previewed` (replaces Task 11's: 10 full, 1 partial, 6 bare → 17 tiles, the partial with both filters, `toBuild` = the partial's F106 + the 6 bare, 6 striped). Update `planMosaic at 16 …` to assert `toBuild` holds all 32 pairs.
-- [ ] Test `a plan signs which pairs it has to build`: same tiles, `toBuild` differs → signatures differ.
-- [ ] Test `manifest asks for the scene's finest level` (levelSource: the fetcher sees `…/manifest.json?finest=3`).
-- [ ] Test `a settled view aborts an in-flight manifest that fell out of its lane and asks the nearest instead` (streamLevelsSaga; three cells, manifests never answer, the view moves to the third).
-- [ ] Tests (mosaicSaga harness) `a big selection with no previews stripes every skycell, asks each manifest for finest 3 and watches them` (replaces `… fetches no manifest`), `a preview scene watches only its unpreviewed pairs` (replaces `… watches nothing`), and `a striped skycell draws, unstriped, once one of its manifests lands`.
-- [ ] Verify (full vitest, typecheck, `npx prettier --check .`) after each commit.
+- [x] Test `a cold manifest asked for finest 3 builds L3–L5 only; its L0 chunk then builds the whole pyramid` (levelsPlugin: no `L0` folder after the first build; the L0 chunk answers 202, then 200).
+- [x] Tests `when a slot frees, the most recently asked queued build starts first`, `a queued build nobody asked for within the stale window is dropped, never started, and reported`, `asking again keeps a queued build in line`, `a queued build asked again for a finer level builds down to it; a running one keeps its own` (buildQueue; `vi.useFakeTimers({ toFake: ['Date'] })`). Move the existing three onto the new signature.
+- [x] Test `dropped puts a queued entry back to idle, so building() is false` (buildBoard).
+- [x] Test `nearestFirst orders by angle from the centre, across RA 0`: centre [0.05, 0]; cells centred at RA 359.95, 0.5 and 2 → that order.
+- [x] Tests `watchedBuilds follows every pair to build when they fit the cap` and `watchedBuilds over the cap follows the nearest pairs whose manifest has not landed`.
+- [x] Test `pendingStripes drops a skycell once one of its manifests is known`.
+- [x] Test `planMosaic above 16 keeps every pair, lists the unpreviewed to build and stripes skycells with none previewed` (replaces Task 11's: 10 full, 1 partial, 6 bare → 17 tiles, the partial with both filters, `toBuild` = the partial's F106 + the 6 bare, 6 striped). Update `planMosaic at 16 …` to assert `toBuild` holds all 32 pairs.
+- [x] Test `a plan signs which pairs it has to build`: same tiles, `toBuild` differs → signatures differ.
+- [x] Test `manifest asks for the scene's finest level` (levelSource: the fetcher sees `…/manifest.json?finest=3`).
+- [x] Test `a settled view aborts an in-flight manifest that fell out of its lane and asks the nearest instead` (streamLevelsSaga; three cells, manifests never answer, the view moves to the third).
+- [x] Tests (mosaicSaga harness) `a big selection with no previews stripes every skycell, asks each manifest for finest 3 and watches them` (replaces `… fetches no manifest`), `a preview scene watches only its unpreviewed pairs` (replaces `… watches nothing`), and `a striped skycell draws, unstriped, once one of its manifests lands`.
+- [x] Verify (full vitest, typecheck, `npx prettier --check .`) after each commit.
 
 ## Review Focus
 
