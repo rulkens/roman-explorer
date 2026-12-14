@@ -62,7 +62,8 @@ const blockOf = (fields: Map<string, string>, name: VisitArray) =>
  * the context's planes and inputs (0 and [] unless asked for) and the TAN WCS shifted by `cropPx`
  * onto the core. Throws unless each array read is little-endian in the type the build decodes, and
  * the weight and context cover the science image. An array not asked for is not looked at: a
- * one-visit build reads only the science.
+ * one-visit build reads only the data and
+ * context (SCIENCE_ARRAYS).
  */
 export function parseAsdfTree(
     yaml: string,

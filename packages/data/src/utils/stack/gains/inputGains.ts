@@ -1,6 +1,7 @@
 import type { InputGains } from '../../../@types/gains/InputGains';
 import { gainKeyOf } from './gainKeyOf';
 
+/** The gain of each input file from the table (1 where absent), and the distinct keys the table lacks. */
 export function inputGains(
     inputs: readonly string[],
     table: Readonly<Record<string, number>>,

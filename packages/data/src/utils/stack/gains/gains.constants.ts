@@ -13,6 +13,8 @@ export const GAIN_BIN_EDGES = [0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512];
 export const GAIN_BIN_MIN_SAMPLES = 30;
 /** Fewer bins than this give no slope, only a point. */
 export const GAIN_MIN_BINS = 3;
+/** The bins' medians must spread over this fraction of their squared magnitude, or the slope is rounding noise. */
+export const GAIN_MIN_LEVER = 1e-12;
 /** A detector pair sharing fewer samples than this is not measured. */
 export const GAIN_MIN_SHARED = 1000;
 

@@ -1,6 +1,6 @@
 import type { PairRatio } from '../../../@types/gains/PairRatio';
 import { median } from '../../noise/median';
-import { GAIN_BIN_EDGES, GAIN_BIN_MIN_SAMPLES, GAIN_MIN_BINS } from './gains.constants';
+import { GAIN_BIN_EDGES, GAIN_BIN_MIN_SAMPLES, GAIN_MIN_BINS, GAIN_MIN_LEVER } from './gains.constants';
 
 /**
  * The scale between two detectors' samples of the same sky: the slope of a's binned medians
@@ -27,7 +27,7 @@ export function pairRatio(a: ArrayLike<number>, b: ArrayLike<number>): PairRatio
     const sxx = points.reduce((sum, p) => sum + p.n * (p.x - mx) ** 2, 0);
     const sxy = points.reduce((sum, p) => sum + p.n * (p.x - mx) * (p.y - my), 0);
     const sum2 = points.reduce((sum, p) => sum + p.n * p.x ** 2, 0);
-    if (!(sxx > 1e-12 * sum2)) return null; // the bins' medians coincide: no lever arm
+    if (!(sxx > GAIN_MIN_LEVER * sum2)) return null; // the bins' medians coincide: no lever arm
     const slope = sxy / sxx;
     return slope > 0 ? { d: Math.log(slope), w } : null;
 }

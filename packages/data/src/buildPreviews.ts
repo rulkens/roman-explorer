@@ -7,7 +7,6 @@
  * Order: `build-previews`, then `build-index`, then `npm run seed`: the seed records only what is on disk.
  * After a LEVEL_MANIFEST_VERSION bump, run all three again: older sets read as absent until rebuilt.
  */
-import type { Shard } from './@types/skycells/Shard';
 import type { BuildLogger } from './@types/devServer/BuildLogger';
 import { INVENTORY } from './buildIndex.constants';
 import { buildCoaddLevels } from './devServer/levels/buildCoaddLevels';
@@ -17,10 +16,11 @@ import { BUILD_LIMIT, VISIT_BUDGET } from './devServer/levels/levels.constants';
 import { gitCommonDir } from './devServer/levels/cache/gitCommonDir';
 import { levelsCacheRoot } from './devServer/levels/cache/levelsCacheRoot';
 import { createLevelStore } from './devServer/levels/levelStore';
+import { readBuildArgsOrExit } from './devServer/visits/readBuildArgsOrExit';
 import { readVisitPlan } from './devServer/visits/readVisitPlan';
 import { PREVIEW_FINEST_LEVEL } from './utils/levels/levels.constants';
 import { sameVisits } from './utils/levels/sameVisits';
-import { parseBuildArgs } from './utils/skycells/parseBuildArgs';
+import { inShard } from './utils/skycells/inShard';
 import { regionOf } from './utils/skycells/regionOf';
 
 const root = levelsCacheRoot(gitCommonDir());
@@ -28,14 +28,7 @@ const store = createLevelStore(root);
 // The store, not D1, is the record of which pairs are done: the seed copies it from here.
 const previewed = await store.coaddsWithLevel(PREVIEW_FINEST_LEVEL);
 const { regions, skycells, visits } = await readVisitPlan(INVENTORY, previewed);
-let wanted: Set<string>;
-let shard: Shard | undefined;
-try {
-    ({ wanted, shard } = parseBuildArgs(process.argv.slice(2), regions));
-} catch (error) {
-    console.error(`${error instanceof Error ? error.message : error}`);
-    process.exit(1);
-}
+const { wanted, shard } = readBuildArgsOrExit(regions);
 
 const inRegions = skycells
     .filter((cell) => wanted.has(regionOf(cell.corners, regions)?.name ?? ''))
@@ -51,7 +44,7 @@ const current = await Promise.all(
 );
 const todo = inRegions
     .filter((_, i) => !current[i])
-    .filter((_, i) => !shard || i % shard.count === shard.index);
+    .filter(inShard(shard));
 const shardNote = shard ? ` (shard ${shard.index}/${shard.count})` : '';
 console.log(
     `build-previews: ${todo.length} pairs to build in ${[...wanted].join(', ')}${shardNote}`,

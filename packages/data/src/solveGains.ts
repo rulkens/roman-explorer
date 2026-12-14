@@ -1,6 +1,6 @@
 /**
  * Solves every `build/gains/*.jsonl` (`measure-gains`) into `detectorGains.json`, whose `id` is the first
- * 12 hex of the sha256 of its gains with gains keys. Prints each key's gain, and per key pair the
+ * 12 hex of the sha256 of its gains JSON, keys sorted. Prints each key's gain, and per key pair the
  * weighted-median ratio raw and after correction (the correction should leave 1).
  */
 import { createHash } from 'node:crypto';
@@ -30,8 +30,9 @@ if (odd) {
 const byName = new Map(files.flatMap(({ pairs }) => pairs).map((p) => [p.pair, p.observations]));
 const observations = [...byName.values()].flat();
 const { gains, groups } = solveGains(observations);
+// solveGains returns its keys sorted, so the JSON, and with it the id, does not depend on file order.
 const id = createHash('sha256').update(JSON.stringify(gains)).digest('hex').slice(0, 12);
-writeFileSync(DETECTOR_GAINS_FILE, `${JSON.stringify({ id, gains: gains }, null, 4)}\n`);
+writeFileSync(DETECTOR_GAINS_FILE, `${JSON.stringify({ id, gains }, null, 4)}\n`);
 
 console.log(
     `${observations.length} edges, ${Object.keys(gains).length} keys, ${groups} group(s), id ${id}`,

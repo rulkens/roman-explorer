@@ -11,6 +11,7 @@ import { createHttpRangeReader } from './devServer/levels/httpRangeReader';
 import { createLimiter } from './devServer/levels/createLimiter';
 import { BUILD_LIMIT, VISIT_BUDGET } from './devServer/levels/levels.constants';
 import { readVisitBlocks } from './devServer/visits/readVisitBlocks';
+import { readBuildArgsOrExit } from './devServer/visits/readBuildArgsOrExit';
 import { readVisitPlan } from './devServer/visits/readVisitPlan';
 import { verifyVisitBlock } from './devServer/visits/verifyVisitBlock';
 import { visitScience } from './devServer/visits/visitScience';
@@ -19,25 +20,18 @@ import { pairObservations } from './utils/stack/gains/pairObservations';
 import { parseObservations } from './utils/stack/gains/parseObservations';
 import { SCIENCE_ARRAYS, SKY_MATCH_STRIDE } from './utils/stack/stack.constants';
 import { skySamples } from './utils/stack/skySamples';
-import { parseBuildArgs } from './utils/skycells/parseBuildArgs';
+import { inShard } from './utils/skycells/inShard';
 import { regionOf } from './utils/skycells/regionOf';
 
 const { regions, skycells, visits } = await readVisitPlan(INVENTORY, new Set());
-let wanted: ReturnType<typeof parseBuildArgs>['wanted'];
-let shard: ReturnType<typeof parseBuildArgs>['shard'];
-try {
-    ({ wanted, shard } = parseBuildArgs(process.argv.slice(2), regions));
-} catch (error) {
-    console.error(`${error instanceof Error ? error.message : error}`);
-    process.exit(1);
-}
+const { wanted, shard } = readBuildArgsOrExit(regions);
 
 // Index over the filtered list, as build-previews shards it.
 const stacked = skycells
     .filter((cell) => wanted.has(regionOf(cell.corners, regions)?.name ?? ''))
     .flatMap((cell) => cell.filters)
     .filter(({ fileSetName }) => visits.get(fileSetName)!.length > 1)
-    .filter((_, i) => !shard || i % shard.count === shard.index);
+    .filter(inShard(shard));
 
 mkdirSync(GAINS_DIR, { recursive: true });
 const file = new URL(
