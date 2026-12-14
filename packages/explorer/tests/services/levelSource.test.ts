@@ -20,7 +20,7 @@ test('a 202 is polled with Retry-After, doubling, then resolves', async () => {
         .mockResolvedValueOnce(building())
         .mockResolvedValueOnce(building())
         .mockResolvedValueOnce(Response.json({ format: 'rx-levels' }));
-    const manifest = createLevelSource(fetcher).manifest(coadd, new AbortController().signal);
+    const manifest = createLevelSource(fetcher).manifest(coadd, 0, new AbortController().signal);
 
     await vi.advanceTimersByTimeAsync(1999);
     expect(fetcher).toHaveBeenCalledTimes(1);
@@ -31,7 +31,17 @@ test('a 202 is polled with Retry-After, doubling, then resolves', async () => {
     expect(fetcher).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(1);
     await expect(manifest).resolves.toEqual({ format: 'rx-levels' });
-    expect(fetcher.mock.calls[0][0]).toBe(`/levels/1020/${coadd.fileSetName}/manifest.json`);
+    expect(fetcher.mock.calls[0][0]).toBe(
+        `/levels/1020/${coadd.fileSetName}/manifest.json?finest=0`,
+    );
+});
+
+test("manifest asks for the scene's finest level", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json({}));
+    await createLevelSource(fetcher).manifest(coadd, 3, new AbortController().signal);
+    expect(fetcher.mock.calls[0][0]).toBe(
+        `/levels/1020/${coadd.fileSetName}/manifest.json?finest=3`,
+    );
 });
 
 test('manifest polls again as soon as settled resolves', async () => {
@@ -43,6 +53,7 @@ test('manifest polls again as soon as settled resolves', async () => {
     const settled = vi.fn(() => new Promise<void>((resolve) => (build.settle = resolve)));
     const manifest = createLevelSource(fetcher, settled).manifest(
         coadd,
+        0,
         new AbortController().signal,
     );
 
@@ -59,7 +70,7 @@ test('manifest polls again as soon as settled resolves', async () => {
 test('an abort stops the polling', async () => {
     const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => building());
     const abort = new AbortController();
-    const manifest = createLevelSource(fetcher).manifest(coadd, abort.signal);
+    const manifest = createLevelSource(fetcher).manifest(coadd, 0, abort.signal);
     const settled = expect(manifest).rejects.toThrow();
 
     await vi.advanceTimersByTimeAsync(1000);
@@ -74,7 +85,7 @@ test("a failed build rejects with the server's reason", async () => {
         .fn<typeof fetch>()
         .mockResolvedValue(new Response('no block index', { status: 500 }));
     await expect(
-        createLevelSource(fetcher).manifest(coadd, new AbortController().signal),
+        createLevelSource(fetcher).manifest(coadd, 0, new AbortController().signal),
     ).rejects.toThrow(/500.*no block index/);
 });
 

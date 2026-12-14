@@ -32,13 +32,14 @@ import { withManifests } from './utils/withManifests';
 async function fetchLevel(
     source: LevelSource,
     request: LevelRequest,
+    finestLevel: number,
     signal: AbortSignal,
 ): Promise<LevelResult> {
     if (request.kind === 'manifest')
         return {
             request,
             kind: 'manifest',
-            manifest: await source.manifest(request.coadd, signal),
+            manifest: await source.manifest(request.coadd, finestLevel, signal),
         };
     if (request.kind === 'edges')
         return { request, kind: 'edges', edges: await source.edges(request.coadd, signal) };
@@ -53,12 +54,13 @@ async function fetchLevel(
 function* fetchLevelSaga(
     source: LevelSource,
     request: LevelRequest,
+    finestLevel: number,
     signal: AbortSignal,
     results: Channel<LevelResult>,
 ) {
     let result: LevelResult;
     try {
-        result = (yield call(fetchLevel, source, request, signal)) as LevelResult;
+        result = (yield call(fetchLevel, source, request, finestLevel, signal)) as LevelResult;
     } catch {
         result = { request, kind: 'failed' };
     }
@@ -177,7 +179,7 @@ export function* streamLevelsSaga(
             for (const request of nextRequests(wants, run.inFlight)) {
                 const abort = new AbortController();
                 run.inFlight.set(requestId(request), abort);
-                yield fork(fetchLevelSaga, source, request, abort.signal, results);
+                yield fork(fetchLevelSaga, source, request, finestLevel, abort.signal, results);
             }
             const [result, settled] = (yield race([
                 take(results),

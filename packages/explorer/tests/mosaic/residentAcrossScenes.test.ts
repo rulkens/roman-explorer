@@ -62,6 +62,7 @@ function start() {
         skycells: { area: { status: 'ready' } },
         processingRecipe: PROCESSING_RECIPE_INITIAL_STATE,
         mosaic: MOSAIC_INITIAL_STATE,
+        builds: {},
     };
     const channel = stdChannel();
     const task = runSaga(
@@ -73,7 +74,10 @@ function start() {
             getState: () => state,
             context: {
                 skycellCache: createSkycellCache(),
-                skyAdapter: { overlayHost: { readView: () => null }, setStripes: () => {} },
+                skyAdapter: {
+                    overlayHost: { readView: () => ({ centre: [0, 0] }) },
+                    setStripes: () => {},
+                },
                 mosaicOverlay: overlay as unknown as MosaicOverlay,
                 levelSource: {} as LevelSource,
             },

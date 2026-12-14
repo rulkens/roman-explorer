@@ -88,7 +88,7 @@ export async function seamSetup({ cells, filters, preset }: SeamField): Promise<
     const source = appContext('levelSource');
     if (!source) throw new Error('no level source: the check needs the dev server');
     const signal = new AbortController().signal;
-    manifests = await Promise.all(coadds.map((coadd) => source.manifest(coadd, signal)));
+    manifests = await Promise.all(coadds.map((coadd) => source.manifest(coadd, 0, signal)));
     geometry = seamGeometry(manifests.filter((m) => m.filter === GEOMETRY_FILTER));
     return `${manifests.length} coadds (${cells.join(', ')} x ${filters.join(', ')}) under ${preset}, ${geometry.boundaries.length} shared boundaries`;
 }

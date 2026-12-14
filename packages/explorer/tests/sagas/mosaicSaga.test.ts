@@ -88,6 +88,7 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null, view = VIEW 
             current: { ...PROCESSING_RECIPE_INITIAL_STATE.current, mix },
         },
         mosaic: MOSAIC_INITIAL_STATE,
+        builds: {},
     };
     const actions: Action[] = [];
     const setStripes = vi.fn();
@@ -95,9 +96,11 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null, view = VIEW 
     const task = runSaga(
         {
             channel,
+            // As the store does: reduced, then seen by the sagas' takes.
             dispatch: (action: Action) => {
                 actions.push(action);
                 state.mosaic = mosaicSlice.reducer(state.mosaic, action);
+                channel.put(action);
             },
             getState: () => state,
             context: {
@@ -246,20 +249,36 @@ test('a capped scene watches nothing', async () => {
     task.cancel();
 });
 
-test('a preview scene watches nothing: its levels are built already', async () => {
-    const { task, actions, select } = start(cellsOf(17, ['F129'], true));
+test('a preview scene watches only its unpreviewed pairs', async () => {
+    const cells = [...cellsOf(16, ['F129'], true), cellsOf(17)[16]];
+    const { task, actions, select } = start(cells);
     await select();
-    expect(actions).toContainEqual(buildsWatched([]));
+    expect(actions).toContainEqual(buildsWatched(['c16_F129']));
     task.cancel();
 });
 
-test('a big selection outside every region stripes its skycells and fetches no manifest', async () => {
+test('a big selection with no previews stripes every skycell, asks each manifest for finest 3 and watches them', async () => {
     const cells = cellsOf(17);
-    const { task, overlay, levelSource, setStripes, select } = start(cells);
+    const { task, levelSource, setStripes, actions, select } = start(cells);
     await select();
     expect(setStripes).toHaveBeenLastCalledWith(cells);
-    expect(overlay.clear).toHaveBeenCalled();
-    expect(levelSource.manifest).not.toHaveBeenCalled();
+    expect(vi.mocked(levelSource.manifest).mock.calls[0][1]).toBe(3);
+    const names = cells.map(({ name }) => `${name}_F129`).sort();
+    expect(actions).toContainEqual(buildsWatched(names));
+    task.cancel();
+});
+
+test('a striped skycell draws, unstriped, once one of its manifests lands', async () => {
+    const cells = cellsOf(17);
+    const { task, levelSource, setStripes, select } = start(cells);
+    vi.mocked(levelSource.manifest).mockImplementation((coadd) =>
+        coadd.fileSetName === 'c0_F129'
+            ? Promise.resolve(manifestOf(coadd))
+            : new Promise(() => {}),
+    );
+    await select();
+    await tick();
+    expect(setStripes).toHaveBeenLastCalledWith(cells.slice(1));
     task.cancel();
 });
 

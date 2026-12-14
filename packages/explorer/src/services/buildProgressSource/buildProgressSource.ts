@@ -2,9 +2,10 @@ import type { CoaddBuild } from '@roman-explorer/data/@types/levels/build/CoaddB
 import {
     PROGRESS_EVENT,
     PROGRESS_SEPARATOR,
+    SETTLED_BUILD_PHASES,
 } from '@roman-explorer/data/devServer/levels.constants';
 import type { BuildProgressSource } from '../../@types/levels/build/BuildProgressSource';
-import { PROGRESS_URL, SETTLED_PHASES } from './buildProgressSource.constants';
+import { PROGRESS_URL } from './buildProgressSource.constants';
 
 /**
  * The dev server's progress stream over `EventSource`, which reconnects by itself; the server's
@@ -30,7 +31,7 @@ export function createBuildProgressSource(): BuildProgressSource {
                 if (signal.aborted) return reject(signal.reason);
                 const waiter = (build: CoaddBuild) => {
                     if (build.fileSetName !== fileSetName) return;
-                    if (!SETTLED_PHASES.includes(build.phase)) return;
+                    if (!SETTLED_BUILD_PHASES.includes(build.phase)) return;
                     waiters.delete(waiter);
                     signal.removeEventListener('abort', abort);
                     resolve();

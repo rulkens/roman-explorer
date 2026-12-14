@@ -1,3 +1,4 @@
+import type { BuildPhase } from '../../@types/levels/build/BuildPhase';
 import type { BuildStage } from '../../@types/levels/build/BuildStage';
 import type { CoaddBuild } from '../../@types/levels/build/CoaddBuild';
 
@@ -41,7 +42,7 @@ export const PROGRESS_SEGMENT = 'progress';
 export const PROGRESS_QUERY = 'coadds';
 export const PROGRESS_SEPARATOR = ',';
 export const PROGRESS_EVENT = 'build';
-/** A guard on the query, not the client's cap. */
+/** A guard on the query, and the client's cap on the builds one scene follows. */
 export const MAX_PROGRESS_COADDS = 128;
 /** Byte counts change per network chunk; a stage or phase change goes out at once. */
 export const PROGRESS_THROTTLE_MS = 250;
@@ -50,6 +51,8 @@ export const PROGRESS_KEEPALIVE_MS = 15_000;
 
 /** A build's stages in run order; the explorer shows one Prepare row per stage, in this order. */
 export const BUILD_STAGES: readonly BuildStage[] = ['source', 'verify', 'mask', 'crop', 'bin'];
+/** A build in one of these has a manifest to fetch, or a failure to report. */
+export const SETTLED_BUILD_PHASES: readonly BuildPhase[] = ['done', 'failed'];
 
 /** A coadd the board has no entry for: not cached, not asked for. */
 export const IDLE_BUILD: Omit<CoaddBuild, 'fileSetName'> = {

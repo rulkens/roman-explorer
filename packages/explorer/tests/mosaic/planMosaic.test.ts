@@ -51,6 +51,7 @@ describe('planMosaic', () => {
             finestLevel: 0,
             tiles: [],
             striped: [],
+            toBuild: [],
         });
     });
 
@@ -66,7 +67,7 @@ describe('planMosaic', () => {
         expect(planMosaic([...tiled(16), cell('bare')], filters)).toMatchObject({ finestLevel: 0 });
     });
 
-    it('planMosaic above 16 keeps previewed pairs and stripes skycells with none', () => {
+    it('planMosaic above 16 keeps every pair, lists the unpreviewed to build and stripes skycells with none previewed', () => {
         const full = Array.from({ length: 10 }, (_, i) =>
             cell(`full${i}`, [
                 entry('F062', 1, true),
@@ -74,26 +75,29 @@ describe('planMosaic', () => {
                 entry('F158', 1, true),
             ]),
         );
-        const partial = cell('partial', [entry('F106', 1), entry('F158', 1, true)]);
-        const bare = Array.from({ length: 6 }, (_, i) => cell(`bare${i}`, [entry('F158', 1)]));
+        const partial = cell('partial', [entry('F106', 2), entry('F158', 2, true)]);
+        const bare = Array.from({ length: 6 }, (_, i) => cell(`bare${i}`, [entry('F158', 10 + i)]));
         const plan = planMosaic([...full, partial, ...bare], filters);
         if (plan.status !== 'ok') throw new Error('expected ok');
 
         expect(plan.finestLevel).toBe(3);
-        expect(plan.tiles).toHaveLength(11);
+        expect(plan.tiles).toHaveLength(17);
         expect(plan.tiles.find((t) => t.name === 'partial')!.layers.map((l) => l.filter)).toEqual([
+            'F106',
             'F158',
         ]);
+        expect(plan.toBuild).toEqual(['set_2_f106', ...bare.map((_, i) => `set_${10 + i}_f158`)]);
         expect(plan.striped.map((c) => c.name)).toEqual(bare.map((c) => c.name));
     });
 
     it('planMosaic at 16 draws every pair, previewed or not', () => {
         const cells = Array.from({ length: 16 }, (_, i) =>
-            cell(`c${i}`, [entry('F106', 1), entry('F158', 1, true)]),
+            cell(`c${i}`, [entry('F106', i), entry('F158', i, true)]),
         );
         const plan = planMosaic(cells, filters);
         if (plan.status !== 'ok') throw new Error('expected ok');
         expect(plan.tiles.flatMap((t) => t.layers)).toHaveLength(32);
+        expect(plan.toBuild).toHaveLength(32);
         expect(plan.striped).toEqual([]);
     });
 });

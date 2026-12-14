@@ -8,7 +8,8 @@ import { MAX_FULL_RES_TILES, MAX_MOSAIC_SKYCELLS } from './mosaic.constants';
 /**
  * Which coadds to draw for these skycells, one per mixed filter, and from which level; over MAX_MOSAIC_SKYCELLS
  * there is no mosaic. A skycell with none of the filters gets no tile, and only tiles count toward the level.
- * Above MAX_FULL_RES_TILES only previewed pairs are drawn: a skycell left with none is striped instead.
+ * Above MAX_FULL_RES_TILES a preview stands in for a build: only unpreviewed pairs are to build, and a skycell
+ * with no previewed pair is striped until one lands.
  */
 export function planMosaic(skycells: Skycell[], filters: FilterId[]): MosaicPlan {
     if (skycells.length > MAX_MOSAIC_SKYCELLS) return { status: 'capped', count: skycells.length };
@@ -22,21 +23,27 @@ export function planMosaic(skycells: Skycell[], filters: FilterId[]): MosaicPlan
         }))
         .filter(({ pairs }) => pairs.length > 0);
     const preview = candidates.length > MAX_FULL_RES_TILES;
-    const all = candidates.map(({ cell, pairs }) => ({
-        cell,
-        layers: pairs
-            .filter(({ entry }) => !preview || entry.hasPreview)
-            .map(({ filter, entry: { program, fileSetName } }): MosaicLayer => ({
-                filter,
-                coadd: { program, fileSetName },
-            })),
-    }));
+    const toBuild = candidates.flatMap(({ pairs }) =>
+        pairs
+            .filter(({ entry }) => !preview || !entry.hasPreview)
+            .map(({ entry }) => entry.fileSetName),
+    );
     return {
         status: 'ok',
         finestLevel: preview ? PREVIEW_FINEST_LEVEL : 0,
-        tiles: all
-            .filter(({ layers }) => layers.length > 0)
-            .map(({ cell, layers }) => ({ name: cell.name, corners: cell.corners, layers })),
-        striped: all.filter(({ layers }) => layers.length === 0).map(({ cell }) => cell),
+        tiles: candidates.map(({ cell, pairs }) => ({
+            name: cell.name,
+            corners: cell.corners,
+            layers: pairs.map(({ filter, entry: { program, fileSetName } }): MosaicLayer => ({
+                filter,
+                coadd: { program, fileSetName },
+            })),
+        })),
+        striped: preview
+            ? candidates
+                  .filter(({ pairs }) => pairs.every(({ entry }) => !entry.hasPreview))
+                  .map(({ cell }) => cell)
+            : [],
+        toBuild: [...new Set(toBuild)],
     };
 }

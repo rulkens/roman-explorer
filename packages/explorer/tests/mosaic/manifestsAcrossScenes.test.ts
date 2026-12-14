@@ -65,6 +65,7 @@ function start() {
             current: { ...PROCESSING_RECIPE_INITIAL_STATE.current, mix },
         },
         mosaic: MOSAIC_INITIAL_STATE,
+        builds: {},
     };
     // The real stream: a manifest arrives for every coadd asked, its chunks and edges fail.
     const levelSource = {

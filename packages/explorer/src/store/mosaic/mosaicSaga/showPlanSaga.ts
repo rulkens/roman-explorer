@@ -5,15 +5,15 @@ import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { MosaicPlan } from '../../../@types/mosaic/MosaicPlan';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { areaCoadds } from '../../../utils/mosaic/areaCoadds';
-import { planCoadds } from '../../../utils/mosaic/planCoadds';
 import { recordsInArea } from '../../../utils/mosaic/recordsInArea';
 import { toScene } from '../../../utils/mosaic/toScene';
 import { contextSaga } from '../../@global/sagas/contextSaga';
 import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
-import { followBuildsSaga } from '../../builds/followBuildsSaga';
+import { watchBuildsSaga } from '../../builds/watchBuildsSaga';
 import { mosaicCapped, mosaicCleared, mosaicReady } from '../actions';
 import { currentMixSaga } from './currentMixSaga';
 import { currentSkycellsSaga } from './currentSkycellsSaga';
+import { followStripesSaga } from './followStripesSaga';
 import { streamLevelsSaga } from './streamLevelsSaga';
 import { chunksFinerThan } from './utils/chunksFinerThan';
 import { residentInScene } from './utils/residentInScene';
@@ -21,24 +21,19 @@ import { withManifests } from './utils/withManifests';
 
 /**
  * Puts a plan on the GPU: its float levels down to its `finestLevel`, when the dev server serves them; a
- * capped or empty plan clears the overlay. Its striped skycells go to the sky adapter's hatch, whatever
- * the overlay. `resident` follows every overlay change here, whether or not a stream runs, or a later
- * scene would skip chunks whose textures are gone. `known` keeps the manifests of the area's coadds,
- * filters off included, so the scene draws their floats at once. The builds of the coadds a
- * full-resolution scene streams are followed for its life; any other scene watches none.
+ * capped or empty plan clears the overlay. Its striped skycells go to the sky adapter's hatch until they
+ * land, whatever the overlay, and the builds of its `toBuild` are followed, both for the scene's life.
+ * `resident` follows every overlay change here, whether or not a stream runs, or a later scene would skip
+ * chunks whose textures are gone. `known` keeps the manifests of the area's coadds, filters off included,
+ * so the scene draws their floats at once.
  */
 export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known: KnownManifests) {
-    const adapter = yield* contextSaga('skyAdapter');
-    // Before the empty branch: an all-striped plan has no tiles and must still stripe.
-    yield call(adapter.setStripes, plan.status === 'ok' ? plan.striped : []);
+    // Before the capped / empty branch, so a new selection clears the last one's stripes and builds.
+    yield fork(followStripesSaga, plan, known);
     const overlay = yield* contextSaga('mosaicOverlay');
     const levelSource = yield* contextSaga('levelSource');
     const streams = Boolean(overlay && levelSource);
-    // A preview scene expects build-previews to have built its levels (a seed older than a
-    // LEVEL_MANIFEST_VERSION bump breaks that), and may hold more coadds than the progress stream takes.
-    const builds = streams && plan.status === 'ok' && plan.finestLevel === 0;
-    const watched = builds ? planCoadds(plan).map(({ fileSetName }) => fileSetName) : [];
-    yield fork(followBuildsSaga, watched);
+    yield fork(watchBuildsSaga, streams ? plan : null, known);
     if (plan.status === 'capped' || plan.tiles.length === 0) {
         if (overlay) yield call(overlay.clear);
         resident.ids = residentInScene(resident.ids, null);
