@@ -7,7 +7,7 @@ import { createTextures } from '../../../../../packages/explorer/src/services/mo
 import { viewTargets } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/viewTargets';
 import {
     BLUR_FRAME_BYTES,
-    LOCAL_CONTRAST_SAMPLER,
+    BLUR_SAMPLER,
     LOCAL_CONTRAST_TARGET,
 } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
@@ -79,7 +79,7 @@ export function frameRig(
         output,
         displayRow,
         screen,
-        device.createSampler(LOCAL_CONTRAST_SAMPLER),
+        device.createSampler(BLUR_SAMPLER),
         { contrast: blank(LOCAL_CONTRAST_TARGET.format), chroma, fill },
     );
     const target = device.createTexture({

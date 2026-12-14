@@ -88,8 +88,10 @@ export const WEAKEST_SNR_TARGET: GPUColorTargetState = {
         alpha: { operation: 'min', srcFactor: 'one', dstFactor: 'one' },
     },
 };
-/** The resolve's target, unblended: display-linear rgb (combine, luminance, balance, gain) and alpha the coverage, 0 or 1; the
- * output pass finishes it. Half floats, like the composite pair upstream: nothing is lost here that the frame keeps. */
+/** The resolve's target, unblended: display-linear rgb (combine, luminance, balance, chroma fade, gain) and alpha the
+ * coverage fraction, 0 to 1: the share of the mix's colour weight that has data (0 = none, Aladin shows through). The
+ * chroma fade greys rgb only; alpha is never faded. The output pass finishes it. Half floats, like the composite pair
+ * upstream: nothing is lost here that the frame keeps. */
 export const DISPLAY_TARGET: GPUColorTargetState = { format: 'rgba16float' };
 /** The anchor pass's target: texel 0 the sky anchor's display-linear rgb, texel 1 the white's. Half floats, as the
  * composite pair the pixels it is compared with come through: rounding s and w costs ≤ 2.4e-4, under a tenth of an
@@ -100,7 +102,7 @@ export const ANCHOR_TARGET_SIZE: Vec2 = [2, 1];
  * the base bilinearly with the hardware. */
 export const LOCAL_CONTRAST_TARGET: GPUColorTargetState = { format: 'rg16float' };
 /** The output pass's sampler over the blurred base: clamped, so the base's outermost texels stand past its edge. */
-export const LOCAL_CONTRAST_SAMPLER: GPUSamplerDescriptor = {
+export const BLUR_SAMPLER: GPUSamplerDescriptor = {
     magFilter: 'linear',
     minFilter: 'linear',
 };

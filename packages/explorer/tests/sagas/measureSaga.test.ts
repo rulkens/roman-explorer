@@ -123,8 +123,9 @@ test('edges for a 3-tile chain dispatch the hand-solved offsets', async () => {
     task.cancel();
 });
 
-test('edges arriving put planesMeasured after offsetsMeasured', async () => {
-    // The planes take the offsets out of each coadd's bins, so a consumer that sees planes has the offsets too.
+test('edges that fit no plane put offsets but no planesMeasured: the store already holds those planes', async () => {
+    // Two coadds' strips fix no plane, so the planes equal the empty ones in the store; re-putting them would only
+    // wake every display selector.
     const { put, dispatched, task } = start(['A', 'B']);
     put(levelManifestArrived(manifestAt('A', 0, 0)));
     put(levelManifestArrived(manifestAt('B', -4800, 0)));
@@ -132,9 +133,8 @@ test('edges arriving put planesMeasured after offsetsMeasured', async () => {
     put(levelEdgesArrived({ fileSetName: 'B', edges: edgesOf(1, 2) }));
     await vi.advanceTimersByTimeAsync(2000);
 
-    const planes = dispatched.findLastIndex(planesMeasured.match);
-    expect(planes).toBeGreaterThan(dispatched.findLastIndex(offsetsMeasured.match));
     expect(dispatched.findLastIndex(offsetsMeasured.match)).toBeGreaterThanOrEqual(0);
+    expect(dispatched.some(planesMeasured.match)).toBe(false);
     task.cancel();
 });
 

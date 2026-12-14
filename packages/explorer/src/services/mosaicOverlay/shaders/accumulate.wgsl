@@ -1,8 +1,8 @@
-// One draw per chunk x layer, one colour group per pass, summed (blend one/one) into the group target:
-// r the normalised value n, g 1 (a finite sample), b its softness, a its colour SNR. The composite divides by g, so overlapping draws
-// and a group's members average, and stretches the mean. The same sample times the layer's luminance weight sums into
-// the luminance target, so luminance needs no pass of its own; its alpha sums every draw's sat (the feathered core weight), whatever
-// the layer's luminance weight, for the chroma taps and the output's white cores (spec C14).
+// One draw per chunk x layer, one colour group per pass, summed (blend one/one) into the group target: r the normalised
+// value n, g 1 (a finite sample), b its softness, a its colour SNR. The composite divides by g, so overlapping draws and
+// a group's members average, and stretches the mean. The same sample times the layer's luminance weight sums into the
+// luminance target, so luminance needs no pass of its own; its alpha sums every draw's sat (the feathered core weight),
+// whatever the layer's luminance weight, for the chroma taps and the output's white cores (spec C14).
 struct Layer {
     anchor: vec3f,
     luminance: f32,

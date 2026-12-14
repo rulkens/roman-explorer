@@ -4,7 +4,7 @@ import type { LookMacro } from '../@types/processingRecipe/LookMacro';
 import { ratioSpan } from '../utils/processingRecipe/editor/ratioSpan';
 
 /** The stretch field the star-softness trim moves, per softening mode: the asinh knee either way. */
-export const STAR_KNEE_FIELD: Record<StretchStep['soften'], 'softness' | 'noiseSigmas'> = {
+const STAR_KNEE_FIELD: Record<StretchStep['soften'], 'softness' | 'noiseSigmas'> = {
     fixed: 'softness',
     noise: 'noiseSigmas',
 };

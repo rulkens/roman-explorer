@@ -5,7 +5,7 @@ import { encodeFullscreen } from '../../../../packages/explorer/src/services/mos
 import { outputBindGroup } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
 import {
     BLUR_FRAME_BYTES,
-    LOCAL_CONTRAST_SAMPLER,
+    BLUR_SAMPLER,
     LOCAL_CONTRAST_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
@@ -64,7 +64,7 @@ export async function chromaOutput(
         output,
         gpuBuffer(device, packDisplay(shown, []).display, GPUBufferUsage.UNIFORM),
         screen,
-        device.createSampler(LOCAL_CONTRAST_SAMPLER),
+        device.createSampler(BLUR_SAMPLER),
         {
             contrast: {
                 row: device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),

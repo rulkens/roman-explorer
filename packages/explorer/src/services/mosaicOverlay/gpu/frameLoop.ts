@@ -13,7 +13,7 @@ import type { OverlayState } from '../@types/OverlayState';
 import type { SizedTargets } from '../@types/SizedTargets';
 import {
     BLUR_FRAME_BYTES,
-    LOCAL_CONTRAST_SAMPLER,
+    BLUR_SAMPLER,
     LOCAL_CONTRAST_TARGET,
     DISPLAY_BYTES,
     GROUP_TARGET,
@@ -78,7 +78,7 @@ export function startFrameLoop(
     };
     const displayBuffer = uniform(DISPLAY_BYTES);
     const contrastBuffer = uniform(BLUR_FRAME_BYTES);
-    const sampler = device.createSampler(LOCAL_CONTRAST_SAMPLER);
+    const sampler = device.createSampler(BLUR_SAMPLER);
     const anchors = createAnchorPass(device, anchorPipeline(device), displayBuffer);
     // Per view, in frameViews order: its view row and frame group, and its targets.
     const viewBuffers = [uniform(VIEW_BYTES), uniform(VIEW_BYTES)];

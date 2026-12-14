@@ -4,7 +4,7 @@
 @group(0) @binding(1) var displayLinear: texture_2d<f32>;
 @group(0) @binding(2) var<uniform> contrast: BlurFrame;
 @group(0) @binding(3) var baseLuma: texture_2d<f32>;
-@group(0) @binding(4) var baseSampler: sampler;
+@group(0) @binding(4) var blurSampler: sampler;
 @group(0) @binding(5) var<uniform> chroma: BlurFrame;
 @group(0) @binding(6) var chromaBlur: texture_2d<f32>;
 @group(0) @binding(7) var<uniform> fill: BlurFrame;
@@ -29,13 +29,13 @@ fn srgbEncode(c: vec3f) -> vec3f {
     let y = dot(d.rgb, LUMA);
     var own = select(vec3f(1.0), d.rgb / y, y > LUMA_MIN);
     if (chroma.sigmaPx > 0.0) {
-        let b = textureSampleLevel(chromaBlur, baseSampler, pos.xy * chroma.uvScale + chroma.uvOffset, 0.0);
+        let b = textureSampleLevel(chromaBlur, blurSampler, pos.xy * chroma.uvScale + chroma.uvOffset, 0.0);
         own = select(own, b.rgb / b.a, b.a > LUMA_MIN);
     }
-    let f = textureSampleLevel(fillBlur, baseSampler, pos.xy * fill.uvScale + fill.uvOffset, 0.0);
+    let f = textureSampleLevel(fillBlur, blurSampler, pos.xy * fill.uvScale + fill.uvOffset, 0.0);
     let filled = select(vec3f(1.0), f.rgb / f.a, f.a > LUMA_MIN);
     var c = y * mix(filled, own, confidence(d.a));
-    let b = textureSampleLevel(baseLuma, baseSampler, pos.xy * contrast.uvScale + contrast.uvOffset, 0.0).rg;
+    let b = textureSampleLevel(baseLuma, blurSampler, pos.xy * contrast.uvScale + contrast.uvOffset, 0.0).rg;
     // No base coverage within reach (its chunks still on the way): the pixel stands alone. The step fades out as σ
     // drops below one base pixel, which contrastFrame makes LOCAL_CONTRAST_MIN_PX screen pixels there (owner ruling 5).
     if (b.g > 0.0) {

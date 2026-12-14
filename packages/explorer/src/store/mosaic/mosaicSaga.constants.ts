@@ -29,7 +29,7 @@ export const DISPLAY_WRITERS: string[] = [
     planesMeasured.type,
 ];
 
-/** Float chunks kept on the GPU: 256 × 600² r16float is about 185 MB. */
+/** Chunks kept on the GPU: 256 × 600² × (2 B r16float values + 1 B r8uint mask) is about 277 MB. */
 export const RESIDENT_CHUNK_LIMIT = 256;
 /** Progress is put on chunks of this level or coarser only: a fine level is hundreds of arrivals. */
 export const COARSE_PROGRESS_LEVEL = 3;

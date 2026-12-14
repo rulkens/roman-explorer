@@ -3,7 +3,7 @@ import { outputBindGroup } from '../../../../packages/explorer/src/services/mosa
 import {
     BLUR_FRAME_BYTES,
     CHROMA_TARGET,
-    LOCAL_CONTRAST_SAMPLER,
+    BLUR_SAMPLER,
     LOCAL_CONTRAST_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import type { SizedTargets } from '../../../../packages/explorer/src/services/mosaicOverlay/@types/SizedTargets';
@@ -35,7 +35,7 @@ export function outputOnto(
         output,
         displayRow,
         screen,
-        device.createSampler(LOCAL_CONTRAST_SAMPLER),
+        device.createSampler(BLUR_SAMPLER),
         {
             contrast: blank(LOCAL_CONTRAST_TARGET.format),
             chroma: blank(CHROMA_TARGET.format),

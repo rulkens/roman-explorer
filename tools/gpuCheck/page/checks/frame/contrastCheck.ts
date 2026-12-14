@@ -11,7 +11,7 @@ import { outputBindGroup } from '../../../../../packages/explorer/src/services/m
 import {
     BLUR_FRAME_BYTES,
     CHROMA_TARGET,
-    LOCAL_CONTRAST_SAMPLER,
+    BLUR_SAMPLER,
     LOCAL_CONTRAST_TARGET,
     LUMINANCE_TARGET,
 } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
@@ -116,7 +116,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             pipelines.output,
             displayRow,
             { display: screen, luminance },
-            device.createSampler(LOCAL_CONTRAST_SAMPLER),
+            device.createSampler(BLUR_SAMPLER),
             {
                 contrast: { row: contrastRow, target: blur[1].target },
                 chroma: blank(),
