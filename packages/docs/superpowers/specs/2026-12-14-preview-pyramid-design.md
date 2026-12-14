@@ -54,6 +54,8 @@ Our own pyramid already holds the right data at every scale; only the small leve
   - **Why:** the `HISTOGRAM_BINS` comment records 16,384 as the measured minimum for pooled p5/p50 within 0.1σ, and it is about 7 KB gzipped.
   - **Supersedes:** this replaces the earlier "slim the histograms" ruling, which was made before that measurement was on the table.
 
+- **owner (disk):** ASDF sources are streamed into memory and never written to disk, so the overnight preview build costs network (about 0.4 TB), not disk. The previews add about 3.5 GB. The level cache gets no cap or eviction for now; the owner monitors it (13 GB for 446 coadds on 2026-12-14).
+
 ## Approaches
 
 1. **Reuse the store and the `/levels/` endpoint, with partial pyramids (chosen).**
