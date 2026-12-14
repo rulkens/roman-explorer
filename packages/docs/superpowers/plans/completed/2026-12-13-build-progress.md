@@ -1,6 +1,6 @@
 # Build progress per Prepare step Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../../conventions/plan-style.md): contract code yes, implementation code no.
 
 **Goal:** each Prepare row (Source, Verify, Mask, Crop, Bin) in the step editor shows a ring with the selected area's progress through that step, summed over the area's coadds, a subtle green check when done, and a tooltip with MB / coadd counts / failure reason. The dev server streams per-coadd build state over server-sent events.
 
@@ -8,14 +8,14 @@
 
 **Tech stack:** present only (React 19.2, TS, Redux Toolkit, redux-saga, vitest). No new dependencies. No DOM test environment: pure helpers, sagas and the dev-server harness get tests; components are checked in the browser (Task 14).
 
-**Spec:** [`../specs/2026-12-13-build-progress-design.md`](../specs/2026-12-13-build-progress-design.md). Its "Ground preparation" section lists Tasks 1–4, each its own commit, before the feature.
+**Spec:** [`../../specs/completed/2026-12-13-build-progress-design.md`](../../specs/completed/2026-12-13-build-progress-design.md). Its "Ground preparation" section lists Tasks 1–4, each its own commit, before the feature.
 
 ## Global constraints
 
 - Starts after today's uncommitted UI work on `main` is committed (Panel, StepRow switches, step `enabled` flag, reset icons, CSS audit). Task 3 edits `StepRow` and must start from its landed shape.
-- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Comments per [`comments.md`](../conventions/comments.md). Store layout per `tests/conventions/` (actions, sagas and named selectors by slice; `store/` holds 11 entries, `builds/` makes 12, the limit).
-- Components: load the `create-component` skill first; read [`ui-ux.md`](../conventions/ui-ux.md) before Tasks 4, 12, 13. Tokens only, logical properties, `style` only for `--*`.
-- Tests per [`testing.md`](../conventions/testing.md): hand-computed expectations, no restated constants. Data tests in `packages/data/tests/devServer/`, explorer tests in `packages/explorer/tests/<area>/`. `npx vitest run <path>` for one file; `npm test` for all (two devServer tests can time out under full-suite load: rerun alone).
+- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Comments per [`comments.md`](../../conventions/comments.md). Store layout per `tests/conventions/` (actions, sagas and named selectors by slice; `store/` holds 11 entries, `builds/` makes 12, the limit).
+- Components: load the `create-component` skill first; read [`ui-ux.md`](../../conventions/ui-ux.md) before Tasks 4, 12, 13. Tokens only, logical properties, `style` only for `--*`.
+- Tests per [`testing.md`](../../conventions/testing.md): hand-computed expectations, no restated constants. Data tests in `packages/data/tests/devServer/`, explorer tests in `packages/explorer/tests/<area>/`. `npx vitest run <path>` for one file; `npm test` for all (two devServer tests can time out under full-suite load: rerun alone).
 - Shared types for the wire live in `packages/data/src/@types/levels/` (exported as `@roman-explorer/data/@types/levels/*`); stage constants in `packages/data/src/devServer/levels/levels.constants.ts` (exported as `@roman-explorer/data/devServer/levels.constants`).
 - Screenshots headless with GPU Chromium (`npm run shot`, or a scratch Playwright script that dispatches `selectionChanged` through the app's live store module URL). Leave the dev server running.
 
@@ -129,7 +129,7 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 **Files:** `packages/shared/src/components/common/CompactInfoTip/CompactInfoTip.tsx` (modify), `CompactInfoTip.module.css` (modify)
 
-**Behaviour:** the tip is a `popover="manual"` element shown on the wrapper's pointer enter / focus-in and hidden on leave / focus-out / Escape, a hovered tip also closes on Escape wherever focus is (a capture-phase document listener while open), positioned with CSS anchor positioning (a per-instance `anchor-name` from `useId` as a `--*` custom property; `anchor()` insets from `placement`/`align`, `justify-self: anchor-center` for centre; `position-try-fallbacks: flip-block`). Same look and props. Pattern to follow: `packages/explorer/src/components/FilterChart/FilterColourMenu/FilterColourMenu.module.css` (anchor) and skymap's `src/components/InfoTip/InfoTip.module.css` (fallback cells, `@starting-style` fade).
+**Behaviour:** the tip is a `popover="manual"` element shown on the wrapper's pointer enter / focus-in and hidden on leave / focus-out / Escape, a hovered tip also closes on Escape wherever focus is (a capture-phase document listener while open), positioned with CSS anchor positioning (a per-instance `anchor-name` from `useId` as a `--*` custom property; `anchor()` insets from `align`; above the control, `position-try-fallbacks: flip-block`). Same look and props. As landed: the deletion audit at `/feature-done` dropped `placement` and centre alignment (no caller set them); `align` is now required, `start` or `end`. Pattern to follow: `packages/explorer/src/components/FilterChart/FilterColourMenu/FilterColourMenu.module.css` (anchor) and skymap's `src/components/InfoTip/InfoTip.module.css` (fallback cells, `@starting-style` fade).
 
 - [x] No unit test (no DOM env). In the browser (Task 14): Slider never used CompactInfoTip, so its own popover is untouched; checked a base-branch CompactInfoTip (Luminance's Filter select) instead; a tip on a control at the top edge of a scrolled `PanelContent` is not clipped. Screenshot both.
 - [x] Commit.

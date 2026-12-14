@@ -1,6 +1,6 @@
 # Build progress per Prepare step — design
 
-Status: draft 2026-12-13 · owner rulings: ask z1eu (area-summed rings, server-sent events, spec + plan + SDD) · builds on today's uncommitted UI work on `main` (Panel, StepRow with switches, step `enabled` flag).
+Status: shipped 2026-12-14 (PR #15, `feat/build-progress`) · drafted 2026-12-13 · owner rulings: ask z1eu (area-summed rings, server-sent events, spec + plan + SDD) · builds on the UI-tuning work (PR #14: Panel, StepRow with switches, step `enabled` flag) · plan: [build progress](../../plans/completed/2026-12-13-build-progress.md).
 
 Calls the owner did not make are marked *controller's call* with a one-line reason.
 
@@ -32,7 +32,7 @@ Stage boundaries follow `buildCoaddLevels` (`packages/data/src/devServer/levels/
 
 ## Ground preparation
 
-Checked with `refactor-ground` (2026-12-13; sign-off pending, see Open questions). No persisted format or external reader is involved (the SSE route and the build board are dev-server-only), so there is no compatibility tension; the greenfield shape (a per-coadd build state map, full snapshots on the wire, area sums derived on the client) and the sketch agree, except where the incumbent hides state the feature needs. Four prep commits, each its own diff, before the feature:
+Checked with `refactor-ground` (2026-12-13; resolved, see Open questions). No persisted format or external reader is involved (the SSE route and the build board are dev-server-only), so there is no compatibility tension; the greenfield shape (a per-coadd build state map, full snapshots on the wire, area sums derived on the client) and the sketch agree, except where the incumbent hides state the feature needs. Four prep commits, each its own diff, before the feature:
 
 1. **The prep stages become data shared by server and UI.** Today `PREP_ROWS = ['Source', 'Verify', 'Mask', 'Crop', 'Bin']` (`packages/explorer/src/processingRecipes/processingRecipes.constants.ts:36`) is a label list; the server has no stage names. Matching server stage ids to these labels would be a second hand-kept list. Prep: `BuildStage` (`packages/data/src/@types/levels/build/BuildStage.ts`) and `BUILD_STAGES` (in `packages/data/src/devServer/levels/levels.constants.ts`, already exported as `@roman-explorer/data/devServer/levels.constants`); explorer keeps the labels as `PREP_LABELS: Record<BuildStage, string>` and `StepEditor` maps `BUILD_STAGES`. A new stage is one union member plus one label, and the compiler finds the missing label.
 2. **One build board replaces the middleware's `failures` map.** `levelsMiddleware` (`levelsPlugin.ts:84`) keeps failure reasons in a private `Map` for the 500-once rule, and the queued/running distinction lives inside `createBuildQueue`/`createLimiter` where nothing can read it. Adding a progress map beside `failures` would be a mirror. Prep: `createBuildBoard()` (`packages/data/src/devServer/levels/buildBoard.ts`), the one home of each coadd's build facts (`CoaddBuild`, below) and of their transitions: `queued` (on `ensure`), `running` (when the limiter grants the slot), `done`, `failed(reason)`; callers signal, the board owns the rules. The 500-once rule is delivery bookkeeping, not a build fact, so it stays in the manifest route as a `Set` of failures already answered (replacing the delete-on-read of `failures`): failed and not yet answered → 500; failed and answered → forget the answer, `ensure` again. Behaviour unchanged; existing `levelsPlugin` tests stay green.
@@ -111,4 +111,4 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 
 ## Open questions
 
-- Owner sign-off on the ground preparation, and PR packaging: prep as its own PR, or everything on one PR.
+- **Resolved: ground preparation and PR packaging.** The owner's brief ordered the four prep refactors ahead of the feature tasks, and they landed as their own commits (`9976df5`, `d9cb576`, `c1deca4`, `6c8dedc`) on the feature's one PR (#15), not a separate prep PR. Task 3 (`StepRow`'s slot) waited for the UI-tuning rebase, since it edits that branch's `StepRow`.
