@@ -8,3 +8,7 @@ export const EXPORT_MAX_EDGE_PX = 32768;
 
 /** Channels a stage writes: a filter is greyscale, the composite is RGB. */
 export const STAGE_CHANNELS: Record<RenderStage['kind'], 1 | 3> = { filter: 1, composite: 3 };
+
+/** Points per edge when a drawn area's outline is densified along its great circles: a 2° box at dec 80 bows ~11 px
+ * past its corners at L0, and 16 chords leave a few hundredths of a px of that. */
+export const EXPORT_EDGE_SAMPLES = 16;

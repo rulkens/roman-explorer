@@ -2,13 +2,13 @@ import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 import { DEG } from '@roman-explorer/data/skycells.constants';
 import type { Mat3 } from '@roman-explorer/shared/@types/math/Mat3';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import type { OverlayView } from '../../../../packages/explorer/src/@types/overlay/OverlayView';
+import type { OverlayView } from '../../@types/overlay/OverlayView';
 
 /**
- * [ra, dec] to canvas device px (x right, y down): lib/projection.wesl's skyToClip in f64 on the CPU, `m` the
+ * [ra, dec] to the frame's device px (x right, y down): lib/projection.wesl's skyToClip in f64 on the CPU, `m` the
  * view's `viewBasis`. The projection check pins that WGSL to Aladin's world2pix within 0.001 px.
  */
-export function screenOf(m: Mat3, view: OverlayView, sky: Vec2): Vec2 {
+export function skyToFramePx(m: Mat3, view: OverlayView, sky: Vec2): Vec2 {
     const [x, y, z] = toUnitVector(...sky);
     const n = [0, 1, 2].map((r) => m[r] * x + m[r + 3] * y + m[r + 6] * z);
     const cphi = Math.hypot(n[0], n[1]);
