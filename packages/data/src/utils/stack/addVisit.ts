@@ -1,7 +1,7 @@
 import type { VisitOffsets } from '../../@types/stack/VisitOffsets';
 import type { VisitStack } from '../../@types/stack/VisitStack';
-import { contextInputs } from './contextInputs';
-import { contextKey } from './contextKey';
+import { contextInputs } from '../context/contextInputs';
+import { contextKey } from '../context/contextKey';
 
 /**
  * Adds one visit to `stack` in place: x is `data` less the offset of the input combination that made the

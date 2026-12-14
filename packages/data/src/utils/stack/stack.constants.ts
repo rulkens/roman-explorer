@@ -1,7 +1,5 @@
 import type { VisitArray } from '../../@types/asdf/VisitArray';
 
-/** Inputs per context plane (the bit layout: `contextInputs`). */
-export const CONTEXT_PLANE_BITS = 32;
 /** Odd, so no column repeats; ~800 k samples of a 25 M px visit. */
 export const SKY_MATCH_STRIDE = 31;
 /** The shared samples a pair of input combinations needs: IQR ~0.13 MJy/sr (measured) → median error ~0.005. */

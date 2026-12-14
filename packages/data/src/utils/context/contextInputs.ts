@@ -1,4 +1,4 @@
-import { CONTEXT_PLANE_BITS } from './stack.constants';
+import { CONTEXT_PLANE_BITS } from './context.constants';
 
 /** The inputs that made pixel `p`, ascending: bit `i % 32` of plane `Math.floor(i / 32)` is input `i`. */
 export function contextInputs(
