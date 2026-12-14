@@ -15,7 +15,7 @@ import { selectMosaic } from './selectors';
 /**
  * The mosaic follows the selection and the mix's filters. Like `takeLatest`, but a writer that
  * leaves the plan unchanged (a cache merge on every pan, a colour pick) does not restart it, unless
- * a retry writer comes after previews or levels failed (the stream never finishes, so the count is
+ * a retry writer comes after levels failed (the stream never finishes, so the count is
  * read from the store, not from the run). The resident chunks outlive each run, as the overlay's textures do, and so do the manifests.
  */
 export function* mosaicSaga() {

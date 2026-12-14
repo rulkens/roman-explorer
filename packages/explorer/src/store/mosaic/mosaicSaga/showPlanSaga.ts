@@ -14,17 +14,15 @@ import { followBuildsSaga } from '../../builds/followBuildsSaga';
 import { mosaicCapped, mosaicCleared, mosaicReady } from '../actions';
 import { currentMixSaga } from './currentMixSaga';
 import { currentSkycellsSaga } from './currentSkycellsSaga';
-import { showPreviewsSaga } from './showPreviewsSaga';
 import { streamLevelsSaga } from './streamLevelsSaga';
 import { residentInScene } from './utils/residentInScene';
 import { withManifests } from './utils/withManifests';
 
 /**
- * Puts a plan on the GPU: previews first, then float levels when it streams them (streamsFloats) and the
- * dev server serves them; a capped or empty plan clears the overlay. `resident` follows every overlay
- * change here, whether or not a stream runs, or a later scene would skip chunks whose textures are gone.
- * `known` keeps the manifests of the area's coadds, filters off included, so the scene draws their floats at once: a coadd
- * without its manifest falls back to a preview levelled without a histogram, which renders black.
+ * Puts a plan on the GPU: float levels when it streams them (streamsFloats) and the dev server serves them; a
+ * capped or empty plan clears the overlay. `resident` follows every overlay change here, whether or not a stream
+ * runs, or a later scene would skip chunks whose textures are gone. `known` keeps the manifests of the area's
+ * coadds, filters off included, so the scene draws their floats at once.
  * The builds of the coadds it streams are followed for the scene's life; any other scene watches none.
  */
 export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known: KnownManifests) {
@@ -51,7 +49,6 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     const mix = yield* currentMixSaga();
     const display: MosaicDisplay = yield select(selectMosaicDisplay, mix);
     yield call(overlay.setDisplay, display);
-    yield call(showPreviewsSaga, overlay, scene);
     if (!floats) yield put(mosaicReady());
     else yield call(streamLevelsSaga, scene, resident, known);
 }

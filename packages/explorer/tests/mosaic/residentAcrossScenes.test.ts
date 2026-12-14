@@ -5,7 +5,6 @@ import type { ResidentChunks } from '../../src/@types/levels/ResidentChunks';
 import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
-import { fetchPreviewGrey } from '../../src/services/previewCache/previewCache';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
@@ -16,7 +15,6 @@ import { selectionChanged } from '../../src/store/selection/actions';
 // The stream is faked: it records the resident list it is handed, then "uploads" one chunk per coadd.
 const stream = vi.hoisted(() => ({ handed: [] as string[][] }));
 const selected = vi.hoisted(() => ({ cells: [] as unknown[] }));
-vi.mock('../../src/services/previewCache/previewCache', () => ({ fetchPreviewGrey: vi.fn() }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
     resolveSelection: () => selected.cells,
 }));
@@ -44,16 +42,9 @@ const cellsOf = (n: number): Skycell[] =>
     }));
 
 function start() {
-    vi.mocked(fetchPreviewGrey).mockResolvedValue({
-        width: 1,
-        height: 1,
-        data: new Float32Array([0.5]),
-        sky: 0.5,
-    });
     const overlay = {
         setScene: vi.fn(),
         setDisplay: vi.fn(),
-        uploadPreview: vi.fn(),
         clear: vi.fn(),
     };
     const state = {
@@ -87,7 +78,7 @@ function start() {
     return { task, select };
 }
 
-test('chunks dropped by a cleared overlay are fetched again; ones a previews-only scene kept are not', async () => {
+test('chunks dropped by a cleared overlay are fetched again; ones a scene streaming no floats kept are not', async () => {
     const { task, select } = start();
     await select(cellsOf(2));
     // 65 cells cap the plan, which clears the overlay and every texture with it.
@@ -95,7 +86,7 @@ test('chunks dropped by a cleared overlay are fetched again; ones a previews-onl
     await select(cellsOf(2));
     expect(stream.handed.at(-1)).toEqual([]);
 
-    // 17 cells give previews only; setScene keeps the two streamed coadds' textures.
+    // 17 cells stream no floats; setScene keeps the two streamed coadds' textures.
     await select(cellsOf(17));
     await select(cellsOf(2));
     expect(stream.handed.at(-1)).toEqual(['c0_F129/0/0_0', 'c1_F129/0/0_0']);

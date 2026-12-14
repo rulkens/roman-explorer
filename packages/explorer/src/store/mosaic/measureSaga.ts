@@ -8,8 +8,7 @@ import { takeBatchesSaga } from './measureSaga/takeBatchesSaga';
 /**
  * Turns what the level stream measured into display facts for the selected area: its histograms and σ grids into
  * each filter's pools (`statsMeasured`), and its neighbour strips into per-coadd background offsets
- * (`offsetsMeasured`), again whenever the area changes. Floats for a filter draw once its stats exist; until then
- * its previews stand in.
+ * (`offsetsMeasured`), again whenever the area changes. Floats for a filter draw once its stats exist.
  */
 export function* measureSaga() {
     const run: MeasureRun = { manifests: {}, edges: {} };

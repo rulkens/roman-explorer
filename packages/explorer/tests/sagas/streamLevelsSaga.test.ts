@@ -237,8 +237,8 @@ test('an overlay that throws on upload counts a failure and the stream goes on',
     task.cancel();
 });
 
-test("a preview failure survives the stream's first progress", async () => {
-    // showPreviewsSaga has finished 4 previews, one failed, before the stream starts.
+test('a run counts from zero, whatever the last run left in the slice', async () => {
+    // The last run finished 4 tiles, one failed.
     const mosaic = { ...MOSAIC_INITIAL_STATE, done: 4, total: 4, failed: 1 };
     const { open, task, dispatched } = start(1, { mosaic });
     await tick();
@@ -248,24 +248,23 @@ test("a preview failure survives the stream's first progress", async () => {
     await tick();
 
     const progress = dispatched.filter(mosaicProgress.match).map(({ payload }) => payload);
-    expect(progress[0]).toMatchObject({ done: 4, failed: 1 });
-    // The manifest and the chunk count on top of the previews.
-    expect(progress.at(-1)).toMatchObject({ done: 6, failed: 1 });
+    expect(progress[0]).toMatchObject({ done: 0, failed: 0 });
+    // The manifest and the chunk.
+    expect(progress.at(-1)).toMatchObject({ done: 2, failed: 0 });
     task.cancel();
 });
 
 test('a cold build reports its total before any chunk arrives', async () => {
-    // Two previews shown; the manifests then poll through a cold build that answers nothing yet.
-    const mosaic = { ...MOSAIC_INITIAL_STATE, done: 2, total: 2 };
-    const { open, task, dispatched } = start(2, { mosaic });
+    // The manifests poll through a cold build that answers nothing yet.
+    const { open, task, dispatched } = start(2);
     const progress = () => dispatched.filter(mosaicProgress.match).map(({ payload }) => payload);
     await tick();
-    expect(progress().at(-1)).toEqual({ done: 2, total: 4, failed: 0 });
+    expect(progress().at(-1)).toEqual({ done: 0, total: 2, failed: 0 });
 
     answer(open('manifest')[0]);
     await tick();
     // Wanted now: the other manifest, this coadd's edges and its three coarse chunks.
-    expect(progress().at(-1)).toEqual({ done: 3, total: 8, failed: 0 });
+    expect(progress().at(-1)).toEqual({ done: 1, total: 6, failed: 0 });
     task.cancel();
 });
 

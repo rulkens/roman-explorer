@@ -1,8 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Histogram } from '@roman-explorer/data/@types/levels/Histogram';
-import { histogramPercentile } from '@roman-explorer/data/utils/levels/histogramPercentile';
 import type { MosaicDisplay } from '../../src/@types/mosaic/MosaicDisplay';
-import { PREVIEW_SPREAD } from '../../src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packContrast } from '../../src/services/mosaicOverlay/utils/packContrast';
 import { packDisplay } from '../../src/services/mosaicOverlay/utils/packDisplay';
 
@@ -54,7 +51,7 @@ const display: MosaicDisplay = {
 const f32 = (values: number[]) => values.map(Math.fround);
 
 // Positions from the WGSL table (overlayShaders.constants), in floats. Layer: anchor 0-2, tileOffset 3, sky 4,
-// spread 5, filterGain 6, preview 7, stretchSigma 8, fadeSigma 9. Group: weight 0-2. Display: three u32 words,
+// spread 5, filterGain 6, padding 7, stretchSigma 8, fadeSigma 9. Group: weight 0-2. Display: three u32 words,
 // then black 3 .. opacity 7, soften u32 8, noiseSigmas 9, fade u32 10, fadeK 11, lumAmount 12, curveY 16-19,
 // curveM 20-23, curveY4 24, curveM4 25, contrast 26, saturation 27, vibrance 28, contrastCompress 30,
 // contrastKnee 31, contrastDetail 32.
@@ -65,24 +62,20 @@ describe('packDisplay', () => {
                 anchor: [1, 2, 3],
                 filter: 'F158',
                 fileSetName: 'r_f158',
-                histogram: null,
-                previewSky: null,
                 level: 0,
             },
             {
                 anchor: [4, 5, 6],
                 filter: 'F213',
                 fileSetName: 'r_f213',
-                histogram: null,
-                previewSky: 0.2,
                 level: 0,
             },
         ]);
         expect(layers.byteLength).toBe(2 * 256);
         expect(Array.from(layers.subarray(0, 8))).toEqual(f32([1, 2, 3, 0.02, 0.36, 1.6, 2, 0]));
-        // A preview without its coadd's histogram: no tile offset, its own sky, the preview spread; no σ pooled.
+        // A coadd with no offset measured draws none; a filter with no σ pooled writes NaN.
         expect(Array.from(layers.subarray(64, 74))).toEqual(
-            f32([4, 5, 6, 0, 0.2, PREVIEW_SPREAD, 1, 1, NaN, NaN]),
+            f32([4, 5, 6, 0, 0.5, 3, 1, 0, NaN, NaN]),
         );
         expect(groups.byteLength).toBe(2 * 256);
         expect(Array.from(groups.subarray(0, 3))).toEqual(f32([1, 0.5, 0.25]));
@@ -100,16 +93,12 @@ describe('packDisplay', () => {
                 anchor: [1, 0, 0],
                 filter: 'F158',
                 fileSetName: 'r_f158',
-                histogram: null,
-                previewSky: null,
                 level: 1,
             },
             {
                 anchor: [1, 0, 0],
                 filter: 'F158',
                 fileSetName: 'r_f158',
-                histogram: null,
-                previewSky: 0.2,
                 level: 0,
             },
         ]);
@@ -117,9 +106,9 @@ describe('packDisplay', () => {
         expect(Array.from(words.subarray(0, 3))).toEqual([2, 1, 2]);
         expect(Array.from(row.subarray(3, 8))).toEqual(f32([0.1, 0.9, 0.05, 1.5, 0.75]));
         expect([words[8], row[9], words[10], row[11]]).toEqual([1, 2.5, 1, 2]);
-        // Level-0 σ 0.016 and level-1 σ 0.008 over spread 1.6; a preview softens by the same σ and draws no fade.
+        // Level-0 σ 0.016 and level-1 σ 0.008 over spread 1.6: the stretch takes level 0's, the fade the drawn level's.
         expect(Array.from(layers.subarray(8, 10))).toEqual(f32([0.01, 0.005]));
-        expect(Array.from(layers.subarray(64 + 8, 64 + 10))).toEqual(f32([0.01, NaN]));
+        expect(Array.from(layers.subarray(64 + 8, 64 + 10))).toEqual(f32([0.01, 0.01]));
 
         const plain = new Uint32Array(packDisplay(display, []).display.buffer);
         expect([plain[8], plain[10], plain[11]]).toEqual([0, 0, 0]);
@@ -193,43 +182,11 @@ describe('packDisplay', () => {
                 anchor: [1, 0, 0],
                 filter: 'F158',
                 fileSetName: 'r_f158',
-                histogram: null,
-                previewSky: 0.2,
-                level: 0,
-            },
-            {
-                anchor: [1, 0, 0],
-                filter: 'F158',
-                fileSetName: 'r_f158',
-                histogram: null,
-                previewSky: null,
                 level: 0,
             },
         ]);
-        expect(layers[64 + 5]).toBeGreaterThan(0);
-        expect(layers[64 + 6]).toBeGreaterThan(0);
+        expect(layers[5]).toBeGreaterThan(0);
+        expect(layers[6]).toBeGreaterThan(0);
         expect(row[4]).toBeGreaterThan(row[3]);
-    });
-
-    it("maps a preview through its cell's own p2-p98 onto the float normalisation, tile offset included", () => {
-        // asinh 0..2 in 200 equal bins: the cell's p2 and p98 are values a MAST preview would stretch between.
-        const histogram: Histogram = { min: 0, max: 2, counts: Array(200).fill(1) };
-        const [p2, p98] = [2, 98].map((p) => histogramPercentile(histogram, p));
-        const { layers } = packDisplay(display, [
-            {
-                anchor: [1, 0, 0],
-                filter: 'F158',
-                fileSetName: 'r_f158',
-                histogram,
-                previewSky: 0.2,
-                level: 0,
-            },
-        ]);
-        const [tileOffset, sky, spread, gain] = [layers[3], layers[4], layers[5], layers[6]];
-        for (const v of [0, 0.5, 1]) {
-            const x = p2 + v * (p98 - p2);
-            const float = ((x - 0.02 - 0.36) / 1.6) * 2;
-            expect(((v - tileOffset - sky) / spread) * gain).toBeCloseTo(float, 5);
-        }
     });
 });

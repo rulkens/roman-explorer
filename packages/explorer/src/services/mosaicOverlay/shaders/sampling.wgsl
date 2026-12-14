@@ -8,7 +8,7 @@ fn isSaturated(x: f32) -> bool {
     return bitcast<u32>(x) == 0x7f800000u;
 }
 
-// Bilinear by hand (chunks and previews bind unfilterable) over the four taps around uv, NaN taps skipped and the rest
+// Bilinear by hand (chunks bind unfilterable) over the four taps around uv, NaN taps skipped and the rest
 // renormalised, so no-data never bleeds into its neighbours; a saturated tap reads as `saturated` before the
 // mix, so Infinity never reaches it. uv spans the interior: texel i's centre sits at i + 0.5 in texture space,
 // hence the -0.5. Returns (value, data tap weight); .y = 0: no tap with data.

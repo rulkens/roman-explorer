@@ -5,7 +5,7 @@ import { streamsFloats } from './streamsFloats';
 /**
  * The fileSetNames the area's measurements may hold: every coadd of its skycells, whichever filters the mix draws
  * now, so a filter toggled off and on keeps its pool. None while the plan streams no floats: an earlier box's
- * coadds would make a previews-only area's look depend on the visit order.
+ * coadds would make that area's look depend on the visit order.
  */
 export function areaCoadds(plan: MosaicPlan, skycells: Skycell[]): Set<string> {
     if (!streamsFloats(plan)) return new Set();

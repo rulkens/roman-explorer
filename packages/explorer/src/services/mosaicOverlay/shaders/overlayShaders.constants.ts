@@ -8,9 +8,9 @@
  *   curveM vec4f @80 and curveM4 @100 (their slopes), toneContrast @104, saturation @108, vibrance @112, balanceOn @116 (0 off, 1 on),
  *   contrastCompress @120, contrastKnee @124, contrastDetail @128 (identity: 0, any, 1), padded to 144 B.
  * Layer, accumulate g1 b0, dynamic offset at a 256 B stride (48 B): anchor vec3f @0, tileOffset @12, sky @16,
- *   spread @20, filterGain @24, preview @28 (1: no gutter), stretchSigma @32 and fadeSigma @36 (the filter's pooled σ
+ *   spread @20, filterGain @24, padding @28, stretchSigma @32 and fadeSigma @36 (the filter's pooled σ
  *   at level 0 and at the drawn level, over the spread; NaN = none), padded to 48 B. Accumulate g1 b1: the r16float
- *   chunk or r32float preview values, 'unfilterable-float'. Target: the group target, rgba16float r Σn, g Σ1 (finite members), b Σsoftness.
+ *   chunk values, 'unfilterable-float'. Target: the group target, rgba16float r Σn, g Σ1 (finite members), b Σsoftness.
  * Group, composite g1 b0, dynamic offset at a 256 B stride (16 B): weight vec3f @0. Composite g0 b1: the group target.
  * Composite targets = resolve g0 b1, g0 b2: rgba16float (weighted rgb, screen: Σ −ln(1 − weighted rgb); alpha the
  *   weight), r16float Σ softness · mean(weight).

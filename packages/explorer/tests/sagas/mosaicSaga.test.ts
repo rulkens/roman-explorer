@@ -8,12 +8,10 @@ import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import { buildsWatched } from '../../src/store/builds/actions';
-import { fetchPreviewGrey } from '../../src/services/previewCache/previewCache';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { mosaicCapped, mosaicReady } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
-import { PREVIEW_CONCURRENCY } from '../../src/store/mosaic/mosaicSaga.constants';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
 import {
     mixChanged,
@@ -26,13 +24,11 @@ import { selectionChanged } from '../../src/store/selection/actions';
 import { skycellsMerged } from '../../src/store/skycells/actions';
 
 const selected = vi.hoisted(() => ({ cells: [] as unknown[] }));
-vi.mock('../../src/services/previewCache/previewCache', () => ({ fetchPreviewGrey: vi.fn() }));
 vi.mock('../../src/utils/selection/resolveSelection', () => ({
     resolveSelection: () => selected.cells,
 }));
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
-const GREY = { width: 1, height: 1, data: new Float32Array([0.5]), sky: 0.5 };
 const VIEW: OverlayView = { centre: [10, 0], fovDeg: 1, rotationDeg: 0, size: [800, 600], dpr: 1 };
 
 const cellsOf = (n: number, filters = ['F129']): Skycell[] =>
@@ -53,21 +49,17 @@ const cellsOf = (n: number, filters = ['F129']): Skycell[] =>
         })),
     }));
 
-function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | null } = {}) {
+function start(cells: Skycell[], { mix = null as MixLayer[] | null } = {}) {
     selected.cells = cells;
-    vi.mocked(fetchPreviewGrey).mockReset().mockResolvedValue(GREY);
     const overlay = {
         setScene: vi.fn(),
         setDisplay: vi.fn(),
-        uploadPreview: vi.fn(),
         uploadLevel: vi.fn(),
         evict: vi.fn(),
         clear: vi.fn(),
     } as unknown as MosaicOverlay;
     // Manifests never arrive: the stream waits on its first requests for the whole test.
-    const levelSource = floats
-        ? ({ manifest: vi.fn(() => new Promise(() => {})) } as unknown as LevelSource)
-        : null;
+    const levelSource = { manifest: vi.fn(() => new Promise(() => {})) } as unknown as LevelSource;
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },
         skycells: { area: { status: 'ready' } },
@@ -117,17 +109,15 @@ function start(cells: Skycell[], { floats = true, mix = null as MixLayer[] | nul
     };
 }
 
-test('16 skycells stream floats after their previews; 17 give previews only; 65 cap', async () => {
+test('16 skycells stream floats; 17 draw nothing; 65 cap', async () => {
     const sixteen = start(cellsOf(16));
     await sixteen.select();
-    expect(sixteen.overlay.uploadPreview).toHaveBeenCalledTimes(16);
-    expect(sixteen.levelSource!.manifest).toHaveBeenCalled();
+    expect(sixteen.levelSource.manifest).toHaveBeenCalled();
     sixteen.task.cancel();
 
     const seventeen = start(cellsOf(17));
     await seventeen.select();
-    expect(seventeen.overlay.uploadPreview).toHaveBeenCalledTimes(17);
-    expect(seventeen.levelSource!.manifest).not.toHaveBeenCalled();
+    expect(seventeen.levelSource.manifest).not.toHaveBeenCalled();
     expect(seventeen.actions).toContainEqual(mosaicReady());
     seventeen.task.cancel();
 
@@ -135,15 +125,13 @@ test('16 skycells stream floats after their previews; 17 give previews only; 65 
     await capped.select();
     expect(capped.overlay.clear).toHaveBeenCalled();
     expect(capped.actions).toContainEqual(mosaicCapped());
-    expect(fetchPreviewGrey).not.toHaveBeenCalled();
     capped.task.cancel();
 });
 
 test('a render edit or colour pick calls setDisplay and fetches nothing', async () => {
     const { channel, task, overlay, levelSource, select, putProcessingRecipe } = start(cellsOf(2));
     await select();
-    const manifests = vi.mocked(levelSource!.manifest).mock.calls.length;
-    vi.mocked(fetchPreviewGrey).mockClear();
+    const manifests = vi.mocked(levelSource.manifest).mock.calls.length;
     vi.mocked(overlay.setScene).mockClear();
     vi.mocked(overlay.setDisplay).mockClear();
 
@@ -155,8 +143,7 @@ test('a render edit or colour pick calls setDisplay and fetches nothing', async 
     const [[edited], [picked]] = vi.mocked(overlay.setDisplay).mock.calls;
     expect(picked.groupWeights[0]).not.toEqual(edited.groupWeights[0]);
     expect(overlay.setScene).not.toHaveBeenCalled();
-    expect(fetchPreviewGrey).not.toHaveBeenCalled();
-    expect(levelSource!.manifest).toHaveBeenCalledTimes(manifests);
+    expect(levelSource.manifest).toHaveBeenCalledTimes(manifests);
     task.cancel();
 });
 
@@ -199,40 +186,22 @@ test('choosing a processing recipe with other filters re-plans the mosaic', asyn
 });
 
 test('Retry restarts an unchanged plan that left tiles failed, a cache merge does not', async () => {
-    const { channel, task, overlay, select } = start(cellsOf(1), { floats: false });
-    vi.mocked(fetchPreviewGrey).mockRejectedValueOnce(new Error('404'));
+    const { channel, task, levelSource, select } = start(cellsOf(1));
+    vi.mocked(levelSource.manifest).mockRejectedValueOnce(new Error('404'));
 
     await select();
-    expect(fetchPreviewGrey).toHaveBeenCalledTimes(1);
+    expect(levelSource.manifest).toHaveBeenCalledTimes(1);
 
     channel.put(skycellsMerged({ cells: [], key: 'area' } as never));
     await tick();
-    expect(fetchPreviewGrey).toHaveBeenCalledTimes(1);
+    expect(levelSource.manifest).toHaveBeenCalledTimes(1);
 
     await select();
-    expect(fetchPreviewGrey).toHaveBeenCalledTimes(2);
-    expect(overlay.uploadPreview).toHaveBeenCalledWith('c0', 'F129', GREY);
+    expect(levelSource.manifest).toHaveBeenCalledTimes(2);
     task.cancel();
 });
 
-test('previews fetch and decode at most PREVIEW_CONCURRENCY at a time, and all of them land', async () => {
-    const { overlay, task, select } = start(cellsOf(20, ['F129', 'F158']));
-    const live = { now: 0, peak: 0 };
-    vi.mocked(fetchPreviewGrey).mockImplementation(async () => {
-        live.peak = Math.max(live.peak, ++live.now);
-        await tick();
-        live.now -= 1;
-        return GREY;
-    });
-    await select();
-    for (let i = 0; i < 40 && vi.mocked(overlay.uploadPreview).mock.calls.length < 40; i++)
-        await tick();
-    expect(live.peak).toBe(PREVIEW_CONCURRENCY);
-    expect(overlay.uploadPreview).toHaveBeenCalledTimes(40);
-    task.cancel();
-});
-
-test('a previews-only scene watches nothing', async () => {
+test('a scene that streams no floats watches nothing', async () => {
     const { task, actions, select } = start(cellsOf(17));
     await select();
     expect(actions).toContainEqual(buildsWatched([]));

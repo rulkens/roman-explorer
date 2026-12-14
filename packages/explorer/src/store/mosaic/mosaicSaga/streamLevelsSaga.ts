@@ -13,7 +13,6 @@ import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
-import type { MosaicState } from '../../../@types/store/MosaicState';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { contextSaga } from '../../@global/sagas/contextSaga';
@@ -22,7 +21,6 @@ import { selectLocalContrast } from '../../processingRecipe/selectors/selectLoca
 import { viewSettled } from '../../sky/actions';
 import { levelEdgesArrived, levelManifestArrived, mosaicProgress, mosaicReady } from '../actions';
 import { COARSE_PROGRESS_LEVEL, RESIDENT_CHUNK_LIMIT } from '../mosaicSaga.constants';
-import { selectMosaic } from '../selectors';
 import { levelWants } from './utils/levelWants';
 import { nextRequests } from './utils/nextRequests';
 import { progressOf } from './utils/progressOf';
@@ -140,15 +138,13 @@ export function* streamLevelsSaga(
     const overlay = yield* contextSaga('mosaicOverlay');
     const { overlayHost } = yield* contextSaga('skyAdapter');
     if (!source || !overlay) return;
-    // The previews' counts go on: a progress from zero would hide a failed preview from Retry.
-    const { done, failed }: MosaicState = yield select(selectMosaic);
     const run: StreamRun = {
         manifests: {},
         inFlight: new Map(),
         finished: new Set(),
-        failed,
-        done,
-        total: done,
+        failed: 0,
+        done: 0,
+        total: 0,
     };
     const results = channel<LevelResult>(buffers.expanding());
     let scene = initial;
@@ -156,7 +152,7 @@ export function* streamLevelsSaga(
     let contrast: LocalContrastStep = yield select(selectLocalContrast);
     let complete = false;
     // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
-    // Fine chunks are not, as the spec's throttle asks; a cold build would otherwise show the previews' full bar.
+    // Fine chunks are not, as the spec's throttle asks.
     let report = true;
     try {
         while (true) {

@@ -8,7 +8,6 @@ import { createSceneMeshes } from './gpu/sceneMeshes';
 import { createTextures } from './gpu/textures';
 import { OVERLAY_CANVAS_STYLE, OVERLAY_EMPTY_SCENE } from './mosaicOverlay.constants';
 import { chunkId } from '../../utils/levels/chunkId';
-import { previewId } from './utils/previewId';
 
 /**
  * The WebGPU mosaic over the sky: a canvas through `host`, textures and meshes on the device, and a frame loop
@@ -37,12 +36,9 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
 
     function setScene(scene: OverlayScene): void {
         state.scene = scene;
-        // Owners as the caches key them: a chunk by its fileSetName, a preview texture by cell|filter, a preview mesh by cell.
+        // The caches own a chunk's texture and mesh by its fileSetName.
         const owners = new Set(
-            scene.cells.flatMap(({ name, coadds }) => [
-                name,
-                ...coadds.flatMap(({ filter, ref }) => [ref.fileSetName, previewId(name, filter)]),
-            ]),
+            scene.cells.flatMap(({ coadds }) => coadds.map(({ ref }) => ref.fileSetName)),
         );
         textures.retain(owners);
         meshes.retain(owners);
@@ -53,10 +49,6 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
         setScene,
         uploadLevel(chunk) {
             textures.uploadLevel(chunk);
-            changed();
-        },
-        uploadPreview(cell, filter, grey) {
-            textures.uploadPreview(cell, filter, grey);
             changed();
         },
         evict(keys) {
