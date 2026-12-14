@@ -17,15 +17,12 @@ export function createBuildQueue(
     dropped: (fileSetName: string) => void,
 ): BuildQueue {
     const builds = new Map<string, QueuedBuild>();
-    let running = 0;
     function start(entry: QueuedBuild) {
         entry.started = true;
-        running++;
         build(entry.coadd, entry.finestLevel)
             .then(entry.resolve, entry.reject)
             .finally(() => {
                 builds.delete(entry.coadd.fileSetName);
-                running--;
                 next();
             });
     }
@@ -39,9 +36,9 @@ export function createBuildQueue(
             );
             dropped(fileSetName);
         }
-        while (running < limit) {
+        for (;;) {
             const waiting = [...builds.values()].filter((entry) => !entry.started);
-            if (waiting.length === 0) return;
+            if (waiting.length === 0 || builds.size - waiting.length >= limit) return;
             start(
                 waiting.reduce((freshest, entry) =>
                     entry.askedAt > freshest.askedAt ? entry : freshest,
