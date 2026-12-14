@@ -159,11 +159,13 @@ from. Three callers compose it: the live overlay (canvas + host + rAF + histogra
   contrast's base view.
 - `contrastFrame(view, window, radius)`: the base view stays the whole frame's base view (today's centre, fov and
   size, so its pixel grid is the same for every tile). Its window is the base pixels that cover the screen window
-  plus `LOCAL_CONTRAST_PAD_SIGMAS σ`, snapped to that grid. `uvScale`/`uvOffset` map a window-local screen pixel to
+  plus the base's own pad (`LOCAL_CONTRAST_PAD_SIGMAS σ` and its size-step rounding), snapped to that grid; with less
+  the whole frame would not reproduce today's base. `uvScale`/`uvOffset` map a window-local screen pixel to
   that base window's uv. For the whole frame, every value equals today's.
 - `chromaFrame(view, window, radius)`: the coarse grid is anchored at the frame's origin (texel t spans frame px from
-  t · f). The coarse target covers the window's texels, and `uvOffset` places the window on that grid. For the
-  whole frame it equals today's (uvOffset 0).
+  t · f). The box passes fill coarse texel t from window px t · f, so the window's origin must be a multiple of f
+  (`renderWindow` snaps it; `chromaFrame` throws otherwise). The coarse target then starts at texel origin / f and
+  covers the window. For the whole frame it equals today's.
 - `devicePx(view)` stays the frame's size, used for scale. Targets are sized by `window.size`.
 - `windowView(view, window)`: the `OverlayView` a window covers, for `visibleChunks`/`planDraws`/`targetLevel`
   (centre the window centre's sky position, rotation the frame's, fov and size the window's). It returns the
