@@ -8,7 +8,7 @@ import { packView } from '../../../../packages/explorer/src/services/mosaicOverl
 import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import type { AccumulateCase } from '../../@types/AccumulateCase';
 import { CHECK_VIEW } from '../../gpuCheck.constants';
-import { checkQuad } from './checkQuad';
+import { checkQuad } from './quad/checkQuad';
 import { gpuBuffer } from './gpuBuffer';
 import { memberBindGroup } from './memberBindGroup';
 

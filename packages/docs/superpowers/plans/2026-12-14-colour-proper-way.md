@@ -579,11 +579,13 @@ export type F16Chunk = { key: ChunkKey; width: number; height: number; gutter: n
 
 ### Task 19: Frame cost and the ADR note
 
-**Files:** `tools/gpuCheck/page/checks/frame/frameCostCheck.ts` (create), `tools/gpuCheck/gpuCheck.constants.ts`, `tools/gpuCheck/README.md`, `packages/docs/adrs/0002-recipe-as-data.md`.
+**Files:** `tools/gpuCheck/page/checks/cost/frameCostCheck.ts` (create), `tools/gpuCheck/gpuCheck.constants.ts`, `tools/gpuCheck/README.md`, `packages/docs/adrs/0002-recipe-as-data.md`.
 
-- [ ] `frame-cost`: with `timestamp-query`, time a whole frame (`encodeFrame`, chroma passes, output) at 3456 × 2000 over 60 frames, chroma on and off, and report the median ms of each and their difference. Report-only; the spec's estimate is +0.5–1 ms. A device without `timestamp-query` prints SKIP, not FAIL.
-- [ ] Append the spec's "ADR 0002 note" to ADR 0002 verbatim, with the measured cost.
-- [ ] Verify. Commit.
+- [x] `frame-cost`: with `timestamp-query`, time a whole frame (`encodeFrame`, chroma passes, output) at 3456 × 2000 over 60 frames, chroma on and off, and report the median ms of each and their difference. Report-only; the spec's estimate is +0.5–1 ms. A device without `timestamp-query` prints SKIP, not FAIL.
+- [x] Append the spec's "ADR 0002 note" to ADR 0002 verbatim, with the measured cost.
+- [x] Verify. Commit.
+
+*As built:* `frame-cost` runs a whole frame through new harness files `harness/cost/frameRig` (the frame loop's pass sequence at a given size, one 512² chunk per colour group over the screen) and `timeFrame` (a Proxy over the encoder gives each render pass its own timestamp slots; the frame is first begin to last end), so `encodeFrame` needed no hook. It requests its own device with `timestamp-query` (Chromium exposed it on the Apple Metal adapter with the existing launch flags, no extra flag); without the feature it returns `skipped`, which gpu-check prints as SKIP (`GpuCheckResult.skipped`). `checkQuad` takes an optional view; `vite-env.d.ts` declares `GPUBufferUsage.QUERY_RESOLVE`. Measured (3 runs, 60 frames after 5 warm-up, 3456 × 2000, three groups, colour noise 1.5″ and fade 3): chroma on 7.41, 7.73, 7.60 ms; off 5.51, 5.44, 5.44 ms; difference 1.9, 2.3, 2.2 ms, above the spec's +0.5–1 ms. The off frame still runs the coverage fill, the accumulate's 9 value and 9 mask loads per fragment (Task 18) and the output pass, so they are in both medians and the check does not isolate them; a Task 18 cost would need a second variant with the 3 × 3 taps removed. ADR 0002 carries the note and the measured cost.
 
 ---
 

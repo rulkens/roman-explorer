@@ -10,6 +10,7 @@ declare const GPUBufferUsage: {
     readonly VERTEX: number;
     readonly UNIFORM: number;
     readonly STORAGE: number;
+    readonly QUERY_RESOLVE: number;
 };
 declare const GPUTextureUsage: {
     readonly COPY_SRC: number;

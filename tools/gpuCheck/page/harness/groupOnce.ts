@@ -22,7 +22,7 @@ import {
     CHECK_VIEW,
     READBACK_ROW_BYTES,
 } from '../../gpuCheck.constants';
-import { checkQuad } from './checkQuad';
+import { checkQuad } from './quad/checkQuad';
 import { gpuBuffer } from './gpuBuffer';
 import { memberBindGroup } from './memberBindGroup';
 import { outputOnto } from './outputOnto';
