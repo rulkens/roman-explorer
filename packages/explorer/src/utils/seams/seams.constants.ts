@@ -10,6 +10,12 @@ export const OPPOSITE_SIDE: Record<EdgeSide, EdgeSide> = {
     yLow: 'yHigh',
     yHigh: 'yLow',
 };
+/**
+ * The least σ a pair's offset is trusted to, MJy/sr: about the quietest sky's level-5 pixel noise (NGC 2862 F106,
+ * 1.2e-3), so steps under it are alike to the eye. A pair whose strips share one visit has MAD 0, and at 1e-6 the
+ * solve put a sub-noise misclosure all on the other lines (seam-check ngc2862 contrast 0.88 -> 1.03 σ).
+ */
+export const PAIR_SIGMA_FLOOR = 1e-3;
 /** A filter's plane starts from the bins under its pooled p50 plus this many level-0 σ: stars and nebulae stay out. */
 export const PLANE_START_SIGMAS = 3;
 /** Rounds of fit-then-clip; each refits on the bins the last one kept. */
