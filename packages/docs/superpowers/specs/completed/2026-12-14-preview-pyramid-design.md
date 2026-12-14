@@ -92,7 +92,7 @@ Our own pyramid already holds the right data at every scale; only the small leve
 - `InventoryRow` gains `exposure_start_time`.
 - `coadd.has_preview` is set from what the store holds at seed time: L3 present for that coadd. It records a fact, not a hope, so a failed build stays striped.
 - **Order:** build first, seed second.
-- **Next:** [`2026-12-14-visit-gap-fill-design.md`](2026-12-14-visit-gap-fill-design.md) builds a pair from all its visits (draft, its own PR).
+- **Next:** [`2026-12-14-visit-gap-fill-design.md`](../2026-12-14-visit-gap-fill-design.md) builds a pair from all its visits (draft, its own PR).
 
 **Client.**
 - `MosaicPlan` 'ok' carries `finestLevel`: 0 for 16 skycells or fewer, 3 above. `targetLevel` clamps to it, so the drawn level still follows the screen and stops at L3.

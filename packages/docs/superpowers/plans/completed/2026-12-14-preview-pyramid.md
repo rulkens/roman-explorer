@@ -1,23 +1,23 @@
 # Preview pyramid for curated regions Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../../conventions/plan-style.md): contract code yes, implementation code no.
 
-**Goal:** a selection of more than 16 skycells inside a hand-curated region draws L3–L5 of our own float pyramid, through the same recipe and GPU path as full resolution. ~~Outside the regions, a skycell with no preview behind it is striped.~~ The MAST quick-look path is gone. *Revised by Task 17 (the spec's ["Big scenes build missing previews"](../specs/2026-12-14-preview-pyramid-design.md#big-scenes-build-missing-previews-added-2026-12-14)): a big selection anywhere builds its missing previews; a skycell is striped until one lands.*
+**Goal:** a selection of more than 16 skycells inside a hand-curated region draws L3–L5 of our own float pyramid, through the same recipe and GPU path as full resolution. ~~Outside the regions, a skycell with no preview behind it is striped.~~ The MAST quick-look path is gone. *Revised by Task 17 (the spec's ["Big scenes build missing previews"](../../specs/completed/2026-12-14-preview-pyramid-design.md#big-scenes-build-missing-previews-added-2026-12-14)): a big selection anywhere builds its missing previews; a skycell is striped until one lands.*
 
-**Architecture:** one level store, now able to hold partial pyramids (a manifest, the edges and L3–L5). `npm run build-previews` fills it for the coadds `regions.json` covers. The seed then records `coadd.has_preview` from what the store holds: a fact, not a plan. Both full resolution and previews read one visit pick per skycell × filter, which `groupSkycells` makes at seed time by the region's rule. On the client, `planMosaic` carries `finestLevel` (0, or 3 above 16 skycells), `targetLevel` clamps to it, and above 16 ~~the plan's tiles keep only the previewed pairs~~ (*Task 17: tiles keep every pair and `toBuild` lists the unpreviewed; the spec's ["Big scenes build missing previews"](../specs/2026-12-14-preview-pyramid-design.md#big-scenes-build-missing-previews-added-2026-12-14)*). It lists the skycells with no previewed pair in `striped`, which a new Aladin stripe layer hatches. A request for a level a partial pyramid lacks starts the ordinary full build, so a small selection still reaches full resolution.
+**Architecture:** one level store, now able to hold partial pyramids (a manifest, the edges and L3–L5). `npm run build-previews` fills it for the coadds `regions.json` covers. The seed then records `coadd.has_preview` from what the store holds: a fact, not a plan. Both full resolution and previews read one visit pick per skycell × filter, which `groupSkycells` makes at seed time by the region's rule. On the client, `planMosaic` carries `finestLevel` (0, or 3 above 16 skycells), `targetLevel` clamps to it, and above 16 ~~the plan's tiles keep only the previewed pairs~~ (*Task 17: tiles keep every pair and `toBuild` lists the unpreviewed; the spec's ["Big scenes build missing previews"](../../specs/completed/2026-12-14-preview-pyramid-design.md#big-scenes-build-missing-previews-added-2026-12-14)*). It lists the skycells with no previewed pair in `striped`, which a new Aladin stripe layer hatches. A request for a level a partial pyramid lacks starts the ordinary full build, so a small selection still reaches full resolution.
 
 **Tech stack:** present only (TS, React, Redux Toolkit, redux-saga, vitest, Aladin Lite 3.9.5, wrangler D1 local). No new dependencies. No DOM test environment: pure helpers, sagas, the dev-server harness and the API helpers get tests; the stripe layer is checked in the browser (Task 13).
 
-**Spec:** [`../specs/2026-12-14-preview-pyramid-design.md`](../specs/2026-12-14-preview-pyramid-design.md). Its "Ground preparation" section lists Tasks 1–4, each its own commit, before the feature.
+**Spec:** [`../specs/2026-12-14-preview-pyramid-design.md`](../../specs/completed/2026-12-14-preview-pyramid-design.md). Its "Ground preparation" section lists Tasks 1–4, each its own commit, before the feature.
 
 ## Global constraints
 
 - **Met:** `feat/build-progress` landed on `main` as #15 (`42038cd`), and this branch is built on it. That branch rewrites `levelsPlugin.ts` (build board, progress route), `buildCoaddLevels.ts` (a `report: BuildReporter` argument), `levelSource.ts` (the settled wait) and `showPlanSaga.ts` (forks `followBuildsSaga`, reads `streamsFloats`). Tasks 1, 2, 9 and 10 are written against its shape. The `file:line` citations below are as of `5b37bde`; after the rebase, find them by symbol.
 - **One shared cache.** `.data-cache/levels` under the main checkout serves every worktree. Once Task 4 bumps `LEVEL_MANIFEST_VERSION`, a dev server still on version 4 in another worktree treats every migrated folder as absent and rebuilds it from MAST. Do the Task 4 rebuild only when no other dev server is up.
-- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Comments per [`comments.md`](../conventions/comments.md): every new exported type gets its multi-line doc comment. Store layout per `tests/conventions/`. Folder limit is 12 entries: `packages/data/src/devServer/levels/` is full after build-progress, so put nothing new there.
-- Tests per [`testing.md`](../conventions/testing.md): hand-computed expectations, no restated constants, no mirrors. Data tests go in `packages/data/tests/<area>/`, explorer tests in `packages/explorer/tests/<area>/`, API tests in `packages/api/tests/api/`. Run one file with `npx vitest run <path>`.
+- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Comments per [`comments.md`](../../conventions/comments.md): every new exported type gets its multi-line doc comment. Store layout per `tests/conventions/`. Folder limit is 12 entries: `packages/data/src/devServer/levels/` is full after build-progress, so put nothing new there.
+- Tests per [`testing.md`](../../conventions/testing.md): hand-computed expectations, no restated constants, no mirrors. Data tests go in `packages/data/tests/<area>/`, explorer tests in `packages/explorer/tests/<area>/`, API tests in `packages/api/tests/api/`. Run one file with `npx vitest run <path>`.
 - **Every task's last step:** `npm run typecheck`, the targeted tests and `npx prettier --check .` are clean, then commit.
-- Read [`ui-ux.md`](../conventions/ui-ux.md) before Task 12. Browser checks run headless with GPU Chromium (`tools/shot/launchGpuChromium.ts`, `npm run shot`) and log the WebGL renderer. Leave the dev server running.
+- Read [`ui-ux.md`](../../conventions/ui-ux.md) before Task 12. Browser checks run headless with GPU Chromium (`tools/shot/launchGpuChromium.ts`, `npm run shot`) and log the WebGL renderer. Leave the dev server running.
 - **Between Task 2 and Task 11**, a selection of 17–64 skycells asks for every coadd's manifest, so cold coadds build in full. Do not browser-check big selections in that window.
 
 ## File map
@@ -78,11 +78,11 @@ packages/explorer/src/
 
 **The layer record:** the `preview` word at byte 28 becomes unused padding. Neither `packDisplay` nor the WGSL struct shifts any offset: the layout table in `overlayShaders.constants.ts` names it padding, and the `isPreview` select in `accumulate.wgsl:31-34` becomes the chunk gutter only.
 
-- [ ] In `planDraws.test.ts`, the preview-fallback case becomes `planDraws draws nothing for a layer whose visible chunks are not all resident`.
-- [ ] In `mosaicSaga.test.ts`, delete `previews fetch and decode at most PREVIEW_CONCURRENCY at a time…`. The 16/17 case loses its preview assertions; Task 2 rewrites it.
-- [ ] No other new test: this task is deletion.
-- [ ] In the browser, a selection of 16 or fewer skycells still draws floats; 17–64 draws nothing (expected until Task 11).
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] In `planDraws.test.ts`, the preview-fallback case becomes `planDraws draws nothing for a layer whose visible chunks are not all resident`.
+- [x] In `mosaicSaga.test.ts`, delete `previews fetch and decode at most PREVIEW_CONCURRENCY at a time…`. The 16/17 case loses its preview assertions; Task 2 rewrites it.
+- [x] No other new test: this task is deletion.
+- [x] In the browser, a selection of 16 or fewer skycells still draws floats; 17–64 draws nothing (expected until Task 11).
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 2: The plan carries `finestLevel` · review: yes
 
@@ -112,11 +112,11 @@ export function areaCoadds(skycells: Skycell[]): Set<string>; // the plan argume
 - The `MAX_FULL_RES_TILES` comment says "above this, the plan draws from `PREVIEW_FINEST_LEVEL`".
 - `drawableLevel` needs no change: levels finer than `finestLevel` are never resident, so it settles on L3.
 
-- [ ] Test `targetLevel stops at the plan's finest level` (hand case: a view whose screen pixel equals the manifest's pixel → 0 with `finestLevel` 0 and 3 with `finestLevel` 3).
-- [ ] Test `targetLevel leaves a coarser level alone` (a view that wants L4 with `finestLevel` 3 → 4).
-- [ ] Test `planMosaic draws 16 tiles from level 0 and 17 from level 3`. It is a classifier: `>` against `>=` reclassifies 16.
-- [ ] Rewrite the mosaicSaga case as `16 skycells stream from level 0, 17 from level 3; 257 cap` (the cap value lands in Task 11; until then the case uses the constant). It asserts the finest chunk level requested.
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Test `targetLevel stops at the plan's finest level` (hand case: a view whose screen pixel equals the manifest's pixel → 0 with `finestLevel` 0 and 3 with `finestLevel` 3).
+- [x] Test `targetLevel leaves a coarser level alone` (a view that wants L4 with `finestLevel` 3 → 4).
+- [x] Test `planMosaic draws 16 tiles from level 0 and 17 from level 3`. It is a classifier: `>` against `>=` reclassifies 16.
+- [x] Rewrite the mosaicSaga case as `16 skycells stream from level 0, 17 from level 3; 257 cap` (the cap value lands in Task 11; until then the case uses the constant). It asserts the finest chunk level requested.
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 3: The visit pick becomes the `VISIT_RULES` registry · review: yes
 
@@ -161,7 +161,7 @@ export const VISIT_RULES: Record<VisitRuleName, VisitRule> = { longestExposure, 
 - [x] Test `fillSmallHoles ignores +Infinity rim pixels in the mean`.
 - [x] Implement it, and call it in `readSource`. The build log gains the filled count.
 - [x] Verify with typecheck, tests and `npx prettier --check .`. Commit.
-- [ ] **Rebuild**, with no other dev server up (the shared cache): open the Orion preset area. Its coadds rebuild at version 5. Check that an `edges.f32.gz` is about 10 KB, the F158 dust is free of grain, and the seams look as before. The rest of the cache rebuilds on demand, or overnight.
+- [x] **Rebuild**, with no other dev server up (the shared cache): open the Orion preset area. Its coadds rebuild at version 5. Check that an `edges.f32.gz` is about 10 KB, the F158 dust is free of grain, and the seams look as before. The rest of the cache rebuilds on demand, or overnight. *Done as part of the v6 sets built on Nexus for Fornax A and Orion; the rest of the cache rebuilds on demand.*
 
 ---
 
@@ -275,7 +275,7 @@ export type LevelStore = {
 **Order of operations** (put it in the file header): `build-previews`, then `build-index`, then `npm run seed`. The seed records only what is on disk.
 
 - [x] No unit test: orchestration over tested parts.
-- [ ] Run it for "Fornax A". Each built folder holds `manifest.json`, `edges.f32.gz` and `L3`–`L5` only. A second run builds nothing.
+- [x] Run it for "Fornax A". Each built folder holds `manifest.json`, `edges.f32.gz` and `L3`–`L5` only. A second run builds nothing. *Run on Nexus with `--shard`; the sets were merged into the local cache.*
 - [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 10: An absent level is a cold build · review: yes
@@ -352,7 +352,7 @@ setStripes(skycells: Skycell[]): void;
 
 - [x] Test (mosaicSaga harness) `a big selection outside every region stripes its skycells and fetches no manifest`.
 - [x] Test `clearing the selection clears the stripes` (`setStripes([])`).
-- [ ] In the browser, stripes read as "nothing here" next to a loading tile, and they hide with the coverage toggle.
+- [x] In the browser, stripes read as "nothing here" next to a loading tile, and they hide with the coverage toggle. *Checked in Task 13 (coverage on/off screenshots).*
 - [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 13: Browser check
@@ -365,12 +365,12 @@ setStripes(skycells: Skycell[]): void;
 - The dev server and `npm run dev:api` are up.
 - Headless, metal GPU flags, 1728 × 1117. Log the WebGL renderer.
 
-- [ ] **Curated big selection:** the whole Fornax A field (127 skycells). A screenshot shows colour across the area. The network log has only L3–L5 chunk requests and no 202.
-- [ ] **Big selection outside the regions** (Task 17): stripes first; the manifests ask `?finest=3`; the server log shows preview builds (no L0 written), nearest the view centre first; the Prepare rows count up; each skycell unstripes as it lands. Pan away mid-build: the builds follow the view. Screenshots before and after.
-- [ ] **Selection on Fornax A's border:** tiles inside draw at once, the outside starts striped and builds. Screenshot.
-- [ ] **Small curated selection:** 16 skycells or fewer inside Fornax A, zoomed in. The L2 requests answer 202, the full builds run, and the view reaches L0. Screenshot the detail.
-- [ ] **LMC pick:** after building one LMC skycell, `wrangler d1 execute roman-index --local --command "SELECT file_set_name FROM coadd WHERE skycell = '<name>'"` names the latest visit in `inventory.jsonl`, not the longest exposure.
-- [ ] **No other stray requests:** no request to MAST's preview host anywhere in the session.
+- [x] **Curated big selection:** the whole Fornax A field (127 skycells). A screenshot shows colour across the area. The network log has only L3–L5 chunk requests and no 202.
+- [x] **Big selection outside the regions** (Task 17): stripes first; the manifests ask `?finest=3`; the server log shows preview builds (no L0 written), nearest the view centre first; the Prepare rows count up; each skycell unstripes as it lands. Pan away mid-build: the builds follow the view. Screenshots before and after.
+- [x] **Selection on Fornax A's border:** tiles inside draw at once, the outside starts striped and builds. Screenshot.
+- [x] **Small curated selection:** 16 skycells or fewer inside Fornax A, zoomed in. The L2 requests answer 202, the full builds run, and the view reaches L0. Screenshot the detail.
+- [ ] **LMC pick:** after building one LMC skycell, `wrangler d1 execute roman-index --local --command "SELECT file_set_name FROM coadd WHERE skycell = '<name>'"` names the latest visit in `inventory.jsonl`, not the longest exposure. *Not run: no LMC skycell is built locally yet; it is checked with the v7 data merge. `latestVisit` is pinned by `visitRules.test.ts`.*
+- [x] **No other stray requests:** no request to MAST's preview host anywhere in the session.
 
 ## Core fill and saturation mask (before the overnight run)
 
