@@ -246,7 +246,7 @@ unlistedNote?: (value: string, mixed: FilterId[]) => string;
 **Contract:**
 ```ts
 export type LuminanceStep = { kind: 'luminance'; filter: FilterId | 'mix'; amount: number };
-/** Each layer's weight in the luminance target: inverse variance of its normalised value, (σ₀ · gain / spread)⁻²,
+/** Each layer's weight in the luminance target: (spread / σ₀)² / gain (spec C15: gain scales signal and noise alike),
  * normalised to mean 1 over the step's set ([filter], or every layer for 'mix'); 1 without σ₀; 0 outside the set
  * or with the step off (undefined). */
 export function luminanceWeights(step: LuminanceStep | undefined, layers: LayerParams[]): Record<FilterId, number>;
@@ -260,10 +260,10 @@ export function luminanceWeights(step: LuminanceStep | undefined, layers: LayerP
 *As built:* the gpu-check harness's `groupOnce` also reads back the luminance target (`CompositeTexel.luminance`) for `luminance-mix-weights`. Task 6's single-channel rule made one colour group always balance to white, so `mosaicSaga.test`'s colour-pick case now picks over a pair (folded into Task 6's commit).
 
 - [x] Test `a named filter weighs 1 and the others 0`.
-- [x] Test `'mix' weighs each filter by its normalised value's inverse variance, mean 1`: A σ₀ 0.1, spread 1, gain 1; B σ₀ 0.4, spread 4, gain 2 (σ_n 0.2) → A 1.6, B 0.4.
+- [x] Test `'mix' weighs each filter by its ungained inverse variance over its gain, mean 1`: A σ₀ 0.1, spread 1, gain 1; B σ₀ 0.4, spread 4, gain 2 → A 4/3, B 2/3. Equal σ at gains 0.5 and 1 → 4/3, 2/3.
 - [x] Test `a filter without σ₀ weighs 1`.
 - [x] Test `'mix' is never substituted` (drawnRecipe).
-- [x] GPU: `luminance-mix-weights`: A n 0.2 at weight 1.6, B n 0.6 at weight 0.4 → the luminance target's r / g = 0.28 (1e-3).
+- [x] GPU: `luminance-mix-weights`: A n 0.2 at weight 4/3, B n 0.6 at weight 2/3 → the luminance target's r / g = 1/3 (1e-3).
 - [x] Verify. Commit.
 
 ### Task 9: Colour fades to grey under the weakest group's SNR · review: yes

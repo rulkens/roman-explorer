@@ -22,16 +22,25 @@ describe('luminanceWeights', () => {
         expect(luminanceWeights(step('F158'), [A, B])).toEqual({ F106: 0, F158: 1 });
     });
 
-    it("'mix' weighs each filter by its normalised value's inverse variance, mean 1", () => {
+    it("'mix' weighs each filter by its ungained inverse variance over its gain, mean 1", () => {
         const w = luminanceWeights(step('mix'), [A, B]);
-        expect(w.F106).toBeCloseTo(1.6, 9);
-        expect(w.F158).toBeCloseTo(0.4, 9);
+        expect(w.F106).toBeCloseTo(4 / 3, 9);
+        expect(w.F158).toBeCloseTo(2 / 3, 9);
+    });
+
+    it('equal σ at gains 0.5 and 1: the lower gain weighs twice as much, so both add the same signal', () => {
+        const w = luminanceWeights(step('mix'), [
+            layer('F106', 0.1, 1, 0.5),
+            layer('F158', 0.1, 1, 1),
+        ]);
+        expect(w.F106).toBeCloseTo(4 / 3, 9);
+        expect(w.F158).toBeCloseTo(2 / 3, 9);
     });
 
     it('a filter without σ₀ weighs 1', () => {
         const w = luminanceWeights(step('mix'), [A, B, layer('F213', NaN, 1, 1)]);
         expect(w.F213).toBe(1);
-        expect(w.F106).toBeCloseTo(1.6, 9);
+        expect(w.F106).toBeCloseTo(4 / 3, 9);
     });
 
     it('the step off weighs every filter 0', () => {

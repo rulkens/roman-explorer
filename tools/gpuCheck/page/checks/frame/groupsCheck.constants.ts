@@ -69,18 +69,18 @@ export const LUMINANCE_CASES: LuminanceCase[] = [
     { name: 'luminance-weight-amount-half', values: [0.25, 0.5], amount: 0.5, expected: 0.6926 },
     { name: 'luminance-weight-no-data', values: [0.25, NaN], amount: 1, expected: 0.5371 },
 ];
-/** 'All mixed filters': A at n 0.2 weighs 1.6, B at n 0.6 weighs 0.4 (luminanceWeights' inverse variance), so the
- * luminance target holds their weighted mean, r / g = (1.6 · 0.2 + 0.4 · 0.6) / 2 = 0.28. */
+/** 'All mixed filters': A at n 0.2 weighs 4/3, B at n 0.6 weighs 2/3 (luminanceWeights), so the luminance target
+ * holds their weighted mean, r / g = (4/3 · 0.2 + 2/3 · 0.6) / 2 = 1/3. */
 export const LUMINANCE_MIX_DISPLAY: MosaicDisplay = {
     ...LUMINANCE_DISPLAY,
     layers: [
-        { ...LUMINANCE_DISPLAY.layers[0], luminance: 1.6 },
-        { ...LUMINANCE_DISPLAY.layers[1], luminance: 0.4 },
+        { ...LUMINANCE_DISPLAY.layers[0], luminance: 4 / 3 },
+        { ...LUMINANCE_DISPLAY.layers[1], luminance: 2 / 3 },
     ],
     luminance: 1,
 };
 export const LUMINANCE_MIX_CASE = {
     name: 'luminance-mix-weights',
     values: [0.2, 0.6],
-    expected: 0.28,
+    expected: 1 / 3,
 };

@@ -3,9 +3,10 @@ import type { LuminanceStep } from '@roman-explorer/shared/@types/processingReci
 import type { LayerParams } from '../../@types/overlay/LayerParams';
 
 /**
- * Each layer's weight in the luminance target: inverse variance of its normalised value, (σ₀ · gain / spread)⁻²,
- * normalised to mean 1 over the step's set ([filter], or every layer for 'mix'); 1 without σ₀; 0 outside the set
- * or with the step off (undefined). Inverse variance is the least-noise sum, so a noisy filter adds detail, not grain.
+ * Each layer's weight in the luminance target, (spread / σ₀)² / gain, normalised to mean 1 over the step's set
+ * ([filter], or every layer for 'mix'); 1 without σ₀; 0 outside the set or with the step off (undefined). Gain scales
+ * a sample's signal and noise alike, so the SNR-optimal weight on the gained n is its ungained inverse variance over
+ * the gain: the artistic gain changes no filter's share of the luminance's signal.
  */
 export function luminanceWeights(
     step: LuminanceStep | undefined,
@@ -15,8 +16,8 @@ export function luminanceWeights(
         ({ filter }) => step !== undefined && (step.filter === 'mix' || step.filter === filter),
     );
     const precision = ({ sigmas, gain, spread }: LayerParams) => {
-        const sigmaN = (sigmas[0] * gain) / spread;
-        return sigmaN > 0 ? sigmaN ** -2 : null;
+        const sigmaN = sigmas[0] / spread;
+        return sigmaN > 0 ? sigmaN ** -2 / gain : null;
     };
     const known = inSet.map(precision).filter((p): p is number => p !== null);
     const mean = known.reduce((s, p) => s + p, 0) / known.length;
