@@ -19,7 +19,8 @@ export type MosaicOverlay = {
     setOpacity(opacity: number): void;
     /** Draws the clip overlay for the shown sides: a redraw, never an upload. */
     setInspect(inspect: ClipInspect): void;
-    /** The output histogram, at most every READBACK_INTERVAL_MS and only when it changed; returns the unsubscribe. */
+    /** The output histogram, at most every READBACK_INTERVAL_MS, when it changed and once to each new listener;
+     *  returns the unsubscribe. */
     subscribe(listener: (histogram: OutputHistogram) => void): () => void;
     clear(): void;
     readonly lost: Promise<void>;
