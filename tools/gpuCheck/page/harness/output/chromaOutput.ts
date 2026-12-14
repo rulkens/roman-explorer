@@ -8,6 +8,7 @@ import {
     LOCAL_CONTRAST_TARGET,
 } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import { CLIP_INSPECT_OFF } from '../../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { chromaFrame } from '../../../../../packages/explorer/src/utils/display/frame/chromaFrame';
 import { CHECK_OPACITY } from '../../../gpuCheck.constants';
 import { COVERAGE_FILL_ARCSEC } from '../../../../../packages/explorer/src/utils/display/frame/frame.constants';
@@ -24,7 +25,7 @@ import { readTexture } from '../readTexture';
  */
 export async function chromaOutput(
     device: GPUDevice,
-    { chroma: pipelines, output }: CheckPipelines,
+    { chroma: pipelines, output, outputLayout }: CheckPipelines,
     shown: MosaicDisplay,
     view: OverlayView,
     picture: (i: number, j: number) => number[],
@@ -64,10 +65,10 @@ export async function chromaOutput(
     });
     const group = outputBindGroup(
         device,
-        output,
+        outputLayout,
         gpuBuffer(
             device,
-            packDisplay(shown, CHECK_OPACITY, []).display,
+            packDisplay(shown, CHECK_OPACITY, CLIP_INSPECT_OFF, []).display,
             GPUBufferUsage.UNIFORM,
             'gpucheck-display-row',
         ),

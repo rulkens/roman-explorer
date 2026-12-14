@@ -10,6 +10,7 @@ import {
     WEAKEST_SNR_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import { CLIP_INSPECT_OFF } from '../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { packView } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
 import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import type { MosaicDisplay } from '../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
@@ -48,7 +49,16 @@ function halfToFloat(bits: number): number {
  */
 export async function groupOnce(
     device: GPUDevice,
-    { accumulate, composite, resolve, output, anchor, format }: CheckPipelines,
+    {
+        accumulate,
+        composite,
+        resolve,
+        output,
+        outputLayout,
+        histogramCount,
+        anchor,
+        format,
+    }: CheckPipelines,
     shown: MosaicDisplay,
     groups: AccumulateMember[][],
 ): Promise<CompositeTexel> {
@@ -80,6 +90,7 @@ export async function groupOnce(
     const packed = packDisplay(
         shown,
         CHECK_OPACITY,
+        CLIP_INSPECT_OFF,
         sources.map((m) => m.draw),
     );
     const uniform = (data: Float32Array<ArrayBuffer>, label: string) =>
@@ -141,7 +152,8 @@ export async function groupOnce(
             memberBindGroup(textures, sources[k], k, accumulate.getBindGroupLayout(1), records),
         sourceMesh: () => quad,
     });
-    outputOnto(device, encoder, output, displayRow, { display: resolved, luminance: lit }, target);
+    const outputs = { output, outputLayout, histogramCount };
+    outputOnto(device, encoder, outputs, displayRow, { display: resolved, luminance: lit }, target);
     device.queue.submit([encoder.finish()]);
 
     const [tx, ty] = CHECK_TEXEL;

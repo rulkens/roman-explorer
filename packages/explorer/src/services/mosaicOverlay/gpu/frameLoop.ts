@@ -6,6 +6,7 @@ import { contrastFrame } from '../../../utils/display/frame/contrastFrame';
 import { COVERAGE_FILL_ARCSEC } from '../../../utils/display/frame/frame.constants';
 import { devicePx } from '../../../utils/display/frame/devicePx';
 import { LOCAL_CONTRAST_IDENTITY } from '../../../utils/display/display.constants';
+import { CLIP_INSPECT_OFF } from '../../../utils/mosaic/histogram/histogram.constants';
 import { frameViews } from '../../../utils/display/frame/frameViews';
 import type { DrawPlan } from '../@types/DrawPlan';
 import type { FullscreenPass } from '../@types/FullscreenPass';
@@ -32,6 +33,7 @@ import { createAnchorPass } from './passes/createAnchorPass';
 import { createChromaPasses } from './passes/createChromaPasses';
 import { encodeFrame } from './encodeFrame';
 import { outputBindGroup } from './passes/outputBindGroup';
+import { outputGroupLayout } from './passes/outputGroupLayout';
 import { encodeOutput } from './passes/encodeOutput';
 import {
     accumulatePipeline,
@@ -64,7 +66,8 @@ export function startFrameLoop(
     const accumulate = accumulatePipeline(device, GROUP_TARGET);
     const composite = compositePipeline(device);
     const resolve = resolvePipeline(device);
-    const output = outputPipeline(device, format);
+    const outputLayout = outputGroupLayout(device);
+    const output = outputPipeline(device, format, outputLayout);
     const blurs = localContrastPipelines(device);
     const uniform = (size: number, label: string) =>
         device.createBuffer({
@@ -149,7 +152,7 @@ export function startFrameLoop(
             fillBlur.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), sized[0]),
         ];
         if (rebuilt.some(Boolean)) outputGroup = null;
-        outputGroup ??= outputBindGroup(device, output, displayBuffer, sized[0], sampler, {
+        outputGroup ??= outputBindGroup(device, outputLayout, displayBuffer, sized[0], sampler, {
             contrast: { row: contrastBuffer, target: blur[1].target },
             chroma: chromaBlur,
             fill: fillBlur,
@@ -183,6 +186,7 @@ export function startFrameLoop(
             const packed = packDisplay(
                 display,
                 state.opacity,
+                CLIP_INSPECT_OFF,
                 sources.map((source, k) => ({
                     anchor: viewAnchor(m, gpuMeshes[k].anchor),
                     filter: source.coadd.filter,

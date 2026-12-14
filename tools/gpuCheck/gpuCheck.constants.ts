@@ -18,6 +18,7 @@ export const PAGE_CHECKS = [
     'frame/contrastCheck',
     'frame/balanceCheck',
     'frame/chromaCheck',
+    'output/histogramCheck',
     'accumulate/backgroundCheck',
     'accumulate/saturationCheck',
     'accumulate/satSeamCheck',

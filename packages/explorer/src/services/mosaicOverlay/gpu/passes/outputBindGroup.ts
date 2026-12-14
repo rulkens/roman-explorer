@@ -2,14 +2,15 @@ import type { BoundBlur } from '../../@types/BoundBlur';
 import type { SizedTargets } from '../../@types/SizedTargets';
 
 /**
- * The output pass's bind group. Binding order is a contract with `shaders/output/fragment.wesl`; every caller (the
- * frame loop and gpu-check) builds it here, so a check proves this order and not a copy of it. The three blurs are sampled through
- * the one `sampler`: the base view's luma, the colour noise chroma and the coverage fill. `screen` is the main view's:
- * its display target and its luminance target, whose alpha is the saturation the white cores read.
+ * The output pass's bind group, which the count pass binds too. Binding order is `layout`'s (`outputGroupLayout`, its
+ * table); every caller (the frame loop and gpu-check) builds it here, so a check proves this order and not a copy of it.
+ * The three blurs are sampled through the one `sampler`: the base view's luma, the colour noise chroma and the coverage
+ * fill. `screen` is the main view's: its display target and its luminance target, whose alpha is the saturation the
+ * white cores read.
  */
 export function outputBindGroup(
     device: GPUDevice,
-    output: GPURenderPipeline,
+    layout: GPUBindGroupLayout,
     displayBuffer: GPUBuffer,
     screen: Pick<SizedTargets, 'display' | 'luminance'>,
     sampler: GPUSampler,
@@ -17,7 +18,7 @@ export function outputBindGroup(
 ): GPUBindGroup {
     return device.createBindGroup({
         label: 'output-group',
-        layout: output.getBindGroupLayout(0),
+        layout,
         entries: [
             { buffer: displayBuffer },
             screen.display.createView(),

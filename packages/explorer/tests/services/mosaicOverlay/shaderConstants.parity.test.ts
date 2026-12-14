@@ -13,6 +13,9 @@ import {
     COLORMAP_CODES,
     COMBINE_CODES,
     CURVE_CODES,
+    HISTOGRAM_CLIP_WORDS,
+    HISTOGRAM_TILE_PX,
+    HISTOGRAM_WORDS,
     LUMA,
     SAT_FEATHER_PX,
     SAT_FULL_PX,
@@ -23,6 +26,11 @@ import {
     COVERAGE_LOW,
     LOCAL_CONTRAST_PAD_SIGMAS,
 } from '../../../src/utils/display/frame/frame.constants';
+import {
+    CLIP_INSPECT_BITS,
+    CLIP_TINTS,
+    HISTOGRAM_LEVELS,
+} from '../../../src/utils/mosaic/histogram/histogram.constants';
 import { PROBE_WORKGROUP } from '../../../../../tools/gpuCheck/gpuCheck.constants';
 
 const SHADERS = 'packages/explorer/src/services/mosaicOverlay/shaders';
@@ -51,6 +59,15 @@ const rows: [weslFile: string, name: string, tsValue: number | readonly number[]
     [CONSTANTS, 'COLORMAP_AFMHOT', COLORMAP_CODES.afmhot],
     [CONSTANTS, 'COLORMAP_GREY', COLORMAP_CODES.grey],
     [CONSTANTS, 'SOFTEN_NOISE', SOFTEN_CODES.noise],
+    [CONSTANTS, 'HISTOGRAM_LEVELS', HISTOGRAM_LEVELS],
+    [CONSTANTS, 'HISTOGRAM_WORDS', HISTOGRAM_WORDS],
+    [CONSTANTS, 'HISTOGRAM_SHADOWS_WORD', HISTOGRAM_CLIP_WORDS.shadows],
+    [CONSTANTS, 'HISTOGRAM_HIGHLIGHTS_WORD', HISTOGRAM_CLIP_WORDS.highlights],
+    [CONSTANTS, 'CLIP_INSPECT_SHADOWS', CLIP_INSPECT_BITS.shadows],
+    [CONSTANTS, 'CLIP_INSPECT_HIGHLIGHTS', CLIP_INSPECT_BITS.highlights],
+    [CONSTANTS, 'CLIP_TINT_SHADOWS', CLIP_TINTS.shadows],
+    [CONSTANTS, 'CLIP_TINT_HIGHLIGHTS', CLIP_TINTS.highlights],
+    [CONSTANTS, 'HISTOGRAM_TILE_PX', HISTOGRAM_TILE_PX],
     [PROBE, 'PROBE_WORKGROUP', PROBE_WORKGROUP],
 ];
 

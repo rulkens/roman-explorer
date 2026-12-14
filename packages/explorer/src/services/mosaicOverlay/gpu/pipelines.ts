@@ -14,6 +14,7 @@ import accumulateFragment from '../shaders/accumulate/fragment.wesl?static';
 import accumulateVertex from '../shaders/accumulate/vertex.wesl?static';
 import chromaBoxFragment from '../shaders/blur/chromaBoxFragment.wesl?static';
 import contrastFragment from '../shaders/blur/contrastFragment.wesl?static';
+import histogramCompute from '../shaders/histogram/compute.wesl?static';
 import texelFragment from '../shaders/blur/texelFragment.wesl?static';
 import blurVertex from '../shaders/blur/vertex.wesl?static';
 import anchorFragment from '../shaders/mix/anchorFragment.wesl?static';
@@ -191,13 +192,38 @@ export function chromaPipelines(device: GPUDevice): GPURenderPipeline[] {
     return [...box, ...blurPipelines(device, across, CHROMA_TARGET.format)];
 }
 
-/** The fullscreen output pass onto the canvas (`format`), premultiplied by the shader itself, so unblended. */
-export function outputPipeline(device: GPUDevice, format: GPUTextureFormat): GPURenderPipeline {
+/** The fullscreen output pass onto the canvas (`format`), premultiplied by the shader itself, so unblended. `layout` is
+ * `outputGroupLayout`'s, which the count pipeline shares. */
+export function outputPipeline(
+    device: GPUDevice,
+    format: GPUTextureFormat,
+    layout: GPUBindGroupLayout,
+): GPURenderPipeline {
     const module = createShaderModuleWithDevLog(device, outputFragment, 'output/fragment');
     return device.createRenderPipeline({
         label: 'output-pipeline',
-        layout: 'auto',
+        layout: device.createPipelineLayout({ label: 'output-layout', bindGroupLayouts: [layout] }),
         vertex: fullscreenVertex(device, outputVertex, 'output'),
         fragment: { module, entryPoint: 'fs', targets: [{ format }] },
+    });
+}
+
+/** histogram/compute.wesl: group 0 the output group (`layout`, `outputGroupLayout`'s), group 1 the bins. */
+export function histogramCountPipeline(
+    device: GPUDevice,
+    layout: GPUBindGroupLayout,
+): GPUComputePipeline {
+    const module = createShaderModuleWithDevLog(device, histogramCompute, 'histogram/compute');
+    const bins = device.createBindGroupLayout({
+        label: 'histogram-bins-bgl',
+        entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } }],
+    });
+    return device.createComputePipeline({
+        label: 'histogram-count-pipeline',
+        layout: device.createPipelineLayout({
+            label: 'histogram-count-layout',
+            bindGroupLayouts: [layout, bins],
+        }),
+        compute: { module, entryPoint: 'count' },
     });
 }

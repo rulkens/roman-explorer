@@ -4,6 +4,7 @@ import {
     RECORD_STRIDE_BYTES,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import { CLIP_INSPECT_OFF } from '../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { packView } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
 import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
 import type { AccumulateCase } from '../../@types/AccumulateCase';
@@ -27,6 +28,7 @@ export function accumulateOnce(
     const { display, layers } = packDisplay(
         shown,
         CHECK_OPACITY,
+        CLIP_INSPECT_OFF,
         members.map((m) => m.draw),
     );
     const frame = device.createBindGroup({

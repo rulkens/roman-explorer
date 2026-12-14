@@ -263,11 +263,11 @@ export function outputOnto(…as today…): { readback: ReturnType<typeof create
 | `clip-tint-both-highlights-win` | `clipInspect` 3 over a 1 × 1 target of display-linear (1, 0, 0): it reads (255, 0, 0) |
 | `histogram-count-cost` | report-only: GPU time (`timestamp-query`) of one `poll`'s encoder (clear, count pass, copy) over `frameRig`'s 3456 × 2000 frame at fov 0.5°, median of 60 after 5 warm-up, chroma on; SKIP without `timestamp-query` |
 
-- [ ] Test `packDisplay writes the clip inspect code at word 34 and keeps the row at 144 B`: `{ shadows: true, highlights: false }` → word 34 = 1; `{ false, true }` → 2; both → 3; `CLIP_INSPECT_OFF` → 0; `display.byteLength` 144 in each.
-- [ ] The nine parity rows pass, and `weslNames` and `shaderFolderShape` pass.
-- [ ] `npm run gpu-check`: the six new cases pass and every existing case passes with its baseline line.
-- [ ] Frame-cost gate (owner ruling 6): `frame-cost` at fov 0.5° within noise of `main` (5.44 ms chroma off, 6.23 ms on; a rerun decides a borderline), and `histogram-count-cost` reported separately as the read frame's extra cost. Record both in the task report and later the PR. A miss → stop and report to the coordinator with the numbers.
-- [ ] Verify. Commit.
+- [x] Test `packDisplay writes the clip inspect code at word 34 and keeps the row at 144 B`: `{ shadows: true, highlights: false }` → word 34 = 1; `{ false, true }` → 2; both → 3; `CLIP_INSPECT_OFF` → 0; `display.byteLength` 144 in each.
+- [x] The nine parity rows pass, and `weslNames` and `shaderFolderShape` pass.
+- [x] `npm run gpu-check`: the six new cases pass and every existing case passes with its baseline line.
+- [x] Frame-cost gate (owner ruling 6): `frame-cost` at fov 0.5° within noise of `main` (5.44 ms chroma off, 6.23 ms on; a rerun decides a borderline), and `histogram-count-cost` reported separately as the read frame's extra cost. Record both in the task report and later the PR. A miss → stop and report to the coordinator with the numbers.
+- [x] Verify. Commit.
 
 ### Task 6: The overlay's `setInspect` and `subscribe` · review: yes
 

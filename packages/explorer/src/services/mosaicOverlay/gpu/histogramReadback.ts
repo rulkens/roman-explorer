@@ -4,9 +4,10 @@ import { HISTOGRAM_WORDS, READBACK_INTERVAL_MS } from '../mosaicOverlay.constant
 import { outputHistogramOf } from '../utils/outputHistogramOf';
 
 /**
- * The output pass's histogram on its way to the CPU. `clear` runs in every drawn frame; `poll` runs every tick
- * and reads a drawn frame's counts at most every READBACK_INTERVAL_MS through one staging buffer, skipping while
- * a map is pending, so the frame loop never waits. Emits only a histogram that differs from the last it emitted.
+ * The output pass's histogram on its way to the CPU. `markDrawn` runs after every submitted frame; `poll` runs every
+ * tick and, at most every READBACK_INTERVAL_MS after a drawn frame and never while a map is pending, recounts that
+ * frame (`encodeCount`, the count pass) into the bins and reads them through one staging buffer, so frames between
+ * reads cost nothing and the frame loop never waits. Emits only a histogram that differs from the last it emitted.
  */
 export function createHistogramReadback(device: GPUDevice) {
     const size = HISTOGRAM_WORDS * Uint32Array.BYTES_PER_ELEMENT;
@@ -23,7 +24,7 @@ export function createHistogramReadback(device: GPUDevice) {
     const listeners = new Set<(histogram: OutputHistogram) => void>();
     let drawn = false;
     let pending = false;
-    let lastCopy = -Infinity;
+    let lastRead = -Infinity;
     let lastWords: number[] = [];
 
     function onMapped() {
@@ -38,18 +39,21 @@ export function createHistogramReadback(device: GPUDevice) {
 
     return {
         bins,
-        clear(encoder: GPUCommandEncoder) {
-            encoder.clearBuffer(bins);
+        markDrawn() {
             drawn = true;
         },
-        poll(now: number) {
-            if (!drawn || pending || now - lastCopy < READBACK_INTERVAL_MS) return;
-            const encoder = device.createCommandEncoder({ label: 'output-histogram-copy' });
+        // Nothing writes the display target, the blurred targets or the display row between a frame's submit and the
+        // next draw, so the count here is the drawn frame's.
+        poll(now: number, encodeCount: (encoder: GPUCommandEncoder) => void) {
+            if (!drawn || pending || now - lastRead < READBACK_INTERVAL_MS) return;
+            const encoder = device.createCommandEncoder({ label: 'output-histogram-count' });
+            encoder.clearBuffer(bins);
+            encodeCount(encoder);
             encoder.copyBufferToBuffer(bins, 0, staging, 0, size);
             device.queue.submit([encoder.finish()]);
             drawn = false;
             pending = true;
-            lastCopy = now;
+            lastRead = now;
             // A rejection (a lost device) is swallowed and `pending` stays set: no readback after it.
             staging.mapAsync(GPUMapMode.READ).then(onMapped, () => undefined);
         },
