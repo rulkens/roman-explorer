@@ -27,6 +27,12 @@ test('programTitle keeps a title with no CAR prefix', () => {
     });
 });
 
+test('programTitle collapses doubled spaces', () => {
+    expect(programTitle(['CAR-144: Edge/Trace mapping,  PSF']).title).toBe(
+        'Edge/Trace mapping, PSF',
+    );
+});
+
 test('programTitle skips the WFI_IMAGING placeholder', () => {
     expect(programTitle(['WFI_IMAGING', 'CAR-170: Straylight From Sky']).title).toBe(
         'Straylight From Sky',

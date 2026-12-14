@@ -8,7 +8,8 @@
         "build-index": "tsx src/buildIndex.ts",
         "build-previews": "tsx src/buildPreviews.ts",
         "typecheck": "tsc -p .",
-        "cache:clear": "tsx src/clearLevelsCache.ts"
+        "cache:clear": "tsx src/clearLevelsCache.ts",
+        "build-programs": "tsx src/buildPrograms.ts"
     },
     "devDependencies": {
         "@types/node": "25.6.0",
@@ -26,7 +27,8 @@
         "./utils/noise/*": "./src/utils/noise/*.ts",
         "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts",
         "./devServer/levels.constants": "./src/devServer/levels/levels.constants.ts",
-        "./devServer/processingRecipesPlugin": "./src/devServer/processingRecipes/processingRecipesPlugin.ts"
+        "./devServer/processingRecipesPlugin": "./src/devServer/processingRecipes/processingRecipesPlugin.ts",
+        "./@types/programs/*": "./src/@types/programs/*.ts"
     },
     "dependencies": {
         "@hscmap/healpix": "1.4.12",
