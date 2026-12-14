@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import type { LevelManifest } from '../../src/@types/levels/LevelManifest';
-import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
+import { LEVEL_BUILD_FIELDS } from '../../src/devServer/levels/cache/levelBuild.constants';
 
 const chunkOf = (fileSetName: string, cx: number, values = 1) => ({
     key: { fileSetName, level: 0, cx, cy: 0 },

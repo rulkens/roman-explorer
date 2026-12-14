@@ -12,7 +12,7 @@ import { decodeMaskChunk } from '../../src/utils/codec/decodeMaskChunk';
 import {
     LEVEL_BUILD_FIELDS,
     LEVEL_MANIFEST_VERSION,
-} from '../../src/utils/levels/levels.constants';
+} from '../../src/devServer/levels/cache/levelBuild.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { serveLevels } from './helpers/serveLevels';
 import { writePreview } from './helpers/writePreview';

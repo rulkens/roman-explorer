@@ -17,5 +17,7 @@ export const BLEND_MARGIN_PX = 32;
  * it pulls a node by about Δ · weight / (its samples), under 1e-5 MJy/sr at 1000 samples.
  */
 export const SKY_TIE_WEIGHT = 1e-3;
-/** The blocks a stacked build reads of each visit; a one-visit build reads `data` alone. */
+/** The blocks a stacked build reads of each visit; a one-visit build reads `SCIENCE_ARRAYS`. */
 export const STACK_ARRAYS: readonly VisitArray[] = ['data', 'context', 'weight'];
+/** The blocks a one-visit build reads: the science and the context its gains are divided out by. */
+export const SCIENCE_ARRAYS: readonly VisitArray[] = ['data', 'context'];

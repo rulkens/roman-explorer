@@ -19,7 +19,6 @@ import {
     EDGE_BIN,
     GUTTER_PX,
     HISTOGRAM_LEVEL,
-    LEVEL_BUILD_FIELDS,
     LEVEL_COUNT,
     OVERLAP_PX,
 } from '../../utils/levels/levels.constants';
@@ -28,6 +27,7 @@ import { sigmaGrid } from '../../utils/noise/sigmaGrid';
 import { parseFileSetName } from '../../utils/skycells/parseFileSetName';
 import { cropCore } from '../../utils/source/cropCore';
 import { fillHoles } from '../../utils/source/fillHoles';
+import { LEVEL_BUILD_FIELDS } from './cache/levelBuild.constants';
 import { markHoles } from '../../utils/source/markHoles';
 import { skyFloor } from '../../utils/source/skyFloor';
 import {

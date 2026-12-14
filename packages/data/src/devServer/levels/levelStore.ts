@@ -7,7 +7,7 @@ import type { LevelStore } from '../../@types/devServer/LevelStore';
 import { encodeF16Chunk } from '../../utils/codec/encodeF16Chunk';
 import { encodeF32Chunk } from '../../utils/codec/encodeF32Chunk';
 import { encodeMaskChunk } from '../../utils/codec/encodeMaskChunk';
-import { LEVEL_BUILD_FIELDS } from '../../utils/levels/levels.constants';
+import { LEVEL_BUILD_FIELDS } from './cache/levelBuild.constants';
 import { sameVisits } from '../../utils/levels/sameVisits';
 import {
     CHUNK_EXTENSION,

@@ -18,6 +18,10 @@ import {
     syntheticAsdf,
 } from './helpers/syntheticCoadd';
 
+// Hoisted with the mock: the committed table every build here reads, empty unless a test sets its gains.
+const table = vi.hoisted(() => ({ id: 't', gains: {} as Record<string, number> }));
+vi.mock('../../detectorGains.json', () => ({ default: table }));
+
 vi.setConfig({ testTimeout: BUILD_TEST_TIMEOUT_MS });
 
 const gunzipped = (bytes: Uint8Array) => new Uint8Array(gunzipSync(bytes)).buffer;
@@ -30,7 +34,10 @@ function tempRoot(): string {
     roots.push(root);
     return root;
 }
-afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
+afterEach(() => {
+    roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
+    table.gains = {};
+});
 
 test('a build writes every chunk, the edges and the manifest', async () => {
     const root = tempRoot();
@@ -112,6 +119,19 @@ test("a build from a finest level writes only the levels from it up, with the fu
 
 // The first literal float sits past the chunk's 8 framing bytes and its 2 token bytes.
 const FIRST_LITERAL = 54 + 10;
+const BLOCK_MAGIC = Buffer.from([0xd3, 0x42, 0x4c, 0x4b]);
+
+/** Each block's start offset in `file`, found by its magic. */
+function blockStarts(file: Uint8Array): number[] {
+    const bytes = Buffer.from(file);
+    const starts: number[] = [];
+    let at = bytes.indexOf(BLOCK_MAGIC);
+    while (at >= 0) {
+        starts.push(at);
+        at = bytes.indexOf(BLOCK_MAGIC, at + 1);
+    }
+    return starts;
+}
 
 test('a block whose bytes differ from its MD5 fails the build and writes no manifest', async () => {
     const store = createLevelStore(tempRoot());
@@ -152,8 +172,9 @@ test('buildCoaddLevels reports reads ending at the block size', async () => {
     const file = syntheticAsdf();
     const { report, reads } = recordingReport();
     await buildCoaddLevels([coadd], fakeReader(file), createLevelStore(tempRoot()), logger, report);
-    // The one block is the last, so its read runs to the file end, block index included.
-    const size = file.length - Buffer.from(file).indexOf(Buffer.from([0xd3, 0x42, 0x4c, 0x4b]));
+    // Blocks 0 (data) and 2 (context); the last runs to the file end, block index included.
+    const [data, weight, context] = blockStarts(file);
+    const size = weight - data + file.length - context;
     expect(reads[0]).toEqual([0, size]);
     expect(reads.at(-1)).toEqual([size, size]);
 });
@@ -177,7 +198,7 @@ test('a two-visit build stacks its visits after the sky match', async () => {
     });
 });
 
-test('a one-visit build reads only the science block', async () => {
+test('a one-visit build reads only the science and context blocks', async () => {
     const file = syntheticAsdf();
     const inner = fakeReader(file);
     const ranges: string[] = [];
@@ -189,11 +210,12 @@ test('a one-visit build reads only the science block', async () => {
         },
     };
     await buildCoaddLevels([coadd], reader, createLevelStore(tempRoot()), logger, silentReport, 5);
-    const block0 = Buffer.from(file).indexOf(Buffer.from([0xd3, 0x42, 0x4c, 0x4b]));
+    const [data, weight, context] = blockStarts(file);
     expect(ranges).toEqual([
         `coadd ${file.length - 16384}-${file.length - 1}`,
-        `coadd 0-${block0 - 1}`,
-        `coadd ${block0}-${file.length - 1}`,
+        `coadd 0-${data - 1}`,
+        `coadd ${data}-${weight - 1}`,
+        `coadd ${context}-${file.length - 1}`,
     ]);
 });
 
@@ -225,4 +247,37 @@ test("a stacked build checks every visit's weight block, though only the stack p
         buildCoaddLevels([coadd, donor], reader, store, logger, silentReport, 5),
     ).rejects.toThrow(/block 1 MD5 mismatch/);
     expect(await store.readManifest(coadd.fileSetName)).toBeNull();
+});
+
+/** An input the gain tests name: key `1020/F158/WFI13`. */
+const GAINED_MEMBER = 'r0102004003001005001_0001_wfi13_f158_cal.asdf';
+
+test('a build divides each input by its committed gain', async () => {
+    table.gains = { '1020/F158/WFI13': 2 };
+    const store = createLevelStore(tempRoot());
+    const reader = fakeReader(syntheticAsdf(undefined, 1, GAINED_MEMBER));
+    const manifest = await buildCoaddLevels([coadd], reader, store, logger, silentReport, 5);
+
+    expect(manifest.gains).toBe('t');
+    const key = { fileSetName: coadd.fileSetName, level: 5, cx: 0, cy: 0 };
+    const top = decodeF16Chunk(gunzipped(await store.readChunk(key)));
+    // The 2.5 of every 32 × 32 block, halved: 1.25 (f16 0x3d00).
+    top.bits.forEach((bits, i) => {
+        const [x, y] = [i % 152, Math.floor(i / 152)];
+        if (x > 0 && y > 0 && x < 151 && y < 151) expect(bits).toBe(0x3d00);
+    });
+});
+
+test('a build logs the keys its table lacks, once', async () => {
+    const lines: string[] = [];
+    const heard = { info: (line: string) => lines.push(line), warn: () => {} };
+    const reader = fakeReader(syntheticAsdf(1, 1, GAINED_MEMBER), [
+        [donor, syntheticAsdf(3, 3, GAINED_MEMBER)],
+    ]);
+    const store = createLevelStore(tempRoot());
+    await buildCoaddLevels([coadd, donor], reader, store, heard, silentReport, 5);
+
+    expect(lines.filter((line) => line.includes('no gain for'))).toEqual([
+        `levels: ${coadd.fileSetName} no gain for 1020/F158/WFI13`,
+    ]);
 });

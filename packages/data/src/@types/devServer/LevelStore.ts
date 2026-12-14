@@ -7,7 +7,7 @@ import type { LevelManifest } from '../levels/LevelManifest';
  * The on-disk cache of coadd float pyramids, one folder per file set. A set may be partial (a preview's
  * coarse levels only): a manifest means the edges and some levels exist, and `hasLevel` says which.
  * `write` swaps a complete folder in. `readManifest` gives null when there is none, or for one built with
- * other `LEVEL_BUILD_FIELDS` (version, sizes), whose folder the next `write` replaces whole.
+ * other `LEVEL_BUILD_FIELDS` (version, sizes, gain table), whose folder the next `write` replaces whole.
  * A manifest written without `visits` reads as built from its own coadd alone.
  * A write keeps the current set already there only when that set holds the write's finest chunk level and was
  * built from the same visits (in any order): a full write replaces a partial set, a partial write over a full

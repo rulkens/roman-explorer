@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import type { CoaddBuild } from '../../src/@types/levels/build/CoaddBuild';
-import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
+import { LEVEL_BUILD_FIELDS } from '../../src/devServer/levels/cache/levelBuild.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { serveLevels } from './helpers/serveLevels';
 import { BUILD_TEST_TIMEOUT_MS, coadd, fakeReader, syntheticAsdf } from './helpers/syntheticCoadd';
