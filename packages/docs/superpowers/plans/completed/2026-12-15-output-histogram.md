@@ -1,6 +1,6 @@
 # Output histogram Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../../conventions/plan-style.md): contract code yes, implementation code no.
 
 **Goal:** a Lightroom-style histogram of the mosaic on screen, counted from the exact finished output colour, in a collapsible panel above Debug; black and white clip triangles with the share of clipped pixels; a clip overlay on the image, pinned by click and previewed by hover.
 
@@ -8,18 +8,18 @@
 
 **Tech stack:** present only (TS, React, Redux Toolkit, redux-saga, vitest, WebGPU, WESL after the migration, Playwright via `tools/shot/launchGpuChromium.ts`). No new dependency.
 
-**Spec:** [`../specs/2026-12-15-output-histogram-design.md`](../specs/2026-12-15-output-histogram-design.md). Its "Ground preparation" section lists prep 1 and 2 (Tasks 1 and 2 here), each its own commit, before the feature. Its "Calls made" C1–C11 carry the reasons; this plan carries the values.
+**Spec:** [`../specs/2026-12-15-output-histogram-design.md`](../../specs/completed/2026-12-15-output-histogram-design.md). Its "Ground preparation" section lists prep 1 and 2 (Tasks 1 and 2 here), each its own commit, before the feature. Its "Calls made" C1–C11 carry the reasons; this plan carries the values.
 
 ## Global constraints
 
 - **Shaders are WESL** (landed in `9aa0bb5`). Any task that edits a `.wesl` file **invokes the `wesl-shaders` skill first** (`.claude/skills/wesl-shaders/SKILL.md`). Its rules that bite here: imports at the top of the file, prefix `package::`, the last path segment names a symbol; `lib/`, `output/colour.wesl` and `output/clip.wesl` hold plain functions with no bindings (they take textures, the sampler and the rows as parameters; an atomic buffer cannot be passed to a function, so the `atomicAdd`s stay in `histogram/compute.wesl` beside their arrays); no declared name of 2 characters or fewer (`tests/conventions/weslNames.test.ts`); no TS value injected into a shader: every TS-owned constant is mirrored under its TS name in `lib/constants.wesl` with a row in `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`, and shader-only constants stay beside their code; **every GPU resource gets a `label:`** in kebab-case `<pass>-<role>` (`output-histogram-bins`; tools prefix `gpucheck-`). A clean `tsc` proves nothing for a shader: the link fails only at module creation, so `gpu-check` is the gate. `file:line` citations are as of `9aa0bb5`.
-- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Every new exported type gets its multi-line doc comment ([`comments.md`](../conventions/comments.md)). Store layout per `.claude/rules/store-layout.md`.
+- `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Every new exported type gets its multi-line doc comment ([`comments.md`](../../conventions/comments.md)). Store layout per `.claude/rules/store-layout.md`.
 - **Folder cap 12.** Full today, add nothing to them: `src/@types/`, `src/utils/`, `@types/store/`, `@types/mosaic/`, `utils/display/`, `tests/sagas/`, `tools/gpuCheck/page/checks/frame/`. After this plan these sit at exactly 12: `components/containers/`, `@types/overlay/`, `tools/gpuCheck/@types/`. `shaders/` goes to 7 (`histogram/`), `gpu/passes/` to 9. `services/mosaicOverlay/@types/` holds 11 and gains nothing (the readback's type is `ReturnType<typeof createHistogramReadback>`, as `createTextures`' is).
 - **`frameLoop.ts` (241 lines after Task 1) stays under 250.** Task 5 adds the shared layout; Task 6 adds only call sites (the count, `markDrawn`, the poll).
 - **Byte layouts live in one place:** the `Display` row's table in `shaders/lib/display.wesl`'s header; the output group's binding numbers in `gpu/passes/outputGroupLayout.ts`'s doc comment (the one layout the output and count pipelines share; the headers of `output/fragment.wesl` and `histogram/compute.wesl` name it). Task 5 adds row 34 and the layout in the same commit, and `packDisplay.test.ts` pins the word the shader reads.
-- Tests per [`testing.md`](../conventions/testing.md): hand-computed expectations, no restated constants, no mirrors. Explorer tests in `packages/explorer/tests/<area>/`; run one file with `npx vitest run <path>`. No DOM test environment: components are checked in the browser.
+- Tests per [`testing.md`](../../conventions/testing.md): hand-computed expectations, no restated constants, no mirrors. Explorer tests in `packages/explorer/tests/<area>/`; run one file with `npx vitest run <path>`. No DOM test environment: components are checked in the browser.
 - **GPU proof.** `npm run gpu-check -- --url http://[::1]:<port>` is the shaders' test (`tools/gpuCheck/README.md`); a new case goes into the README's table in the same commit. It needs the dev server and a GPU. Leave the dev server running. Browser checks run headless with GPU Chromium and log the renderer.
-- Read [`ui-ux.md`](../conventions/ui-ux.md) before Task 8, and load the `create-component` skill before touching any `components/` file (Tasks 2 and 8).
+- Read [`ui-ux.md`](../../conventions/ui-ux.md) before Task 8, and load the `create-component` skill before touching any `components/` file (Tasks 2 and 8).
 - **Every task's last step:** `npm run typecheck`, the targeted tests and `npx prettier --check .` are clean, then commit. Never `--no-verify`; no Co-Authored-By trailer or generated-with footer.
 
 ## File map
