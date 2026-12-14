@@ -14,11 +14,9 @@ export function pairRatio(a: ArrayLike<number>, b: ArrayLike<number>): PairRatio
         const bin = GAIN_BIN_EDGES.findIndex(
             (edge, k) => mean >= edge && mean < GAIN_BIN_EDGES[k + 1],
         );
-        if (bin >= 0)
-            [bins[bin].a, bins[bin].b] = [
-                [...bins[bin].a, a[i]],
-                [...bins[bin].b, b[i]],
-            ];
+        if (bin < 0) continue;
+        bins[bin].a.push(a[i]);
+        bins[bin].b.push(b[i]);
     }
     const used = bins.filter((bin) => bin.a.length >= GAIN_BIN_MIN_SAMPLES);
     if (used.length < GAIN_MIN_BINS) return null;
@@ -28,6 +26,8 @@ export function pairRatio(a: ArrayLike<number>, b: ArrayLike<number>): PairRatio
     const my = points.reduce((sum, p) => sum + p.n * p.y, 0) / w;
     const sxx = points.reduce((sum, p) => sum + p.n * (p.x - mx) ** 2, 0);
     const sxy = points.reduce((sum, p) => sum + p.n * (p.x - mx) * (p.y - my), 0);
+    const sum2 = points.reduce((sum, p) => sum + p.n * p.x ** 2, 0);
+    if (!(sxx > 1e-12 * sum2)) return null; // the bins' medians coincide: no lever arm
     const slope = sxy / sxx;
     return slope > 0 ? { d: Math.log(slope), w } : null;
 }
