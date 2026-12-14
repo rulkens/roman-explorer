@@ -8,6 +8,7 @@
         "shot",
         "gpuCheck",
         "seamCheck",
+        "pressBench",
         "../packages/explorer/src/vite-env.d.ts",
         "../packages/explorer/src/@types/sky/aladin-lite.d.ts"
     ]
