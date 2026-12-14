@@ -51,9 +51,10 @@ export async function readVisitBlocks(
     // Stacking is per pixel, with no resampling: every visit must sit on the first one's grid.
     const [first] = heads;
     for (const { coadd, tree } of heads.slice(1)) {
-        if (JSON.stringify(tree.wcs) !== JSON.stringify(first.tree.wcs))
+        const [wcs, pair] = [JSON.stringify(tree.wcs), JSON.stringify(first.tree.wcs)];
+        if (wcs !== pair)
             throw new Error(
-                `${coadd.fileSetName}: its grid differs from ${first.coadd.fileSetName}'s; visits stack only on one grid`,
+                `visit ${coadd.fileSetName} is not on ${first.coadd.fileSetName}'s grid (WCS ${wcs}, the pair's ${pair}); visits stack only on one grid`,
             );
     }
     const total = heads.reduce(

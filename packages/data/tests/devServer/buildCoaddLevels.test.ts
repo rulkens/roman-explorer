@@ -208,7 +208,7 @@ test("a build throws when a visit's WCS differs from the first's, and writes not
 
     await expect(
         buildCoaddLevels([coadd, donor], reader, store, logger, silentReport, 5),
-    ).rejects.toThrow(/grid differs/);
+    ).rejects.toThrow(`visit ${donor.fileSetName} is not on ${coadd.fileSetName}'s grid`);
     expect(await store.readManifest(coadd.fileSetName)).toBeNull();
 });
 
