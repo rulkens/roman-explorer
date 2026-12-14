@@ -517,7 +517,7 @@ Each row is judged first as an image; the expected change is what to check is th
 > - **Look:** the required `look` step holds six trims, neutral at 0, folded over the display row `mosaicDisplay` builds (an off step is its identity there), never in `drawnRecipe`: the editor shows stored fields, so a trim applied there would be written back into a field. The streaming saga reads local contrast from that same row.
 > - **Coverage:** the display target's alpha is the share of the mix's colour weight with data. Where it is under 1, a pixel's chroma comes from its neighbourhood's confident pixels (a 20″ fill blur), its luma stays its own: no hue jump at footprint edges, no data masked.
 > - **Chroma off** draws `CHROMA_IDENTITY` (radius 0): σ 0 skips the passes, no flag.
-> - `version` stays 2: every new field and kind has a default that draws as before.
+> - `version` stays 2: every new kind (`chroma`, `gradient`, `look`) has a default that draws as before. Two looks do change, accepted with no external users yet: a saved v1/v2 recipe's luminance filter now takes a hue in the spread like any mixed filter, and a luminance step with no `filter` key reads `'mix'`, the new default.
 
 ## Risks
 
