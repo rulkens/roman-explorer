@@ -71,3 +71,12 @@ export const FLAT_RGB = [0.5, 0.3, 0.1];
 export const CHROMA_HOLE_HALF_PX = 6;
 /** Luma and colour through half-float chroma targets, read back as sRGB and decoded. */
 export const CHROMA_TOLERANCE = 1e-3;
+/** A 6 px vertical band where only the red group has data: a third of the mix's colour weight. */
+export const SLIVER_HALF_PX = 3;
+export const SLIVER_RGBA = [0.6, 0, 0, 1 / 3];
+/** The band's hue comes from the fill's coarse, bilinear blur of a flat field: half-float slack. */
+export const SLIVER_CHROMA_TOLERANCE = 2e-2;
+/** Below COVERAGE_LOW everywhere: no pixel is confident, so nothing lends a hue. */
+export const PARTIAL_COVERAGE = 0.4;
+/** Above COVERAGE_FULL but below 1: still the identity. */
+export const NEAR_FULL_COVERAGE = 0.995;

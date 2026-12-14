@@ -10,14 +10,15 @@ import {
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { chromaFrame } from '../../../../packages/explorer/src/utils/display/frame/chromaFrame';
+import { COVERAGE_FILL_ARCSEC } from '../../../../packages/explorer/src/utils/display/frame/frame.constants';
 import type { CheckPipelines } from '../../@types/CheckPipelines';
 import { gpuBuffer } from './gpuBuffer';
 import { readTexture } from './readTexture';
 
 /**
- * Runs in the page: the overlay's chroma blur (`createChromaPasses` at `chromaFrame(view, shown.chroma.radius)`) and
- * output pass over a synthetic display target whose texel (i, j) holds `picture(i, j)` (display-linear rgb and the
- * coverage), onto rgba32float. No base view (σ 0). Returns the output's rgba, row-major.
+ * Runs in the page: the overlay's chroma blurs (`createChromaPasses`: colour noise at `shown.chroma.radius`, the
+ * coverage fill at COVERAGE_FILL_ARCSEC) and output pass over a synthetic display target whose texel (i, j) holds
+ * `picture(i, j)` (display-linear rgb and the coverage), onto rgba32float. No base view (σ 0). Returns the output's rgba, row-major.
  */
 export async function chromaOutput(
     device: GPUDevice,
@@ -39,9 +40,10 @@ export async function chromaOutput(
         width,
         height,
     ]);
-    const chroma = createChromaPasses(device, pipelines, display);
+    const [chroma, fill] = [0, 1].map(() => createChromaPasses(device, pipelines, display));
     const frame = chromaFrame(view, shown.chroma.radius);
     chroma.update(frame, display);
+    fill.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), display);
     const target = device.createTexture({
         size: [width, height],
         format: 'rgba32float',
@@ -52,19 +54,24 @@ export async function chromaOutput(
         output,
         gpuBuffer(device, packDisplay(shown, []).display, GPUBufferUsage.UNIFORM),
         display,
-        device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
-        device.createTexture({
-            size: [1, 1],
-            format: LOCAL_CONTRAST_TARGET.format,
-            usage: GPUTextureUsage.TEXTURE_BINDING,
-        }),
         device.createSampler(LOCAL_CONTRAST_SAMPLER),
-        chroma.row,
-        chroma.target,
+        {
+            contrast: {
+                row: device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
+                target: device.createTexture({
+                    size: [1, 1],
+                    format: LOCAL_CONTRAST_TARGET.format,
+                    usage: GPUTextureUsage.TEXTURE_BINDING,
+                }),
+            },
+            chroma,
+            fill,
+        },
     );
     const encoder = device.createCommandEncoder();
     encodeFullscreen(encoder, [
         ...(frame.sigmaPx > 0 ? chroma.passes : []),
+        ...fill.passes,
         { pipeline: output, group, target },
     ]);
     device.queue.submit([encoder.finish()]);

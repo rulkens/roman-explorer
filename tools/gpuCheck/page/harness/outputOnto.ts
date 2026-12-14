@@ -9,7 +9,8 @@ import {
 
 /**
  * Runs in the page: the overlay's own output pass after a resolve into `display`, onto `target` (`output`'s format).
- * No base view and no chroma blur: 1×1 blank targets and zero rows (σ 0), which these cases never read.
+ * No base view and no chroma blurs: 1×1 blank targets and zero rows (σ 0). Full coverage needs no fill, so these
+ * cases never read them.
  */
 export function outputOnto(
     device: GPUDevice,
@@ -19,29 +20,25 @@ export function outputOnto(
     display: GPUTexture,
     target: GPUTexture,
 ): void {
-    const base = device.createTexture({
-        size: [1, 1],
-        format: LOCAL_CONTRAST_TARGET.format,
-        usage: GPUTextureUsage.TEXTURE_BINDING,
-    });
-    const [contrastRow, chromaRow] = [0, 1].map(() =>
-        device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
-    );
-    const chroma = device.createTexture({
-        size: [1, 1],
-        format: CHROMA_TARGET.format,
-        usage: GPUTextureUsage.TEXTURE_BINDING,
+    const blank = (format: GPUTextureFormat) => ({
+        row: device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
+        target: device.createTexture({
+            size: [1, 1],
+            format,
+            usage: GPUTextureUsage.TEXTURE_BINDING,
+        }),
     });
     const group = outputBindGroup(
         device,
         output,
         displayRow,
         display,
-        contrastRow,
-        base,
         device.createSampler(LOCAL_CONTRAST_SAMPLER),
-        chromaRow,
-        chroma,
+        {
+            contrast: blank(LOCAL_CONTRAST_TARGET.format),
+            chroma: blank(CHROMA_TARGET.format),
+            fill: blank(CHROMA_TARGET.format),
+        },
     );
     encodeFullscreen(encoder, [{ pipeline: output, group, target }]);
 }

@@ -60,6 +60,10 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `chroma-flat-identity` | the same over a flat (0.5, 0.3, 0.1) | every pixel stays (0.5, 0.3, 0.1) (1e-3) |
 | `chroma-hole-rim` | the flat field with a 12 × 12 px coverage hole | no rim pixel is tinted: each stays the flat colour (1e-3) |
 | `chroma-off-identity` | the varied screen at radius 0 | the finish identity: every pixel its input (1e-3) |
+| `coverage-full-identity` | the varied screen at coverage 0.995, radius 0 | above COVERAGE_FULL the fill never acts: every pixel its input (1e-3) |
+| `coverage-isolated-neutral` | the varied screen at coverage 0.4 everywhere | no pixel lends a hue: grey at each pixel's own luma (1e-3) |
+| `coverage-hole-rim` | the holed flat field at radius 0 (the fill alone) | no rim pixel is tinted (1e-3) |
+| `coverage-sliver-takes-neighbour-hue` | the flat field with a 6 px band of red-only data at coverage ⅓ | each band pixel's chroma is the field's (2e-2), its luma its own (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

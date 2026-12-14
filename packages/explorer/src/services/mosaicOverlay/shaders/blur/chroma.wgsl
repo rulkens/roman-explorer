@@ -1,5 +1,6 @@
 // Chroma's across tap (spec C5): the main view's display-linear colour around this coarse texel's centre, bilinear by
-// hand over the four nearest screen texels, as (rgb, Y(rgb)) times the coverage; 0 off the screen. At factor 2 that
+// hand over the four nearest screen texels, as (rgb, Y(rgb)) times the texel's confidence, so a sliver or a hole
+// tints no neighbour; 0 off the screen. At factor 2 that
 // is the exact 2×2 box; coarser, a bilinear magnification, already smooth. The output's B.rgb / B.a is then a chroma
 // whose luma is 1.
 @group(0) @binding(1) var source: texture_2d<f32>;
@@ -11,7 +12,7 @@ fn screenTexel(at: vec2i) -> vec4f {
         return vec4f(0.0);
     }
     let t = textureLoad(source, at, 0);
-    return vec4f(t.rgb, dot(t.rgb, LUMA)) * t.a;
+    return vec4f(t.rgb, dot(t.rgb, LUMA)) * confidence(t.a);
 }
 
 fn blurTap(at: vec2i) -> vec4f {

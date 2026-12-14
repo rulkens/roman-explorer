@@ -95,21 +95,26 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
             packDisplay(shown, []).display,
             GPUBufferUsage.UNIFORM,
         );
+        // No chroma blurs: zero rows (σ 0) and blank targets; full coverage never reads the fill.
+        const blank = () => ({
+            row: device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
+            target: device.createTexture({
+                size: [1, 1],
+                format: CHROMA_TARGET.format,
+                usage: GPUTextureUsage.TEXTURE_BINDING,
+            }),
+        });
         const group = outputBindGroup(
             device,
             pipelines.output,
             displayRow,
             screen,
-            contrastRow,
-            blur[1].target,
             device.createSampler(LOCAL_CONTRAST_SAMPLER),
-            // No chroma blur: a zero row (σ 0) the output never reads past.
-            device.createBuffer({ size: BLUR_FRAME_BYTES, usage: GPUBufferUsage.UNIFORM }),
-            device.createTexture({
-                size: [1, 1],
-                format: CHROMA_TARGET.format,
-                usage: GPUTextureUsage.TEXTURE_BINDING,
-            }),
+            {
+                contrast: { row: contrastRow, target: blur[1].target },
+                chroma: blank(),
+                fill: blank(),
+            },
         );
         const encoder = device.createCommandEncoder();
         encodeFullscreen(encoder, [...blur, { pipeline: pipelines.output, group, target }]);

@@ -3,6 +3,7 @@ import type { GpuContext } from '../../../@types/overlay/GpuContext';
 import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
 import { chromaFrame } from '../../../utils/display/frame/chromaFrame';
 import { contrastFrame } from '../../../utils/display/frame/contrastFrame';
+import { COVERAGE_FILL_ARCSEC } from '../../../utils/display/frame/frame.constants';
 import { devicePx } from '../../../utils/display/frame/devicePx';
 import { LOCAL_CONTRAST_IDENTITY } from '../../../utils/display/display.constants';
 import { frameViews } from '../../../utils/display/frame/frameViews';
@@ -52,7 +53,8 @@ import { viewTargets } from './viewTargets';
  * Started after Aladin's own loop (the overlay is created after `A.aladin()`), so it runs after Aladin's frame
  * and never lags it (ADR 0001). Returns `stop`. It owns the targets and buffers (resized and grown here). A frame
  * draws each of `frameViews` through `encodeFrame` (the screen's, then local contrast's base view), then
- * `encodeFullscreen`'s blur of the base, the chroma blur of the screen (while its σ > 0) and the output pass.
+ * `encodeFullscreen`'s blur of the base, the chroma blurs of the screen (colour noise while its σ > 0, the
+ * coverage fill always) and the output pass.
  */
 export function startFrameLoop(
     { device, context, format, canvas }: GpuContext,
@@ -100,10 +102,10 @@ export function startFrameLoop(
             size: [sized[1].display.width, sized[1].display.height],
         });
     let blur = baseBlur();
-    const chromaBlur = createChromaPasses(
-        device,
-        blurPipelines(device, CHROMA_WGSL, CHROMA_TARGET.format),
-        sized[0].display,
+    // The colour noise blur and the coverage fill run the same passes at their own radii (spec C17).
+    const chromaPipelines = blurPipelines(device, CHROMA_WGSL, CHROMA_TARGET.format);
+    const [chromaBlur, fillBlur] = [0, 1].map(() =>
+        createChromaPasses(device, chromaPipelines, sized[0].display),
     );
     let outputGroup: GPUBindGroup | null = null;
     let layerBuffer = uniform(INITIAL_DRAW_CAPACITY * RECORD_STRIDE_BYTES);
@@ -141,18 +143,16 @@ export function startFrameLoop(
         const views = frameViews(view, contrast);
         views.forEach((v, k) => resize(k, devicePx(v)));
         const chroma = chromaFrame(view, display?.chroma.radius ?? 0);
-        if (chromaBlur.update(chroma, sized[0].display)) outputGroup = null;
-        outputGroup ??= outputBindGroup(
-            device,
-            output,
-            displayBuffer,
-            sized[0].display,
-            contrastBuffer,
-            blur[1].target,
-            sampler,
-            chromaBlur.row,
-            chromaBlur.target,
-        );
+        const rebuilt = [
+            chromaBlur.update(chroma, sized[0].display),
+            fillBlur.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), sized[0].display),
+        ];
+        if (rebuilt.some(Boolean)) outputGroup = null;
+        outputGroup ??= outputBindGroup(device, output, displayBuffer, sized[0].display, sampler, {
+            contrast: { row: contrastBuffer, target: blur[1].target },
+            chroma: chromaBlur,
+            fill: fillBlur,
+        });
 
         // Both views share the centre and rotation (contrastFrame), so one basis and one anchor per mesh.
         const m = viewBasis(view.centre, view.rotationDeg);
@@ -218,6 +218,7 @@ export function startFrameLoop(
         encodeFullscreen(encoder, [
             ...(views.length > 1 ? blur : []),
             ...(chroma.sigmaPx > 0 ? chromaBlur.passes : []),
+            ...fillBlur.passes,
             final,
         ]);
         device.queue.submit([encoder.finish()]);

@@ -1,7 +1,7 @@
 // Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, balance, chroma fade
 // and gain,
-// written display-linear into the display target with alpha the coverage (1, or 0 where no data); the output pass
-// finishes.
+// written display-linear into the display target with alpha the coverage, the share of the mix's colour weight with
+// data (balanced weights sum to 1 over the groups; 0 = no data); the output pass finishes.
 @group(0) @binding(0) var<uniform> display: Display;
 @group(0) @binding(1) var summed: texture_2d<f32>;
 @group(0) @binding(2) var softnesses: texture_2d<f32>;
@@ -38,5 +38,5 @@ fn balanceColour(c: vec3f, s: vec3f, w: vec3f) -> vec3f {
     c = mix(vec3f(dot(c, LUMA)), c, f);
     // Gain is exposure, so it runs here, before the output pass's hue-preserving clip: a gain below 1 brings a
     // clipped core back.
-    return vec4f(c * display.gain, 1.0);
+    return vec4f(c * display.gain, s.a);
 }

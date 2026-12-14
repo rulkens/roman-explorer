@@ -8,6 +8,8 @@
 @group(0) @binding(4) var baseSampler: sampler;
 @group(0) @binding(5) var<uniform> chroma: BlurFrame;
 @group(0) @binding(6) var chromaBlur: texture_2d<f32>;
+@group(0) @binding(7) var<uniform> fill: BlurFrame;
+@group(0) @binding(8) var fillBlur: texture_2d<f32>;
 
 // The canvas format is 8-bit unorm (not -srgb), so the transfer curve is applied here.
 fn srgbEncode(c: vec3f) -> vec3f {
@@ -19,15 +21,19 @@ fn srgbEncode(c: vec3f) -> vec3f {
     if (d.a <= 0.0) {
         return vec4f(0.0); // no data: Aladin shows through
     }
-    var c = d.rgb;
-    // Chroma smoothing (spec C5): the pixel keeps its own luma and takes its neighbourhood's chroma, while the colour
-    // noise step draws (σ > 0). Luma is exact, so local contrast below sees the brightness it would have.
+    // Chroma (spec C5, C17): the pixel keeps its own luma. Its own chroma is the colour noise blur's while that step
+    // draws (σ > 0), else its own; where coverage is short of the whole mix it gives way to the fill, the confident
+    // pixels' chroma around it (neutral where none is in reach). Luma is exact, so local contrast below sees the
+    // brightness it would have.
+    let y = dot(d.rgb, LUMA);
+    var own = select(vec3f(1.0), d.rgb / y, y > LUMA_MIN);
     if (chroma.sigmaPx > 0.0) {
         let b = textureSampleLevel(chromaBlur, baseSampler, pos.xy * chroma.uvScale + chroma.uvOffset, 0.0);
-        if (b.a > LUMA_MIN) {
-            c = dot(c, LUMA) * b.rgb / b.a;
-        }
+        own = select(own, b.rgb / b.a, b.a > LUMA_MIN);
     }
+    let f = textureSampleLevel(fillBlur, baseSampler, pos.xy * fill.uvScale + fill.uvOffset, 0.0);
+    let filled = select(vec3f(1.0), f.rgb / f.a, f.a > LUMA_MIN);
+    var c = y * mix(filled, own, confidence(d.a));
     let b = textureSampleLevel(baseLuma, baseSampler, pos.xy * contrast.uvScale + contrast.uvOffset, 0.0).rg;
     // No base coverage within reach (its chunks still on the way): the pixel stands alone. The step fades out as σ
     // drops below one base pixel, which contrastFrame makes LOCAL_CONTRAST_MIN_PX screen pixels there (owner ruling 5).

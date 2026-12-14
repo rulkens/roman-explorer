@@ -357,13 +357,19 @@ export const COVERAGE_FULL = 0.99;
 - **Colour map:** it draws one colour group, so coverage is 1 wherever there is data: the identity, no branch.
 - Local contrast's normalised convolution now weighs a pixel by its fractional coverage; no change to `contrast.wgsl`.
 
-- [ ] GPU: `coverage-full-identity` (three groups everywhere: the output equals the chroma-off finish, 1e-3).
-- [ ] GPU: `coverage-sliver-takes-neighbour-hue` (a 64 × 32 screen of full-coverage linear (0.5, 0.3, 0.1) with a 6 × 32 band where only the red group has data: each band pixel's chroma equals the field's within 2e-2, and its luma is its own).
-- [ ] GPU: `coverage-isolated-neutral` (a screen where no pixel is at full coverage: the output is grey at each pixel's own luma).
-- [ ] GPU: `coverage-hole-rim` (a coverage hole tints no rim pixel).
-- [ ] `seam-check`: every mode passes on both fields.
-- [ ] By-eye gate: Orion at the spec's view (the screenshot above as "before"). The slivers take their neighbours' hue and stop reading as shards, the top-right cells lose their dark-red cast, and nothing nearby turns muddy. Note any luma band still visible; feathering luma is a follow-up only if the owner asks.
-- [ ] Verify. Commit.
+*As built:*
+- `outputBindGroup` takes its three blurs as `{ contrast, chroma, fill }`, each a `BoundBlur` (`services/mosaicOverlay/@types/BoundBlur.ts`: row + target), not six positional arguments. The fill is a second `createChromaPasses`, no new factory.
+- `coverage-full-identity` runs at coverage 0.995 (above COVERAGE_FULL, below 1), so it differs from `chroma-off-identity`; `coverage-hole-rim` runs at radius 0, the fill alone.
+- Risk: at a large factor the across tap's bilinear reads 4 of f² screen texels, so the fill samples the screen sparsely; a sliver narrower than f device px can be missed by the fill and stay neutral. Not seen by eye at Orion.
+- By eye: the Orion grain view's blue sliver band across the middle takes the nebula's hue and stops reading as a shard; the big scene's bottom-left and top-left speckled slivers lose their green and teal speckle. The top-right dark-red cast no longer shows at the big-scene view since Task 6's balance. A faint luma step stays at sliver edges; feathering luma waits for the owner.
+
+- [x] GPU: `coverage-full-identity` (three groups everywhere: the output equals the chroma-off finish, 1e-3).
+- [x] GPU: `coverage-sliver-takes-neighbour-hue` (a 64 × 32 screen of full-coverage linear (0.5, 0.3, 0.1) with a 6 × 32 band where only the red group has data: each band pixel's chroma equals the field's within 2e-2, and its luma is its own).
+- [x] GPU: `coverage-isolated-neutral` (a screen where no pixel is at full coverage: the output is grey at each pixel's own luma).
+- [x] GPU: `coverage-hole-rim` (a coverage hole tints no rim pixel).
+- [x] `seam-check`: every mode passes on both fields.
+- [x] By-eye gate: Orion at the spec's view (the screenshot above as "before"). The slivers take their neighbours' hue and stop reading as shards, the top-right cells lose their dark-red cast, and nothing nearby turns muddy. Note any luma band still visible; feathering luma is a follow-up only if the owner asks.
+- [x] Verify. Commit.
 
 ### Task 12: Presets carry the new colour
 

@@ -21,3 +21,8 @@ export const CHROMA_FRAME_OFF: ChromaFrame = {
     size: [1, 1],
     factor: 1,
 };
+/** The fill blur's radius: a pixel missing some colour groups takes its hue from confident pixels this far around. */
+export const COVERAGE_FILL_ARCSEC = 20;
+/** Confidence ramps from 0 at COVERAGE_LOW to 1 at COVERAGE_FULL of the mix's colour weight (half-float slack below 1). */
+export const COVERAGE_LOW = 0.5;
+export const COVERAGE_FULL = 0.99;

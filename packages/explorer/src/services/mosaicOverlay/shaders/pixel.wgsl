@@ -1,7 +1,7 @@
 // The per-pixel math on values, not textures: the passes call it on their texels, and an anchor pass can call it on
 // uniform inputs, so both run one implementation. The display row is one uniform buffer every pass but the blur
 // binds (byte layout: overlayShaders.constants). Names it needs (isFiniteValue, SCREEN_MAX, LUMA, LUMA_MIN,
-// LOCAL_CONTRAST_FLOOR) come before it.
+// LOCAL_CONTRAST_FLOOR, COVERAGE_LOW, COVERAGE_FULL) come before it.
 struct Display {
     curve: u32,
     combine: u32,
@@ -147,6 +147,12 @@ fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, d: Display) -> vec3f {
         c = select(vec3f(yt), c * yt / y, y > LUMA_MIN);
     }
     return c;
+}
+
+// How far a pixel's colour can be trusted from its coverage, the share of the mix's colour weight with data (spec
+// C17): 0 up to COVERAGE_LOW, 1 from COVERAGE_FULL. Every chroma blur tap is weighted by it.
+fn confidence(coverage: f32) -> f32 {
+    return smoothstep(COVERAGE_LOW, COVERAGE_FULL, coverage);
 }
 
 fn logLuma(c: vec3f) -> f32 {
