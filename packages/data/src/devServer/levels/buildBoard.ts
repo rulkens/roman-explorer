@@ -27,6 +27,7 @@ export function createBuildBoard(): BuildBoard {
         read: (fileSetName, read, total) => change(fileSetName, { read, total }),
         done: (fileSetName) => change(fileSetName, { phase: 'done', stage: null }),
         failed: (fileSetName, reason) => change(fileSetName, { phase: 'failed', reason }),
+        dropped: (fileSetName) => change(fileSetName, IDLE_BUILD),
         subscribe(listener) {
             listeners.add(listener);
             return () => void listeners.delete(listener);

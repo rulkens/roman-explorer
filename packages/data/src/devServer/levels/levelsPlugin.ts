@@ -133,7 +133,7 @@ function levelsMiddleware(
             live = false;
         }
     }
-    const queue = createBuildQueue(build, BUILD_LIMIT);
+    const queue = createBuildQueue(build, BUILD_LIMIT, board.dropped);
 
     /** 202 with `Retry-After`: the client polls. */
     function wait(req: IncomingMessage, res: ServerResponse) {
