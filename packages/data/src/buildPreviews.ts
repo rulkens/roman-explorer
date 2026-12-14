@@ -7,10 +7,9 @@
  * Order: `build-previews`, then `build-index`, then `npm run seed`: the seed records only what is on disk.
  * After a LEVEL_MANIFEST_VERSION bump, run all three again: older sets read as absent until rebuilt.
  */
-import { readFile } from 'node:fs/promises';
 import type { Shard } from './@types/skycells/Shard';
 import type { BuildLogger } from './@types/devServer/BuildLogger';
-import { INVENTORY, REGIONS } from './buildIndex.constants';
+import { INVENTORY } from './buildIndex.constants';
 import { buildCoaddLevels } from './devServer/levels/buildCoaddLevels';
 import { createHttpRangeReader } from './devServer/levels/httpRangeReader';
 import { createLimiter } from './devServer/levels/createLimiter';
@@ -18,39 +17,25 @@ import { BUILD_LIMIT, VISIT_BUDGET } from './devServer/levels/levels.constants';
 import { gitCommonDir } from './devServer/levels/cache/gitCommonDir';
 import { levelsCacheRoot } from './devServer/levels/cache/levelsCacheRoot';
 import { createLevelStore } from './devServer/levels/levelStore';
-import { readInventory } from './readInventory';
+import { readVisitPlan } from './devServer/visits/readVisitPlan';
 import { PREVIEW_FINEST_LEVEL } from './utils/levels/levels.constants';
 import { sameVisits } from './utils/levels/sameVisits';
-import { groupSkycells } from './utils/skycells/groupSkycells';
-import { parseRegions } from './utils/skycells/parseRegions';
-import { parseShard } from './utils/skycells/parseShard';
+import { parseBuildArgs } from './utils/skycells/parseBuildArgs';
 import { regionOf } from './utils/skycells/regionOf';
-
-const regions = parseRegions(JSON.parse(await readFile(REGIONS, 'utf8')));
-const args = process.argv.slice(2);
-const shardArg = args.find((arg) => arg.startsWith('--shard='));
-const asked = args.filter((arg) => arg !== shardArg);
-let shard: Shard | undefined;
-try {
-    shard = shardArg ? parseShard(shardArg.slice('--shard='.length)) : undefined;
-} catch (error) {
-    console.error(`${error instanceof Error ? error.message : error}`);
-    process.exit(1);
-}
-const unknown = asked.filter((name) => !regions.some((region) => region.name === name));
-if (unknown.length) {
-    console.error(`unknown region ${unknown.map((name) => `"${name}"`).join(', ')}; regions:`);
-    for (const region of regions) console.error(`  ${region.name}`);
-    process.exit(1);
-}
-const wanted = new Set(asked.length ? asked : regions.map((region) => region.name));
 
 const root = levelsCacheRoot(gitCommonDir());
 const store = createLevelStore(root);
 // The store, not D1, is the record of which pairs are done: the seed copies it from here.
 const previewed = await store.coaddsWithLevel(PREVIEW_FINEST_LEVEL);
-const { rows } = await readInventory(INVENTORY);
-const { skycells, visits } = groupSkycells(rows, regions, previewed);
+const { regions, skycells, visits } = await readVisitPlan(INVENTORY, previewed);
+let wanted: Set<string>;
+let shard: Shard | undefined;
+try {
+    ({ wanted, shard } = parseBuildArgs(process.argv.slice(2), regions));
+} catch (error) {
+    console.error(`${error instanceof Error ? error.message : error}`);
+    process.exit(1);
+}
 
 const inRegions = skycells
     .filter((cell) => wanted.has(regionOf(cell.corners, regions)?.name ?? ''))
