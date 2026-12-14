@@ -13,7 +13,6 @@
 ## Global constraints
 
 - **Starts after `feat/output-histogram` merges.** This branch rebases onto that merge before Task 1. That PR moves pass builders into `gpu/passes/`, adds `encodeOutput`, the histogram readback, `ClipInspect` in `packDisplay` and `OverlayState.inspect`, and (per the coordinator) a compute pass at readback that reuses a lib output-colour function. Tasks 1–2 are written against that shape. `file:line` citations are as of `9aa0bb5` plus `a108f4f`; after the rebase, find them by symbol. If the merged histogram differs from the spec's description, Task 1's rule still holds: the counting stays inside the renderer module and the entry exposes `poll`/`subscribe`.
-- **Task 3 needs the owner's nod** before it runs (a third prep beside the two signed off). If the owner refuses, stop and report: the slice, its state type and its container have no legal folder otherwise.
 - **Shaders are WESL.** Any task that edits a `.wesl` file invokes the `wesl-shaders` skill first. A clean `tsc` proves nothing for a shader; `npm run gpu-check` is the gate. Every GPU resource gets a kebab-case `label:` (`<pass>-<role>`; the tile reader's are `export-…`, tools' are `gpucheck-…`).
 - **Baselines.** Before Task 1, on the rebased branch: record `npm run gpu-check` (every case and `frame-cost` medians) and `npm run seam-check` in the ledger. seam-check needs `packages/explorer/public/data/coverage.moc.json` copied in (gitignored). Tasks 1 and 2 end with both identical to baseline (`frame-cost` within its run-to-run noise).
 - `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Comments per [`comments.md`](../conventions/comments.md); every new exported type gets its multi-line doc comment (`typeDocs` test). Store layout per `tests/conventions/storeLayout.test.ts`. Sagas end in `Saga`.
@@ -55,6 +54,7 @@ packages/explorer/src/
   services/tileReader/createTileReader.ts                               (new, Task 7)
   utils/mosaic/export/encoding/tiff/{tiffLayout,tiffSetEncoder,photoshopScript}.ts, photoshopScript.jsx, tiff.constants.ts (new, Task 8)
   utils/mosaic/export/encoding/psb/{psbLayout,layerRecord,soCoDescriptor,bigEndianPlanes,psbEncoder}.ts, psb.constants.ts (new, Task 9)
+  utils/mosaic/export/encoding/icc/{sRGB-v4.icc,sRGB-v4.icc.LICENSE.md,icc.constants.ts} (new, Task 8)
   utils/mosaic/export/encoding/{encoderFor,exportProblem}.ts, encoding.constants.ts (new, Task 10)
   services/exportFiles/createExportFiles.ts                             (new, Task 11)
   store/export/{actions,exportSlice,export.constants,selectors,exportSaga,exportSaga.constants}.ts (new, Task 12)
@@ -200,8 +200,6 @@ The whole frame packs `(1, 1, 0, 0)`.
 
 ### Task 3: R, room under the folder cap
 
-**Precondition:** the owner's nod (see Global constraints).
-
 **Files:** move `store/hooks.ts` → `store/@global/hooks.ts`; move every `@types/store/*State.ts` except `RootState.ts` → `@types/store/slices/`; move `components/containers/{AreaPanelContainer,FilterChartContainer,MosaicStatusContainer,ProcessingRecipeRowContainer,StepEditorContainer}.tsx` → `components/containers/areaPanel/`; rewrite every importer (`git grep` names them: about 11 for hooks, 44 for the states, `App.tsx` and each other for the containers); modify `.claude/rules/one-symbol-per-file.md` and `.claude/rules/store-layout.md` (the slice states now live in `@types/store/slices/`; `store/@global/` also holds `hooks.ts`).
 
 - [ ] `folderSize`, `storeLayout`, `serviceModules` and the full suite pass; `store/`, `@types/store/`, `components/containers/` hold ≤ 11.
@@ -328,7 +326,7 @@ noise (radius 10″), balance on, and members whose coverage is partial along on
 
 ### Task 8: The TIFF set · review: yes
 
-**Files:** create `utils/mosaic/export/encoding/tiff/{tiffLayout,tiffSetEncoder,photoshopScript}.ts`, `photoshopScript.jsx` (the template, imported `?raw`), `tiff.constants.ts`; tests `tests/mosaic/export/encoding/{tiffSetEncoder.test.ts,coverOnce.ts}` (`coverOnce`: a test helper that replays an encoder over synthetic slices and counts every byte's writes).
+**Files:** create `utils/mosaic/export/encoding/icc/{sRGB-v4.icc,sRGB-v4.icc.LICENSE.md,icc.constants.ts}`, `utils/mosaic/export/encoding/tiff/{tiffLayout,tiffSetEncoder,photoshopScript}.ts`, `photoshopScript.jsx` (the template, imported `?raw`), `tiff.constants.ts`; tests `tests/mosaic/export/encoding/{tiffSetEncoder.test.ts,coverOnce.ts}` (`coverOnce`: a test helper that replays an encoder over synthetic slices and counts every byte's writes).
 
 **Contract:**
 ```ts
@@ -339,19 +337,22 @@ export function tiffSetEncoder(plan: ExportPlan, stack: StackLayer[]): Encoder;
 export function photoshopScript(plan: ExportPlan, stack: StackLayer[]): string;
 ```
 
-**Layout:** the spec's TIFF table (little-endian, 13 IFD entries in tag order, one strip per band). Files:
+**The profile:** download `sRGB-v4.icc` from saucecontrol's Compact-ICC-Profiles (CC0), commit it unchanged, and write `sRGB-v4.icc.LICENSE.md` with its source URL, commit or release, licence text and the date fetched. If the licence is not CC0 or public domain as found, use the ICC's sRGB v4 profile under its redistribution terms and record those. `icc.constants.ts` exports `SRGB_ICC: Uint8Array` (the file's bytes: a Vite `?inline` import decoded once, or a pure base64 decoder if `utilsPurity` objects to a global). It is in its own folder because `encoding.constants.ts` (Task 10) imports the encoders, and the encoders import the profile.
+
+**Layout:** the spec's TIFF table (little-endian, 14 IFD entries in tag order, one strip per band; ICCProfile 34675 UNDEFINED holds `SRGB_ICC`, out of line at an even offset). Files:
 `<baseName>_<filter>.tif` per filter stage, `<baseName>_composite.tif`, `<baseName>.jsx` (one fixed placement of
 the UTF-8 script). A slice is placed by a `Record<RenderStage['kind'], …>` row: one write of `block.data`'s bytes at
 `dataStart + y · width · channels · 2` in that stage's file.
 
 **Script:** ExtendScript, run by File › Scripts › Browse. It opens the composite TIFF and, bottom to top, places each
 filter TIFF as a layer (Screen), adds a solid-colour fill of its hue clipped to it (Multiply, through ActionManager),
-moves the composite layer to the top, hides it, and assigns sRGB. It finds its files beside itself
+moves the composite layer to the top and hides it. It assigns no profile: the TIFFs carry sRGB. It finds its files beside itself
 (`File($.fileName).parent`). Hues go in as 0–255 numbers from `StackLayer.rgb`.
 
 - [ ] Test `tiffSetEncoder writes every byte of every file exactly once` (`coverOnce`): a 5 × 3 frame, tilePx 2, two filters.
 - [ ] Test `tiff: a grey 3 × 2 file reads back as 16-bit greyscale`: an independent IFD reader in the test reads width 3, height 2, BitsPerSample 16, SamplesPerPixel 1, Photometric 1, Compression 1, and strip offsets/counts that sum to 12 bytes from `dataStart`. A slice of known samples reads back at those offsets, little-endian.
 - [ ] Test `tiff: the composite reads back as 16-bit RGB with BitsPerSample [16, 16, 16]`.
+- [ ] Test `tiff: tag 34675 holds the sRGB profile`: in both a grey and an RGB file, the independent reader finds tag 34675, type UNDEFINED, count `SRGB_ICC.length`, and the bytes at its offset equal `SRGB_ICC`. The coverage test above already counts those bytes once.
 - [ ] Test `photoshopScript names the filter files bottom to top in mix order and the composite once`: string order of the file names, and each hue's 0–255 triple appears.
 - [ ] Owner step (in Task 15's smoke): the script builds the stack in Photoshop.
 - [ ] Verify. Commit.
@@ -371,7 +372,7 @@ export function psbEncoder(plan: ExportPlan, stack: StackLayer[]): Encoder;
 ```
 `PsbLayout` and `PsbLayer` are two more files in `@types/mosaic/export/encoding/` (8 entries).
 
-**Layout:** the spec's PSB table, every length field marked u64 there is 8 bytes. Big-endian throughout. Layers bottom
+**Layout:** the spec's PSB table, every length field marked u64 there is 8 bytes. The image-resources section holds one block, resource 1039 with `SRGB_ICC` (Task 8's constant). Big-endian throughout. Layers bottom
 to top: per stack layer, the grey pixel layer (`scrn`, clipping 0, flags 0, rect = frame, channels 0/1/2) and its fill
 layer (`mul `, clipping 1, `SoCo` of the layer's hue as 0–255 doubles). Then the composite (`norm`, flags `0x02`,
 rect = frame, channels 0/1/2). Channel data in record order; each channel `compression 0` then `height × width × 2` B.
@@ -381,9 +382,10 @@ to the merged image (six writes). The fill layer's rect, channels and descriptor
 Adobe PSD specification, settled against the owner's fixture in Task 14.
 
 - [ ] Test `psbEncoder writes every byte of every file exactly once` (`coverOnce`): 5 × 3 frame, tilePx 2, two filters.
-- [ ] Test `psb: header and section lengths of a two-filter 3 × 2 PSB`: bytes 0–25 = `8BPS`, 0x0002, six 0, 0x0003, height 2, width 3, 0x0010, 0x0003. Colour mode length 0, image resources length 0, layer and mask length (u64) = the hand-computed total, layer info length (u64) 0, global mask length 0, then `8BIM` `Lr16` and its u64 length. Work every number out by hand in the test's comments.
+- [ ] Test `psb: header and section lengths of a two-filter 3 × 2 PSB`: bytes 0–25 = `8BPS`, 0x0002, six 0, 0x0003, height 2, width 3, 0x0010, 0x0003. Colour mode length 0; image resources length `12 + SRGB_ICC.length` padded to even (hand-written as that expression, not a number); layer and mask length (u64) = the hand-computed total, layer info length (u64) 0, global mask length 0, then `8BIM` `Lr16` and its u64 length. Work every number out by hand in the test's comments.
 - [ ] Test `psb: layer records are bottom to top with their blend, clipping and visibility`: parse the records back. Order grey F062, fill F062, grey F158, fill F158, composite; keys `scrn`, `mul `, `scrn`, `mul `, `norm`; clipping 0, 1, 0, 1, 0; composite flags bit 1 set.
 - [ ] Test `psb: a filter band lands big-endian in its layer's three planes`: sample 0x1234 at pixel (1, 0) of F158 reads 0x12 0x34 at plane offset + 2 in each of the three planes.
+- [ ] Test `psb: image resource 1039 holds the sRGB profile`: from byte 34, `8BIM`, 0x040F, `00 00`, u32 `SRGB_ICC.length`, then bytes equal to `SRGB_ICC` (and a zero pad byte if its length is odd). The coverage test counts them once.
 - [ ] Test `psb: a composite band lands in the hidden layer and the merged image`: rgb (0x0102, 0x0304, 0x0506) at (0, 1) reads back in both.
 - [ ] Test `bigEndianPlanes round-trips`: de-interleaving and swapping, then reading back with a `DataView` big-endian, returns the block's samples.
 - [ ] Verify. Commit.
@@ -499,7 +501,7 @@ Actions and keys: toggle row (Enter/Space) opens/closes → focus into the form 
   closing on a result dispatches exportDismissed.
 Must not cover: the selected area, the search box, the legend, the histogram, the sky's controls.
 Widths: 1728 and 400; touch yes (targets 24 px, the Export button 44 px).
-Out of scope: a name field (the picker renames), compression, ICC.
+Out of scope: a name field (the picker renames), compression.
 Report: ui-ux.md self-check, two screenshots per state, one line per check.
 ```
 
@@ -526,6 +528,7 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 - [ ] A 2 × 2 block (NGC 2862, F106/F129/F158, Spread hues) at L2 as a TIFF folder: the folder holds three filter TIFFs, the composite and the script. The sizes match the estimate to the byte.
 - [ ] The same as a Layered PSB.
 - [ ] Cancel at ~30% of each: no folder, no file left (and a pre-existing PSB picked as the target keeps its content).
+- [ ] **Owner:** each TIFF and the PSB open in Photoshop with no missing-profile prompt, and Edit › Assign Profile shows sRGB.
 - [ ] **Owner:** run the script in Photoshop: the filter layers stack as Screen with clipped Multiply fills of their hues, and the hidden composite is on top. Open the PSB: the same stack, and the merged image is the composite.
 - [ ] **Owner:** the visible stack resembles the composite. Exact equality is not expected: Screen in gamma sRGB is not the explorer's combine.
 
@@ -535,7 +538,7 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 
 **Deliverables:**
 - Prep: `services/gpu/requestGpuDevice.ts`; `services/mosaicOverlay/createOverlayRenderer.ts` (the module's entry), `gpu/frameRenderer.ts`, `gpu/sceneDraws.ts`; `services/skyOverlay/` with `createMosaicOverlay` and `loop/frameLoop.ts`; `frameRig` on the renderer; the 80 B View with `window`; `PixelWindow`, `FrameView`, `RenderFrame`, `fullWindow`, `windowView`; window-aware `contrastFrame`, `chromaFrame`, `frameViews`; the three room moves.
-- Export: the types under `@types/mosaic/export/`; `planExport`, `exportFrame`, `selectionOutline`, `stackLayers`, `soloDisplay`, `stageDisplay`, `bandTiles`, `toPixelBlock`, `exportChunks`, `windowMargin`, `renderWindow`; `tiffSetEncoder`, `photoshopScript`, `psbEncoder`, `encoderFor`, `exportProblem`; `createTileReader`; `createExportFiles`; the `export` slice and `exportSaga`; `ExportSection` with `ExportForm` and `ExportJob`, and its container.
+- Export: the types under `@types/mosaic/export/`; `planExport`, `exportFrame`, `selectionOutline`, `stackLayers`, `soloDisplay`, `stageDisplay`, `bandTiles`, `toPixelBlock`, `exportChunks`, `windowMargin`, `renderWindow`; `SRGB_ICC` (with its licence file), `tiffSetEncoder`, `photoshopScript`, `psbEncoder`, `encoderFor`, `exportProblem`; `createTileReader`; `createExportFiles`; the `export` slice and `exportSaga`; `ExportSection` with `ExportForm` and `ExportJob`, and its container.
 - gpu-check: `tile-seams`, `tile-seams-control`.
 
 **Observable behaviours (smoke):**
@@ -549,7 +552,7 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 
 **Deferred (out of scope):**
 - A production (non-DEV) export and non-Chromium browsers.
-- BigTIFF, compression, ICC profiles, 32-bit output, a custom file name field.
+- BigTIFF, compression, 32-bit output, a custom file name field.
 - TAN or any projection but AIT.
 - An export of a capped selection, or before the mosaic has finished measuring.
 

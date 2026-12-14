@@ -34,7 +34,7 @@ means up to 15k px on an edge at L0 (3 × 3 skycells of 4800 core px each), far 
   DEV (`E/store/store.ts:28-30`), so the export is DEV-only.
 - Browsers without File System Access (Firefox, Safari). Chromium only.
 - A TAN projection, or any projection but the existing AIT.
-- Compression, BigTIFF, ICC profiles, and 32-bit output.
+- Compression, BigTIFF, and 32-bit output.
 - An export of a capped selection, or of a mosaic that has not finished measuring.
 
 ## Anti-goals
@@ -76,7 +76,7 @@ The owner chose **A and B, as two options of one dialog**. They share everything
 5. **Output values.** The output pass's own encoding (sRGB, after finish and white cores) at opacity 1 with clip
    inspect off, onto an `rgba32float` target, read back and quantised to 16 bits on the CPU
    (`round(clamp(v, 0, 1) × 65535)`). `rgba16float` would leave about 11 bits near white. Quantising is encoding,
-   not compositing, so it stays on the CPU. The TIFFs and the PSB are untagged sRGB.
+   not compositing, so it stays on the CPU. Both formats embed one sRGB ICC profile, `SRGB_ICC` (`E/utils/mosaic/export/encoding/icc/`): TIFF tag 34675, PSB image resource 1039 (owner ruling).
 6. **Tiling.** A tile is a pixel window of one frame. The renderer draws the tile grown by a margin that covers every
    spatial pass's reach, then the tile is cropped out of it. Bands are one tile row high (`EXPORT_TILE_PX` = 2048).
    For each band and each stage, the tiles across the band fill one reused band buffer, which goes to the encoder
@@ -90,8 +90,8 @@ The owner chose **A and B, as two options of one dialog**. They share everything
 
 ## Ground preparation
 
-Signed off by the owner (P1, P2). R is forced by the folder cap; it is mechanical and needs the owner's nod
-(see "Left to the builder").
+Signed off by the owner: P1, P2 and R (R is forced by the folder cap and mechanical), each its own commit, in that
+order, before the feature.
 
 ### Ideal shape
 
@@ -313,19 +313,20 @@ every stage's every band cover every byte of every file exactly once.
 | offset | field |
 | --- | --- |
 | 0 | `II`, 42 (u16), IFD offset 8 (u32) |
-| 8 | IFD: count (u16), 13 entries of 12 B in tag order, next IFD 0 (u32) |
-| after IFD | out-of-line values: BitsPerSample `[16,16,16]` (RGB only), XResolution, YResolution, StripOffsets[n], StripByteCounts[n] |
+| 8 | IFD: count (u16), 14 entries of 12 B in tag order, next IFD 0 (u32) |
+| after IFD | out-of-line values, each at an even offset: BitsPerSample `[16,16,16]` (RGB only), XResolution, YResolution, StripOffsets[n], StripByteCounts[n], the ICC profile (`SRGB_ICC`'s bytes) |
 | data | rows top to bottom, uncompressed, chunky; one strip per band (`RowsPerStrip` = `tilePx`) |
 
 Entries: ImageWidth 256 LONG, ImageLength 257 LONG, BitsPerSample 258 SHORT (1 or 3), Compression 259 = 1,
 PhotometricInterpretation 262 = 1 (grey, BlackIsZero) or 2 (RGB), StripOffsets 273 LONG ×n, SamplesPerPixel 277 = 1
 or 3, RowsPerStrip 278 LONG, StripByteCounts 279 LONG ×n, XResolution 282 and YResolution 283 RATIONAL 72/1,
-PlanarConfiguration 284 = 1, ResolutionUnit 296 = 2. A band's bytes are its block's `data` as is (the host is
+PlanarConfiguration 284 = 1, ResolutionUnit 296 = 2, ICCProfile 34675 UNDEFINED (count = the profile's length,
+value = its offset). A band's bytes are its block's `data` as is (the host is
 little-endian), written at `dataStart + y · width · channels · 2`.
 
 The script (`<baseName>.jsx`, a fixed placement) opens the composite TIFF, adds each filter TIFF as a layer bottom to
 top in recipe order (Screen, with a solid-colour fill of its hue clipped in Multiply), moves the composite layer to
-the top, hides it, and assigns sRGB. It finds its files beside itself (`File($.fileName).parent`).
+the top, and hides it. The TIFFs carry the profile, so the script assigns none. It finds its files beside itself (`File($.fileName).parent`).
 File names: `<baseName>_<filter>.tif`, `<baseName>_composite.tif`, `<baseName>.jsx`, in a folder `<baseName>/`
 created inside the folder the person picks. If that name is taken, the target appends " (2)", " (3)" and so on
 (never overwrites), and `abort()` removes only the folder this job created.
@@ -336,7 +337,7 @@ created inside the folder the person picks. If that name is taken, the target ap
 | --- | --- |
 | header (26 B) | `8BPS`, version 2, 6 zero bytes, channels 3, height u32, width u32, depth 16, mode 3 (RGB) |
 | colour mode data | length u32 = 0 |
-| image resources | length u32 = 0 |
+| image resources | length u32 = 12 + the profile's length padded to even; one block: `8BIM`, id u16 1039 (ICC Profile), name (empty Pascal string padded to even: `00 00`), data length u32, `SRGB_ICC`'s bytes, a zero pad byte if odd |
 | layer and mask info | length **u64**; layer info length u64 = 0; global layer mask info length u32 = 0; tagged block `8BIM` `Lr16`, length **u64**, padded to 4 |
 | `Lr16` payload | layer count i16; the layer records bottom to top; then every layer's channel data in record order |
 | merged image data | compression u16 = 0; the composite's R, G, B planes, each `height × width × 2` B |
@@ -352,6 +353,11 @@ its layer's three planes. A composite band is de-interleaved and swapped, then w
 and to the merged planes.
 The fill layer's rect, its channel set and the `SoCo` descriptor bytes are verified against the published Adobe PSD
 specification and against a tiny 16-bit PSB saved by Photoshop, which the owner supplies (fixture).
+
+**The profile.** One sRGB ICC blob in the repo, `E/utils/mosaic/export/encoding/icc/sRGB-v4.icc`, with
+`sRGB-v4.icc.LICENSE.md` beside it naming its source and licence. The candidate is `sRGB-v4.icc` from
+saucecontrol's Compact-ICC-Profiles (CC0, under 1 KB); the ICC's own sRGB v4 profile is the fallback, under its
+redistribution terms. `icc.constants.ts` turns it into `SRGB_ICC: Uint8Array`, the one constant both encoders read.
 
 **Sizes.** A 15k² export (about 3 × 3 skycells at L0) with 8 filters is about 13.5 GB as PSB (each filter three planes, the composite six) and
 about 5 GB as tiffSet. Both show before export.
@@ -429,7 +435,8 @@ states), with `ExportForm/` and `ExportJob/` under it; `components/containers/ar
 
 Per testing.md: hand-computed values, round trips and independent properties; no restated constants.
 
-- **Encoders:** the coverage property for each format; a tiny TIFF parsed by an independent reader in the test
+- **Encoders:** the coverage property for each format (the profile's bytes included); the TIFF's tag 34675 and the
+  PSB's resource 1039 hold exactly `SRGB_ICC`'s bytes; a tiny TIFF parsed by an independent reader in the test
   (on-disk format); the PSB's header, section lengths and records against a hand-computed table; a band's samples
   land big-endian in the right planes; after the owner's fixture lands, the `SoCo` and fill-layer bytes equal
   Photoshop's.
@@ -473,9 +480,10 @@ Per testing.md: hand-computed values, round trips and independent properties; no
 
 ## Left to the builder
 
-- R (room) needs the owner's nod before Task R runs: it is a third prep, beside the two signed off.
 - The JSX's ActionManager code for the clipped solid-colour fill, checked by running the script in Photoshop.
 - The exact `windowMargin` tap counts from the blur shaders, pinned by `tile-seams`.
 - Whether `exportChunks` reuses `wantedChunks` with an explicit level or `visibleChunks` directly.
-- The fill layer's channel set (empty rect, or frame rect with a user mask), settled by the owner's fixture.
+- The fill layer's channel set (empty rect, or frame rect with a user mask), settled by the owner's fixture at Task 14.
+- How `icc.constants.ts` loads the blob (a Vite `?inline` import decoded once, or a pure base64 decoder if
+  `utilsPurity` objects to a global). Fall back to the v2 compact profile if Photoshop misreads v4.
 - Tuning `EXPORT_TILE_PX`, `EXPORT_FETCH_LANES` and `EXPORT_RESIDENT_CHUNK_LIMIT` on the owner's machine.
