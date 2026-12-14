@@ -116,7 +116,7 @@ export function areaCoadds(skycells: Skycell[]): Set<string>; // the plan argume
 - [ ] Test `targetLevel stops at the plan's finest level` (hand case: a view whose screen pixel equals the manifest's pixel → 0 with `finestLevel` 0 and 3 with `finestLevel` 3).
 - [ ] Test `targetLevel leaves a coarser level alone` (a view that wants L4 with `finestLevel` 3 → 4).
 - [ ] Test `planMosaic draws 16 tiles from level 0 and 17 from level 3`. It is a classifier: `>` against `>=` reclassifies 16.
-- [ ] Rewrite the mosaicSaga case as `16 skycells stream from level 0, 17 from level 3; 65 cap`. It asserts the finest chunk level requested.
+- [ ] Rewrite the mosaicSaga case as `16 skycells stream from level 0, 17 from level 3; 257 cap` (the cap value lands in Task 11; until then the case uses the constant). It asserts the finest chunk level requested.
 - [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 3: The visit pick becomes the `VISIT_RULES` registry · review: yes
@@ -315,7 +315,7 @@ export type MosaicPlan =
 - Above it, `finestLevel` is `PREVIEW_FINEST_LEVEL`, and each tile keeps only layers whose entry has `hasPreview`. A tile left with no layers goes into `striped` as its `Skycell`.
 - A skycell with some mix filters previewed draws what it has, as a skycell missing a filter does today.
 - A skycell with none of the mix filters gets neither a tile nor a stripe.
-- `MAX_MOSAIC_SKYCELLS` (64) still caps first: a capped plan draws and stripes nothing.
+- `MAX_MOSAIC_SKYCELLS` rises from 64 to 256 (**owner**, ask Uam8), so a whole press field (116–227 skycells) fits one selection. It still caps first: a capped plan draws and stripes nothing. At that size the drawn level is about L5, roughly 30 MB for 227 skycells × 4 filters.
 - `mosaicSignature` adds the striped names. Without them, two all-striped selections both sign `''` and the second never redraws.
 
 - [ ] Test `planMosaic above 16 keeps previewed pairs and stripes skycells with none`: 17 hand-built skycells, where 10 are fully previewed, 1 has F158 only, and 6 have none. Expect 11 tiles, the partial one with only F158, and 6 striped. This is a region border cutting a selection (Review Focus 1).
@@ -368,7 +368,7 @@ setStripes(skycells: Skycell[]): void;
 - The dev server and `npm run dev:api` are up.
 - Headless, metal GPU flags, 1728 × 1117. Log the WebGL renderer.
 
-- [ ] **Curated big selection:** 30–64 skycells inside Fornax A. A screenshot shows colour across the area. The network log has only L3–L5 chunk requests and no 202.
+- [ ] **Curated big selection:** the whole Fornax A field (127 skycells). A screenshot shows colour across the area. The network log has only L3–L5 chunk requests and no 202.
 - [ ] **Big selection outside the regions:** outlines and stripes, no `/levels/` request. Screenshot.
 - [ ] **Selection on Fornax A's border:** tiles inside, stripes outside. Screenshot.
 - [ ] **Small curated selection:** 16 skycells or fewer inside Fornax A, zoomed in. The L2 requests answer 202, the full builds run, and the view reaches L0. Screenshot the detail.
@@ -402,7 +402,6 @@ The five failure modes most likely to bite, each pinned to a test in its owning 
 - **Deferred:**
   - Previews for the whole sky.
   - Production hosting (grill Q6).
-  - Raising `MAX_MOSAIC_SKYCELLS` past 64, so a whole press field fits one selection.
   - Stacking visits.
   - A cap or eviction on the level cache.
   - Recreating NASA's retouching.
