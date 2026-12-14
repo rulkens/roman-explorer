@@ -34,7 +34,12 @@ function StepField({ spec, value, onChange, disabled = false }: StepFieldProps):
     if (spec.type === 'choice') {
         const chosen = String(value);
         const listed = spec.options.some((option) => option.value === chosen);
-        const note = listed ? undefined : spec.unlistedNote?.(chosen);
+        const note = listed
+            ? undefined
+            : spec.unlistedNote?.(
+                  chosen,
+                  spec.options.map((option) => option.value),
+              );
         const select = (
             <Select
                 id={selectId}

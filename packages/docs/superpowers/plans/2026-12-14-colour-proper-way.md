@@ -231,11 +231,13 @@ unlistedNote?: (value: string, mixed: FilterId[]) => string;
 - `drawnRecipe`'s luminance branch (`drawnRecipe.ts:22-25`): a named filter not in the area mix draws with `filter: widestFilter(areaMix)`, or off when that is null. Its comment cites DuJ5 in place of the old ruling.
 - The tip: "`<filter>` isn't in this area's mix; `<stand-in>` stands in". `StepFields` binds `mixed` in its `mixedOnly` mapping (`StepFields.tsx:63`), so `StepField` calls `unlistedNote(chosen)` as today.
 
-- [ ] Test `widestFilter picks F146 when mixed, else the next widest` (F106/F146/F213 → F146; F106/F158/F213 → F158).
-- [ ] Test `widestFilter of an empty mix is null`.
-- [ ] Test `a luminance filter the area lacks draws with the widest mixed filter` (replaces the "draws off" case).
-- [ ] Browser: the tip names the stand-in on Abell 3128 over an area without F146.
-- [ ] Verify. Commit.
+*As built:* the note's second argument is `offered`, the option values the control shows (for a `mixedOnly` choice, the mixed filters), and `StepField` passes it: binding in `StepFields` would leave `StepField` calling a two-argument note with one. `StepFields` is unchanged; `widestFilter` skips a value that names no imaging filter, so Task 8's `'mix'` option passes through.
+
+- [x] Test `widestFilter picks F146 when mixed, else the next widest` (F106/F146/F213 → F146; F106/F158/F213 → F158).
+- [x] Test `widestFilter of an empty mix is null`.
+- [x] Test `a luminance filter the area lacks draws with the widest mixed filter` (replaces the "draws off" case).
+- [x] Browser: the tip names the stand-in on Abell 3128 over an area without F146.
+- [x] Verify. Commit.
 
 ### Task 8: "All mixed filters" luminance
 

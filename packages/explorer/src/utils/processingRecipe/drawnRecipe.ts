@@ -2,6 +2,7 @@ import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/Mi
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
 import { COLOUR_MAP_DRAWS } from '../../processingRecipes/steps/colour/colourStep.constants';
+import { widestFilter } from '../filters/widestFilter';
 import { inertSteps } from './inertSteps';
 
 /**
@@ -16,11 +17,13 @@ export function drawnRecipe(
     const inert = inertSteps(processingRecipe);
     const steps = processingRecipe.steps.map((step): Step => {
         if (inert.includes(step.kind)) return { ...step, ...COLOUR_MAP_DRAWS[step.kind] } as Step;
-        // Owner ruling: a luminance filter the area lacks draws as off, no stand-in; a mixed filter as
-        // stand-in re-spreads the other hues over one fewer filter and wrecks the colour.
+        // DuJ5: a luminance filter the area lacks draws with the widest mixed filter. Luminance is now a weight
+        // on a hued layer, so a stand-in takes no filter out of the colour; off only with nothing mixed.
         const unmixed =
             step.kind === 'luminance' && !areaMix.some((layer) => layer.filter === step.filter);
-        return unmixed && step.enabled ? { ...step, enabled: false } : step;
+        if (!unmixed || !step.enabled) return step;
+        const standIn = widestFilter(areaMix);
+        return standIn ? { ...step, filter: standIn } : { ...step, enabled: false };
     });
     const same = steps.every((step, i) => step === processingRecipe.steps[i]);
     return same ? processingRecipe : { ...processingRecipe, steps };
