@@ -408,10 +408,10 @@ export function encoderFor(plan: ExportPlan, stack: StackLayer[]): Encoder;     
 export function exportProblem(plan: ExportPlan, files: FilePlan[]): ExportProblem | null; // frameTooLarge first, then fileTooLarge
 ```
 
-- [ ] Test `exportProblem refuses a TIFF of 2³² bytes and passes one of 2³² − 1`: files with those sizes (a classifier boundary: `≤`).
-- [ ] Test `exportProblem passes the same 2³²-byte file as a PSB`.
-- [ ] Test `exportProblem refuses a frame edge over EXPORT_MAX_EDGE_PX`: a 32769-wide frame → `frameTooLarge`.
-- [ ] Verify. Commit.
+- [x] Test `exportProblem refuses a TIFF of 2³² bytes and passes one of 2³² − 1`: files with those sizes (a classifier boundary: `≤`).
+- [x] Test `exportProblem passes the same 2³²-byte file as a PSB`.
+- [x] Test `exportProblem refuses a frame edge over EXPORT_MAX_EDGE_PX`: a 32769-wide frame → `frameTooLarge`.
+- [x] Verify. Commit.
 
 ### Task 11: The file target · review: yes
 
@@ -425,16 +425,15 @@ export function createExportFiles(): ExportFiles;
 
 **Behaviour:**
 - `pick` calls `showDirectoryPicker({ mode: 'readwrite' })` or `showSaveFilePicker({ suggestedName: '<baseName>.psb', types: [psb] })`. It resolves null when the person dismisses the picker (`AbortError`). For tiffSet it creates the folder `<baseName>`, or, when that name is taken, the first free of `<baseName> (2)`, `<baseName> (3)`, …: it never writes into a folder it did not create. `target.name` is the name it created.
-- `open(name, size)` gets the file handle (`create: true` in the job's folder; the picked handle for psb), records whether it held 0 bytes before, `createWritable({ keepExistingData: false })`, `truncate(size)`.
+- `open(name, size)` gets the file handle (`create: true` in the job's folder; the picked handle for psb), `createWritable({ keepExistingData: false })`, `truncate(size)`.
 - `writeAt` is `write({ type: 'write', position, data })`. `close` closes the stream (Chromium commits the swap here).
-- `abort` aborts every open stream (the swap file goes), then removes what the target created: the `<baseName>/` folder recursively for tiffSet, and for psb the file only if it held 0 bytes before `open`.
+- `abort` aborts every open stream (the swap file goes), then removes what the target created: the `<baseName>/` folder recursively for tiffSet, and for psb the picked file (Chromium truncated it at pick; `handle.remove?.()`).
 
-- [ ] Test `abort removes the tiffSet folder the target created`: after `open` of two files and a write, `abort` leaves the parent folder as it was.
-- [ ] Test `a taken folder name gets the next free suffix and abort removes only the new folder`: the fake parent holds `roman_x` and `roman_x (2)` (each with a file); `pick` creates `roman_x (3)` and `target.name` is `roman_x (3)`; after `open`, a write and `abort`, `roman_x` and `roman_x (2)` and their files are untouched and `roman_x (3)` is gone.
-- [ ] Test `abort keeps a PSB that held data before the job`: a fake file with 10 bytes, opened, written, aborted → still 10 bytes, same content.
-- [ ] Test `abort removes a PSB the picker created empty`.
-- [ ] Test `pick resolves null when the picker is dismissed` (the fake throws `AbortError`).
-- [ ] Verify. Commit.
+- [x] Test `abort removes the tiffSet folder the target created`: after `open` of two files and a write, `abort` leaves the parent folder as it was.
+- [x] Test `a taken folder name gets the next free suffix and abort removes only the new folder`: the fake parent holds `roman_x` and `roman_x (2)` (each with a file); `pick` creates `roman_x (3)` and `target.name` is `roman_x (3)`; after `open`, a write and `abort`, `roman_x` and `roman_x (2)` and their files are untouched and `roman_x (3)` is gone.
+- [x] Test `abort removes a PSB the picker created empty`.
+- [x] Test `pick resolves null when the picker is dismissed` (the fake throws `AbortError`).
+- [x] Verify. Commit.
 
 ### Task 12: The slice and the saga · review: yes
 
@@ -534,7 +533,7 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 
 - [ ] A 2 × 2 block (NGC 2862, F106/F129/F158, Spread hues) at L2 as a TIFF folder: the folder holds three filter TIFFs, the composite and the script. The sizes match the estimate to the byte.
 - [ ] The same as a Layered PSB.
-- [ ] Cancel at ~30% of each: no folder, no file left (and a pre-existing PSB picked as the target keeps its content).
+- [ ] Cancel at ~30% of each: no folder, no file left (a pre-existing PSB picked as the target is gone: Chromium truncated it at pick).
 - [ ] **Owner:** each TIFF and the PSB open in Photoshop with no missing-profile prompt, and Edit › Assign Profile shows sRGB.
 - [ ] **Owner:** run the script in Photoshop: the filter layers stack as Screen with clipped Multiply fills of their hues, and the hidden composite is on top. Open the PSB: the same stack, and the merged image is the composite.
 - [ ] **Owner:** the visible stack resembles the composite. Exact equality is not expected: Screen in gamma sRGB is not the explorer's combine.
@@ -568,4 +567,4 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 1. **`sceneDraws.record` needed the display through a closure** the draft told the builder to remember. Now `record(source, m, display)` takes it.
 2. **The tile edge had two homes** (`plan.bandRows` and `EXPORT_TILE_PX` for tile widths). Now one field, `plan.tilePx`.
 3. **The saga and the reader each derived the render window**, so what was fetched and what was drawn could drift. Now the saga computes `renderWindow` once and passes it as the frame's window (Task 12), and the reader only crops (Task 7).
-4. Kept, as essential: the area panel stays up while a job runs (`selectAreaPanelShown`), because a frozen job outlives its selection; and a PSB entry is removed on abort only when it was empty before, because the page cannot know whether the save picker created it.
+4. Kept, as essential: the area panel stays up while a job runs (`selectAreaPanelShown`), because a frozen job outlives its selection; and a PSB entry is always removed on abort, because Chromium truncates a picked file at pick (Task 11 review; the earlier "only when empty before" never fired).

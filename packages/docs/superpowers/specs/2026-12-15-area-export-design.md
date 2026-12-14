@@ -484,8 +484,9 @@ Per testing.md: hand-computed values, round trips and independent properties; no
   coverage property, the hand table and the owner's fixture are the three guards. Photoshop is the final check (DoD).
 - **Closing a multi-GB file.** Chromium writes to a swap file and moves it on `close()`, which can take a while for
   13 GB. Progress shows "Saving" until close resolves.
-- **A pre-existing PSB.** The save picker can point at an existing file. `abort()` leaves the original untouched (the
-  swap is discarded) and removes the entry only when it was empty before the job opened it.
+- **A pre-existing PSB.** The save picker can point at an existing file. The person confirms "Replace", and Chromium
+  truncates it to 0 bytes at pick, so `abort()` always removes the entry (`handle.remove`, Chromium-only; where it is
+  missing an empty file stays).
 
 ## Left to the builder
 
