@@ -56,6 +56,8 @@ function start() {
         setDisplay: vi.fn(),
         clear: vi.fn(),
         evict: vi.fn(),
+        setInspect: vi.fn(),
+        subscribe: vi.fn(() => () => {}),
     };
     const state = {
         selection: { current: { kind: 'skycells', names: [] } },

@@ -51,6 +51,8 @@ function start() {
         setScene: vi.fn(),
         setDisplay: vi.fn(),
         clear: vi.fn(),
+        setInspect: vi.fn(),
+        subscribe: vi.fn(() => () => {}),
     };
     const mix: MixLayer[] = [{ filter: 'F129' }, { filter: 'F158' }];
     const state: {

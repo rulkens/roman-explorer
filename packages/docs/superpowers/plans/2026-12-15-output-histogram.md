@@ -288,9 +288,9 @@ export type OverlayState = { scene: OverlayScene; display: MosaicDisplay | null;
 
 **Behaviour:** `setInspect` sets `state.inspect` and marks dirty, as `setOpacity` does for `state.opacity`. `subscribe` is the readback's. `startFrameLoop` gains the `readback` parameter; it creates the count (`createHistogramCount(device, histogramCountPipeline(device, layout), readback.bins)`), passes `state.inspect` to `packDisplay`, calls `readback.markDrawn()` after each frame's submit, and in `tick`, after `draw()` and once an output group exists, `readback.poll(performance.now(), (encoder) => count.encode(encoder, outputGroup, screen))` with the screen's display target size. Each fake gains `setInspect: vi.fn()` and `subscribe: vi.fn(() => () => {})`; the casts (`as unknown as MosaicOverlay`) hide a missing one from the typecheck, so the suite is the check.
 
-- [ ] No new test: wiring; `gpu-check` covers the counting and the readback, Task 8's browser check the live path.
-- [ ] `frameLoop.ts` is under 250 lines.
-- [ ] Verify (full vitest). Commit.
+- [x] No new test: wiring; `gpu-check` covers the counting and the readback, Task 8's browser check the live path.
+- [x] `frameLoop.ts` is under 250 lines.
+- [x] Verify (full vitest). Commit.
 
 ### Task 7: The store: state, reducers, selectors, sagas · review: yes
 

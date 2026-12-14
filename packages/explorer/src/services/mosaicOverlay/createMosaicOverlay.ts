@@ -2,8 +2,10 @@ import type { MosaicOverlay } from '../../@types/overlay/MosaicOverlay';
 import type { OverlayHost } from '../../@types/overlay/OverlayHost';
 import type { OverlayScene } from '../../@types/overlay/OverlayScene';
 import { initGpu } from '../gpu/initGpu';
+import { CLIP_INSPECT_OFF } from '../../utils/mosaic/histogram/histogram.constants';
 import type { OverlayState } from './@types/OverlayState';
 import { startFrameLoop } from './gpu/frameLoop';
+import { createHistogramReadback } from './gpu/histogramReadback';
 import { createSceneMeshes } from './gpu/sceneMeshes';
 import { createTextures } from './gpu/textures';
 import {
@@ -28,11 +30,13 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
         scene: OVERLAY_EMPTY_SCENE,
         display: null,
         opacity: OVERLAY_INITIAL_OPACITY,
+        inspect: CLIP_INSPECT_OFF,
         dirty: true,
     };
     const textures = createTextures(device);
     const meshes = createSceneMeshes(device);
-    const stop = startFrameLoop(gpu, host, state, textures, meshes);
+    const readback = createHistogramReadback(device);
+    const stop = startFrameLoop(gpu, host, state, textures, meshes, readback);
     const changed = () => {
         state.dirty = true;
     };
@@ -74,6 +78,11 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
             state.opacity = opacity;
             changed();
         },
+        setInspect(inspect) {
+            state.inspect = inspect;
+            changed();
+        },
+        subscribe: readback.subscribe,
         clear: () => setScene(OVERLAY_EMPTY_SCENE),
         lost,
     };
