@@ -1,5 +1,5 @@
-import type { BoundBlur } from '../@types/BoundBlur';
-import type { SizedTargets } from '../@types/SizedTargets';
+import type { BoundBlur } from '../../@types/BoundBlur';
+import type { SizedTargets } from '../../@types/SizedTargets';
 
 /**
  * The output pass's bind group. Binding order is a contract with `shaders/output/fragment.wesl`; every caller (the

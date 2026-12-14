@@ -1,4 +1,4 @@
-import { createAnchorPass } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/createAnchorPass';
+import { createAnchorPass } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createAnchorPass';
 import { encodeFrame } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFrame';
 import { createTextures } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/textures';
 import {

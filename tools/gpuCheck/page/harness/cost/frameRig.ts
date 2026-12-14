@@ -1,8 +1,8 @@
-import { createAnchorPass } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/createAnchorPass';
-import { createChromaPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/createChromaPasses';
+import { createAnchorPass } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createAnchorPass';
+import { createChromaPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createChromaPasses';
 import { encodeFrame } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFrame';
-import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
-import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
+import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
+import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/outputBindGroup';
 import { createTextures } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/textures';
 import { viewTargets } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/viewTargets';
 import {

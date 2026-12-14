@@ -1,8 +1,8 @@
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { OverlayView } from '../../../../../packages/explorer/src/@types/overlay/OverlayView';
-import { createChromaPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/createChromaPasses';
-import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
-import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
+import { createChromaPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createChromaPasses';
+import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
+import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/outputBindGroup';
 import {
     BLUR_SAMPLER,
     LOCAL_CONTRAST_TARGET,

@@ -1,5 +1,5 @@
 import type { FramePasses } from '../@types/FramePasses';
-import { encodeFullscreen } from './encodeFullscreen';
+import { encodeFullscreen } from './passes/encodeFullscreen';
 import {
     CHROMA_SNR_CAP,
     FULLSCREEN_VERTICES,

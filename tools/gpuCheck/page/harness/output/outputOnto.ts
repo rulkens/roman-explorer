@@ -1,5 +1,5 @@
-import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
-import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
+import { encodeOutput } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeOutput';
+import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/outputBindGroup';
 import {
     CHROMA_TARGET,
     BLUR_SAMPLER,
@@ -34,5 +34,5 @@ export function outputOnto(
             fill: blankBlur(device, CHROMA_TARGET.format),
         },
     );
-    encodeFullscreen(encoder, [{ pipeline: output, group, target }]);
+    encodeOutput(encoder, [], { pipeline: output, group, target });
 }

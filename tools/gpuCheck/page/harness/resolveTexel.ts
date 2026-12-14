@@ -7,7 +7,7 @@ import {
     SOFTNESS_TARGET,
     WEAKEST_SNR_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
+import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import type { CheckPipelines } from '../../@types/CheckPipelines';
 import type { ResolveCase } from '../../@types/ResolveCase';

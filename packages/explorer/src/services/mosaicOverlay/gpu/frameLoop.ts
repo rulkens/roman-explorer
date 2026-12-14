@@ -27,12 +27,12 @@ import { packView } from '../utils/packView';
 import { planDraws } from '../utils/planDraws';
 import { viewAnchor } from '../utils/viewAnchor';
 import { viewBasis } from '../utils/viewBasis';
-import { blurPasses } from './blurPasses';
-import { createAnchorPass } from './createAnchorPass';
-import { createChromaPasses } from './createChromaPasses';
+import { blurPasses } from './passes/blurPasses';
+import { createAnchorPass } from './passes/createAnchorPass';
+import { createChromaPasses } from './passes/createChromaPasses';
 import { encodeFrame } from './encodeFrame';
-import { outputBindGroup } from './outputBindGroup';
-import { encodeFullscreen } from './encodeFullscreen';
+import { outputBindGroup } from './passes/outputBindGroup';
+import { encodeOutput } from './passes/encodeOutput';
 import {
     accumulatePipeline,
     anchorPipeline,
@@ -217,12 +217,15 @@ export function startFrameLoop(
         );
         const target = context.getCurrentTexture();
         const final: FullscreenPass = { pipeline: output, group: outputGroup, target };
-        encodeFullscreen(encoder, [
-            ...(views.length > 1 ? blur : []),
-            ...(chroma.sigmaPx > 0 ? chromaBlur.passes : []),
-            ...fillBlur.passes,
+        encodeOutput(
+            encoder,
+            [
+                ...(views.length > 1 ? blur : []),
+                ...(chroma.sigmaPx > 0 ? chromaBlur.passes : []),
+                ...fillBlur.passes,
+            ],
             final,
-        ]);
+        );
         device.queue.submit([encoder.finish()]);
         state.dirty = false;
         drawn = signature;

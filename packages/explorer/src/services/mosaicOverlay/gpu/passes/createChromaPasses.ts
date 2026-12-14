@@ -1,8 +1,12 @@
-import type { ChromaFrame } from '../../../@types/overlay/frame/ChromaFrame';
-import type { FullscreenPass } from '../@types/FullscreenPass';
-import type { SizedTargets } from '../@types/SizedTargets';
-import { BLUR_FRAME_BYTES, CHROMA_COARSE_BYTES, CHROMA_TARGET } from '../mosaicOverlay.constants';
-import { packBlurFrame } from '../utils/packBlurFrame';
+import type { ChromaFrame } from '../../../../@types/overlay/frame/ChromaFrame';
+import type { FullscreenPass } from '../../@types/FullscreenPass';
+import type { SizedTargets } from '../../@types/SizedTargets';
+import {
+    BLUR_FRAME_BYTES,
+    CHROMA_COARSE_BYTES,
+    CHROMA_TARGET,
+} from '../../mosaicOverlay.constants';
+import { packBlurFrame } from '../../utils/packBlurFrame';
 import { fullscreenPass } from './fullscreenPass';
 
 /**

@@ -1,4 +1,4 @@
-import type { FullscreenPass } from '../@types/FullscreenPass';
+import type { FullscreenPass } from '../../@types/FullscreenPass';
 
 /** `pipeline` drawn into `target`, its bind group 0 (`label`) holding `resources` at bindings 0, 1, … in order. */
 export function fullscreenPass(

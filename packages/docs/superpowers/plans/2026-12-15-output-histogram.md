@@ -87,9 +87,9 @@ export function encodeOutput(
 ```
 `frameLoop` keeps choosing which blurs run (`frameLoop.ts:221-224`) and passes them in; `encodeOutput` replaces `frameLoop.ts:218-225`'s `encodeFullscreen` call. `outputOnto` calls `encodeOutput(encoder, [], pass)`.
 
-- [ ] No new test: moves and one extraction. The folder-size, filename and service-module convention tests are the check.
-- [ ] `npm run gpu-check` passes unchanged.
-- [ ] Verify. Commit.
+- [x] No new test: moves and one extraction. The folder-size, filename and service-module convention tests are the check.
+- [x] `npm run gpu-check` passes unchanged.
+- [x] Verify. Commit.
 
 ### Task 2: `components/viewTools/`
 

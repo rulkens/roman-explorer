@@ -1,5 +1,5 @@
-import type { FullscreenPass } from '../@types/FullscreenPass';
-import { LOCAL_CONTRAST_TARGET } from '../mosaicOverlay.constants';
+import type { FullscreenPass } from '../../@types/FullscreenPass';
+import { LOCAL_CONTRAST_TARGET } from '../../mosaicOverlay.constants';
 import { fullscreenPass } from './fullscreenPass';
 
 /**
