@@ -92,7 +92,7 @@ Status: **shape signed off by the owner, 2026-12-15** (via the coordinator, afte
 ### Reproducibility and staleness
 
 - `LEVEL_MANIFEST_VERSION` 7 → 8, and `LevelManifest.version` becomes `8`.
-- `LEVEL_BUILD_FIELDS` gains `gains: DETECTOR_GAINS.id`, so `LevelManifest` gains `gains: string`.
+- `LEVEL_BUILD_FIELDS` gains `gains: DETECTOR_GAINS.id`, so `LevelManifest` gains `gains: string`. Both it and `LEVEL_MANIFEST_VERSION` move to `devServer/levels/cache/levelBuild.constants.ts`: `utils/levels/levels.constants.ts` is imported by the explorer, which would otherwise bundle the table.
 - The store already treats a manifest that differs in any build field as absent (`levelStore.ts:54-57`). So a new table makes every set stale with no new code. A set records the table id. With its `visits` and the members in each visit's head, that reproduces the build.
 - The visit rule records nothing: gains apply to every set, whatever its rule.
 
@@ -153,7 +153,7 @@ The ideal shape: an input's gain comes from its member name, gains are one more 
  AsdfTree.ts:11-16   export type AsdfTree = { blocks; contextPlanes; shape; wcs };
 +                    inputs: string[];   // meta.resample.members; index = context id; [] unless context asked
  LevelManifest.ts:16 version: 7;   →   version: 8;  gains: string;
- levels.constants.ts:10  LEVEL_MANIFEST_VERSION = 7   →   8;  LEVEL_BUILD_FIELDS + gains: DETECTOR_GAINS.id
+ levels.constants.ts:10  LEVEL_MANIFEST_VERSION = 7   →   devServer/levels/cache/levelBuild.constants.ts: 8;  LEVEL_BUILD_FIELDS + gains: DETECTOR_GAINS.id
  stackVisits.ts:106  visits.length === 1 ? ['data'] : STACK_ARRAYS   →   visits.length === 1 ? SCIENCE_ARRAYS : STACK_ARRAYS
 ```
 

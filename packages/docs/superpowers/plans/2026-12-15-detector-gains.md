@@ -210,6 +210,7 @@ export function divideByGain(science: VisitScience, gains: readonly number[]): v
 export type DetectorGains = { id: string; gains: Record<string, number> };
 // detectorGains.json at this task: { "id": "none", "gains": {} }
 // levels.constants.ts: LEVEL_MANIFEST_VERSION = 8; LEVEL_BUILD_FIELDS gains 'gains' (= DETECTOR_GAINS.id)
+// (as built: both moved to src/devServer/levels/cache/levelBuild.constants.ts, so the explorer bundle stays free of the table)
 // LevelManifest: version: 8; gains: string;
 // stack.constants.ts: export const SCIENCE_ARRAYS: readonly VisitArray[] = ['data', 'context'];
 ```
