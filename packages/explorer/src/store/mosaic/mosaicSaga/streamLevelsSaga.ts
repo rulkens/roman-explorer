@@ -11,6 +11,7 @@ import type { LevelSource } from '../../../@types/levels/LevelSource';
 import type { KnownManifests } from '../../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../../@types/levels/ResidentChunks';
 import type { StreamRun } from '../../../@types/levels/StreamRun';
+import type { OkMosaicPlan } from '../../../@types/mosaic/OkMosaicPlan';
 import type { MosaicOverlay } from '../../../@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
 import { chunkId } from '../../../utils/levels/chunkId';
@@ -127,18 +128,19 @@ function* chunkArrivedSaga(
 /**
  * Streams one scene's float levels coarse to fine for every view a frame draws (`frameViews`: the screen's and
  * local contrast's base view): after every arrival, settled view and processing recipe change it recomputes what is wanted,
- * aborts what no longer is, and starts what fits the two lanes (`nextRequests`). A processing recipe edit that leaves the views
+ * aborts what no longer is, and starts what fits the lanes (`nextRequests`). A processing recipe edit that leaves the views
  * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
  * flight. A settled view also aborts what is in flight but no longer first in its lane. `resident` and `known`
  * are shared across runs; `showPlanSaga` has already pruned them to the scene.
- * Nothing finer than the plan's `finestLevel` is fetched.
+ * Nothing finer than the plan's `finestLevel` is fetched; its `toBuild` manifests have a lane of their own.
  */
 export function* streamLevelsSaga(
     initial: OverlayScene,
     resident: ResidentChunks,
     known: KnownManifests,
-    finestLevel: number,
+    { finestLevel, toBuild }: OkMosaicPlan,
 ) {
+    const building = new Set(toBuild);
     const source = yield* contextSaga('levelSource');
     const overlay = yield* contextSaga('mosaicOverlay');
     const { overlayHost } = yield* contextSaga('skyAdapter');
@@ -168,7 +170,7 @@ export function* streamLevelsSaga(
             const wants = levelWants(scene, view, chunks, run, resident.ids);
             // The first of each lane, as if nothing were in flight: a 202 poll for a coadd that panned
             // away gives its slot to a nearer one.
-            abortUnwanted(run, moved ? nextRequests(wants, new Map()) : wants);
+            abortUnwanted(run, moved ? nextRequests(wants, new Map(), building) : wants);
             moved = false;
             run.total = run.done + wants.length;
             if (report || complete !== (wants.length === 0))
@@ -176,7 +178,7 @@ export function* streamLevelsSaga(
             if (wants.length === 0 && !complete) yield put(mosaicReady());
             complete = wants.length === 0;
             report = false;
-            for (const request of nextRequests(wants, run.inFlight)) {
+            for (const request of nextRequests(wants, run.inFlight, building)) {
                 const abort = new AbortController();
                 run.inFlight.set(requestId(request), abort);
                 yield fork(fetchLevelSaga, source, request, finestLevel, abort.signal, results);

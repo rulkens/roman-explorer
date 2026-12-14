@@ -58,5 +58,5 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     const display: MosaicDisplay = yield select(selectMosaicDisplay, mix);
     yield call(overlay.setDisplay, display);
     if (!streams) yield put(mosaicReady());
-    else yield call(streamLevelsSaga, scene, resident, known, plan.finestLevel);
+    else yield call(streamLevelsSaga, scene, resident, known, plan);
 }

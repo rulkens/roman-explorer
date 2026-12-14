@@ -6,6 +6,7 @@ import { expect, test, vi } from 'vitest';
 import type { ResidentChunks } from '../../src/@types/levels/ResidentChunks';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
+import type { OkMosaicPlan } from '../../src/@types/mosaic/OkMosaicPlan';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import { mosaicProgress } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
@@ -63,6 +64,9 @@ const centred: OverlayView = {
     size: [1000, 500],
     dpr: 1,
 };
+
+// Nothing to build: every manifest takes the shared lane.
+const PLAN: OkMosaicPlan = { status: 'ok', finestLevel: 0, tiles: [], striped: [], toBuild: [] };
 
 const onFar: OverlayView = { ...centred, centre: [FAR_RA, 20] };
 
@@ -130,7 +134,7 @@ function start(
         scene,
         resident,
         { byFileSet: {} },
-        0,
+        PLAN,
     );
     const open = (kind: Call['kind']) =>
         calls.filter((c) => c.kind === kind && !c.settled && !c.signal.aborted);
