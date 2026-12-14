@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve, sep } from 'node:path';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
@@ -10,6 +10,7 @@ import { LEVEL_BUILD_FIELDS } from '../../utils/levels/levels.constants';
 import {
     CHUNK_EXTENSION,
     EDGES_FILE,
+    FILE_SET_PATTERN,
     LEVEL_DIR_PREFIX,
     MANIFEST_FILE,
     RETIRED_SUFFIX,
@@ -18,10 +19,10 @@ import {
 
 const gzipAsync = promisify(gzip);
 const removeTree = (path: string) => rm(path, { recursive: true, force: true });
-/** A rejection handler that swallows the fs errors with these codes and rethrows the rest. */
+/** A rejection handler that turns the fs errors with these codes into undefined and rethrows the rest. */
 const ignoring =
     (...codes: string[]) =>
-    (error: NodeJS.ErrnoException) => {
+    (error: NodeJS.ErrnoException): undefined => {
         if (!codes.includes(error.code ?? '')) throw error;
     };
 
@@ -53,14 +54,27 @@ export function createLevelStore(root: string): LevelStore {
         );
         return current ? manifest : null;
     }
+    async function hasLevel(fileSetName: string, level: number) {
+        if (!(await readManifest(fileSetName))) return false;
+        const levelDir = join(dirOf(fileSetName), `${LEVEL_DIR_PREFIX}${level}`);
+        return (await stat(levelDir).catch(ignoring('ENOENT')))?.isDirectory() ?? false;
+    }
     return {
         readManifest,
         readChunk: async (key) => readFile(chunkPath(dirOf(key.fileSetName), key)),
         readEdges: async (fileSetName) => readFile(join(dirOf(fileSetName), EDGES_FILE)),
+        hasLevel,
+        async coaddsWithLevel(level) {
+            const names = (await readdir(root).catch(ignoring('ENOENT'))) ?? [];
+            const sets = names.filter((name) => FILE_SET_PATTERN.test(name));
+            const held = await Promise.all(sets.map((name) => hasLevel(name, level)));
+            return new Set(sets.filter((_, i) => held[i]));
+        },
         /**
          * Every dev server shares the cache and dedupes builds only within itself, so the set is built in a
          * unique sibling folder and swapped in whole: a folder another server just finished is kept, never
-         * wiped, and an older format's folder goes in one piece. A crash leaves its temp folder behind.
+         * wiped, and an older format's folder, or a partial one this write goes finer than, goes in one piece.
+         * A crash leaves its temp folder behind.
          */
         async write(manifest, chunks, edges) {
             const { fileSetName } = manifest.coadd;
@@ -85,7 +99,8 @@ export function createLevelStore(root: string): LevelStore {
                 await writeFile(join(temp, EDGES_FILE), await gzipAsync(edgesBytes));
                 await writeFile(join(temp, MANIFEST_FILE), JSON.stringify(manifest));
 
-                if (await readManifest(fileSetName)) return;
+                const finest = Math.min(...chunks.map((chunk) => chunk.key.level));
+                if (await hasLevel(fileSetName, finest)) return;
                 await rename(dir, retired).catch(ignoring('ENOENT'));
                 // A rival swap landed between the check and here: its set stays, ours goes.
                 await rename(temp, dir).catch(ignoring('ENOTEMPTY', 'EEXIST'));

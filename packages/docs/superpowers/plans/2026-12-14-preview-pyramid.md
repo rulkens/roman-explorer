@@ -232,9 +232,9 @@ export type LevelStore = {
 
 **Behaviour:** the store doesn't guess wanted levels from a "kind" flag; it only answers whether a level exists. The write guard (`levelStore.ts:88`) keeps the folder already there only when it holds this write's finest chunk level. Without that change, a partial set would block every full build. So a full write replaces a partial set, while a preview write over a full set keeps the full one. The type's doc (`LevelStore.ts:6-14`) drops "a manifest means every chunk exists" and states the new guard.
 
-- [ ] Test `a full write replaces a partial set; a partial write keeps a full one`.
-- [ ] Test `coaddsWithLevel lists partial and full sets, not a temp folder nor a stale-version set`. This is what keeps a failed preview build striped (Review Focus 2).
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Test `a full write replaces a partial set; a partial write keeps a full one`.
+- [x] Test `coaddsWithLevel lists partial and full sets, not a temp folder nor a stale-version set`. This is what keeps a failed preview build striped (Review Focus 2).
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 8: `coadd.has_preview` · review: yes
 
