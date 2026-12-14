@@ -1,0 +1,84 @@
+{
+    "version": 2,
+    "id": "orion-approx",
+    "name": "Orion (approx.)",
+    "updatedAt": "2026-12-14T00:00:00.000Z",
+    "mix": [
+        {
+            "filter": "F062",
+            "color": [0.65, 0.35, 1]
+        },
+        {
+            "filter": "F106",
+            "color": [0.25, 0.55, 1]
+        },
+        {
+            "filter": "F158",
+            "color": [1, 0.38, 0.05]
+        },
+        {
+            "filter": "F213",
+            "color": [0.9, 0.08, 0.12]
+        }
+    ],
+    "steps": [
+        {
+            "kind": "background"
+        },
+        {
+            "kind": "normalise",
+            "low": 1,
+            "high": 99.5,
+            "perFilter": {
+                "F062": {
+                    "gain": 0.85
+                },
+                "F158": {
+                    "gain": 1.15
+                },
+                "F213": {
+                    "gain": 1.15
+                }
+            }
+        },
+        {
+            "kind": "stretch",
+            "curve": "asinh",
+            "black": 0,
+            "white": 20,
+            "softness": 0.1,
+            "soften": "fixed",
+            "noiseSigmas": 7
+        },
+        {
+            "kind": "colour",
+            "mode": "hues"
+        },
+        {
+            "kind": "combine",
+            "mode": "screen"
+        },
+        {
+            "kind": "localContrast",
+            "radius": 12,
+            "compress": 0.8,
+            "knee": 0.3,
+            "detail": 1.6
+        },
+        {
+            "kind": "tone",
+            "contrast": 1,
+            "curve": [0, 0.58, 0.75, 0.91, 1]
+        },
+        {
+            "kind": "saturation",
+            "saturation": 1.3,
+            "vibrance": 0
+        },
+        {
+            "kind": "display",
+            "gain": 1,
+            "opacity": 1
+        }
+    ]
+}
