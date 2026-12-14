@@ -1,0 +1,28 @@
+.root {
+    composes: root from '../../common/Panel/Panel.module.css';
+    /* Its column passes pointer events through to the sky; the panel takes them back. */
+    pointer-events: auto;
+}
+
+/* Black toggle at the start, white toggle at the end, the chart across both. */
+.body {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-4);
+    min-inline-size: 240px; /* geometry: the chart's narrowest width, so a lone panel is as wide as the chart reads */
+}
+
+.body > :last-child {
+    grid-column: 1 / -1;
+}
+
+.empty {
+    margin: 0;
+    display: grid;
+    place-items: center;
+    /* geometry: the chart's 256 × 64 viewBox, so empty and drawn are the same height */
+    aspect-ratio: 4;
+    color: var(--color-fg-dim);
+    font-size: var(--font-size-md);
+    text-align: center;
+}

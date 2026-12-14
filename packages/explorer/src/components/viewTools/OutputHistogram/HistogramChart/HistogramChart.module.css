@@ -1,0 +1,26 @@
+.root {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    /* The channels blend with each other, not with the panel behind. */
+    isolation: isolate;
+}
+
+/* Pure primaries at one intensity: where all three overlap, screen blending reads neutral grey. */
+.red,
+.green,
+.blue {
+    mix-blend-mode: screen;
+}
+
+.red {
+    fill: var(--color-histogram-red);
+}
+
+.green {
+    fill: var(--color-histogram-green);
+}
+
+.blue {
+    fill: var(--color-histogram-blue);
+}

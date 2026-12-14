@@ -1,5 +1,6 @@
 import FilterCountLegend from './components/viewTools/FilterCountLegend/FilterCountLegend';
 import AreaPanelContainer from './components/containers/AreaPanelContainer';
+import OutputHistogramContainer from './components/containers/OutputHistogramContainer';
 import DebugToolbarContainer from './components/containers/DebugToolbarContainer';
 import HoverCardContainer from './components/containers/HoverCardContainer';
 import SkycellsNoticeContainer from './components/containers/SkycellsNoticeContainer';
@@ -18,6 +19,7 @@ export function App() {
             <AreaPanelContainer />
             <SkycellsNoticeContainer />
             <div className={styles.bottomLeftColumn}>
+                <OutputHistogramContainer />
                 <DebugToolbarContainer />
                 <FilterCountLegend />
             </div>

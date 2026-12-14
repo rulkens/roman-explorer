@@ -398,14 +398,14 @@ export function clipShare(share: number): string;
 - Layout: a grid row, black toggle at the start, white toggle at the end, the chart below; the panel's root sets `pointer-events: auto` (its column is passive), as `DebugToolbar.module.css` does.
 - The container: `selectMosaicDrawing`, `selectOutputHistogram`, `selectClipInspect`; returns null unless drawing and the histogram is not null; `onToggleClip(side)` dispatches `clipInspectSet({ ...clipInspect, [side]: !clipInspect[side] })`; `onPreviewClip` dispatches `clipPreviewSet`. `App.tsx` puts it first in `bottomLeftColumn`.
 
-- [ ] Test `binHeights is the square root of each count over the tallest interior bin`: red level 10 = 100, green level 20 = 25, blue level 30 = 1 → 1, 0.5, 0.1.
-- [ ] Test `binHeights leaves the end bins out of the peak and caps them at full height`: red level 0 = 10000, red level 10 = 100, red level 255 = 400, green level 50 = 25 → red[0] 1, red[10] 1, red[255] 1, green[50] 0.5.
-- [ ] Test `binHeights scales by the tallest end bin when every pixel clips`: only red level 0 = 9 and green level 255 = 4 → red[0] 1, green[255] 0.6667 (1e-4); and an all-zero histogram → every height 0.
-- [ ] Test `clippedChannels reads level 0 for shadows and level 255 for highlights`: red level 0 = 2, green level 255 = 1, blue level 128 = 5 → shadows `{ red: true, green: false, blue: false }`, highlights `{ red: false, green: true, blue: false }`.
-- [ ] Test `clipShare reads none, a trace and one decimal`: 0 → "0 %", 0.0004 → "<0.1 %", 0.001 → "0.1 %" (the trace boundary is a classifier), 0.0123 → "1.2 %", 1 → "100.0 %" (each with U+00A0 before "%").
-- [ ] Browser check (headless GPU Chromium, renderer logged), screenshots at 1728 and 400 wide of every state in the brief, each looked at; the ui-ux.md "Before you commit" list worked through, one line per item. The live path: select an area with a preset, see the histogram move while panning and while dragging a look slider; pin blacks, see blue on the sky; hover whites, see red, leave, see it go; collapse with a pin on; clear the selection and see the panel go.
-- [ ] Remove one thing (ui-ux step 8) and say what.
-- [ ] Verify. Commit.
+- [x] Test `binHeights is the square root of each count over the tallest interior bin`: red level 10 = 100, green level 20 = 25, blue level 30 = 1 → 1, 0.5, 0.1.
+- [x] Test `binHeights leaves the end bins out of the peak and caps them at full height`: red level 0 = 10000, red level 10 = 100, red level 255 = 400, green level 50 = 25 → red[0] 1, red[10] 1, red[255] 1, green[50] 0.5.
+- [x] Test `binHeights scales by the tallest end bin when every pixel clips`: only red level 0 = 9 and green level 255 = 4 → red[0] 1, green[255] 0.6667 (1e-4); and an all-zero histogram → every height 0.
+- [x] Test `clippedChannels reads level 0 for shadows and level 255 for highlights`: red level 0 = 2, green level 255 = 1, blue level 128 = 5 → shadows `{ red: true, green: false, blue: false }`, highlights `{ red: false, green: true, blue: false }`.
+- [x] Test `clipShare reads none, a trace and one decimal`: 0 → "0 %", 0.0004 → "<0.1 %", 0.001 → "0.1 %" (the trace boundary is a classifier), 0.0123 → "1.2 %", 1 → "100.0 %" (each with U+00A0 before "%").
+- [x] Browser check (headless GPU Chromium, renderer logged), screenshots at 1728 and 400 wide of every state in the brief, each looked at; the ui-ux.md "Before you commit" list worked through, one line per item. The live path: select an area with a preset, see the histogram move while panning and while dragging a look slider; pin blacks, see blue on the sky; hover whites, see red, leave, see it go; collapse with a pin on; clear the selection and see the panel go.
+- [x] Remove one thing (ui-ux step 8) and say what.
+- [x] Verify. Commit.
 
 ---
 
