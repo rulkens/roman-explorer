@@ -12,11 +12,11 @@
 
 ## Global constraints
 
-- **Starts after the WESL migration lands** (coordinator, 2026-12-15). Shader paths here (`shaders/output/fragment.wesl`, `shaders/output/io.wesl`, `shaders/lib/…`, the constants parity test) are written against that layout; **the exact folder, module and test names follow the WESL migration plan**, and where it names them differently its names win. Rules that hold either way: no TS string injection into shaders (every shared constant is hand-mirrored and gets a parity row), and no declared WGSL name of 2 characters or fewer. `file:line` citations are as of `9e6fbc5`; after the migration, find them by symbol.
+- **Shaders are WESL** (landed in `9aa0bb5`). Any task that edits a `.wesl` file **invokes the `wesl-shaders` skill first** (`.claude/skills/wesl-shaders/SKILL.md`). Its rules that bite here: imports at the top of the file, prefix `package::`, the last path segment names a symbol; `lib/` and `output/clip.wesl` hold plain functions with no bindings (an atomic buffer cannot be passed to a function, so the `atomicAdd`s stay in `output/fragment.wesl`); no declared name of 2 characters or fewer (`tests/conventions/weslNames.test.ts`); no TS value injected into a shader: every TS-owned constant is mirrored under its TS name in `lib/constants.wesl` with a row in `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`, and shader-only constants stay beside their code; **every GPU resource gets a `label:`** in kebab-case `<pass>-<role>` (`output-histogram-bins`; tools prefix `gpucheck-`). A clean `tsc` proves nothing for a shader: the link fails only at module creation, so `gpu-check` is the gate. `file:line` citations are as of `9aa0bb5`.
 - `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Every new exported type gets its multi-line doc comment ([`comments.md`](../conventions/comments.md)). Store layout per `.claude/rules/store-layout.md`.
 - **Folder cap 12.** Full today, add nothing to them: `src/@types/`, `src/utils/`, `@types/store/`, `@types/mosaic/`, `utils/display/`, `tests/sagas/`, `tools/gpuCheck/page/checks/frame/`. After this plan these sit at exactly 12: `components/containers/`, `@types/overlay/`, `tools/gpuCheck/@types/`. `services/mosaicOverlay/@types/` holds 11 and gains nothing (the readback's type is `ReturnType<typeof createHistogramReadback>`, as `createTextures`' is).
-- **`frameLoop.ts` stays under 250 lines.** Task 1 takes its tail into `encodeOutput`; Task 6 adds only call sites.
-- **Byte layouts live in one place:** the layout table (`overlayShaders.constants.ts`'s header today; wherever the WESL migration moves it). Task 5 adds row 34 and binding 10 there in the same commit, and `packDisplay.test.ts` pins the word the shader reads.
+- **`frameLoop.ts` (238 lines) stays under 250.** Task 1 takes its tail into `encodeOutput`; Task 6 adds only call sites.
+- **Byte layouts live in one place:** the `Display` row's table in `shaders/lib/display.wesl`'s header; the output pass's binding numbers in `shaders/output/fragment.wesl` (its header names `outputBindGroup` as the other side). Task 5 adds row 34 and binding 10 there in the same commit, and `packDisplay.test.ts` pins the word the shader reads.
 - Tests per [`testing.md`](../conventions/testing.md): hand-computed expectations, no restated constants, no mirrors. Explorer tests in `packages/explorer/tests/<area>/`; run one file with `npx vitest run <path>`. No DOM test environment: components are checked in the browser.
 - **GPU proof.** `npm run gpu-check -- --url http://[::1]:<port>` is the shaders' test (`tools/gpuCheck/README.md`); a new case goes into the README's table in the same commit. It needs the dev server and a GPU. Leave the dev server running. Browser checks run headless with GPU Chromium and log the renderer.
 - Read [`ui-ux.md`](../conventions/ui-ux.md) before Task 8, and load the `create-component` skill before touching any `components/` file (Tasks 2 and 8).
@@ -47,13 +47,14 @@ packages/explorer/src/
   services/mosaicOverlay/gpu/{frameLoop,encodeFrame,pipelines}.ts       (modify: imports; frameLoop Tasks 1, 6)
   services/mosaicOverlay/gpu/histogramReadback.ts                       (new)
   services/mosaicOverlay/utils/{packDisplay.ts (modify), outputHistogramOf.ts (new)}
-  services/mosaicOverlay/shaders/output/{io,fragment}.wesl, shaders/lib/<Display's module>  (modify; names per the WESL plan)
+  services/mosaicOverlay/shaders/output/fragment.wesl, lib/display.wesl, lib/constants.wesl (modify)
+  services/mosaicOverlay/shaders/output/clip.wesl                       (new: plain functions)
 packages/explorer/tests/
   overlay/{packDisplay (modify), outputHistogramOf (new)}.test.ts
   mosaic/histogram/{binHeights,clipShare,clippedChannels}.test.ts       (new)
   store/{mosaicSlice (modify), followHistogramSaga (new), followClipInspectSaga (new)}.test.ts
   sagas/mosaicSaga.test.ts, mosaic/{manifestsAcrossScenes,residentAcrossScenes}.test.ts (modify: overlay fakes)
-  <the WESL constants parity test>                                      (modify: four rows)
+  services/mosaicOverlay/shaderConstants.parity.test.ts                 (modify: eight rows)
 tools/gpuCheck/
   page/harness/output/{outputOnto,chromaOutput}.ts, page/harness/cost/frameRig.ts, page/checks/frame/contrastCheck.ts, page/harness/{groupOnce,resolveTexel,accumulateOnce}.ts (modify)
   page/checks/output/histogramCheck.ts, histogramCheck.constants.ts     (new)
@@ -84,7 +85,7 @@ export function encodeOutput(
     output: FullscreenPass,
 ): void;
 ```
-`frameLoop` keeps choosing which blurs run (`frameLoop.ts:213-216`) and passes them in; `encodeOutput` replaces `frameLoop.ts:211-218`'s `encodeFullscreen` call. `outputOnto` calls `encodeOutput(encoder, [], pass)`.
+`frameLoop` keeps choosing which blurs run (`frameLoop.ts:221-224`) and passes them in; `encodeOutput` replaces `frameLoop.ts:218-225`'s `encodeFullscreen` call. `outputOnto` calls `encodeOutput(encoder, [], pass)`.
 
 - [ ] No new test: moves and one extraction. The folder-size, filename and service-module convention tests are the check.
 - [ ] `npm run gpu-check` passes unchanged.
@@ -156,6 +157,8 @@ export type HistogramGeometry = { readonly width: number; readonly height: numbe
 
 **Files:** create `services/mosaicOverlay/gpu/histogramReadback.ts`, `services/mosaicOverlay/utils/outputHistogramOf.ts`, `tests/overlay/outputHistogramOf.test.ts`.
 
+**Labels:** `output-histogram-bins`, `output-histogram-staging`, `output-histogram-copy` (the copy's encoder).
+
 **Contract:**
 ```ts
 /**
@@ -193,11 +196,11 @@ export function outputHistogramOf(words: readonly number[]): OutputHistogram;
 
 ### Task 5: The output fragment counts and tints · review: yes
 
-**Files:** `services/mosaicOverlay/shaders/output/io.wesl` (binding 10), `shaders/output/fragment.wesl` (count, tint), the `Display` struct's module in `shaders/lib/` (`clipInspect`), the byte-layout table, `services/mosaicOverlay/utils/packDisplay.ts`, `gpu/passes/outputBindGroup.ts`, `gpu/passes/encodeOutput.ts`, `gpu/frameLoop.ts` (a `readback` parameter, passed to `outputBindGroup` and `encodeOutput`; `packDisplay`'s new argument is `CLIP_INSPECT_OFF` until Task 6), `services/mosaicOverlay/createMosaicOverlay.ts` (creates the readback and passes it to `startFrameLoop`), `tests/overlay/packDisplay.test.ts`, the WESL constants parity test, `tools/gpuCheck/page/harness/output/{outputOnto,chromaOutput}.ts`, `page/harness/cost/frameRig.ts`, every `packDisplay` caller in `tools/gpuCheck/` (`contrastCheck`, `accumulateOnce`, `groupOnce`, `resolveTexel`, `chromaOutput`, `frameRig`), create `tools/gpuCheck/page/checks/output/{histogramCheck,histogramCheck.constants}.ts` and `tools/gpuCheck/@types/HistogramCase.ts`, modify `tools/gpuCheck/gpuCheck.constants.ts` (`PAGE_CHECKS`) and `README.md`. Nothing polls until Task 6.
+**Files:** `services/mosaicOverlay/shaders/output/fragment.wesl` (binding 10, the count, the tint call), create `shaders/output/clip.wesl` (plain functions: `clipLevels`, `clipTint`), `shaders/lib/display.wesl` (`clipInspect` and its layout row), `shaders/lib/constants.wesl` (the mirrors), `gpu/pipelines.ts` (only if the output pipeline's layout must name the storage binding; it is `'auto'` today), `services/mosaicOverlay/utils/packDisplay.ts`, `gpu/passes/outputBindGroup.ts`, `gpu/passes/encodeOutput.ts`, `gpu/frameLoop.ts` (a `readback` parameter, passed to `outputBindGroup` and `encodeOutput`; `packDisplay`'s new argument is `CLIP_INSPECT_OFF` until Task 6), `services/mosaicOverlay/createMosaicOverlay.ts` (creates the readback and passes it to `startFrameLoop`), `tests/overlay/packDisplay.test.ts`, `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`, `tools/gpuCheck/page/harness/output/{outputOnto,chromaOutput}.ts`, `page/harness/cost/frameRig.ts`, every `packDisplay` caller in `tools/gpuCheck/` (`contrastCheck`, `accumulateOnce`, `groupOnce`, `resolveTexel`, `chromaOutput`, `frameRig`), create `tools/gpuCheck/page/checks/output/{histogramCheck,histogramCheck.constants}.ts` and `tools/gpuCheck/@types/HistogramCase.ts`, modify `tools/gpuCheck/gpuCheck.constants.ts` (`PAGE_CHECKS`) and `README.md`. Nothing polls until Task 6.
 
 **Contract:**
 ```ts
-export function packDisplay(display: MosaicDisplay, inspect: ClipInspect, draws: OverlayDraw[]): PackedDisplay;
+export function packDisplay(display: MosaicDisplay, opacity: number, inspect: ClipInspect, draws: OverlayDraw[]): PackedDisplay;
 export function outputBindGroup(
     device: GPUDevice,
     output: GPURenderPipeline,
@@ -226,14 +229,14 @@ export function outputOnto(…as today…): ReturnType<typeof createHistogramRea
 | **34** | **136** | **clipInspect u32: `shadows` bit 1, `highlights` bit 2 (0 off, 1, 2, 3 both)** |
 | 35 | 140 | padding |
 
-**Output fragment, in order** (`output/fragment.wesl`; names of 3+ characters):
+**Output fragment, in order** (`output/fragment.wesl`, the bins declared there as `@group(0) @binding(10) var<storage, read_write> histogram: array<atomic<u32>, HISTOGRAM_WORDS>`; `clipLevels(colour) -> vec3u` and `clipTint(colour, levels, inspect) -> vec3f` in `output/clip.wesl`):
 1. The coverage early-return, unchanged: nothing below runs for a pixel without data.
 2. The colour as today, to the encoded `out`, before the opacity premultiply.
 3. Count: `levels = vec3u(round(clamp(out, 0, 1) × 255))`; `atomicAdd` 1 at `levels.r`, `256 + levels.g`, `512 + levels.b`; `atomicAdd` 1 at word 768 when any level is 0, at word 769 when any is 255.
 4. Tint: with bit 1 of `display.clipInspect` and any level 0, `out` becomes the shadow tint; then, with bit 2 and any level 255, the highlight tint (a pixel clipped at both ends takes the highlight tint).
 5. The premultiply, unchanged.
 
-**Mirrored constants** (WESL, each a row in the parity test against its TS home): the level count (`HISTOGRAM_LEVELS`), the bins length and clip words (`HISTOGRAM_WORDS`, `HISTOGRAM_CLIP_WORDS`), the inspect bits (`CLIP_INSPECT_BITS`), the tints (`CLIP_TINTS`).
+**Mirrored constants:** `lib/constants.wesl` gains the TS mirrors, each a row in `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`: `HISTOGRAM_LEVELS = 256u`, `HISTOGRAM_WORDS = 770u`, `HISTOGRAM_SHADOWS_WORD = 768u` and `HISTOGRAM_HIGHLIGHTS_WORD = 769u` (from `HISTOGRAM_CLIP_WORDS`), `CLIP_INSPECT_SHADOWS = 1u` and `CLIP_INSPECT_HIGHLIGHTS = 2u` (from `CLIP_INSPECT_BITS`), `CLIP_TINT_SHADOWS = vec3f(0.0, 0.0, 1.0)` and `CLIP_TINT_HIGHLIGHTS = vec3f(1.0, 0.0, 0.0)` (from `CLIP_TINTS`). Shader-only values (the 255 scale) stay beside their code.
 
 **gpu-check cases** (`checks/output/histogramCheck.ts`, through `outputOnto`, onto an `rgba8unorm` target, finish at the identity, opacity 1, read back with `page/harness/readTexture.ts`). The display target is 8 × 8 in four 4 × 4 quadrants: black, white, a colour with exactly one channel at 0, and one at coverage alpha 0. Pick the colour so every channel's level lies at least 0.1 of a level from a rounding tie (the identity finish moves values by about 1e-4), and work its levels out by hand into `histogramCheck.constants.ts`.
 
@@ -246,7 +249,7 @@ export function outputOnto(…as today…): ReturnType<typeof createHistogramRea
 | `clip-tint-both-highlights-win` | `clipInspect` 3 over a 1 × 1 target of display-linear (1, 0, 0): it reads (255, 0, 0) |
 
 - [ ] Test `packDisplay writes the clip inspect code at word 34 and keeps the row at 144 B`: `{ shadows: true, highlights: false }` → word 34 = 1; `{ false, true }` → 2; both → 3; `CLIP_INSPECT_OFF` → 0; `display.byteLength` 144 in each.
-- [ ] Parity rows for the four constants above pass.
+- [ ] The eight parity rows pass, and `weslNames` and `shaderFolderShape` pass.
 - [ ] `npm run gpu-check`: the five new cases pass and every existing case passes unchanged (they now bind and clear the bins).
 - [ ] `frame-cost` on `main` and on this commit, same machine: record both medians (fov 0.5° and 0.05°) in the task report and later the PR. Over +1 ms at fov 0.5° → stop and report to the coordinator with the numbers (owner ruling 5; the count-word fallback in spec Risks is a contract change).
 - [ ] Verify. Commit.
@@ -265,10 +268,10 @@ export type MosaicOverlay = {
     subscribe(listener: (histogram: OutputHistogram) => void): () => void;
 };
 /** … `inspect` is the clip overlay `setInspect` last set (CLIP_INSPECT_OFF at first). */
-export type OverlayState = { scene: OverlayScene; display: MosaicDisplay | null; inspect: ClipInspect; dirty: boolean };
+export type OverlayState = { scene: OverlayScene; display: MosaicDisplay | null; opacity: number; inspect: ClipInspect; dirty: boolean };
 ```
 
-**Behaviour:** `setInspect` sets `state.inspect` and marks dirty. `subscribe` is the readback's. The frame loop passes `state.inspect` to `packDisplay` and calls `readback.poll(performance.now())` in `tick` after `draw()`. Each fake gains `setInspect: vi.fn()` and `subscribe: vi.fn(() => () => {})`; the casts (`as unknown as MosaicOverlay`) hide a missing one from the typecheck, so the suite is the check.
+**Behaviour:** `setInspect` sets `state.inspect` and marks dirty, as `setOpacity` does for `state.opacity`. `subscribe` is the readback's. The frame loop passes `state.inspect` to `packDisplay` and calls `readback.poll(performance.now())` in `tick` after `draw()`. Each fake gains `setInspect: vi.fn()` and `subscribe: vi.fn(() => () => {})`; the casts (`as unknown as MosaicOverlay`) hide a missing one from the typecheck, so the suite is the check.
 
 - [ ] No new test: wiring; `gpu-check` covers the counting and the readback, Task 8's browser check the live path.
 - [ ] `frameLoop.ts` is under 250 lines.

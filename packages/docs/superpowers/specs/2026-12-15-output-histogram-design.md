@@ -1,7 +1,7 @@
 # Output histogram: design
 
 Status: **ruled, 2026-12-15** (feat/output-histogram). The owner's rulings on the draft are folded in (the last **owner** line under Rulings). Execution waits until the WESL migration lands on `main`.
-- **Branch:** `feat/output-histogram`, off `main` at `9e6fbc5`. It is built **after the WESL migration lands** (coordinator, 2026-12-15): shader paths below are written against that layout (`output/fragment.wesl`, `output/io.wesl`, shared code in `shaders/lib/`, constants hand-mirrored and pinned by a parity test). The exact folder and module names follow the WESL migration plan; where it names them differently, its names win.
+- **Branch:** `feat/output-histogram`, rebased onto `main` at `9aa0bb5` (the WESL migration, PR #24). Shader paths are that layout's, under `services/mosaicOverlay/shaders/`: `output/fragment.wesl` (the output pass's bindings and entry), `output/clip.wesl` (new, plain functions), `lib/display.wesl` (the `Display` struct and its byte-layout table), `lib/constants.wesl` (TS mirrors only), pinned by `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`. The `wesl-shaders` skill holds the rules.
 - **Packaging:** one PR. The two prep commits come first, then the feature.
 - **Plan:** `packages/docs/superpowers/plans/2026-12-15-output-histogram.md`.
 - **Simplicity pass (2026-12-15):** entanglement-radar run over this spec and the plan; results at the end ("Radar").
@@ -44,7 +44,7 @@ Owner rulings are marked **owner**. The author's choices are marked *call* and c
 - **owner (contracts, signed off):** `MosaicOverlay` gains `setInspect` and `subscribe`; `Display` row 34 (tail padding) becomes `clipInspect` (0 off, 1 shadows, 2 highlights, 3 both), packed by `packDisplay` from a second input beside `MosaicDisplay`; the overlay is view Intent in `store/mosaic` (`clipInspectSet`); `output` counts with `atomicAdd` into 3 × 256 u32 bins after the coverage early-return; readback through one staging buffer, about 4 Hz, only after a drawn frame; `followHistogramSaga` puts `histogramMeasured`; an SVG component in the FilterChart style; R, G, B and clip tokens in `tokens.css` (see C9 for the clip tokens); the canvas config stays as it is.
 - **owner (ground, signed off):** prep 1 groups the pass builders in `services/mosaicOverlay/gpu/` into a subfolder and extracts the output pass from `frameLoop.ts` into `encodeOutput`; prep 2 adds a group folder in `components/` for the bottom-left view tools. Prep commits first, same PR.
 - **owner (rulings on the draft, 2026-12-15):** (1) `CLIP_TINTS` is one TS constant, mirrored into WESL as a const with a parity row; `tokens.css` gets R, G and B only (C9). (2) The clip % counts pixels with any channel clipped, with the two extra counters; the triangle's tint comes from the per-channel end bins (C4). (3) `clipPreviewSet` is accepted; the shader reads one derived value, a selector's `preview ?? inspect`, so neither field mirrors the other (C7). (4) `channelClip` is dropped: per-channel clip is derived from each channel's level 0 and level 255 bins; only the two any-channel counters are new data. (5) A `frame-cost` above +1 ms stops the counting task and reports to the coordinator.
-- **coordinator (2026-12-15):** the WESL migration lands first. The counting and the clip tint go in the output pass's `fragment.wesl`; any shared constant is hand-mirrored with a parity row, never injected from TS; no declared WGSL name of 2 characters or fewer.
+- **coordinator (2026-12-15):** the WESL migration lands first (landed: `9aa0bb5`). The counting and the clip tint go in the output pass's `fragment.wesl`; any shared constant is hand-mirrored with a parity row, never injected from TS; no declared WGSL name of 2 characters or fewer.
 
 ## Calls made
 
@@ -106,9 +106,9 @@ Every counted pixel adds 1 to one bin of each channel, so the total is the sum o
 
 WGSL `round` breaks ties to even; the GPU's float to unorm conversion rounds to nearest. They can only disagree on a value exactly half way between two levels, which the checks avoid. Helper invocations perform no atomics, and the fullscreen triangle covers each pixel once, so every pixel counts exactly once.
 
-**`Display` row** (144 B, unchanged size): word 34 (byte 136, tail padding today) becomes `clipInspect: u32`, `shadows | highlights << 1`. `packDisplay(display, inspect, draws)` writes it; `MosaicDisplay` does not carry it. The byte-layout table (in `overlayShaders.constants.ts` today; where the WESL migration puts it after) gains the row.
+**`Display` row** (144 B, unchanged size): word 34 (byte 136, tail padding today) becomes `clipInspect: u32`, `shadows | highlights << 1`. `packDisplay(display, opacity, inspect, draws)` writes it beside the viewer's opacity (which PR #23 already moved out of the recipe row's inputs); `MosaicDisplay` does not carry it. The byte-layout table in `lib/display.wesl`'s header gains the row, and the struct gains `clipInspect: u32`.
 
-**Mirrored constants** (each a parity row against its TS home): the level count 256 and the bins layout derived from it (3 × 256 + 2 words, the clip counters at 3 × 256 and 3 × 256 + 1), the inspect bits (1, 2) and the two tints.
+**Mirrored constants** (the level count 256 and the bins layout derived from it: 3 × 256 + 2 words, the clip counters at 3 × 256 and 3 × 256 + 1; the inspect bits 1 and 2; the two tints): `lib/constants.wesl` gains the TS mirrors, each a row in `tests/services/mosaicOverlay/shaderConstants.parity.test.ts`: `HISTOGRAM_LEVELS = 256u`, `HISTOGRAM_WORDS = 770u`, `HISTOGRAM_SHADOWS_WORD = 768u` and `HISTOGRAM_HIGHLIGHTS_WORD = 769u` (from `HISTOGRAM_CLIP_WORDS`), `CLIP_INSPECT_SHADOWS = 1u` and `CLIP_INSPECT_HIGHLIGHTS = 2u` (from `CLIP_INSPECT_BITS`), `CLIP_TINT_SHADOWS = vec3f(0.0, 0.0, 1.0)` and `CLIP_TINT_HIGHLIGHTS = vec3f(1.0, 0.0, 0.0)` (from `CLIP_TINTS`). Shader-only values (the 255 scale) stay beside their code.
 
 **Clip tints:** shadows (0, 0, 1), highlights (1, 0, 0), as sRGB output values: Lightroom's blue and red, fully saturated so they never pass for image colour at a glance.
 
@@ -260,11 +260,10 @@ The `frame-cost` check runs on `main` and on the branch at its existing views; t
 
 - **Atomic contention costs more than the budget** on a dark, flat sky. If `frame-cost` shows over +1 ms, count only on frames whose histogram will be read: a count word in the display row's last pad slot (byte 140), written by the frame loop from the readback's `due`. That is a change of contract, so it comes back to the owner with the numbers rather than being built ahead.
 - **Blue on the dark panel** is under 3 : 1 as a pure primary (WCAG 1.4.11). The composite area carries the reading and the triangles carry the warning; if the owner wants it lifted, the channel tokens stop summing to a neutral grey.
-- **The WESL migration renames paths** this spec cites. Its names win; the contracts (bindings, words, row 34) do not change with it.
 
 ## Ground preparation
 
-**Method:** refactor-ground, signed off by the owner before this spec. The WESL migration (a separate plan, landing first) is ground too, but it is not this feature's prep.
+**Method:** refactor-ground, signed off by the owner before this spec. The WESL migration (its own plan, landed in `9aa0bb5`) was ground too, but not this feature's prep.
 
 **Data delta.**
 
@@ -274,7 +273,7 @@ The `frame-cost` check runs on `main` and on the branch at its existing views; t
 | `Display` row | word 34 (byte 136) tail padding → `clipInspect: u32`; size stays 144 B | growth |
 | Output pass bindings | `+ binding 10`, the bins (read_write storage) | growth |
 | `outputBindGroup` | `+ bins: GPUBuffer` | growth |
-| `packDisplay` | `(display, draws)` → `(display, inspect, draws)` | changed |
+| `packDisplay` | `(display, opacity, draws)` → `(display, opacity, inspect, draws)` | changed |
 | `OverlayState` | `+ inspect` | growth |
 | `MosaicState` | `+ histogram`, `+ clipInspect`, `+ clipPreview` | growth |
 | New types | `RgbChannel`, `ClipSide`, `ClipInspect`, `OutputHistogram`, `HistogramGeometry` | growth |
@@ -285,7 +284,7 @@ The `frame-cost` check runs on `main` and on the branch at its existing views; t
 | Touchpoint | Verdict |
 | --- | --- |
 | `services/mosaicOverlay/gpu/` | **blocker today:** 12 entries, the cap; the readback is a 13th → **prep 1** |
-| `frameLoop.ts` | **blocker today:** 231 of 250 lines; the readback, the bins and the inspect add about 6 → **prep 1** (`encodeOutput` takes the tail; it is also where the clear goes, so gpu-check's harness and the loop share it) |
+| `frameLoop.ts` | **blocker today:** 238 of 250 lines; the readback, the bins and the inspect add about 6 → **prep 1** (`encodeOutput` takes the tail; it is also where the clear goes, so gpu-check's harness and the loop share it) |
 | `components/` | **blocker today:** 12 entries; the histogram is a 13th → **prep 2** |
 | output fragment | growth: two steps after the colour, before the premultiply |
 | `packDisplay`, `Display` | growth into padding; no layout move |
