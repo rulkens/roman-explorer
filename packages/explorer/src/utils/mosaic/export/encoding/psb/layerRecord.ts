@@ -1,0 +1,48 @@
+import type { PsbLayer } from '../../../../../@types/mosaic/export/encoding/PsbLayer';
+import { bigEndianWriter } from './bigEndianWriter';
+import { channelBytes } from './channelBytes';
+import {
+    PSB_BLOCK_ALIGN,
+    PSB_BLOCK_SIGNATURE,
+    PSB_NAME_ALIGN,
+    PSB_OPACITY,
+    PSB_UNICODE_NAME_KEY,
+} from './psb.constants';
+
+/**
+ * One layer record, big-endian, PSB widths: each channel's data length is u64; the extra-data length and
+ * the tagged blocks inside it stay u32. Mask and blending ranges are empty (length 0).
+ */
+export function layerRecord({
+    rect,
+    channels,
+    blend,
+    clipping,
+    flags,
+    name,
+    extra,
+}: PsbLayer): Uint8Array {
+    const blocks = { [PSB_UNICODE_NAME_KEY]: bigEndianWriter().unicode(name).bytes(), ...extra };
+    // The name starts 8 bytes in (after the two empty lengths), so padding the whole aligns the name.
+    const extraData = bigEndianWriter()
+        .u32(0)
+        .u32(0)
+        .u8(name.length)
+        .ascii(name)
+        .pad(PSB_NAME_ALIGN);
+    for (const [key, data] of Object.entries(blocks))
+        extraData.ascii(PSB_BLOCK_SIGNATURE).ascii(key).block(4, PSB_BLOCK_ALIGN, data);
+    const w = bigEndianWriter();
+    rect.forEach((edge) => w.i32(edge));
+    w.u16(channels.length);
+    channels.forEach((id) => w.i16(id).u64(channelBytes(rect)));
+    return w
+        .ascii(PSB_BLOCK_SIGNATURE)
+        .ascii(blend)
+        .u8(PSB_OPACITY)
+        .u8(clipping)
+        .u8(flags)
+        .u8(0)
+        .block(4, 1, extraData.bytes())
+        .bytes();
+}

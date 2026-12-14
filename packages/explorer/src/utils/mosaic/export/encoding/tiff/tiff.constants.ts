@@ -46,8 +46,6 @@ export const TIFF_RESOLUTION_UNIT_INCH = 2;
 export const TIFF_EXTENSION = '.tif';
 export const TIFF_SCRIPT_EXTENSION = '.jsx';
 
-/** Hue channels go to the script as 0–255, as Photoshop's colour picker reads them. */
-export const SCRIPT_HUE_SCALE = 255;
 /** The template's placeholders (photoshopScript.jsx), each replaced by a JSON literal. */
 export const SCRIPT_COMPOSITE_TOKEN = '__COMPOSITE_FILE__';
 export const SCRIPT_LAYERS_TOKEN = '__LAYERS__';

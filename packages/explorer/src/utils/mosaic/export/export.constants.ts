@@ -10,6 +10,9 @@ export const EXPORT_MAX_EDGE_PX = 32768;
 /** Channels a stage writes: a filter is greyscale, the composite is RGB. */
 export const STAGE_CHANNELS: Record<RenderStage['kind'], 1 | 3> = { filter: 1, composite: 3 };
 
+/** Photoshop reads a colour's channels as 0–255: the script's hues and a PSB fill's `SoCo` doubles. */
+export const PHOTOSHOP_RGB_SCALE = 255;
+
 /** A stage's name in what an export writes (a TIFF's file name, a PSB's layer name): its filter id, or `composite`. */
 export const STAGE_NAME: StageRow<string> = {
     filter: ({ filter }) => filter,
