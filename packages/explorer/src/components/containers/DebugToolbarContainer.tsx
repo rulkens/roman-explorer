@@ -1,19 +1,24 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { debugToggled } from '../../store/debug/actions';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
-import { layerToggled } from '../../store/layers/actions';
+import { layerToggled, mosaicOpacityChanged } from '../../store/layers/actions';
 import { LAYERS } from '../../store/layers/layers.constants';
 import { isTyping } from '../../utils/dom/isTyping';
 import DebugToolbar from '../DebugToolbar/DebugToolbar';
 import { DEBUG_KEYS } from '../DebugToolbar/DebugToolbar.constants';
 import { selectDebugOpen } from '../../store/debug/selectors';
-import { selectLayers } from '../../store/layers/selectors';
+import { selectLayersVisible, selectMosaicOpacity } from '../../store/layers/selectors';
 
 function DebugToolbarContainer(): ReactNode {
     const dispatch = useAppDispatch();
     const open = useAppSelector(selectDebugOpen);
-    const layers = useAppSelector(selectLayers);
+    const layers = useAppSelector(selectLayersVisible);
+    const mosaicOpacity = useAppSelector(selectMosaicOpacity);
+    const onMosaicOpacity = useCallback(
+        (opacity: number) => dispatch(mosaicOpacityChanged(opacity)),
+        [dispatch],
+    );
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {
@@ -37,6 +42,8 @@ function DebugToolbarContainer(): ReactNode {
         <DebugToolbar
             layers={LAYERS.map(({ id, label }) => ({ id, label, visible: layers[id] }))}
             onToggleLayer={(id) => dispatch(layerToggled(id))}
+            mosaicOpacity={mosaicOpacity}
+            onMosaicOpacity={onMosaicOpacity}
         />
     );
 }

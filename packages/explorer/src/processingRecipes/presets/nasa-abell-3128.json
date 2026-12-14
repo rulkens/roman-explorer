@@ -90,8 +90,7 @@
         },
         {
             "kind": "display",
-            "gain": 1.15,
-            "opacity": 1
+            "gain": 1.15
         }
     ]
 }

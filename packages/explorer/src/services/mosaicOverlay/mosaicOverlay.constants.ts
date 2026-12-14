@@ -120,6 +120,8 @@ export const MESH_VERTEX_BUFFERS: GPUVertexBufferLayout[] = [
 export const FULLSCREEN_VERTICES = 3;
 
 export const OVERLAY_EMPTY_SCENE: OverlayScene = { cells: [] };
+/** Until layersSaga sets the store's, which it does as the sky starts. */
+export const OVERLAY_INITIAL_OPACITY = 1;
 /** Laid over the sky where `OverlayHost.insertCanvas` puts it; input goes through to Aladin. */
 export const OVERLAY_CANVAS_STYLE: Partial<CSSStyleDeclaration> = {
     position: 'absolute',

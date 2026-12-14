@@ -17,6 +17,7 @@ import type { AccumulateMember } from '../../@types/AccumulateMember';
 import type { CheckPipelines } from '../../@types/CheckPipelines';
 import type { CompositeTexel } from '../../@types/CompositeTexel';
 import {
+    CHECK_OPACITY,
     CHECK_TARGET_PX,
     CHECK_TEXEL,
     CHECK_VIEW,
@@ -69,6 +70,7 @@ export async function groupOnce(
     const sources = groups.flat();
     const packed = packDisplay(
         shown,
+        CHECK_OPACITY,
         sources.map((m) => m.draw),
     );
     const uniform = (data: Float32Array<ArrayBuffer>) =>

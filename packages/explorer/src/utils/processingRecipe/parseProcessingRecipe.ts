@@ -21,7 +21,9 @@ function withDefaults(kind: StepKind, raw: Record<string, unknown>): Step {
     const defaults: Record<string, unknown> = { ...STEP_REGISTRY[kind].defaults, enabled: true };
     if (kind === 'colour' && raw.mode === 'colormap')
         Object.assign(defaults, COLOUR_MODES.colormap);
-    return { ...defaults, ...raw, kind } as Step;
+    // Opacity is the viewer's (the layers slice), not the recipe's: an older file's display opacity is dropped.
+    const { opacity: _retired, ...kept } = raw;
+    return { ...defaults, ...(kind === 'display' ? kept : raw), kind } as Step;
 }
 
 /** `enabled` is a boolean, and false only on a step that may be off. */

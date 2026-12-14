@@ -6,7 +6,7 @@ import type { OverlayScene } from './OverlayScene';
 /**
  * The WebGPU mosaic over the sky: the selected area's float chunks.
  * `setScene` drops every texture outside the new scene.
- * `setDisplay` writes uniforms only, never an upload.
+ * `setDisplay` and `setOpacity` write uniforms only, never an upload.
  * `lost` resolves when the device is lost.
  */
 export type MosaicOverlay = {
@@ -14,6 +14,7 @@ export type MosaicOverlay = {
     uploadLevel(chunk: F16Chunk): void;
     evict(keys: ChunkKey[]): void;
     setDisplay(display: MosaicDisplay): void;
+    setOpacity(opacity: number): void;
     clear(): void;
     readonly lost: Promise<void>;
 };

@@ -11,7 +11,7 @@ import { encodeFullscreen } from '../../../../packages/explorer/src/services/mos
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import type { CheckPipelines } from '../../@types/CheckPipelines';
 import type { ResolveCase } from '../../@types/ResolveCase';
-import { CHECK_TARGET_PX } from '../../gpuCheck.constants';
+import { CHECK_OPACITY, CHECK_TARGET_PX } from '../../gpuCheck.constants';
 import { clearedTexture } from './clearedTexture';
 import { gpuBuffer } from './gpuBuffer';
 import { outputOnto } from './output/outputOnto';
@@ -55,7 +55,11 @@ export async function resolveTexel(
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
     const weakest = sized(WEAKEST_SNR_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
-    const displayRow = gpuBuffer(device, packDisplay(shown, []).display, GPUBufferUsage.UNIFORM);
+    const displayRow = gpuBuffer(
+        device,
+        packDisplay(shown, CHECK_OPACITY, []).display,
+        GPUBufferUsage.UNIFORM,
+    );
     const group = device.createBindGroup({
         layout: resolve.getBindGroupLayout(0),
         entries: [

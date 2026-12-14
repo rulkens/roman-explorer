@@ -1,5 +1,5 @@
 /**
- * Last processing recipe step: how the finished image sits on the sky map.
- * `gain` scales brightness; `opacity` (0–1) blends it over Aladin.
+ * Last processing recipe step: how bright the finished image is. `gain` scales it.
+ * How opaque it sits over the sky map is the viewer's choice (the layers slice's `mosaicOpacity`), not the recipe's.
  */
-export type DisplayStep = { kind: 'display'; gain: number; opacity: number };
+export type DisplayStep = { kind: 'display'; gain: number };

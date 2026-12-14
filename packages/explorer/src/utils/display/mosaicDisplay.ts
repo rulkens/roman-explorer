@@ -52,7 +52,7 @@ export function mosaicDisplay(
     const { low, high, perFilter } = stepOf(processingRecipe, 'normalise');
     const colour = stepOf(processingRecipe, 'colour');
     const { kind: _kind, enabled: _enabled, ...stretch } = stepOf(processingRecipe, 'stretch');
-    const { gain, opacity } = stepOf(processingRecipe, 'display');
+    const { gain } = stepOf(processingRecipe, 'display');
     const { contrast, curve } = enabledStep(processingRecipe, 'tone') ?? TONE_IDENTITY;
     const { saturation, vibrance } =
         enabledStep(processingRecipe, 'saturation') ?? SATURATION_IDENTITY;
@@ -106,7 +106,6 @@ export function mosaicDisplay(
             planes: enabledStep(processingRecipe, 'gradient') ? planes : {},
             fade: enabledStep(processingRecipe, 'fade')?.k ?? null,
             gain,
-            opacity,
             luminance: luminance?.amount ?? 0,
             tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
             saturation: { saturation, vibrance },

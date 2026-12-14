@@ -6,7 +6,11 @@ import type { OverlayState } from './@types/OverlayState';
 import { startFrameLoop } from './gpu/frameLoop';
 import { createSceneMeshes } from './gpu/sceneMeshes';
 import { createTextures } from './gpu/textures';
-import { OVERLAY_CANVAS_STYLE, OVERLAY_EMPTY_SCENE } from './mosaicOverlay.constants';
+import {
+    OVERLAY_CANVAS_STYLE,
+    OVERLAY_EMPTY_SCENE,
+    OVERLAY_INITIAL_OPACITY,
+} from './mosaicOverlay.constants';
 import { chunkId } from '../../utils/levels/chunkId';
 
 /**
@@ -20,7 +24,12 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
     const gpu = await initGpu(canvas);
     host.insertCanvas(canvas);
     const { device } = gpu;
-    const state: OverlayState = { scene: OVERLAY_EMPTY_SCENE, display: null, dirty: true };
+    const state: OverlayState = {
+        scene: OVERLAY_EMPTY_SCENE,
+        display: null,
+        opacity: OVERLAY_INITIAL_OPACITY,
+        dirty: true,
+    };
     const textures = createTextures(device);
     const meshes = createSceneMeshes(device);
     const stop = startFrameLoop(gpu, host, state, textures, meshes);
@@ -59,6 +68,10 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
         },
         setDisplay(display) {
             state.display = display;
+            changed();
+        },
+        setOpacity(opacity) {
+            state.opacity = opacity;
             changed();
         },
         clear: () => setScene(OVERLAY_EMPTY_SCENE),

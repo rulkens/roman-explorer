@@ -44,7 +44,6 @@ const display: MosaicDisplay = {
     planes: {},
     fade: null,
     gain: 1.5,
-    opacity: 0.75,
     luminance: 0,
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
@@ -61,7 +60,7 @@ const f32 = (values: number[]) => values.map(Math.fround);
 // contrastKnee 31, contrastDetail 32.
 describe('packDisplay', () => {
     it('lays the 48 B layer record and a weight-only group record, each at a 256-byte stride', () => {
-        const { layers, groups } = packDisplay(display, [
+        const { layers, groups } = packDisplay(display, 1, [
             {
                 anchor: [1, 2, 3],
                 filter: 'F158',
@@ -94,7 +93,7 @@ describe('packDisplay', () => {
             stretch: { ...display.stretch, soften: 'noise', noiseSigmas: 2.5 },
             fade: 2,
         };
-        const { display: row, layers } = packDisplay(noisy, [
+        const { display: row, layers } = packDisplay(noisy, 0.75, [
             {
                 anchor: [1, 0, 0],
                 filter: 'F158',
@@ -116,12 +115,12 @@ describe('packDisplay', () => {
         expect(Array.from(layers.subarray(10, 12))).toEqual(f32([0.01, 0.005]));
         expect(Array.from(layers.subarray(64 + 10, 64 + 12))).toEqual(f32([0.01, 0.01]));
 
-        const plain = new Uint32Array(packDisplay(display, []).display.buffer);
+        const plain = new Uint32Array(packDisplay(display, 1, []).display.buffer);
         expect([plain[8], plain[10], plain[11]]).toEqual([0, 0, 0]);
     });
 
     it('packDisplay writes lumAmount at byte 48', () => {
-        const row = packDisplay({ ...display, luminance: 0.6 }, []).display;
+        const row = packDisplay({ ...display, luminance: 0.6 }, 1, []).display;
         expect(row[12]).toBe(Math.fround(0.6));
     });
 
@@ -132,7 +131,7 @@ describe('packDisplay', () => {
             tangents: [1.4, 1.2, 0.9, 0.8, 0.8],
         };
         const saturation = { saturation: 1.3, vibrance: 0.4 };
-        const row = packDisplay({ ...display, tone, saturation }, []).display;
+        const row = packDisplay({ ...display, tone, saturation }, 1, []).display;
         expect(row.byteLength).toBe(144);
         // curveY vec4f @64, curveM vec4f @80, curveY4 @96, curveM4 @100, contrast @104, saturation @108, vibrance @112.
         expect(Array.from(row.subarray(16, 29))).toEqual(
@@ -142,24 +141,24 @@ describe('packDisplay', () => {
 
     it('packDisplay writes contrast at 120–128', () => {
         const contrast = { radius: 30, compress: 0.4, knee: 0.2, detail: 1.3 };
-        const row = packDisplay({ ...display, localContrast: contrast }, []).display;
+        const row = packDisplay({ ...display, localContrast: contrast }, 1, []).display;
         expect(Array.from(row.subarray(30, 33))).toEqual(f32([0.4, 0.2, 1.3]));
     });
 
     it('packDisplay writes chromaFade at byte 132', () => {
-        const row = packDisplay({ ...display, chroma: { radius: 0.15, fade: 3 } }, []).display;
+        const row = packDisplay({ ...display, chroma: { radius: 0.15, fade: 3 } }, 1, []).display;
         expect(row[33]).toBe(3);
     });
 
     it('packDisplay writes balanceOn at 116 and one 48 B anchor record per layer: its group at 12, weight at 32', () => {
-        expect(packDisplay(display, []).display[29]).toBe(0);
-        expect(packDisplay(display, []).anchors.length).toBe(0);
+        expect(packDisplay(display, 1, []).display[29]).toBe(0);
+        expect(packDisplay(display, 1, []).anchors.length).toBe(0);
         const anchor = { p50: 0.4, low: 0.36, spread: 1.6, sigma: 0.016 };
         const balance = [
             { ...anchor, group: 1, luminance: 0 },
             { ...anchor, group: 0, luminance: 1.5 },
         ];
-        const { display: row, anchors } = packDisplay({ ...display, balance }, []);
+        const { display: row, anchors } = packDisplay({ ...display, balance }, 1, []);
         expect(row[29]).toBe(1);
         expect(anchors.byteLength).toBe(2 * 48);
         // weight vec3f @0 (its group's), group i32 @12, sky @16, low @20, spread @24, stretchSigma @28 (σ 0.016 over
@@ -188,7 +187,7 @@ describe('packDisplay', () => {
             layers: [{ ...display.layers[0], spread: 0, gain: 0 }],
             stretch: { ...display.stretch, black: 0.4, white: 0.4 },
         };
-        const { display: row, layers } = packDisplay(flat, [
+        const { display: row, layers } = packDisplay(flat, 1, [
             {
                 anchor: [1, 0, 0],
                 filter: 'F158',

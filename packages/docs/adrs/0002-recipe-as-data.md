@@ -58,6 +58,10 @@ Owner ruling: switching a step off and on again must not lose its edits. On/off 
 
 Owner ruling: invalid settings are prevented, not warned about. The cross-step rules table (`PROCESSING_RECIPE_RULES`, its parser pass and the editor's disabled picks and notes) is gone; this supersedes "colormap with any combine but Add is an issue" above and the rules paragraph of the Phase E note. The stored processing recipe is intent and is never rewritten for context: `drawnRecipe(recipe, areaMix)` derives what is drawn, and the display, the chart and the step editor read it (`selectDrawnRecipe` for containers). Under a colour map Combine draws as Add and Luminance and Balance as off, and the editor hides their rows; a luminance filter the area lacks draws as off. A file with a colour map and Lupton now parses, and Reset can no longer restore a combination the parser rejects.
 
+### Opacity note (2026-12-14): the mosaic's opacity is the viewer's
+
+Owner ruling: opacity leaves the recipe. It changed with every preset pick (0.8 in some, 1 in others), which read as a colour change, and a fade the viewer set was lost on the next pick. The display step keeps `gain` only; the mosaic opacity is view Intent in the layers slice (`mosaicOpacity`, default 1), set from the Debug panel's Layers section beside the sky layers it fades over, and handed to the overlay by `layersSaga` (`setOpacity`). `packDisplay` takes it beside the display row, so the uniform layout is unchanged. No version bump: the parser drops a stored display `opacity`, so saves and localStorage load as before.
+
 > ### Colour note (2026-12-14): true LRGB, chroma, gradient and look
 > Owner: "implement it the proper way".
 > - **Luminance:** every mixed filter keeps its hue. Luminance is a per-layer weight into one target, filled by the group passes; there is no luminance group, pass or sentinel. A named luminance filter the area lacks is substituted by the widest mixed filter. `'mix'` (all mixed filters, inverse variance of each one's normalised value at level 0) is the default.
