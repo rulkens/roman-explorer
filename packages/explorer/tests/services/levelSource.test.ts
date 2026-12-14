@@ -14,7 +14,7 @@ const building = () => new Response('', { status: 202, headers: { 'Retry-After':
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => void vi.useRealTimers());
 
-test('a 202 is polled with Retry-After, doubling, then resolves', async () => {
+test('a 202 is polled every Retry-After, never backing off, so the build queue sees a fresh ask', async () => {
     const fetcher = vi
         .fn<typeof fetch>()
         .mockResolvedValueOnce(building())
@@ -26,11 +26,10 @@ test('a 202 is polled with Retry-After, doubling, then resolves', async () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
     await vi.advanceTimersByTimeAsync(1);
     expect(fetcher).toHaveBeenCalledTimes(2);
-    // The second wait doubles to 4 s.
-    await vi.advanceTimersByTimeAsync(3999);
-    expect(fetcher).toHaveBeenCalledTimes(2);
-    await vi.advanceTimersByTimeAsync(1);
+    // The build queue starts the freshest ask first: a backoff would age the oldest, nearest asks most.
+    await vi.advanceTimersByTimeAsync(2000);
     await expect(manifest).resolves.toEqual({ format: 'rx-levels' });
+    expect(fetcher).toHaveBeenCalledTimes(3);
     expect(fetcher.mock.calls[0][0]).toBe(
         `/levels/1020/${coadd.fileSetName}/manifest.json?finest=0`,
     );
@@ -60,7 +59,7 @@ test('manifest polls again as soon as settled resolves', async () => {
     await vi.advanceTimersByTimeAsync(0);
     expect(settled).toHaveBeenCalledWith(coadd.fileSetName, expect.any(AbortSignal));
     expect(fetcher).toHaveBeenCalledTimes(1);
-    // Well inside the 2 s backoff.
+    // Well inside the 2 s wait.
     build.settle();
     await vi.advanceTimersByTimeAsync(0);
     expect(fetcher).toHaveBeenCalledTimes(2);

@@ -65,8 +65,8 @@ export const IDLE_BUILD: Omit<CoaddBuild, 'fileSetName'> = {
 
 export const BUILD_LIMIT = 3;
 /**
- * A queued build not asked for in this long is dropped before it starts: over twice the explorer's longest
- * poll gap (MAX_POLL_S, 16 s, in its levelSource.constants), so a waiter still polling never loses its place.
+ * A queued build not asked for in this long is dropped before it starts: far over the explorer's poll gap
+ * (RETRY_AFTER_S, never backed off), so a waiter still polling never loses its place.
  */
 export const QUEUED_BUILD_STALE_MS = 40_000;
 /**

@@ -6,8 +6,8 @@ import { QUEUED_BUILD_STALE_MS } from './levels.constants';
 
 /**
  * Runs `build` for at most `limit` coadds at once (each holds ~200 MB while it runs), the most recently
- * asked first: the explorer asks nearest the view centre first and keeps polling only what it still
- * wants, so the freshest ask is a near one. A waiting build nobody asked for in QUEUED_BUILD_STALE_MS
+ * asked first: the explorer polls what it still wants every RETRY_AFTER_S and drops what it panned away
+ * from, so a live ask always outranks an abandoned one. A waiting build nobody asked for in QUEUED_BUILD_STALE_MS
  * is dropped and reported to `dropped`; a started one always finishes. A coadd leaves the queue when
  * its build settles, success or failure, so the next ask after a failure builds again.
  */

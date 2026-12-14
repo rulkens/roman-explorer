@@ -10,12 +10,7 @@ import { decodeF16Chunk } from '@roman-explorer/data/utils/codec/decodeF16Chunk'
 import { decodeF32Chunk } from '@roman-explorer/data/utils/codec/decodeF32Chunk';
 import type { BuildProgressSource } from '../../@types/levels/build/BuildProgressSource';
 import type { LevelSource } from '../../@types/levels/LevelSource';
-import {
-    BUILDING_STATUS,
-    DEFAULT_RETRY_AFTER_S,
-    MAX_POLL_S,
-    MS_PER_S,
-} from './levelSource.constants';
+import { BUILDING_STATUS, DEFAULT_RETRY_AFTER_S, MS_PER_S } from './levelSource.constants';
 
 function waitFor(ms: number, signal: AbortSignal): Promise<void> {
     return new Promise((resolve, reject) => {
@@ -32,7 +27,7 @@ function waitFor(ms: number, signal: AbortSignal): Promise<void> {
     });
 }
 
-/** The backoff, cut short once the build settles; the loser is aborted, so no timer or waiter lingers. */
+/** The wait between polls, cut short once the build settles; the loser is aborted, so no timer or waiter lingers. */
 async function pause(
     ms: number,
     fileSetName: string,
@@ -65,18 +60,19 @@ export function createLevelSource(
 ): LevelSource {
     const base = ({ program, fileSetName }: CoaddRef) =>
         `/${LEVELS_ROUTE_PREFIX}/${program}/${fileSetName}`;
-    /** The response once any build behind it has landed: a 202 is polled with backoff, woken by `settled`. */
+    /**
+     * The response once any build behind it has landed: a 202 is polled every Retry-After, woken by `settled`.
+     * No backoff: each poll refreshes the ask in the server's freshest-first build queue (`buildQueue`).
+     */
     async function fetchBuilt(
         path: string,
         fileSetName: string,
         signal: AbortSignal,
     ): Promise<Response> {
-        let waitS = 0;
         while (true) {
             const response = await fetcher(path, { signal });
             if (response.status !== BUILDING_STATUS) return ok(response, path);
-            const retryAfter = Number(response.headers.get('Retry-After')) || DEFAULT_RETRY_AFTER_S;
-            waitS = Math.min(MAX_POLL_S, Math.max(retryAfter, waitS * 2));
+            const waitS = Number(response.headers.get('Retry-After')) || DEFAULT_RETRY_AFTER_S;
             await pause(waitS * MS_PER_S, fileSetName, signal, settled);
         }
     }
