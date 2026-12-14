@@ -58,6 +58,8 @@ Our own pyramid already holds the right data at every scale; only the small leve
 
 - **owner (Uam8):** the selection cap `MAX_MOSAIC_SKYCELLS` rises from 64 to 256, so a whole press field fits one selection.
 
+- **owner (2026-12-14):** single-filter pixel dropouts (salt-and-pepper NaN, seen in Orion F158 and F062) are filled in the Mask step, small holes only. Saturated cores and no-coverage areas stay as they are. This lands with the edges change as one cache rebuild.
+
 ## Approaches
 
 1. **Reuse the store and the `/levels/` endpoint, with partial pyramids (chosen).**
@@ -128,7 +130,7 @@ Signed off at the ground check (ask UV2b). Each prep is its own commit, landing 
 3. **The visit pick becomes a rule.**
    - **Change:** `beats` in `groupSkycells.ts` becomes the `VISIT_RULES` registry, and `InventoryRow` gains `exposure_start_time`.
    - **Behaviour:** nothing changes until a region names a rule.
-4. **Coarser edges, re-binned locally.**
+4. **Coarser edges and small holes filled: one cache rebuild.** *Revised 2026-12-14:* the owner added the hole fill. Because a mask change needs the source again, the re-bin migration below is dropped: every cached coadd rebuilds from MAST, about 27 GB, overnight. The original item:
    - **Change:** `EDGE_BIN` goes from 8 to 40 and `LEVEL_MANIFEST_VERSION` is bumped.
    - **Migration:** a one-off migration re-bins each cached `edges.f32.gz` 5× (40 = 5 × 8) and rewrites its manifest, so the 446 cached coadds rebuild with no MAST re-download.
 

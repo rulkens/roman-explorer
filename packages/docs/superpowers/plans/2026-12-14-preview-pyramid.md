@@ -13,7 +13,7 @@
 ## Global constraints
 
 - **Starts after `feat/build-progress` lands on `main`** (it is not in `7fa867d`). That branch rewrites `levelsPlugin.ts` (build board, progress route), `buildCoaddLevels.ts` (a `report: BuildReporter` argument), `levelSource.ts` (the settled wait) and `showPlanSaga.ts` (forks `followBuildsSaga`, reads `streamsFloats`). Tasks 1, 2, 9 and 10 are written against its shape. The `file:line` citations below are as of `5b37bde`; after the rebase, find them by symbol.
-- **One shared cache.** `.data-cache/levels` under the main checkout serves every worktree. Once Task 4 bumps `LEVEL_MANIFEST_VERSION`, a dev server still on version 4 in another worktree treats every migrated folder as absent and rebuilds it from MAST. Run the Task 4 migration only when no other dev server is up.
+- **One shared cache.** `.data-cache/levels` under the main checkout serves every worktree. Once Task 4 bumps `LEVEL_MANIFEST_VERSION`, a dev server still on version 4 in another worktree treats every migrated folder as absent and rebuilds it from MAST. Do the Task 4 rebuild only when no other dev server is up.
 - `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`. Comments per [`comments.md`](../conventions/comments.md): every new exported type gets its multi-line doc comment. Store layout per `tests/conventions/`. Folder limit is 12 entries: `packages/data/src/devServer/levels/` is full after build-progress, so put nothing new there.
 - Tests per [`testing.md`](../conventions/testing.md): hand-computed expectations, no restated constants, no mirrors. Data tests go in `packages/data/tests/<area>/`, explorer tests in `packages/explorer/tests/<area>/`, API tests in `packages/api/tests/api/`. Run one file with `npx vitest run <path>`.
 - **Every task's last step:** `npm run typecheck`, the targeted tests and `npx prettier --check .` are clean, then commit.
@@ -28,7 +28,6 @@ packages/data/
   package.json                                                          (modify: build-previews script)
   src/buildIndex.ts, buildIndex.constants.ts                            (modify)
   src/buildPreviews.ts, src/readInventory.ts                            (new)
-  src/rebinEdgesCache.ts                                                (new in Task 4, deleted in Task 4)
   src/skycells.constants.ts                                             (modify: VISIT_RULES)
   src/@types/skycells/{Region,VisitRule,VisitRuleName}.ts               (new)
   src/@types/skycells/{InventoryRow,SkycellFilter}.ts                   (modify)
@@ -36,7 +35,7 @@ packages/data/
   src/utils/skycells/{longestExposure,latestVisit,parseRegions,regionOf}.ts (new)
   src/utils/skycells/groupSkycells.ts, src/utils/seedSql/seedSql.ts     (modify)
   src/utils/levels/levels.constants.ts                                  (modify: EDGE_BIN, version, PREVIEW_FINEST_LEVEL)
-  src/utils/levels/rebinEdges.ts                                        (new in Task 4, deleted in Task 4)
+  src/utils/source/fillSmallHoles.ts                                    (new in Task 4)
   src/devServer/levels/{levelStore,levelsPlugin,progressRoute}.ts       (modify)
 packages/api/
   migrations/0002_coadd_has_preview.sql                                 (new)
@@ -142,29 +141,27 @@ export const VISIT_RULES: Record<VisitRuleName, VisitRule> = { longestExposure, 
 - [ ] Existing `groupSkycells` tests pass with `exposure_start_time` added to the row fixture.
 - [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
-### Task 4: Coarser edges, re-binned locally · review: yes
+### Task 4: Coarser edges and small holes filled: one cache rebuild · review: yes
 
-**Files:** `packages/data/src/utils/levels/levels.constants.ts` (`EDGE_BIN` 8 → 40 at `:11`, `LEVEL_MANIFEST_VERSION` 4 → 5 at `:8`), `src/@types/levels/LevelManifest.ts` (`version: 5` at `:16`; drop the "early v4" line), `src/utils/levels/rebinEdges.ts` (create), `src/rebinEdgesCache.ts` (create), `tests/levels/rebinEdges.test.ts` (create). The second commit deletes those three new files.
+**Owner (2026-12-14):** single-filter pixel dropouts show as coloured grain (Orion: F158 in the dust, F062 in straight-edged strips; `scratchpad/orion/fade/crops/dust-perfilter-*.png`). Fill **small holes only**. A mask change needs the source again, so this task bumps the manifest once and every cached coadd rebuilds from MAST: about 27 GB for the 446 coadds now cached, an overnight job. The edges change rides the same bump, so no separate re-bin migration is written.
 
-**Contract:** `rebinEdges(edges: LevelImage, factor: number): LevelImage`. It block-means the stacked strips `factor`× with `finiteBlockMean`, so NaN is skipped, an all-NaN block is NaN and any +Infinity gives +Infinity. It throws unless `width` and each side's rows (`height / EDGE_SIDES.length`) divide by `factor`. A 40-block's value is the unweighted mean of its finite 8-block means: exact where no pixel is NaN, and an approximation at data borders, where the 8-bin counts were never stored. The client only takes a median of differences (`pairOffset.ts:11`), so the error stays far under a seam step.
+**Files:** `packages/data/src/utils/levels/levels.constants.ts` (`EDGE_BIN` 8 → 40 at `:11`, `LEVEL_MANIFEST_VERSION` 4 → 5 at `:8`), `src/@types/levels/LevelManifest.ts` (`version: 5` at `:16`; drop the "early v4" line), `src/utils/source/fillSmallHoles.ts` (create), `src/utils/source/source.constants.ts` (`SMALL_HOLE_MAX_PX`), `src/devServer/levels/buildCoaddLevels.ts` (`readSource`, `:96-100`), `tests/source/fillSmallHoles.test.ts` (create).
 
-**The edges file:** 5000 / 8 = 625 wide × 4 × 25 rows today; 125 wide × 4 × 5 rows after. 25 rows per side divide by 5, so no block straddles two sides. `pairOffset` reads any size.
+**Contract:** `fillSmallHoles(image: LevelImage, maxPx: number): number`. It runs in `readSource` after `saturatedPixels` has set cores to +Infinity, and mutates `image.data` in place. It returns the number of pixels filled.
+- **What it fills:** every 4-connected NaN island that touches no image edge and has at most `maxPx` pixels gets the mean of its finite rim.
+- **What it leaves:** larger islands and edge-connected NaN (no coverage) stay NaN. Saturated cores are no longer NaN by then.
+- **Rim:** +Infinity rim pixels are excluded from the mean; an island whose whole rim is +Infinity stays NaN.
+- **Source of truth:** the Mask step's definition of no-data stays `saturatedPixels`'s, and this only shrinks it.
 
-**Migration (`rebinEdgesCache.ts`, run once):**
-1. For each folder in the cache root (`levelsCacheRoot` of `git rev-parse --git-common-dir`, as `clearLevelsCache.ts` finds it), read `manifest.json` raw. `readManifest` would call it absent.
-2. Only when `version === 4 && edgeBin === 8`:
-   - gunzip `edges.f32.gz`, `decodeF32Chunk`, `rebinEdges(…, EDGE_BIN / 8)`, `encodeF32Chunk({ …, gutter: 0 })`, gzip;
-   - write the edges to a temp file and rename it;
-   - then write the manifest with `version: LEVEL_MANIFEST_VERSION, edgeBin: EDGE_BIN` the same way.
-   The manifest goes last, so a crash leaves a v4 manifest, which simply rebuilds.
-3. Log migrated / skipped / failed counts. Run it again and it finds nothing to do.
+**`SMALL_HOLE_MAX_PX`:** *controller's call:* 4, so single pixels and 2×2 clusters are filled. Step 1 measures the island-size histogram and sets the final value from it. The constant's comment records the measurement.
 
-- [ ] Test `rebinEdges block-means 5×5, skipping NaN` (hand-filled 10 × 20 strips: a plain block, one with NaNs, an all-NaN block → NaN, one holding +Infinity → +Infinity).
-- [ ] Test `rebinEdges of the 8-binned strips equals cutting at 40 when no pixel is NaN`. It is an independent property, not a mirror: `cutEdges(full, 40, 10)` against `rebinEdges(cutEdges(full, 40, 2), 5)` on a 200 × 200 ramp, within 1e-5.
-- [ ] Test `rebinEdges throws when a side's rows do not divide`.
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
-- [ ] With no other dev server up, run `npx tsx packages/data/src/rebinEdgesCache.ts`. Note the counts (446 expected). Spot-check: an `edges.f32.gz` is about 10 KB, and a cached area's seams look as before in the browser.
-- [ ] Second commit, "retire the edges re-bin migration (run on <date>, N coadds)": delete `rebinEdgesCache.ts`, `rebinEdges.ts` and its test. Verify (typecheck, tests, `npx prettier --check .`).
+- [ ] **Confirm the cause on raw values.** In a cached Orion F158 coadd (program 1083, a `083m06x38..41y55..58` cell), count NaN islands by size in the source: single pixels and small clusters inside bright nebula. Confirm the dropouts are NaN, not 0. If they are 0, stop and report: the mask then needs a different rule.
+- [ ] Test `fillSmallHoles fills an enclosed single pixel with its rim mean` (hand-made 5×5).
+- [ ] Test `fillSmallHoles leaves an island over maxPx, an edge-connected run and an all-Infinity rim as NaN`.
+- [ ] Test `fillSmallHoles ignores +Infinity rim pixels in the mean`.
+- [ ] Implement it, and call it in `readSource`. The build log gains the filled count.
+- [ ] Verify with typecheck, tests and `npx prettier --check .`. Commit.
+- [ ] **Rebuild**, with no other dev server up (the shared cache): open the Orion preset area. Its coadds rebuild at version 5. Check that an `edges.f32.gz` is about 10 KB, the F158 dust is free of grain, and the seams look as before. The rest of the cache rebuilds on demand, or overnight.
 
 ---
 
@@ -383,7 +380,7 @@ The five failure modes most likely to bite, each pinned to a test in its owning 
 2. **A failed preview build reads as previewed.** `coaddsWithLevel lists partial and full sets, not a temp folder nor a stale-version set` (Task 7). Also `groupSkycells marks only the picked coadd previewed` (Task 8).
 3. **The LMC latest visit with tied or mixed-precision timestamps.** `latestVisit breaks a tied start by the longest exposure, then program` and `latestVisit takes the later start whatever its precision` (Task 3).
 4. **A small selection in a curated region never reaches full resolution.** `a chunk of a level a partial pyramid lacks answers 202, then 200 once the whole pyramid is built` (Task 10). It rests on `a full write replaces a partial set; a partial write keeps a full one` (Task 7) and `chunk waits out a 202 and decodes the chunk that follows` (Task 10).
-5. **The edges re-bin is wrong.** `rebinEdges block-means 5×5, skipping NaN` and `rebinEdges of the 8-binned strips equals cutting at 40 when no pixel is NaN` (Task 4).
+5. **A hole fill eats real structure, or misses dropouts.** `fillSmallHoles leaves an island over maxPx, an edge-connected run and an all-Infinity rim as NaN` and `fillSmallHoles fills an enclosed single pixel with its rim mean` (Task 4).
 
 ## Definition of Done
 
