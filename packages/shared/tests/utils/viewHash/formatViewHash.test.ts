@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { formatViewHash } from '../../../src/utils/sky/url/formatViewHash';
-import { parseViewHash } from '../../../src/utils/sky/url/parseViewHash';
+import { formatViewHash } from '../../../src/utils/viewHash/formatViewHash';
+import { parseViewHash } from '../../../src/utils/viewHash/parseViewHash';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
 test('format then parse gives the view back within the address-bar precision', () => {

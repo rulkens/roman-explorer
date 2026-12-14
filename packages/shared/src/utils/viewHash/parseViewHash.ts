@@ -1,11 +1,11 @@
-import type { ViewLink } from '../../../@types/sky/ViewLink';
+import type { ViewLink } from '../../@types/sky/ViewLink';
 import { normalizeRotation } from './normalizeRotation';
 import {
     MAX_LINK_FOV_DEG,
     MIN_LINK_FOV_DEG,
     VIEW_HASH_REQUIRED_KEYS,
     VIEW_HASH_ROTATION_KEY,
-} from '../sky.constants';
+} from './viewHash.constants';
 
 /** Reads `#ra=141.18&dec=26.75&fov=0.5[&rot=-51.5]`; null unless ra, dec and fov are numbers in range and any rot is a number. */
 export function parseViewHash(hash: string): ViewLink | null {

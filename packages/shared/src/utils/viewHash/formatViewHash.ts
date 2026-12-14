@@ -1,4 +1,4 @@
-import type { ViewLink } from '../../../@types/sky/ViewLink';
+import type { ViewLink } from '../../@types/sky/ViewLink';
 import {
     MAX_LINK_FOV_DEG,
     MIN_LINK_FOV_DEG,
@@ -7,7 +7,7 @@ import {
     VIEW_HASH_REQUIRED_KEYS,
     VIEW_HASH_ROTATION_DECIMALS,
     VIEW_HASH_ROTATION_KEY,
-} from '../sky.constants';
+} from './viewHash.constants';
 import { normalizeRotation } from './normalizeRotation';
 
 const VIEW_KEYS = new Set<string>([...VIEW_HASH_REQUIRED_KEYS, VIEW_HASH_ROTATION_KEY]);

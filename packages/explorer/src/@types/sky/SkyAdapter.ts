@@ -3,7 +3,7 @@ import type { LayerId } from '../layers/LayerId';
 import type { OverlayHost } from '../overlay/OverlayHost';
 import type { SkyEvent } from './SkyEvent';
 import type { SkyView } from './SkyView';
-import type { ViewLink } from './ViewLink';
+import type { ViewLink } from '@roman-explorer/shared/@types/sky/ViewLink';
 
 /**
  * The one imperative handle on the sky widget (Aladin Lite).

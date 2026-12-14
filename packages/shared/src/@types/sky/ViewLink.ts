@@ -1,4 +1,4 @@
-import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
+import type { Vec2 } from '../math/Vec2';
 
 /**
  * A view named by a link, degrees: `center` [ra, dec], the field of view across the screen and

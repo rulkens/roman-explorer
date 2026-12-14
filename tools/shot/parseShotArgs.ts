@@ -1,4 +1,4 @@
-import { parseViewHash } from '../../packages/explorer/src/utils/sky/url/parseViewHash';
+import { parseViewHash } from '../../packages/shared/src/utils/viewHash/parseViewHash';
 import {
     DEFAULT_DPR,
     DEFAULT_SIZE,
