@@ -35,9 +35,15 @@ export function decodeLz4Block(src: Uint8Array, dst: Uint8Array, dstPos: number)
         const ext = extend(src, s, token & LZ4_NIBBLE_MAX);
         const match = ext.length + LZ4_MIN_MATCH;
         s = ext.next;
-        // Matches may overlap their own output (offset < length), so copy byte by byte.
-        for (let i = 0; i < match; i++) dst[dstPos + i] = dst[dstPos - offset + i];
-        dstPos += match;
+        // A match may overlap its own output (offset < length): copied in runs that double, each read
+        // lies wholly before its write. A coadd's NaN margin is ~90 MB of such matches.
+        const from = dstPos - offset;
+        const end = dstPos + match;
+        while (dstPos < end) {
+            const run = Math.min(dstPos - from, end - dstPos);
+            dst.copyWithin(dstPos, from, from + run);
+            dstPos += run;
+        }
     }
     return dstPos;
 }
