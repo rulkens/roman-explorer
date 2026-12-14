@@ -214,7 +214,10 @@ export type FrameDraws<S> = {
     bindGroup(source: S, layout: GPUBindGroupLayout, records: GPUBuffer): GPUBindGroup;
 };
 export function createFrameRenderer(device: GPUDevice, format: GPUTextureFormat): {
-    render<S>(frame: RenderFrame, draws: FrameDraws<S>, target: GPUTexture): void;
+    /** The output pass's group 0 layout; the count pipeline shares it. */
+    outputLayout: GPUBindGroupLayout;
+    /** Encodes the passes onto `encoder`; the caller submits (frame-cost times them by wrapping the encoder). */
+    render<S>(frame: RenderFrame, draws: FrameDraws<S>, target: GPUTexture, encoder: GPUCommandEncoder): void;
     /** The count pass over the last rendered frame (its output group and screen size); a no-op before one. */
     encodeCount(encoder: GPUCommandEncoder, count: ReturnType<typeof createHistogramCount>): void;
 };

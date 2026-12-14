@@ -102,7 +102,10 @@ export type FrameDraws<S> = {
 
 // services/mosaicOverlay/gpu/frameRenderer.ts
 export function createFrameRenderer(device: GPUDevice, format: GPUTextureFormat): {
-    render<S>(frame: RenderFrame, draws: FrameDraws<S>, target: GPUTexture): void;
+    /** The output pass's group 0 layout; the count pipeline shares it. */
+    outputLayout: GPUBindGroupLayout;
+    /** Encodes the passes onto `encoder`; the caller submits (frame-cost times them by wrapping the encoder). */
+    render<S>(frame: RenderFrame, draws: FrameDraws<S>, target: GPUTexture, encoder: GPUCommandEncoder): void;
     /** The count pass over the last rendered frame (its output group and screen size); a no-op before one. */
     encodeCount(encoder: GPUCommandEncoder, count: ReturnType<typeof createHistogramCount>): void;
 };
@@ -133,17 +136,17 @@ export function startFrameLoop(
 **Behaviour:**
 - `createFrameRenderer` is `frameLoop.ts:62-233` less the canvas and the readback. It holds the pipelines (the output pipeline on `outputGroupLayout`), uniforms, `sized`, blurs, chroma/fill passes, records and output group. `render` does what `draw` does from `:144` on. It reads `frame.view` where `draw` read `host.readView()` and draws onto `target`, with `frame.display/opacity/inspect` where `draw` read `state`. The draw-plan, records, meshes and bind groups come from `draws` (`:168-201`, `:217-218`). The pass choice (`views.length > 1 ? blur : []`, chroma while σ > 0, fill, then the output pass, through `encodeFullscreen` as `:223-228`) stays inside `render`: this is the one copy. `encodeCount(encoder, count)` encodes `count.encode(encoder, lastOutputGroup, lastScreenSize)` and does nothing before the first render.
 - `sceneDraws` is `:168-201`'s scene half: `planDraws(scene, view, display.layers, display.groupWeights.length, textures.has)`. `record(s, m, display)` returns `{ anchor: viewAnchor(m, meshes.of(s).anchor), filter, background: drawBackground(display, s), level }`.
-- `createOverlayRenderer` creates `createTextures`, `createSceneMeshes`, `createFrameRenderer`, `createHistogramReadback` and `createHistogramCount(device, histogramCountPipeline(device, outputGroupLayout), readback.bins)` (all move out of `createMosaicOverlay`/`frameLoop`; the count pipeline must share the frame renderer's `outputGroupLayout`, so the frame renderer takes it or hands it out, builder's choice). `render(scene, frame, target)` calls `frameRenderer.render(frame, sceneDraws(scene, textures, meshes), target)` then `readback.markDrawn()`. `poll(now)` is `readback.poll(now, (e) => frameRenderer.encodeCount(e, count))` (as `frameLoop.ts:238-241`).
+- `createOverlayRenderer` creates `createTextures`, `createSceneMeshes`, `createFrameRenderer`, `createHistogramReadback` and `createHistogramCount(device, histogramCountPipeline(device, outputGroupLayout), readback.bins)` (all move out of `createMosaicOverlay`/`frameLoop`; the count pipeline must share the frame renderer's `outputGroupLayout`, so the frame renderer hands out `outputLayout`). `render(scene, frame, target)` makes an encoder, calls `frameRenderer.render(frame, sceneDraws(scene, textures, meshes), target, encoder)`, submits, then `readback.markDrawn()`. `poll(now)` is `readback.poll(now, (e) => frameRenderer.encodeCount(e, count))` (as `frameLoop.ts:238-241`).
 - `createMosaicOverlay` (skyOverlay) makes the canvas, calls `requestGpuDevice`, configures the context as `initGpu` did (premultiplied, preferred format), inserts the canvas, builds `createOverlayRenderer(device, format)` and keeps today's `MosaicOverlay` API (`setScene` → `state.scene` + `renderer.retain(owners)`; `uploadLevel`/`evict` → renderer; `setDisplay`/`setOpacity`/`setInspect` → state; `subscribe` → renderer; `lost` as today).
 - `startFrameLoop` keeps `host.readView()`, the dirty/signature check, the canvas sizing (`:136-143`), `renderer.render(state.scene, { view, window: fullWindow-equivalent, … }, context.getCurrentTexture())`, and `renderer.poll(performance.now())` in `tick`. Until Task 2, the window is `{ origin: [0, 0], size: devicePx(view) }` and nothing reads it.
 - `frameRig` builds a `FrameDraws<number>` (member index as source) in `checkDraws.ts` from `checkQuad` and `memberBindGroup`, with `record(k) = groups[k].draw` (it ignores `m` and `display`). It keeps its own uniforms only where the renderer does not own them, and calls `createFrameRenderer(device, format).render(…)` with `opacity: CHECK_OPACITY`. Its `encodeFullscreen` call (`:119-123`) goes. `frame-cost` keeps measuring the same passes.
 
-- [ ] `services/mosaicOverlay/` has exactly one top-level entry (`createOverlayRenderer.ts`) and `services/skyOverlay/` one (`createMosaicOverlay.ts`); `serviceModules.test.ts` passes.
-- [ ] No new unit test: a move with the same pass list. gpu-check pins the passes; seam-check pins the live view.
-- [ ] `npm run gpu-check`: every case identical to baseline; `frame-cost` medians within noise of baseline (record both in the ledger).
-- [ ] `npm run seam-check`: identical to baseline.
-- [ ] The live app (headless GPU Chromium, 1728 wide): a selection draws and the histogram panel updates on pan.
-- [ ] Every file under 250 lines. Verify. Commit `P1: the renderer core, canvas-free; the sky overlay drives it`.
+- [x] `services/mosaicOverlay/` has exactly one top-level entry (`createOverlayRenderer.ts`) and `services/skyOverlay/` one (`createMosaicOverlay.ts`); `serviceModules.test.ts` passes.
+- [x] No new unit test: a move with the same pass list. gpu-check pins the passes; seam-check pins the live view.
+- [x] `npm run gpu-check`: every case identical to baseline; `frame-cost` medians within noise of baseline (record both in the ledger).
+- [x] `npm run seam-check`: identical to baseline.
+- [x] The live app (headless GPU Chromium, 1728 wide): a selection draws and the histogram panel updates on pan.
+- [x] Every file under 250 lines. Verify. Commit `P1: the renderer core, canvas-free; the sky overlay drives it`.
 
 ### Task 2: P2, the view window · review: yes
 
