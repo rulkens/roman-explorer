@@ -4,7 +4,7 @@ import type { Region } from '../../src/@types/skycells/Region';
 import { groupSkycells } from '../../src/utils/skycells/groupSkycells';
 
 const group = (rows: InventoryRow[], regions: Region[] = []) =>
-    groupSkycells(rows, regions).skycells;
+    groupSkycells(rows, regions, new Set()).skycells;
 
 const REGION = 'POLYGON ICRS  1 2 3 4 5 6 7 8';
 
@@ -25,7 +25,13 @@ test('groupSkycells keeps the longest exposure when visits share a skycell and f
     const longer = row('F158', { fileSetName: 'r02_p_v2_142p27x59y40_f158', exposure_time: 300 });
     const [cell] = group([row('F158', { exposure_time: 100 }), longer]);
     expect(cell.filters).toEqual([
-        { filter: 'F158', fileSetName: longer.fileSetName, program: 1, exposureTime: 300 },
+        {
+            filter: 'F158',
+            fileSetName: longer.fileSetName,
+            program: 1,
+            exposureTime: 300,
+            hasPreview: false,
+        },
     ]);
 });
 
@@ -63,7 +69,11 @@ test('groupSkycells breaks exposure ties by higher program, then fileSetName', (
 
 test('groupSkycells counts the rows it loses to an unparsable region, not later bad rows of a known skycell', () => {
     const bad = (filter: string) => row(filter, { s_region: 'garbage' });
-    const { skycells, dropped } = groupSkycells([bad('F158'), row('F106'), bad('F184')], []);
+    const { skycells, dropped } = groupSkycells(
+        [bad('F158'), row('F106'), bad('F184')],
+        [],
+        new Set(),
+    );
     expect(dropped).toBe(1); // the first row had no cell to borrow corners from
     expect(skycells[0].filters.map((f) => f.filter)).toEqual(['F106', 'F184']);
 });
@@ -85,4 +95,17 @@ test('groupSkycells takes the latest visit inside a latest region and the longes
     const [inside, outside] = group([...visits('a', 100), ...visits('b', 110)], [latest]);
     expect(inside.filters[0].exposureTime).toBe(60);
     expect(outside.filters[0].exposureTime).toBe(240);
+});
+
+test('groupSkycells marks only the picked coadd previewed', () => {
+    const loser = row('F158', { fileSetName: 'r01_p_v1_142p27x59y40_f158', exposure_time: 100 });
+    const winner = row('F158', { fileSetName: 'r02_p_v2_142p27x59y40_f158', exposure_time: 300 });
+    const winnerF106 = row('F106');
+    const previewed = new Set([loser.fileSetName, winnerF106.fileSetName]);
+    const [cell] = groupSkycells([loser, winner, winnerF106], [], previewed).skycells;
+    // a preview of the losing visit is not this pair's preview
+    expect(cell.filters.map((f) => [f.fileSetName, f.hasPreview])).toEqual([
+        [winnerF106.fileSetName, true],
+        [winner.fileSetName, false],
+    ]);
 });

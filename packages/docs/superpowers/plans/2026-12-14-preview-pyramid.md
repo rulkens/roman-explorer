@@ -252,11 +252,11 @@ export type LevelStore = {
 | Worker | `skycellQueries` coadds select adds `has_preview` (`skycellQueries.ts:28`); `CoaddRow.has_preview: number` |
 | `rowsToSkycells` | `hasPreview: c.has_preview === 1` (`rowsToSkycells.ts:22-27`) |
 
-- [ ] Test `seedSql writes has_preview 1 for a previewed coadd and 0 otherwise`. This is the on-disk contract with the migration.
-- [ ] Test `groupSkycells marks only the picked coadd previewed`. The previewed set holds the losing visit, so the winner reads `false`: a preview of another visit is not this pair's preview.
-- [ ] The `rowsToSkycells` case gains one row with `has_preview` 1 and one with 0.
-- [ ] `npm run migrate`, `npm run build-index`, `npm run seed` run clean against local D1.
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Test `seedSql writes has_preview 1 for a previewed coadd and 0 otherwise`. This is the on-disk contract with the migration.
+- [x] Test `groupSkycells marks only the picked coadd previewed`. The previewed set holds the losing visit, so the winner reads `false`: a preview of another visit is not this pair's preview.
+- [x] The `rowsToSkycells` case gains one row with `has_preview` 1 and one with 0.
+- [x] `npm run migrate`, `npm run build-index`, `npm run seed` run clean against local D1.
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 9: `build-previews` · review: yes
 

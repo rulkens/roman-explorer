@@ -14,7 +14,10 @@ function inserts(table: string, columns: string, rows: string[]): string[] {
     return statements;
 }
 
-/** SQL that replaces the index tables' contents; must match packages/api/migrations/0001_skycells.sql. */
+/**
+ * SQL that replaces the index tables' contents; must match packages/api/migrations/0001_skycells.sql and
+ * 0002_coadd_has_preview.sql.
+ */
 export function seedSql(skycells: Skycell[]): string {
     const programs = new Map<number, string>();
     const cells: string[] = [];
@@ -30,7 +33,7 @@ export function seedSql(skycells: Skycell[]): string {
         }
         for (const f of cell.filters) {
             coadds.push(
-                `(${quote(cell.name)}, ${quote(f.filter)}, ${quote(f.fileSetName)}, ${f.program}, ${f.exposureTime})`,
+                `(${quote(cell.name)}, ${quote(f.filter)}, ${quote(f.fileSetName)}, ${f.program}, ${f.exposureTime}, ${f.hasPreview ? 1 : 0})`,
             );
         }
     }
@@ -41,7 +44,11 @@ export function seedSql(skycells: Skycell[]): string {
             ...inserts('skycell', 'name, hp, corners', cells),
             ...inserts('program', 'id, title', programRows),
             ...inserts('skycell_program', 'skycell, program', links),
-            ...inserts('coadd', 'skycell, filter, file_set_name, program, exposure_time', coadds),
+            ...inserts(
+                'coadd',
+                'skycell, filter, file_set_name, program, exposure_time, has_preview',
+                coadds,
+            ),
         ].join('\n') + '\n'
     );
 }

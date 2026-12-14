@@ -42,6 +42,7 @@ const cellsOf = (names: string[]): Skycell[] =>
             program: 1,
             fileSetName: `${name}_${filter}`,
             exposureTime: 100,
+            hasPreview: false,
         })),
     }));
 

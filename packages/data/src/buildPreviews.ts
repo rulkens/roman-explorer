@@ -47,10 +47,10 @@ const wanted = new Set(asked.length ? asked : regions.map((region) => region.nam
 const root = levelsCacheRoot(execFileSync('git', GIT_COMMON_DIR_ARGS, { encoding: 'utf8' }).trim());
 const store = createLevelStore(root);
 const previewStore = previewWrites(store);
-// Until the seed records has_preview, the store is the one record of which pairs are done.
+// The store, not D1, is the record of which pairs are done: the seed copies it from here.
 const previewed = await store.coaddsWithLevel(PREVIEW_FINEST_LEVEL);
 const { rows } = await readInventory(INVENTORY);
-const { skycells } = groupSkycells(rows, regions);
+const { skycells } = groupSkycells(rows, regions, previewed);
 
 const inRegions = skycells
     .filter((cell) => wanted.has(regionOf(cell.corners, regions)?.name ?? ''))

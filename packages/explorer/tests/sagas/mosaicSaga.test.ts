@@ -60,6 +60,7 @@ const cellsOf = (n: number, filters = ['F129']): Skycell[] =>
             program: 1,
             fileSetName: `c${i}_${filter}`,
             exposureTime: 100,
+            hasPreview: false,
         })),
     }));
 

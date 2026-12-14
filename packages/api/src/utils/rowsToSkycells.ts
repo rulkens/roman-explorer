@@ -24,6 +24,7 @@ export function rowsToSkycells(
             fileSetName: c.file_set_name,
             program: c.program,
             exposureTime: c.exposure_time,
+            hasPreview: c.has_preview === 1,
         });
     }
     for (const p of programs) byName.get(p.skycell)?.programs.push({ id: p.id, title: p.title });

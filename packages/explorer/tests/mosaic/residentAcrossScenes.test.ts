@@ -38,7 +38,15 @@ const cellsOf = (n: number): Skycell[] =>
             [9.9, 0],
         ],
         programs: [],
-        filters: [{ filter: 'F129', program: 1, fileSetName: `c${i}_F129`, exposureTime: 100 }],
+        filters: [
+            {
+                filter: 'F129',
+                program: 1,
+                fileSetName: `c${i}_F129`,
+                exposureTime: 100,
+                hasPreview: false,
+            },
+        ],
     }));
 
 function start() {

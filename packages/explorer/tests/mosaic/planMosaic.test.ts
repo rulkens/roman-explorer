@@ -21,6 +21,7 @@ const entry = (filter: string, program: number) => ({
     fileSetName: `set_${program}_${filter.toLowerCase()}`,
     program,
     exposureTime: 100,
+    hasPreview: false,
 });
 
 describe('planMosaic', () => {
