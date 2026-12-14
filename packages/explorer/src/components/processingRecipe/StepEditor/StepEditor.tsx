@@ -87,7 +87,7 @@ function StepEditor({
                         open={false}
                         lead={
                             progress && (
-                                <CompactInfoTip label={text}>
+                                <CompactInfoTip label={text} align="start">
                                     <ProgressRing
                                         fraction={progress.fraction}
                                         status={progress.status}
