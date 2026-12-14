@@ -29,7 +29,7 @@ function onlyRead(sent: CoaddBuild | undefined, next: CoaddBuild): boolean {
 /**
  * Streams the builds of the query's coadds as server-sent events (`levels.constants`, progress block).
  * The snapshot is sent in the same tick as the board subscription, so no change falls between them.
- * The stream only observes: builds still start from manifest requests.
+ * The stream only observes: builds start from manifest and chunk requests.
  */
 export async function progressRoute(
     req: IncomingMessage,

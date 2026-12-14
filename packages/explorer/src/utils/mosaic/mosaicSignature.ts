@@ -2,9 +2,9 @@ import type { MosaicLayer } from '../../@types/mosaic/MosaicLayer';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
 
 /**
- * Equal signatures mean the same mosaic: the same cells, mixed coadds, striped cells and finest level. The cache merges on every
- * pan, so the saga restarts only when this changes; colour is not in the plan, so a pick never
- * restarts it. An empty plan is `''`.
+ * Equal signatures mean the same mosaic: the same cells, mixed coadds, striped cells and finest
+ * level. The cache merges on every pan, so the saga restarts only when this changes; colour is not
+ * in the plan, so a pick never restarts it. An empty plan is `''`.
  */
 export function mosaicSignature(plan: MosaicPlan): string {
     if (plan.status === 'capped') return `capped:${plan.count}`;
