@@ -1,10 +1,13 @@
 import type { PairOffset } from '../../@types/levels/PairOffset';
+import { PAIR_SIGMA_FLOOR } from './seams.constants';
 import { solveDense } from './solveDense';
 
 /**
- * Least-squares o_a - o_b = offset, solved per connected group (at most 16 tiles). The graph Laplacian is
- * singular (a constant shifts every o); adding the all-ones matrix is invertible and, because the right-hand
- * side sums to 0, its solution has zero sum, which is the zero-mean gauge.
+ * Weighted least-squares o_a - o_b = offset, solved per connected group. Each pair weighs 1/σ²: neighbours that
+ * differ in gain (bright nebula, visit stacks) read a big, noisy step whose loops do not close, and unweighted
+ * they spread that misclosure onto faint borders, where it shows. The weighted graph Laplacian is singular (a
+ * constant shifts every o); adding the all-ones matrix is invertible and, because the right-hand side sums to 0,
+ * its solution has zero sum, which is the zero-mean gauge.
  */
 export function solveOffsets(pairs: PairOffset[]): Record<string, number> {
     const links = new Map<string, PairOffset[]>();
@@ -27,12 +30,13 @@ export function solveOffsets(pairs: PairOffset[]): Record<string, number> {
             for (const p of links.get(name)!) {
                 if (p.a !== name) continue;
                 const [i, j] = [idx.get(p.a)!, idx.get(p.b)!];
-                m[i][i] += 1;
-                m[j][j] += 1;
-                m[i][j] -= 1;
-                m[j][i] -= 1;
-                rhs[i] += p.offset;
-                rhs[j] -= p.offset;
+                const w = Math.max(p.sigma, PAIR_SIGMA_FLOOR) ** -2;
+                m[i][i] += w;
+                m[j][j] += w;
+                m[i][j] -= w;
+                m[j][i] -= w;
+                rhs[i] += w * p.offset;
+                rhs[j] -= w * p.offset;
             }
         }
         solveDense(m, rhs).forEach((x, i) => (result[group[i]] = x + 0));

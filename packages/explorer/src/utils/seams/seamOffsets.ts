@@ -12,8 +12,8 @@ export function seamOffsets(
 ): Record<string, number> {
     const measured = manifests.filter((m) => m.coadd.fileSetName in edges);
     const offsets = neighbourPairs(measured).flatMap(({ a, b, side }): PairOffset[] => {
-        const offset = pairOffset(edges[a], edges[b], side);
-        return offset === null ? [] : [{ a, b, offset }];
+        const step = pairOffset(edges[a], edges[b], side);
+        return step === null ? [] : [{ a, b, ...step }];
     });
     return solveOffsets(offsets);
 }
