@@ -189,10 +189,10 @@ export function outputHistogramOf(words: readonly number[]): OutputHistogram;
 
 **`poll(now)` behaviour:** returns at once unless a frame was drawn since the last copy, `now − last copy ≥ READBACK_INTERVAL_MS`, and no map is pending. Then: a command encoder with `copyBufferToBuffer(bins → staging)`, submitted; clear the drawn mark; `staging.mapAsync(GPUMapMode.READ)`, whose resolution copies the words into a plain `number[]`, unmaps, drops it when `sameNumbers` (`utils/seams/sameNumbers.ts`) says it equals the last emitted words, else decodes it with `outputHistogramOf` and calls every listener. A rejected map (a lost device) is caught and leaves the readback pending for good. The listeners are a `Set` inside the factory (no module-level state).
 
-- [ ] Test `outputHistogramOf splits the words into channels, totals and shares`: 10 pixels; red 2 at level 0, 5 at level 128, 3 at level 255; green 4 at level 0, 6 at level 200; blue 10 at level 10; word 768 = 4, word 769 = 3. Expect `total` 10, `bins.red[128]` 5, `bins.blue[10]` 10, `bins.red[255]` 3, `clip` `{ shadows: 0.4, highlights: 0.3 }`.
-- [ ] Test `outputHistogramOf of no pixels has zero shares`: 770 zeros → `total` 0, every share 0 (`Number.isNaN` false for each).
-- [ ] No unit test for the readback (it is GPU and timing); Task 5's `histogram-known-counts` reads through it.
-- [ ] Verify. Commit.
+- [x] Test `outputHistogramOf splits the words into channels, totals and shares`: 10 pixels; red 2 at level 0, 5 at level 128, 3 at level 255; green 4 at level 0, 6 at level 200; blue 10 at level 10; word 768 = 4, word 769 = 3. Expect `total` 10, `bins.red[128]` 5, `bins.blue[10]` 10, `bins.red[255]` 3, `clip` `{ shadows: 0.4, highlights: 0.3 }`.
+- [x] Test `outputHistogramOf of no pixels has zero shares`: 770 zeros → `total` 0, every share 0 (`Number.isNaN` false for each).
+- [x] No unit test for the readback (it is GPU and timing); Task 5's `histogram-known-counts` reads through it.
+- [x] Verify. Commit.
 
 ### Task 5: The output fragment counts and tints · review: yes
 
@@ -252,7 +252,7 @@ export function outputOnto(…as today…): ReturnType<typeof createHistogramRea
 - [ ] The eight parity rows pass, and `weslNames` and `shaderFolderShape` pass.
 - [ ] `npm run gpu-check`: the five new cases pass and every existing case passes unchanged (they now bind and clear the bins).
 - [ ] `frame-cost` on `main` and on this commit, same machine: record both medians (fov 0.5° and 0.05°) in the task report and later the PR. Over +1 ms at fov 0.5° → stop and report to the coordinator with the numbers (owner ruling 5; the count-word fallback in spec Risks is a contract change).
-- [ ] Verify. Commit.
+- [x] Verify. Commit.
 
 ### Task 6: The overlay's `setInspect` and `subscribe` · review: yes
 
@@ -390,7 +390,7 @@ export function clipShare(share: number): string;
 - [ ] Test `clipShare reads none, a trace and one decimal`: 0 → "0 %", 0.0004 → "<0.1 %", 0.001 → "0.1 %" (the trace boundary is a classifier), 0.0123 → "1.2 %", 1 → "100.0 %" (each with U+00A0 before "%").
 - [ ] Browser check (headless GPU Chromium, renderer logged), screenshots at 1728 and 400 wide of every state in the brief, each looked at; the ui-ux.md "Before you commit" list worked through, one line per item. The live path: select an area with a preset, see the histogram move while panning and while dragging a look slider; pin blacks, see blue on the sky; hover whites, see red, leave, see it go; collapse with a pin on; clear the selection and see the panel go.
 - [ ] Remove one thing (ui-ux step 8) and say what.
-- [ ] Verify. Commit.
+- [x] Verify. Commit.
 
 ---
 
