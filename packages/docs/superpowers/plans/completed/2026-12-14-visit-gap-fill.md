@@ -1,6 +1,6 @@
 # Visit gap fill and stacking Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../conventions/plan-style.md): contract code yes, implementation code no.
+> **For agentic workers:** REQUIRED SUB-SKILL: `superpowers:subagent-driven-development`, under [`sdd-execution.md`](../../conventions/sdd-execution.md) (decided; no other method). Steps use checkbox syntax. Written per [`plan-style.md`](../../conventions/plan-style.md): contract code yes, implementation code no.
 
 **Goal:** a curated skycell × filter pair is built from every visit its region's rule names. The visits are stacked by inverse-variance weight after a sky match per input combination (one input alone, or several drizzled together), with each visit's weight feathered over 32 px towards its own gaps. Only pairs whose visit list changed rebuild, with no manifest version bump.
 
@@ -12,7 +12,7 @@ The hole pass, crop, edges and bin run on the stacked image, unchanged. A one-vi
 
 **Tech stack:** present only (TS, vitest, tsx). No new dependencies. All of it is in `packages/data/`, apart from one stage label in the explorer.
 
-**Spec:** [`../specs/2026-12-14-visit-gap-fill-design.md`](../specs/2026-12-14-visit-gap-fill-design.md). Its "Ground preparation" lists Tasks 1–3, each its own commit, before the feature. The spec's Decisions record the calls made: this plan implements them: stack, ivm weights, LMC alone, and bytes kept in memory.
+**Spec:** [`../specs/2026-12-14-visit-gap-fill-design.md`](../../specs/completed/2026-12-14-visit-gap-fill-design.md). Its "Ground preparation" lists Tasks 1–3, each its own commit, before the feature. The spec's Decisions record the calls made: this plan implements them: stack, ivm weights, LMC alone, and bytes kept in memory.
 
 ## Global constraints
 
@@ -20,10 +20,10 @@ The hole pass, crop, edges and bin run on the stacked image, unchanged. A one-vi
 - **One shared cache.** `.data-cache/levels` under the main checkout serves every worktree. No task bumps `LEVEL_MANIFEST_VERSION`. A manifest without `visits` stays current and reads as one visit.
 - **Conventions:**
   - `type` aliases, never `interface`. No barrels. One symbol per file in `utils/` and `@types/`. Constants in `<thing>.constants.ts`.
-  - Comments per [`comments.md`](../conventions/comments.md): every new exported type gets a doc comment.
+  - Comments per [`comments.md`](../../conventions/comments.md): every new exported type gets a doc comment.
   - Folder limit is 12 entries. `src/devServer/levels/` and `src/@types/devServer/` are full; `src/utils/` holds 11 and takes one more folder, `stack/`. New folders: `src/devServer/visits/`, `src/utils/stack/`, `src/@types/stack/`, `tests/stack/`.
 - **Memory:** `buildCoaddLevels`' header explains why each big buffer must be born and die inside one helper frame (V8 keeps dead locals alive until the frame returns). Every new pass keeps that shape. The compressed blocks kept between passes are the one stated exception.
-- Tests per [`testing.md`](../conventions/testing.md): hand-computed expectations, no restated constants. Data tests go in `packages/data/tests/<area>/`. Run one file with `npx vitest run <path>`.
+- Tests per [`testing.md`](../../conventions/testing.md): hand-computed expectations, no restated constants. Data tests go in `packages/data/tests/<area>/`. Run one file with `npx vitest run <path>`.
 - **Every task's last step:** `npm run typecheck`, the targeted tests and `npx prettier --check .` are clean, then commit.
 
 ## File map

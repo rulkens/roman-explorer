@@ -1,7 +1,7 @@
 # Visit gap fill and stacking: design
 
 Status: **decided by the controller while the owner was away, 2026-12-14** (see Decisions). Ships in its own PR, after the preview pyramid PR lands.
-- **Builds on:** the preview pyramid spec's visit rule, [`2026-12-14-preview-pyramid-design.md`](completed/2026-12-14-preview-pyramid-design.md) (Rulings: "one coadd fills each skycell × filter pair", and Design: "Seed", where `VISIT_RULES` lives).
+- **Builds on:** the preview pyramid spec's visit rule, [`2026-12-14-preview-pyramid-design.md`](2026-12-14-preview-pyramid-design.md) (Rulings: "one coadd fills each skycell × filter pair", and Design: "Seed", where `VISIT_RULES` lives).
 - **Evidence:** scripts and raw arrays in the session scratchpad `gapfill/` (`visits.py`, `sample.py`, `margin.py`, `stack.py`); Orion screenshots in `orion-artifacts/`.
 
 Owner rulings are marked **owner**. Calls the owner did not make are marked *controller's call*, each with a one-line reason.
