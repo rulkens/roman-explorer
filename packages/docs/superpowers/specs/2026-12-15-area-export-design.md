@@ -3,8 +3,7 @@
 Export the selected area for finishing in Photoshop: 16-bit filter layers and the finished composite, written
 offscreen tile by tile, as a TIFF folder with a stacking script or as one layered PSB.
 
-`E/` is `packages/explorer/src/`. `file:line` citations are as of `9aa0bb5` plus `feat/output-histogram` at
-`a108f4f`; after the histogram PR merges, find them by symbol.
+`E/` is `packages/explorer/src/`. `file:line` citations are as of main `8acc057` (the output histogram, #26, merged).
 
 ## Intent and why
 
@@ -102,9 +101,9 @@ from. Three callers compose it: the live overlay (canvas + host + rAF + histogra
 
 ### Verdicts
 
-- **Renderer: bolt-on today.** `startFrameLoop` braids the pass list with the canvas (`frameLoop.ts:131-141` sizes
-  it from the host; `:218` draws to `context.getCurrentTexture()`), and `frameRig.ts:111` copies the tail of the pass
-  list (`frameLoop.ts:220`). An export on top would be a third copy. → P1.
+- **Renderer: bolt-on today.** `startFrameLoop` braids the pass list with the canvas (`frameLoop.ts:132-143` sizes
+  it from the host; `:221` draws to `context.getCurrentTexture()`), and `frameRig.ts:119-123` copies the tail of the
+  pass list (`frameLoop.ts:223-228`). An export on top would be a third copy. → P1.
 - **Window: missing.** Every frame helper assumes the target is the whole view (`packView` writes no offset,
   `contrastFrame`, `chromaFrame` and `frameViews` size against `devicePx(view)`). Tiles would seam at every spatial
   pass. → P2.
@@ -124,7 +123,7 @@ from. Three callers compose it: the live overlay (canvas + host + rAF + histogra
   `render(frame, draws, target)`. `draws` (`FrameDraws<S>`) says what one frame view draws and how to bind it, so
   `frameRig` can feed its quad and members through the same pass list.
 - `services/mosaicOverlay/gpu/sceneDraws.ts`: `FrameDraws` over an `OverlayScene`, the module's textures and meshes
-  (`planDraws`, `meshes.of`, `textures.bindGroup`, `viewAnchor`/`drawBackground`, all as `frameLoop.ts:166-198`
+  (`planDraws`, `meshes.of`, `textures.bindGroup`, `viewAnchor`/`drawBackground`, all as `frameLoop.ts:168-201`
   does today).
 - `services/mosaicOverlay/createOverlayRenderer.ts` becomes the module's one entry:
   `createOverlayRenderer(device, format)` owns its textures, meshes and frame renderer, and has `uploadLevel`, `evict`,
@@ -135,13 +134,15 @@ from. Three callers compose it: the live overlay (canvas + host + rAF + histogra
   `loop/frameLoop.ts`. It makes the canvas, configures its context, reads the host, sizes the canvas from the frame's
   window, calls `renderer.render(scene, frame, context.getCurrentTexture())` and polls the histogram. The frame loop
   keeps only the canvas, the host, rAF and the dirty check.
-- **Histogram.** P1 is written against the post-histogram tree; execution starts after `feat/output-histogram`
-  merges, rebased onto it. Wherever the merged histogram counts (a compute pass at readback over the output's
-  inputs, reusing the lib output-colour function), the counting and its readback stay inside the renderer module,
-  next to the targets they read, and are reached through the entry (`poll(now)`, `subscribe`). The live loop polls.
-  The export never polls. If the count is a pass at readback, an unpolled renderer pays nothing for it.
+- **Histogram** (merged in #26). The count is a compute pass at readback (`shaders/histogram/compute.wesl`, through
+  `gpu/passes/createHistogramCount.ts`) that binds the output pass's own bind group (`gpu/passes/outputGroupLayout.ts`)
+  and recomputes the colour with `shaders/output/colour.wesl::outputColour`. `gpu/histogramReadback.ts` holds the
+  bins, `markDrawn`, `poll(now, encodeCount)` and `subscribe`. All of it stays inside the renderer module, next to
+  the output group and screen target it reads: the frame renderer keeps the last frame's output group and size, and
+  the entry's `poll(now)` calls `readback.poll(now, (e) => count.encode(e, group, size))`. The live loop polls; the
+  export never does, and an unpolled renderer pays nothing for the count.
 - `tools/gpuCheck/page/harness/cost/frameRig.ts` builds its `FrameDraws` from `checkQuad` and `memberBindGroup`
-  and calls `createFrameRenderer(...).render`. Its `encodeFullscreen`/`encodeOutput` copy goes.
+  and calls `createFrameRenderer(...).render`. Its `encodeFullscreen` copy of the tail goes.
 - **Gate.** gpu-check (every case, `frame-cost` within noise) and seam-check identical to baseline.
 
 ### P2. The view window
@@ -176,7 +177,7 @@ from. Three callers compose it: the live overlay (canvas + host + rAF + histogra
 
 ### R. Room under the folder cap (12 entries)
 
-After the histogram merges, `store/`, `@types/store/` and `components/containers/` hold 12 entries each, and the
+After #26, `store/`, `@types/store/` and `components/containers/` hold 12 entries each, and the
 export needs one more in each (`store/export/`, `ExportState`, `ExportSectionContainer`). Three `git mv`s with
 importers rewritten:
 
@@ -203,7 +204,7 @@ export type RenderFrame = {
     window: PixelWindow;
     display: MosaicDisplay | null; // null draws nothing (coverage 0), as the live loop does before setDisplay
     opacity: number;
-    inspect: ClipInspect; // from the histogram PR
+    inspect: ClipInspect; // utils/mosaic/histogram/histogram.constants.ts: CLIP_INSPECT_OFF
 };
 /** services/mosaicOverlay/@types/FrameDraws.ts — what one frame view draws, grouped by colour group, and how to bind it. */
 export type FrameDraws<S> = {
@@ -214,7 +215,8 @@ export type FrameDraws<S> = {
 };
 export function createFrameRenderer(device: GPUDevice, format: GPUTextureFormat): {
     render<S>(frame: RenderFrame, draws: FrameDraws<S>, target: GPUTexture): void;
-    /* + whatever the merged histogram's readback needs from the last frame, kept inside the module */
+    /** The count pass over the last rendered frame (its output group and screen size); a no-op before one. */
+    encodeCount(encoder: GPUCommandEncoder, count: ReturnType<typeof createHistogramCount>): void;
 };
 export function createOverlayRenderer(device: GPUDevice, format: GPUTextureFormat): {
     uploadLevel(chunk: F16Chunk): void;
@@ -474,9 +476,6 @@ Per testing.md: hand-computed values, round trips and independent properties; no
   13 GB. Progress shows "Saving" until close resolves.
 - **A pre-existing PSB.** The save picker can point at an existing file. `abort()` leaves the original untouched (the
   swap is discarded) and removes the entry only when it was empty before the job opened it.
-- **The histogram's final shape.** P1 is designed against `a108f4f` plus the coordinator's description (a compute
-  pass at readback). If the merged code differs, the renderer still owns the counting and the entry still exposes
-  `poll`/`subscribe`.
 
 ## Left to the builder
 
