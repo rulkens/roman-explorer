@@ -122,7 +122,7 @@ export type StepRowProps = StepRowLead & { /* label, enabled, open, idleNote, on
 Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 - [x] No new test (a props-shape change; the compiler enforces it).
-- [ ] Render and prep rows look as before (browser, Task 14).
+- [x] Render and prep rows look as before (browser, Task 14).
 - [x] Commit.
 
 ### Task 4: CompactInfoTip renders in the top layer
@@ -131,7 +131,7 @@ Absent `lead` and `onEnable` → the hidden "Always on" (today's look).
 
 **Behaviour:** the tip is a `popover="manual"` element shown on the wrapper's pointer enter / focus-in and hidden on leave / focus-out / Escape, a hovered tip also closes on Escape wherever focus is (a capture-phase document listener while open), positioned with CSS anchor positioning (a per-instance `anchor-name` from `useId` as a `--*` custom property; `anchor()` insets from `placement`/`align`, `justify-self: anchor-center` for centre; `position-try-fallbacks: flip-block`). Same look and props. Pattern to follow: `packages/explorer/src/components/FilterChart/FilterColourMenu/FilterColourMenu.module.css` (anchor) and skymap's `src/components/InfoTip/InfoTip.module.css` (fallback cells, `@starting-style` fade).
 
-- [ ] No unit test (no DOM env). In the browser: Slider's value tip looks as before; a tip on a control at the top edge of a scrolled `PanelContent` is not clipped. Screenshot both.
+- [x] No unit test (no DOM env). In the browser (Task 14): Slider never used CompactInfoTip, so its own popover is untouched; checked a base-branch CompactInfoTip (Luminance's Filter select) instead; a tip on a control at the top edge of a scrolled `PanelContent` is not clipped. Screenshot both.
 - [x] Commit.
 
 ---
@@ -265,7 +265,7 @@ export type ProgressRingProps = {
 ```
 **Look and behaviour:** SVG track + arc, 16 px (the switch's height), its hover and tap target grown to 24 px; the arc's `stroke-dashoffset` reads `--progress` (set via `style` as a custom property) and transitions over `--duration-base`, none under `prefers-reduced-motion`. `done`: arc replaced by a small check in `--color-status-good`, faded in. `failed`: "!" in `--color-status-bad`. `pending`: track only. `role="progressbar"`, `aria-label={name}`, `aria-valuemin={0}`, `aria-valuemax={100}`, `aria-valuenow={Math.round(fraction * 100)}`, `aria-valuetext={label}`, `tabIndex={0}`, visible `:focus-visible` ring. Tokens only.
 
-- [ ] No unit test (presentational, no DOM env); checked in Task 14.
+- [x] No unit test (presentational, no DOM env); checked in Task 14.
 - [x] Commit.
 
 ### Task 13: Rings in the Prepare rows; footer copy
@@ -290,10 +290,10 @@ Footer: `loadingText` → `Drawing ${done} of ${total} tiles · previews shown`;
 
 **Files:** none (scratch script in the session scratchpad)
 
-- [ ] At 1728 and 400, with an area selected, screenshot: a cold area mid-download (Source arc partial, tooltip with MB), all done (five checks), a cached area (checks at once), a failure (point a coadd at a missing file via a fake, or note if unreachable), previews-only (more than 16 skycells: no rings), the tooltip on the Source row with the step list scrolled (not clipped).
-- [ ] Keyboard: Tab reaches each ring and shows its tip; Escape hides it.
-- [ ] Reduced motion: the arc jumps without transition.
-- [ ] The image appears within about a second of the last check (the settled wake-up).
+- [x] At 1728 and 400, with an area selected, screenshot: a cold area mid-download (Source arc partial, tooltip with MB), all done (five checks), a cached area (checks at once), a failure (point a coadd at a missing file via a fake, or note if unreachable — unreachable: the live dev server has no fake, so the "!" state is unshot), previews-only (more than 16 skycells: no rings), the tooltip on the Source row with the step list scrolled (not clipped).
+- [x] Keyboard: Tab reaches each ring and shows its tip; Escape hides it.
+- [x] Reduced motion: the arc jumps without transition.
+- [x] The image appears within about a second of the last check (the settled wake-up).
 
 ## Definition of Done
 
