@@ -24,7 +24,7 @@ export function drawnRecipe(
             step.filter !== 'mix' &&
             !areaMix.some((layer) => layer.filter === step.filter);
         if (!unmixed || !step.enabled) return step;
-        const standIn = widestFilter(areaMix);
+        const standIn = widestFilter(areaMix.map((layer) => layer.filter));
         return standIn ? { ...step, filter: standIn } : { ...step, enabled: false };
     });
     const same = steps.every((step, i) => step === processingRecipe.steps[i]);

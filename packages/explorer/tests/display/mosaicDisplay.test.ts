@@ -94,27 +94,6 @@ describe('mosaicDisplay', () => {
         expect(spread.layers.map((l) => l.group)).toEqual([0, 1, 2]);
     });
 
-    it('the luminance filter keeps its hue', () => {
-        const mix = ['F106', 'F129', 'F158'].map((filter) => ({ filter }));
-        const luminance = { kind: 'luminance' as const, filter: 'F129', amount: 1 };
-        const on = mosaicDisplay(
-            withStep(spreadHues, { ...luminance, enabled: true }),
-            mix,
-            {},
-            {},
-            {},
-        );
-        const off = mosaicDisplay(
-            withStep(spreadHues, { ...luminance, enabled: false }),
-            mix,
-            {},
-            {},
-            {},
-        );
-        expect(on.layers.map((l) => l.group)).toEqual([0, 1, 2]);
-        expect(on.groupWeights).toEqual(off.groupWeights);
-    });
-
     it("mosaicDisplay weighs the luminance step's filter 1 and every other layer 0; step off weighs all 0", () => {
         const luminance = { kind: 'luminance' as const, filter: 'F146', amount: 0.6 };
         const mix = [

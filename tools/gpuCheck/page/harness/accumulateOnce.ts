@@ -67,4 +67,5 @@ export function accumulateOnce(
     });
     pass.end();
     device.queue.submit([encoder.finish()]);
+    luminance.destroy();
 }

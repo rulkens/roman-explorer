@@ -65,10 +65,9 @@ function FilterChart({
             {layoutFilterChart(IMAGING_FILTERS, geometry).map((layout) => {
                 const covered = coverage.find((c) => c.filter === layout.filter);
                 const layer = mix.find((l) => l.filter === layout.filter);
-                const noHue = colormap;
                 // A hue the filter cannot take draws as Auto, so the band and menu show Auto.
                 const picked = layer ? (layer.color ?? 'auto') : 'off';
-                const pick = noHue && picked !== 'off' ? 'auto' : picked;
+                const pick = colormap && picked !== 'off' ? 'auto' : picked;
                 return (
                     <FilterBand
                         key={layout.filter}
@@ -81,7 +80,7 @@ function FilterChart({
                         lit={covered !== undefined}
                         pick={pick}
                         colour={colours?.[layout.filter]}
-                        noHue={noHue}
+                        noHue={colormap}
                         onPick={onPick && ((pick) => onPick(layout.filter, pick))}
                     />
                 );

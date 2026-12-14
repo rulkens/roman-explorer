@@ -194,7 +194,7 @@ export function layerGroups(colours: Record<FilterId, Vec3>, mix: MixLayer[]): L
 
 *As built:* `SizedTargets` and `viewTargets` needed no change: the luminance target keeps its size and format, only its writer moved into the accumulate pass. The gpu-check harness's `accumulateOnce` binds a scratch luminance target so its single-target cases keep running.
 
-- [x] Test `the luminance filter keeps its hue` (layerColours: F106/F129/F158 under hues, luminance F129 on → the same three spread colours as with the step off). Delete the test that the luminance filter takes no hue.
+- [x] Test `the luminance filter keeps its hue` (layerColours: F106/F129/F158 under hues, luminance F129 on → the same three spread colours as with the step off). Delete the test that the luminance filter takes no hue. (Review: once `layerColours` took no luminance argument this test could not fail, so it went too.)
 - [x] Test `mosaicDisplay weighs the luminance step's filter 1 and every other layer 0; step off weighs all 0`.
 - [x] Test `packDisplay writes the luminance weight at byte 12 and an anchor's group at 12 and weight at 32, no -1 sentinel`.
 - [x] Update `planDraws.test.ts`: no luminance list; every draw lands in its colour group.
@@ -223,7 +223,7 @@ export function layerGroups(colours: Record<FilterId, Vec3>, mix: MixLayer[]): L
 **Contract:**
 ```ts
 /** The mixed filter with the widest band (maxUm − minUm in IMAGING_FILTERS); null for an empty mix. No two imaging filters tie. */
-export function widestFilter(mix: MixLayer[]): FilterId | null;
+export function widestFilter(names: string[]): FilterId | null;
 // FieldSpec 'choice':
 unlistedNote?: (value: string, mixed: FilterId[]) => string;
 ```
