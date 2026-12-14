@@ -150,8 +150,8 @@ export type HistogramGeometry = { readonly width: number; readonly height: numbe
 
 **Tokens** (`tokens.css`, beside the filter colours, each with a one-line comment): `--color-histogram-red: rgb(217 0 0)`, `--color-histogram-green: rgb(0 217 0)`, `--color-histogram-blue: rgb(0 0 217)`. Pure primaries at one intensity, so the three `screen`-blended read as the neutral grey rgb(217 217 217) where they all overlap.
 
-- [ ] No new test: types and constants. The type-doc and constants convention tests are the check.
-- [ ] Verify. Commit.
+- [x] No new test: types and constants. The type-doc and constants convention tests are the check.
+- [x] Verify. Commit.
 
 ### Task 4: The readback and the histogram decoder
 
