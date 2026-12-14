@@ -52,7 +52,14 @@ export const PROGRESS_THROTTLE_MS = 250;
 export const PROGRESS_KEEPALIVE_MS = 15_000;
 
 /** A build's stages in run order; the explorer shows one Prepare row per stage, in this order. */
-export const BUILD_STAGES: readonly BuildStage[] = ['source', 'verify', 'mask', 'crop', 'bin'];
+export const BUILD_STAGES: readonly BuildStage[] = [
+    'source',
+    'verify',
+    'stack',
+    'mask',
+    'crop',
+    'bin',
+];
 /** A build in one of these has a manifest to fetch, or a failure to report. */
 export const SETTLED_BUILD_PHASES: readonly BuildPhase[] = ['done', 'failed'];
 

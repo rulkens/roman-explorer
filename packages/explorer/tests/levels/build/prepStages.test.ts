@@ -22,7 +22,7 @@ test('prepStages averages over coadds and marks a stage done only at 1', () => {
         total: 100,
     });
 
-    const [source, verify, , , bin] = prepStages([done, half])!;
+    const [source, verify, , , , bin] = prepStages([done, half])!;
 
     expect(source).toEqual({
         stage: 'source',
@@ -39,6 +39,7 @@ test('prepStages averages over coadds and marks a stage done only at 1', () => {
     expect([verify.fraction, verify.status, verify.coaddsPast]).toEqual([0.5, 'pending', 1]);
     expect(bin.status).toBe('pending');
     expect(prepStages([done])!.map(({ status }) => status)).toEqual([
+        'done',
         'done',
         'done',
         'done',

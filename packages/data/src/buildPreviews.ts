@@ -72,7 +72,7 @@ await Promise.all(
         limited(async () => {
             try {
                 await buildCoaddLevels(
-                    { program, fileSetName },
+                    [{ program, fileSetName }],
                     reader,
                     store,
                     logger,

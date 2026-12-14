@@ -43,6 +43,7 @@ export const STEP_KINDS = Object.keys(STEP_REGISTRY) as StepKind[];
 export const PREP_LABELS: Record<BuildStage, string> = {
     source: 'Source',
     verify: 'Verify',
+    stack: 'Stack',
     mask: 'Mask',
     crop: 'Crop',
     bin: 'Bin',

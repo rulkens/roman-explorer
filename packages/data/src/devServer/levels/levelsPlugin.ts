@@ -109,7 +109,7 @@ function levelsMiddleware(
                 return cached;
             }
             const manifest = await buildCoaddLevels(
-                coadd,
+                [coadd],
                 reader,
                 store,
                 logger,

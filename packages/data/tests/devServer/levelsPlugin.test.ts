@@ -237,7 +237,7 @@ test('a failure is not reported once the coadd has been built since', async () =
     await failing;
     const quiet = { info() {}, warn() {} };
     await buildCoaddLevels(
-        coadd,
+        [coadd],
         fakeReader(syntheticAsdf()),
         createLevelStore(root),
         quiet,

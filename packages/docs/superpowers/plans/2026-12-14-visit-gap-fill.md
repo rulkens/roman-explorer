@@ -260,11 +260,11 @@ export function stackVisits(visits: CoaddRef[], reader: RangeReader, logger: Bui
 - **One visit:** `[coadd]` reads `data` only and reports `stack` as a no-op stage, so the progress rows stay the same shape.
 - **After:** `readSource` runs the hole pass on the returned image as today. The log line gains the visit count and each visit's offsets.
 
-- [ ] Test `a two-visit build stacks its visits after the sky match`: synthetic visits of constant 1 and 3, one input each over the whole image → the L5 chunk's values are all 2.
-- [ ] Test `a one-visit build reads only the science block` (the fake reader records its ranges: the tail, the head and block 0).
-- [ ] Test `a build throws when a visit's WCS differs from the first's, and writes nothing`.
-- [ ] Update `buildCoaddLevels reports every stage in order` to include `stack`.
-- [ ] Verify, commit.
+- [x] Test `a two-visit build stacks its visits after the sky match`: synthetic visits of constant 1 and 3, one input each over the whole image → the L5 chunk's values are all 2.
+- [x] Test `a one-visit build reads only the science block` (the fake reader records its ranges: the tail, the head and block 0).
+- [x] Test `a build throws when a visit's WCS differs from the first's, and writes nothing`.
+- [x] Update `buildCoaddLevels reports every stage in order` to include `stack`.
+- [x] Verify, commit.
 
 ### Task 9: Rules stack; only changed pairs rebuild · review: yes
 

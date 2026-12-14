@@ -37,27 +37,7 @@ import {
     MASK_SATURATED,
     SKY_SAMPLE_STRIDE,
 } from '../../utils/source/source.constants';
-import { decodeVisitBlock } from '../visits/decodeVisitBlock';
-import { readVisitBlocks } from '../visits/readVisitBlocks';
-
-/** The science image and its tree; the ~100 MB compressed bytes die at this return. */
-async function readFull(
-    coadd: CoaddRef,
-    reader: RangeReader,
-    logger: BuildLogger,
-    report: BuildReporter,
-) {
-    const [visit] = await readVisitBlocks([coadd], reader, report, ['data']);
-    report.stage('verify');
-    const raw = decodeVisitBlock(visit, 'data', logger);
-    const [rows, cols] = visit.tree.shape;
-    const full: LevelImage = {
-        width: cols,
-        height: rows,
-        data: new Float32Array(raw.buffer, raw.byteOffset, rows * cols),
-    };
-    return { full, wcs: visit.tree.wcs };
-}
+import { stackVisits } from '../visits/stackVisits';
 
 /**
  * Marks and fills `full`'s holes in place and returns the mask. Not inline in `readSource`: a loop in
@@ -79,20 +59,20 @@ function holePass(full: LevelImage, fileSetName: string, logger: BuildLogger): U
 }
 
 /**
- * Core and edges of the science block after the hole pass: small holes filled, cores over the cap +Infinity,
+ * Core and edges of the visits' stacked science image after the hole pass: small holes filled, cores over the cap +Infinity,
  * other NaN no data, with the tree's WCS. The 100 MB source and its mask die at this return, before any
  * level exists. Holes are found over the whole source, so a core the crop line cuts is still enclosed, and alike
  * on both sides of the seam.
  */
 async function readSource(
-    coadd: CoaddRef,
+    visits: CoaddRef[],
     reader: RangeReader,
     logger: BuildLogger,
     report: BuildReporter,
 ): Promise<CoreAndEdges> {
-    const { full, wcs } = await readFull(coadd, reader, logger, report);
+    const { image: full, wcs } = await stackVisits(visits, reader, logger, report);
     report.stage('mask');
-    const mask = holePass(full, coadd.fileSetName, logger);
+    const mask = holePass(full, visits[0].fileSetName, logger);
     report.stage('crop');
     return {
         core: cropCore({ ...full, mask }, CROP_PX),
@@ -131,7 +111,8 @@ function pyramidOf(
 }
 
 /**
- * Range-reads one coadd's ASDF from MAST, builds its float pyramid and writes it to `store`.
+ * Range-reads the visits' ASDFs from MAST, stacks them, builds the float pyramid and writes it to `store`.
+ * `visits[0]` is the pair's coadd (its folder and the manifest's `coadd`); `visits` is stamped into the manifest.
  * Each big buffer is born and dies inside one helper frame: interpreted V8 keeps a dead local,
  * an argument or a destructuring temp alive until its frame returns (measured), so a buffer
  * held here would stay pinned through the disk writes. `source.core` is the one exception: the
@@ -140,17 +121,18 @@ function pyramidOf(
  * Levels finer than `finestLevel` are measured for the manifest but never chunked or written.
  */
 export async function buildCoaddLevels(
-    coadd: CoaddRef,
+    visits: CoaddRef[],
     reader: RangeReader,
     store: LevelStore,
     logger: BuildLogger,
     report: BuildReporter,
     finestLevel = 0,
 ): Promise<LevelManifest> {
+    const [coadd] = visits;
     const { fileSetName } = coadd;
     report.stage('source');
     const { edges, wcs, chunks, histogram, sigma, sigmaMs } = pyramidOf(
-        await readSource(coadd, reader, logger, report),
+        await readSource(visits, reader, logger, report),
         fileSetName,
         finestLevel,
         report,
@@ -163,7 +145,7 @@ export async function buildCoaddLevels(
         wcs,
         histogram,
         sigma,
-        visits: [fileSetName],
+        visits: visits.map((visit) => visit.fileSetName),
     };
     await store.write(manifest, chunks, edges);
     return manifest;
