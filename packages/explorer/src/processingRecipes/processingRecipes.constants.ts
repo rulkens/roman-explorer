@@ -3,6 +3,7 @@ import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/St
 import type { StepDef } from '../@types/processingRecipe/StepDef';
 import { BACKGROUND_STEP } from './steps/input/backgroundStep.constants';
 import { BALANCE_STEP } from './steps/colour/balanceStep.constants';
+import { CHROMA_STEP } from './steps/colour/chromaStep.constants';
 import { COLOUR_STEP } from './steps/colour/colourStep.constants';
 import { COMBINE_STEP } from './steps/colour/combineStep.constants';
 import { DISPLAY_STEP } from './steps/finish/displayStep.constants';
@@ -23,6 +24,7 @@ export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     colour: COLOUR_STEP,
     combine: COMBINE_STEP,
     luminance: LUMINANCE_STEP,
+    chroma: CHROMA_STEP,
     balance: BALANCE_STEP,
     localContrast: LOCAL_CONTRAST_STEP,
     tone: TONE_STEP,

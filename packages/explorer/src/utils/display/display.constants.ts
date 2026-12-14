@@ -1,3 +1,4 @@
+import type { ChromaStep } from '@roman-explorer/shared/@types/processingRecipe/steps/colour/ChromaStep';
 import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/LocalContrastStep';
 import type { SaturationStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/SaturationStep';
 import type { ToneStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/ToneStep';
@@ -32,6 +33,8 @@ export const LOCAL_CONTRAST_IDENTITY: LocalContrastStep = {
     knee: 0.25,
     detail: 1,
 };
+/** What an absent colour noise step draws: no fade. */
+export const CHROMA_IDENTITY: Omit<ChromaStep, 'kind'> = { fade: 0 };
 /** Display luma floor before log2: below 8-bit sRGB's first step (3e-4 linear), so every shown level keeps its log. */
 export const LOCAL_CONTRAST_FLOOR = 1e-4;
 /** Balance's sky anchor is each filter's pooled median, whatever `normalise.low` sets the sky's level to. */

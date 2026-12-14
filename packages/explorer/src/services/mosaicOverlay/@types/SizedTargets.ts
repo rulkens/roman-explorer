@@ -6,5 +6,12 @@ import type { FramePasses } from './FramePasses';
  */
 export type SizedTargets = Pick<
     FramePasses,
-    'members' | 'sums' | 'softnesses' | 'luminance' | 'display' | 'compositeGroup' | 'resolveGroup'
+    | 'members'
+    | 'sums'
+    | 'softnesses'
+    | 'luminance'
+    | 'weakest'
+    | 'display'
+    | 'compositeGroup'
+    | 'resolveGroup'
 >;

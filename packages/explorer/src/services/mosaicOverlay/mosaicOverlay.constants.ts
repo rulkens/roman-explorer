@@ -71,6 +71,16 @@ export const LUMINANCE_TARGET = GROUP_TARGET;
  * can divide by the weight; r16float Σ softness · mean(weight), which the resolve divides by alpha. */
 export const COMPOSITE_TARGET: GPUColorTargetState = { format: 'rgba16float', blend: SUMMED };
 export const SOFTNESS_TARGET: GPUColorTargetState = { format: 'r16float', blend: SUMMED };
+/** A sample's colour SNR cap (σ): far past any fade, small enough that a group's sum stays finite in half floats. */
+export const CHROMA_SNR_CAP = 100;
+/** Weakest-SNR target: r16float, blend min over the groups' mean colour SNR, cleared to CHROMA_SNR_CAP. */
+export const WEAKEST_SNR_TARGET: GPUColorTargetState = {
+    format: 'r16float',
+    blend: {
+        color: { operation: 'min', srcFactor: 'one', dstFactor: 'one' },
+        alpha: { operation: 'min', srcFactor: 'one', dstFactor: 'one' },
+    },
+};
 /** The resolve's target, unblended: display-linear rgb (combine, luminance, balance, gain) and alpha the coverage, 0 or 1; the
  * output pass finishes it. Half floats, like the composite pair upstream: nothing is lost here that the frame keeps. */
 export const DISPLAY_TARGET: GPUColorTargetState = { format: 'rgba16float' };

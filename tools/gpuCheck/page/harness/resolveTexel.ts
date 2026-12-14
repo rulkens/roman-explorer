@@ -5,6 +5,7 @@ import {
     DISPLAY_TARGET,
     LUMINANCE_TARGET,
     SOFTNESS_TARGET,
+    WEAKEST_SNR_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { encodeFullscreen } from '../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
@@ -53,6 +54,7 @@ export async function resolveTexel(
         format: ANCHOR_TARGET.format,
         usage: GPUTextureUsage.TEXTURE_BINDING,
     });
+    const weakest = sized(WEAKEST_SNR_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
     const displayRow = gpuBuffer(device, packDisplay(shown, []).display, GPUBufferUsage.UNIFORM);
     const group = device.createBindGroup({
         layout: resolve.getBindGroupLayout(0),
@@ -63,6 +65,8 @@ export async function resolveTexel(
             { binding: 3, resource: lum.createView() },
             // Never drawn: these cases draw no balance, and balanceOn 0 leaves it unread.
             { binding: 4, resource: anchors.createView() },
+            // Never read into the colour: these cases draw chroma fade 0.
+            { binding: 5, resource: weakest.createView() },
         ],
     });
     encodeFullscreen(encoder, [{ pipeline: resolve, group, target: resolved }]);

@@ -287,11 +287,13 @@ export const WEAKEST_SNR_TARGET: GPUColorTargetState;
 - Composite gains `@location(2)`: the group's mean SNR (`a / g`) into the weakest-SNR target.
 - Resolve, after balance and before gain: `c = mix(vec3(Y(c)), c, f)`, `f = select(1, smoothstep(0, chromaFade, weakest), chromaFade > 0)` (WGSL's `smoothstep` is undefined at equal edges).
 
-- [ ] Test `packDisplay writes chromaFade at byte 132`.
-- [ ] GPU (`chromaCheck`): three primary groups, linear 0 to 1, add, fade step off: R and G at n 0.6 with fadeSigma 0.06 (SNR 10), B at n 0.3 with fadeSigma 0.2 (SNR 1.5), chroma fade 3 → `chroma-fade-weakest-group`: resolved display-linear (0.58917, 0.58917, 0.43917) (luma 0.57834 kept, half the chroma); `chroma-fade-off-identity` (fade 0 → (0.6, 0.6, 0.3)); `chroma-fade-no-sigma` (B without σ adds the cap → no fade). 1e-3.
-- [ ] `seam-check`: a new mode `chroma` (noise softening, chroma at its defaults) passes on both fields; `SeamMode` gains `chroma: Omit<ChromaStep, 'kind'> | null`.
-- [ ] By-eye gate: Orion and Carina with the step on: grey where the colour was noise, coloured nebulosity kept.
-- [ ] Verify. Commit.
+*As built:* `CHROMA_SNR_CAP` is 100 σ (`mosaicOverlay.constants`). gpu-check's `resolveTexel` harness binds a weakest-SNR target too. By eye (fade 3, per-pixel SNR): the colour grain goes, but dark dust lanes (Orion's teal and red lanes, Carina's dark-red star field) grey out with it; Task 12 judges the preset default.
+
+- [x] Test `packDisplay writes chromaFade at byte 132`.
+- [x] GPU (`chromaCheck`): three primary groups, linear 0 to 1, add, fade step off: R and G at n 0.6 with fadeSigma 0.06 (SNR 10), B at n 0.3 with fadeSigma 0.2 (SNR 1.5), chroma fade 3 → `chroma-fade-weakest-group`: resolved display-linear (0.58917, 0.58917, 0.43917) (luma 0.57834 kept, half the chroma); `chroma-fade-off-identity` (fade 0 → (0.6, 0.6, 0.3)); `chroma-fade-no-sigma` (B without σ adds the cap → no fade). 1e-3.
+- [x] `seam-check`: a new mode `chroma` (noise softening, chroma at its defaults) passes on both fields; `SeamMode` gains `chroma: Omit<ChromaStep, 'kind'> | null`.
+- [x] By-eye gate: Orion and Carina with the step on: grey where the colour was noise, coloured nebulosity kept.
+- [x] Verify. Commit.
 
 ### Task 10: Chroma is smoothed at a reduced resolution · review: yes
 

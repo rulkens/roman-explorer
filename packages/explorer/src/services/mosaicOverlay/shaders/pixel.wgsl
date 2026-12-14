@@ -27,6 +27,7 @@ struct Display {
     contrastCompress: f32,
     contrastKnee: f32,
     contrastDetail: f32,
+    chromaFade: f32,
 };
 
 // A blur's row (the blur passes and the output): a screen pixel p reads the blurred target at uv p · uvScale +

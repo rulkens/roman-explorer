@@ -14,6 +14,7 @@ import { luminanceWeights } from './luminanceWeights';
 import { measuredRanges } from './measuredRanges';
 import { monotoneTangents } from './monotoneTangents';
 import {
+    CHROMA_IDENTITY,
     SATURATION_IDENTITY,
     TONE_IDENTITY,
     UNMEASURED_SKY,
@@ -51,6 +52,15 @@ export function mosaicDisplay(
         enabledStep(processingRecipe, 'saturation') ?? SATURATION_IDENTITY;
     const { kind: _contrastKind, ...localContrast } = localContrastOf(processingRecipe);
     const luminance = enabledStep(processingRecipe, 'luminance');
+    const {
+        kind: _chromaKind,
+        enabled: _chromaOn,
+        ...chroma
+    } = enabledStep(processingRecipe, 'chroma') ?? {
+        kind: 'chroma',
+        enabled: false,
+        ...CHROMA_IDENTITY,
+    };
     const groups = layerGroups(layerColours(colour, mix), mix);
     const ranges = measuredRanges(
         { low, high },
@@ -95,6 +105,7 @@ export function mosaicDisplay(
         tone: { contrast, curve, tangents: monotoneTangents(curve, 1 / (CURVE_KNOTS - 1)) },
         saturation: { saturation, vibrance },
         localContrast,
+        chroma,
         balance: balanced ? anchorLayers(layers, stats, { low, high }) : null,
     };
 }

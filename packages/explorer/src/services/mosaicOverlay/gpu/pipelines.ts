@@ -5,6 +5,7 @@ import {
     LUMINANCE_TARGET,
     MESH_VERTEX_BUFFERS,
     SOFTNESS_TARGET,
+    WEAKEST_SNR_TARGET,
 } from '../mosaicOverlay.constants';
 import {
     ACCUMULATE_WGSL,
@@ -50,7 +51,7 @@ export function accumulatePipeline(
     });
 }
 
-/** One group's fullscreen composite into COMPOSITE_TARGET and SOFTNESS_TARGET; explicit: the group record is a dynamic offset. */
+/** One group's fullscreen composite into COMPOSITE_TARGET, SOFTNESS_TARGET and WEAKEST_SNR_TARGET; explicit: the group record is a dynamic offset. */
 export function compositePipeline(device: GPUDevice): GPURenderPipeline {
     const module = device.createShaderModule({ code: COMPOSITE_WGSL });
     const frame = device.createBindGroupLayout({
@@ -74,7 +75,7 @@ export function compositePipeline(device: GPUDevice): GPURenderPipeline {
         fragment: {
             module,
             entryPoint: 'fs_composite',
-            targets: [COMPOSITE_TARGET, SOFTNESS_TARGET],
+            targets: [COMPOSITE_TARGET, SOFTNESS_TARGET, WEAKEST_SNR_TARGET],
         },
     });
 }

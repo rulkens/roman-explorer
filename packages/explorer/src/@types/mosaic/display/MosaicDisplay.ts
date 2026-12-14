@@ -1,3 +1,4 @@
+import type { ChromaStep } from '@roman-explorer/shared/@types/processingRecipe/steps/colour/ChromaStep';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { CombineStep } from '@roman-explorer/shared/@types/processingRecipe/steps/colour/CombineStep';
 import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/LocalContrastStep';
@@ -31,6 +32,8 @@ export type MosaicDisplay = {
     saturation: Omit<SaturationStep, 'kind'>;
     /** Identity (compress 0, detail 1) when the step is absent. */
     localContrast: Omit<LocalContrastStep, 'kind'>;
+    /** The colour noise step's params; CHROMA_IDENTITY (fade 0) when the step is absent. */
+    chroma: Omit<ChromaStep, 'kind'>;
     /** The balance step's anchors, one per mixed filter; null (the identity) without the step or a measured mix. */
     balance: AnchorLayer[] | null;
 };

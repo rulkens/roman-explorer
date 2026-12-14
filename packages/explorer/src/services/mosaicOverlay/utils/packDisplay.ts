@@ -44,6 +44,7 @@ export function packDisplay(display: MosaicDisplay, draws: OverlayDraw[]): Packe
     const { compress, knee, detail } = display.localContrast;
     row.set([compress, knee, detail], 30);
     row[29] = display.balance ? 1 : 0;
+    row[33] = display.chroma.fade;
 
     const layers = new Float32Array(draws.length * RECORD_STRIDE_FLOATS);
     draws.forEach(({ anchor, filter, background, level }, k) => {

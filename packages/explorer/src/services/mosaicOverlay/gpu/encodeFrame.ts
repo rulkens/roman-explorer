@@ -1,21 +1,27 @@
 import type { FramePasses } from '../@types/FramePasses';
 import { encodeFullscreen } from './encodeFullscreen';
 import {
+    CHROMA_SNR_CAP,
     FULLSCREEN_VERTICES,
     GROUP_RECORD_BYTES,
     RECORD_STRIDE_BYTES,
 } from '../mosaicOverlay.constants';
 
-const attach = (texture: GPUTexture, loadOp: GPULoadOp): GPURenderPassColorAttachment => ({
+const attach = (
+    texture: GPUTexture,
+    loadOp: GPULoadOp,
+    clear = 0,
+): GPURenderPassColorAttachment => ({
     view: texture.createView(),
     loadOp,
     storeOp: 'store',
-    clearValue: [0, 0, 0, 0],
+    clearValue: [clear, 0, 0, 0],
 });
 
 /**
  * A frame's pass sequence, shared by the frame loop and gpu-check so the check proves this order, not a copy of it.
- * The anchor pass when balance is on; clears the composite pair and the luminance target; per colour group with
+ * The anchor pass when balance is on; clears the composite pair, the luminance target and the weakest SNR (to the
+ * cap); per colour group with
  * sources, sums them into the group target (cleared) and their luminance-weighted samples into the luminance target
  * (loaded), then composites the group target into the pair (the group's record at g · RECORD_STRIDE_BYTES); the
  * resolve draws the pair, the luminance target and the anchors into `display`. With nothing drawn every summed alpha
@@ -27,11 +33,14 @@ export function encodeFrame(
     encoder: GPUCommandEncoder,
     frame: FramePasses,
 ): void {
-    const { accumulate, composite, resolve, sums, softnesses, luminance } = frame;
+    const { accumulate, composite, resolve, sums, softnesses, luminance, weakest } = frame;
     if (frame.anchor) encodeFullscreen(encoder, [frame.anchor]);
     encoder
         .beginRenderPass({
-            colorAttachments: [sums, softnesses, luminance].map((t) => attach(t, 'clear')),
+            colorAttachments: [
+                ...[sums, softnesses, luminance].map((t) => attach(t, 'clear')),
+                attach(weakest, 'clear', CHROMA_SNR_CAP),
+            ],
         })
         .end();
     const record = device.createBindGroup({
@@ -63,7 +72,7 @@ export function encodeFrame(
         if (!count) return;
         sumGroup(count);
         const mix = encoder.beginRenderPass({
-            colorAttachments: [sums, softnesses].map((t) => attach(t, 'load')),
+            colorAttachments: [sums, softnesses, weakest].map((t) => attach(t, 'load')),
         });
         mix.setPipeline(composite);
         mix.setBindGroup(0, frame.compositeGroup);

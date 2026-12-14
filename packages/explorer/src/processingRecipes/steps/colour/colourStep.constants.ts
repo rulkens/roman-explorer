@@ -10,8 +10,9 @@ export const COLOUR_MODES: { [M in ColourMode['mode']]: Extract<ColourStep, { mo
     colormap: { kind: 'colour', mode: 'colormap', map: 'afmhot' },
 };
 
-/** Why a colour map hides Combine, Luminance and Balance: COLOUR_MAP_DRAWS. */
-export const COLOUR_MAP_HINT = 'Draws with Combine set to Add, Luminance and Balance off';
+/** Why a colour map hides Combine, Luminance, Colour noise and Balance: COLOUR_MAP_DRAWS. */
+export const COLOUR_MAP_HINT =
+    'Draws with Combine set to Add, Luminance, Colour noise and Balance off';
 
 export const COLOUR_STEP: StepDef<'colour'> = {
     required: true,
@@ -46,5 +47,6 @@ export const COLOUR_STEP: StepDef<'colour'> = {
 export const COLOUR_MAP_DRAWS: Partial<Record<StepKind, Partial<Step>>> = {
     combine: { mode: 'add' },
     luminance: { enabled: false },
+    chroma: { enabled: false },
     balance: { enabled: false },
 };

@@ -1,5 +1,5 @@
 // One draw per chunk x layer, one colour group per pass, summed (blend one/one) into the group target:
-// r the normalised value n, g 1 (a finite sample), b its softness. The composite divides by g, so overlapping draws
+// r the normalised value n, g 1 (a finite sample), b its softness, a its colour SNR. The composite divides by g, so overlapping draws
 // and a group's members average, and stretches the mean. The same sample times the layer's luminance weight sums into
 // the luminance target, so luminance needs no pass of its own.
 struct Layer {
@@ -46,5 +46,9 @@ struct FOut { @location(0) members: vec4f, @location(1) luminance: vec4f };
         n *= smoothstep(0.0, display.fadeK, normalisedSample(v, layer.sky, layer.spread, 1.0) / layer.fadeSigma);
     }
     let sample = memberSample(n, layer.stretchSigma, display);
-    return FOut(vec4f(sample, 0.0), vec4f(layer.luminance * sample, 0.0));
+    // Colour SNR for the chroma fade: the ungained sample against the drawn level's σ, capped so a sum stays finite in
+    // half floats; a filter without σ claims the cap, so it never greys its group.
+    let snr = clamp(normalisedSample(v, layer.sky, layer.spread, 1.0) / layer.fadeSigma, -CHROMA_SNR_CAP, CHROMA_SNR_CAP);
+    let colourSnr = select(CHROMA_SNR_CAP, snr, hasSigma(layer.fadeSigma));
+    return FOut(vec4f(sample, colourSnr), vec4f(layer.luminance * sample, 0.0));
 }

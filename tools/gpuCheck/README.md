@@ -53,6 +53,9 @@ display target, as the canvas does. The page is retina (dpr 2), so projection er
 | `balance-sky-neutral-mixed` | the anchor pass's other branches: blue a two-filter group, combine Lupton, F146 in the green group with luminance weight 1 at amount 1, every filter at its median | neutral at the luminance filter's own stretch, asinh(1) / asinh(50) = 0.191384 (1e-3) |
 | `balance-two-hues-bicolour` | blue and red only, at their medians | green synthesised: the sky is neutral, r = g = b, no NaN (1e-3) |
 | `balance-absent-identity` | the three groups at their medians, balance off | the unbalanced, bluish sky (0.150512, 0.180133, 0.201127) (1e-3) |
+| `chroma-fade-weakest-group` | three primary groups, linear 0 to 1, add: R and G at n 0.6 with σ 0.06 (SNR 10), B at n 0.3 with σ 0.2 (SNR 1.5), chroma fade 3 | half the chroma about luma 0.57834: display-linear (0.58917, 0.58917, 0.43917) (1e-3) |
+| `chroma-fade-off-identity` | the same at fade 0 | (0.6, 0.6, 0.3) (1e-3) |
+| `chroma-fade-no-sigma` | the same with B carrying no σ | B claims the SNR cap: no fade, (0.6, 0.6, 0.3) (1e-3) |
 | `projection-fov<f>-rot<r>` | the corners of the real skycells near NGC 2862 (`/api/skycells`) through `projection.wgsl` in a compute pass, at fov 2, 0.5, 0.05, 0.01 deg and rotation 0, 30 deg | every on-canvas corner within 0.5 device px of Aladin's `world2pix`         |
 
 The projection check builds its own Aladin (the app's `SKY_PROJECTION`) over the app, because the

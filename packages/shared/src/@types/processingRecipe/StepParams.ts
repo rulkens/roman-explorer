@@ -1,5 +1,6 @@
 import type { BackgroundStep } from './steps/input/BackgroundStep';
 import type { BalanceStep } from './steps/colour/BalanceStep';
+import type { ChromaStep } from './steps/colour/ChromaStep';
 import type { ColourStep } from './steps/colour/ColourStep';
 import type { CombineStep } from './steps/colour/CombineStep';
 import type { DisplayStep } from './steps/finish/DisplayStep';
@@ -22,6 +23,7 @@ export type StepParams =
     | ColourStep
     | CombineStep
     | LuminanceStep
+    | ChromaStep
     | BalanceStep
     | LocalContrastStep
     | ToneStep

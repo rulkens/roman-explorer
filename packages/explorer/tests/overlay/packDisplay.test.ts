@@ -48,6 +48,7 @@ const display: MosaicDisplay = {
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
     localContrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
+    chroma: { fade: 0 },
     balance: null,
 };
 const f32 = (values: number[]) => values.map(Math.fround);
@@ -152,6 +153,11 @@ describe('packDisplay', () => {
         const contrast = { radius: 30, compress: 0.4, knee: 0.2, detail: 1.3 };
         const row = packDisplay({ ...display, localContrast: contrast }, []).display;
         expect(Array.from(row.subarray(30, 33))).toEqual(f32([0.4, 0.2, 1.3]));
+    });
+
+    it('packDisplay writes chromaFade at byte 132', () => {
+        const row = packDisplay({ ...display, chroma: { fade: 3 } }, []).display;
+        expect(row[33]).toBe(3);
     });
 
     it('packDisplay writes balanceOn at 116 and one 48 B anchor record per layer: its group at 12, weight at 32', () => {

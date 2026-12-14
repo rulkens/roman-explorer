@@ -1,4 +1,5 @@
-// Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, balance and gain,
+// Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, balance, chroma fade
+// and gain,
 // written display-linear into the display target with alpha the coverage (1, or 0 where no data); the output pass
 // finishes.
 @group(0) @binding(0) var<uniform> display: Display;
@@ -6,6 +7,7 @@
 @group(0) @binding(2) var softnesses: texture_2d<f32>;
 @group(0) @binding(3) var luminance: texture_2d<f32>;
 @group(0) @binding(4) var anchors: texture_2d<f32>;
+@group(0) @binding(5) var weakestSnr: texture_2d<f32>;
 
 // Two-point balance per channel (spec "Balance"): the sky anchor s lands on neutral grey at its own luma, the white
 // anchor w on neutral at its. A channel whose anchors lie closer than BALANCE_MIN_SPAN has nothing to balance.
@@ -29,6 +31,11 @@ fn balanceColour(c: vec3f, s: vec3f, w: vec3f) -> vec3f {
     let sky = textureLoad(anchors, vec2i(0, 0), 0).rgb;
     let white = textureLoad(anchors, vec2i(1, 0), 0).rgb;
     c = select(c, balanceColour(c, sky, white), display.balanceOn > 0.5);
+    // Chroma fade: grey at the pixel's own luma where the weakest group's SNR is low. The select keeps smoothstep off
+    // its undefined equal edges at chromaFade 0.
+    let weakest = textureLoad(weakestSnr, at, 0).r;
+    let f = select(1.0, smoothstep(0.0, display.chromaFade, weakest), display.chromaFade > 0.0);
+    c = mix(vec3f(dot(c, LUMA)), c, f);
     // Gain is exposure, so it runs here, before the output pass's hue-preserving clip: a gain below 1 brings a
     // clipped core back.
     return vec4f(c * display.gain, 1.0);

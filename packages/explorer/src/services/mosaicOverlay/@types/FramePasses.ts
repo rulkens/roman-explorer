@@ -14,8 +14,8 @@ export type FramePasses = {
     accumulate: GPURenderPipeline;
     composite: GPURenderPipeline;
     resolve: GPURenderPipeline;
-    /** Bind group 0 of each pipeline: view and display; display and members; display, the pair, luminance and the
-     * anchor target. */
+    /** Bind group 0 of each pipeline: view and display; display and members; display, the pair, luminance, the
+     * anchor target and the weakest SNR. */
     frameGroup: GPUBindGroup;
     compositeGroup: GPUBindGroup;
     resolveGroup: GPUBindGroup;
@@ -24,6 +24,8 @@ export type FramePasses = {
     sums: GPUTexture;
     softnesses: GPUTexture;
     luminance: GPUTexture;
+    /** WEAKEST_SNR_TARGET: the composite's min over groups of their mean colour SNR; the resolve's chroma fade reads it. */
+    weakest: GPUTexture;
     /** The resolve's target (DISPLAY_TARGET); the output pass reads it. */
     display: GPUTexture;
     /** Sources per colour group (index = group). */

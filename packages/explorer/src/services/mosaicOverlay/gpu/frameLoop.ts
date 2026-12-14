@@ -106,8 +106,8 @@ export function startFrameLoop(
     function resize(k: number, [width, height]: Vec2): void {
         const { display } = sized[k];
         if (display.width === width && display.height === height) return;
-        const { members, sums, softnesses, luminance } = sized[k];
-        [members, sums, softnesses, luminance, display].forEach((t) => t.destroy());
+        const { members, sums, softnesses, luminance, weakest } = sized[k];
+        [members, sums, softnesses, luminance, weakest, display].forEach((t) => t.destroy());
         sized[k] = sizedAt([width, height]);
         if (k === 1) {
             blur.forEach(({ target }) => target.destroy());

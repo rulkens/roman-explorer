@@ -7,6 +7,7 @@ import {
     GROUP_TARGET,
     LUMINANCE_TARGET,
     SOFTNESS_TARGET,
+    WEAKEST_SNR_TARGET,
 } from '../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { packView } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
@@ -61,6 +62,7 @@ export async function groupOnce(
     const sums = sized(COMPOSITE_TARGET.format, readable);
     const softnesses = sized(SOFTNESS_TARGET.format, readable);
     const lit = sized(LUMINANCE_TARGET.format, readable);
+    const weakest = sized(WEAKEST_SNR_TARGET.format, GPUTextureUsage.TEXTURE_BINDING);
     const resolved = sized(DISPLAY_TARGET.format, readable);
     const target = sized(format, GPUTextureUsage.COPY_SRC);
 
@@ -99,12 +101,14 @@ export async function groupOnce(
             softnesses.createView(),
             lit.createView(),
             anchors.target.createView(),
+            weakest.createView(),
         ]),
         groupBuffer: uniform(packed.groups),
         members,
         sums,
         softnesses,
         luminance: lit,
+        weakest,
         display: resolved,
         groupCounts: groups.map((group) => group.length),
         firstRecord: 0,
