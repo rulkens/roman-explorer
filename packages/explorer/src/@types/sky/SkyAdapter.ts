@@ -23,6 +23,8 @@ export type SkyAdapter = {
     /** Points the widget at `view`; it reports a `view` event like any move. */
     setView(view: ViewLink): void;
     setHighlight(skycells: Skycell[]): void;
+    /** Hatches skycells that have no preview behind them; replaces earlier stripes, hides with the coverage. */
+    setStripes(skycells: Skycell[]): void;
     /** Outlines and fills the whole skycell under the pointer; null clears it. */
     setHover(skycell: Skycell | null): void;
     /** Shows or hides one sky layer; the store owns the choice, the adapter keeps no copy of it. */

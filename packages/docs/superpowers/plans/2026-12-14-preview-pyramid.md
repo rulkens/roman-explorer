@@ -350,10 +350,10 @@ setStripes(skycells: Skycell[]): void;
 - The pattern is a `STRIPE_TILE_PX` (8) square canvas with one thin diagonal line, built once at layer creation. Its colour is read from the `--color-fg-ghost` token through `getComputedStyle(document.documentElement)`, so the token is the one home of the value (`STRIPE_COLOR_TOKEN` in the constants).
 - `showPlanSaga` calls `adapter.setStripes(plan.status === 'ok' ? plan.striped : [])` first thing, before the capped / empty branch. An all-striped plan has no tiles and must still stripe.
 
-- [ ] Test (mosaicSaga harness) `a big selection outside every region stripes its skycells and fetches no manifest`.
-- [ ] Test `clearing the selection clears the stripes` (`setStripes([])`).
+- [x] Test (mosaicSaga harness) `a big selection outside every region stripes its skycells and fetches no manifest`.
+- [x] Test `clearing the selection clears the stripes` (`setStripes([])`).
 - [ ] In the browser, stripes read as "nothing here" next to a loading tile, and they hide with the coverage toggle.
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 13: Browser check
 

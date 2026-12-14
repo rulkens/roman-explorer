@@ -90,6 +90,7 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null, view = VIEW 
         mosaic: MOSAIC_INITIAL_STATE,
     };
     const actions: Action[] = [];
+    const setStripes = vi.fn();
     const channel = stdChannel();
     const task = runSaga(
         {
@@ -101,7 +102,7 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null, view = VIEW 
             getState: () => state,
             context: {
                 skycellCache: createSkycellCache(),
-                skyAdapter: { overlayHost: { readView: () => view } },
+                skyAdapter: { overlayHost: { readView: () => view }, setStripes },
                 mosaicOverlay: overlay,
                 levelSource,
             },
@@ -124,6 +125,7 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null, view = VIEW 
         levelSource,
         state,
         actions,
+        setStripes,
         select,
         putProcessingRecipe,
     };
@@ -248,5 +250,24 @@ test('a preview scene watches nothing: its levels are built already', async () =
     const { task, actions, select } = start(cellsOf(17, ['F129'], true));
     await select();
     expect(actions).toContainEqual(buildsWatched([]));
+    task.cancel();
+});
+
+test('a big selection outside every region stripes its skycells and fetches no manifest', async () => {
+    const cells = cellsOf(17);
+    const { task, overlay, levelSource, setStripes, select } = start(cells);
+    await select();
+    expect(setStripes).toHaveBeenLastCalledWith(cells);
+    expect(overlay.clear).toHaveBeenCalled();
+    expect(levelSource.manifest).not.toHaveBeenCalled();
+    task.cancel();
+});
+
+test('clearing the selection clears the stripes', async () => {
+    const { task, setStripes, select } = start(cellsOf(17));
+    await select();
+    selected.cells = [];
+    await select();
+    expect(setStripes).toHaveBeenLastCalledWith([]);
     task.cancel();
 });

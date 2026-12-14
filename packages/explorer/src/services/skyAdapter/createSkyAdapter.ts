@@ -17,6 +17,7 @@ import { makeOverlayHost } from './aladin/overlayHost';
 import { createHoverLayer } from './layers/skycell/hoverLayer';
 import { createHighlightLayer } from './layers/skycell/highlightLayer';
 import { createOutlineLayer } from './layers/skycell/outlineLayer';
+import { createStripeLayer } from './layers/skycell/stripeLayer';
 import { keepPanStart } from './aladin/keepPanStart';
 import { watchPointer } from './events/pointerEvents';
 import { watchView } from './events/viewEvents';
@@ -70,6 +71,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         onTap: (ra, dec) =>
             emit({ kind: 'click', skycell: outlines.cellAt(ra, dec), additive: true }),
     });
+    const stripes = createStripeLayer(aladin);
     const hover = createHoverLayer(aladin);
     const highlight = createHighlightLayer(aladin);
     const coverage = createCoverageLayer(aladin);
@@ -79,6 +81,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         coverage(visible) {
             coverage.setVisible(visible);
             outlines.setVisible(visible);
+            stripes.setVisible(visible);
             highlight.setVisible(visible);
         },
         constellations: createConstellationLayer(aladin),
@@ -100,6 +103,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         showCoverage: coverage.show,
         setCoverageOpacity: coverage.setOpacity,
         setHighlight: highlight.set,
+        setStripes: stripes.set,
         setHover: hover.set,
         setLayerVisible: (id, visible) => layerSetters[id](visible),
         gotoName: makeGotoName(aladin),

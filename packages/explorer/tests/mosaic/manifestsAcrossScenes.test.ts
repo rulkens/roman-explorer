@@ -87,7 +87,7 @@ function start() {
             getState: () => state,
             context: {
                 skycellCache: createSkycellCache(),
-                skyAdapter: { overlayHost: { readView: () => VIEW } },
+                skyAdapter: { overlayHost: { readView: () => VIEW }, setStripes: () => {} },
                 mosaicOverlay: overlay as unknown as MosaicOverlay,
                 levelSource,
             },
