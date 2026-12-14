@@ -1,9 +1,8 @@
 /**
  * `device.createShaderModule` that, in dev, logs a compile error beside the WGSL it came from.
  *
- * What reaches the compiler is one linked string (the `?static` WESL output; before that, the
- * concatenated modules), so its error line numbers point into THAT string, not a source file;
- * reading the linked WGSL is the only way back. Gated on `import.meta.env.DEV`, so production
+ * What reaches the compiler is one linked string (the `?static` WESL output), so its error line
+ * numbers point into THAT string, not a source file; reading the linked WGSL is the only way back. Gated on `import.meta.env.DEV`, so production
  * strips the branch and never ships the source twice. `getCompilationInfo` is not awaited, so
  * module creation stays synchronous. Every shader module in app and tools goes through here.
  */

@@ -5,8 +5,8 @@
 # - `root`: base of the module paths. The import prefix is the literal `package::`
 #   (`import package::lib::pixel::stretch;`), never the npm package name.
 #
-# Why `?static`, not `?link`: `?static` links at build time into a flat WGSL string, the same
-# shape as a `?raw` import, with no runtime cost; compile errors point at the linked output.
+# Why `?static`, not `?link`: `?static` links at build time into a flat WGSL string, imported
+# as a plain string with no runtime cost; compile errors point at the linked output.
 # `?link` links at runtime, which buys conditional compilation we don't need and ships the
 # linker's JS in the bundle.
 
