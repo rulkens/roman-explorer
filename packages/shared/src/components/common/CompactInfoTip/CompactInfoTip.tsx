@@ -55,8 +55,11 @@ function CompactInfoTip({
     const onBlur = (e: FocusEvent): void => {
         if (!e.currentTarget.matches(':hover')) hide();
     };
+    // An open tip takes the first Escape, so it does not also clear the selection behind it.
     const onKeyDown = (e: KeyboardEvent): void => {
-        if (e.key === 'Escape') hide();
+        if (e.key !== 'Escape' || !tipRef.current?.matches(':popover-open')) return;
+        e.stopPropagation();
+        hide();
     };
 
     return (
