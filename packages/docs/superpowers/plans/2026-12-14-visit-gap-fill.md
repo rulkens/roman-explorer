@@ -107,8 +107,8 @@ export function decodeVisitBlock(visit: VisitBlocks, array: VisitArray, logger: 
 - The compressed bytes must still die before the hole pass: read and decode inside one helper frame, as `readFull` does now.
 - The shape check and the "block index lists no block" error move with the read.
 
-- [ ] No new test: a move. All of `buildCoaddLevels.test.ts` passes unchanged, including `a block whose bytes differ from its MD5 fails the build and writes no manifest` and `buildCoaddLevels reports reads ending at the block size`.
-- [ ] Verify, commit as a refactor.
+- [x] No new test: a move. All of `buildCoaddLevels.test.ts` passes unchanged, including `a block whose bytes differ from its MD5 fails the build and writes no manifest` and `buildCoaddLevels reports reads ending at the block size`.
+- [x] Verify, commit as a refactor.
 
 ### Task 3: Manifests name their visits · review: yes · prep
 
