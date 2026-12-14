@@ -151,6 +151,10 @@ Signed off at the ground check (ask UV2b). Each prep is its own commit, landing 
 - **Mask:** u8 per pixel. Bit 0 SAT: the pixel was saturated at L0, or, at a coarser level, any pixel of its block was. Bit 1 FILLED. The mask is set in one place (the hole pass), cropped with the core, OR-binned with each level, and chunked with the same gutter geometry.
 - **On disk:** a sibling `L<k>/<cx>_<cy>.mask.gz` beside each chunk: an `RXM1` header and a u8 body, gzipped. The f16 chunk format and its readers are unchanged. No route and no client reader until a render step needs the mask. `LEVEL_MANIFEST_VERSION` 6.
 - **Cap measured:** on 4 coadds (Orion and Carina, F158 and F213), the p99 core diameter is 13–28 px. 256 px covers about 95% of islands on all four (`scratchpad/cores/`). The largest cores (400–1400 px) are the brightest stars; they stay +Infinity and draw white.
+- **Measurements behind the constants** (`utils/source/source.constants.ts`):
+  - `SATURATED_RIM_MIN` = 100 MJy/sr: over seven program-1020 coadds (F106, F129, F158), every core's rim median was ≥ 168, every masked pixel's ≤ 66 (galaxy) and about 0.4 in the sky. A size cap could not split them: sky holes reach 129 px, cores start at 1 px.
+  - `SMALL_HOLE_MAX_PX` = 6: on two Orion F158 coadds (program 1083, 083m06x38y55 and x39y57), after the saturation mask, islands by size were 1 px 6446 / 8314, 2: 208 / 156, 3: 108 / 415, 4: 692 / 1268, 5: 118 / 459, 6: 843 / 911 (in a 3×3 box), then 7: 45 / 60 and a flat tail of tens per size up to a 1 M px coverage gap. The dropouts end at 6. They are NaN: neither coadd holds a 0.
+  - `HOLE_FLOOR_SIGMAS` = 7: over 475 cached coadds' L0, the share of pixels below the floor drops from 2.9e-2 at 5 σ to 1.5e-4 at 7 σ, then barely moves (1.1e-4 at 10 σ). Orion F062 coadds sit at sky −1.5 and 0.06 with 93% and 48% of pixels negative, so the floor is sky-relative.
 - **Left out:** the mask route and client texture; 2-bit packing; per-filter caps; skipping empty mask files; storing the original values of filled pixels.
 
 ## Big scenes build missing previews (added 2026-12-14)
