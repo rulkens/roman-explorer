@@ -136,6 +136,21 @@ Signed off at the ground check (ask UV2b). Each prep is its own commit, landing 
 
 **Growth, in one line:** `regions.json` · the `build-previews` script · the `coadd.has_preview` migration with its seed column, worker select and `SkycellFilter.hasPreview` · `finestLevel: 3` above 16 skycells · striped skycells.
 
+## Core fill and saturation mask (added 2026-12-14)
+
+**Owner (asks S8k3, MC9U, V1C1):** this is the build-side half of the LRGB rework (research additions 2 and 5 in `packages/docs/research/reports/Processing practice and pipeline gaps.md`). It lands on this branch before the overnight preview run, so the run downloads every source only once. The shape was signed off at a refactor-ground check, and a greenfield cross-check agreed with it.
+
+- **Averaging down the pyramid:** a +Infinity pixel gets weight 0 in the 2×2 mean (and in the edges bins). A block with no finite pixel is +Infinity if any pixel is +Infinity, otherwise NaN. So values still render on their own: an unfilled core stays white at every level, without growing a coarse pixel per level.
+- **One hole pass:** each enclosed NaN island is classified by a `HOLE_RULES` row:
+  - **saturated:** rim median ≥ `SATURATED_RIM_MIN`, filled up to 256 px;
+  - **dropout:** everything else, filled up to `SMALL_HOLE_MAX_PX` = 6.
+  Islands touching the image edge are no coverage and are never filled. A saturated island over its cap becomes +Infinity.
+- **Fill:** pull-push from the hole's valid rim. It replaces the rim mean. A saturated core is never filled from +Infinity pixels.
+- **Mask:** u8 per pixel. Bit 0 SAT: the pixel was saturated at L0, or, at a coarser level, any pixel of its block was. Bit 1 FILLED. The mask is set in one place (the hole pass), cropped with the core, OR-binned with each level, and chunked with the same gutter geometry.
+- **On disk:** a sibling `L<k>/<cx>_<cy>.mask.gz` beside each chunk: an `RXM1` header and a u8 body, gzipped. The f16 chunk format and its readers are unchanged. No route and no client reader until a render step needs the mask. `LEVEL_MANIFEST_VERSION` 6.
+- **Cap measured:** on 4 coadds (Orion and Carina, F158 and F213), the p99 core diameter is 13–28 px. 256 px covers about 95% of islands on all four (`scratchpad/cores/`). The largest cores (400–1400 px) are the brightest stars; they stay +Infinity and draw white.
+- **Left out:** the mask route and client texture; 2-bit packing; per-filter caps; skipping empty mask files; storing the original values of filled pixels.
+
 ## Left to the builder
 
 - **Where the stripes are drawn.** Aladin's `graphicOverlay` polygons draw no fill, so the stripes may belong in the WebGPU overlay instead.

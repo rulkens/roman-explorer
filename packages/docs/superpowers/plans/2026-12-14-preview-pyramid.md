@@ -372,6 +372,51 @@ setStripes(skycells: Skycell[]): void;
 - [ ] **LMC pick:** after building one LMC skycell, `wrangler d1 execute roman-index --local --command "SELECT file_set_name FROM coadd WHERE skycell = '<name>'"` names the latest visit in `inventory.jsonl`, not the longest exposure.
 - [ ] **No other stray requests:** no request to MAST's preview host anywhere in the session.
 
+## Core fill and saturation mask (before the overnight run)
+
+Spec: "Core fill and saturation mask". Three commits: the prep first, then the hole pass, then the mask through the pyramid. They land before `build-previews` runs. All of them are in `packages/data/`.
+
+### Task 14: One enclosed-island flood · review: yes · prep
+
+**Files:** `src/utils/source/enclosedIslands.ts` (create), `src/@types/levels/Island.ts` (create), `src/utils/source/{saturatedPixels,fillSmallHoles}.ts` (modify), `tests/source/enclosedIslands.test.ts` (create).
+
+**Contract:** `enclosedIslands(image: LevelImage): Island[]`, with `Island = { pixels: number[]; rim: number[] }`. These are the 4-connected NaN components that touch no image edge; `rim` holds the indices of their finite 4-neighbours. It is the one flood: `saturatedPixels` and `fillSmallHoles` both call it, and their behaviour does not change (their existing tests pass unchanged).
+
+- [ ] Test `enclosedIslands returns enclosed NaN islands with their finite rim and skips edge-joined NaN` (a hand-made 6×6).
+- [ ] Implement it, and move both callers onto it. Verify, then commit as a refactor.
+
+### Task 15: Holes become a mask, filled by pull-push · review: yes
+
+**Files:** `src/@types/levels/MaskedImage.ts` (create: `LevelImage & { mask: Uint8Array }`), `src/utils/source/{markHoles,fillHoles}.ts` (create), `src/utils/source/source.constants.ts` (`HOLE_RULES`, `MASK_SATURATED = 1`, `MASK_FILLED = 2`, `SATURATED_FILL_MAX_PX = 256`), `src/utils/source/cropCore.ts` (crops the mask too), `src/devServer/levels/buildCoaddLevels.ts` (`readSource`), `src/@types/devServer/CoreAndEdges.ts` (`core: MaskedImage`). Delete `saturatedPixels.ts` and `fillSmallHoles.ts` and their tests, after moving their cases into the new tests. Tests: `tests/source/{markHoles,fillHoles,cropCore}.test.ts`.
+
+**Contract:**
+- `markHoles(image: LevelImage, rules: typeof HOLE_RULES): Uint8Array` classifies each `enclosedIslands` island by the first matching rule (saturated: rim median ≥ `SATURATED_RIM_MIN`; dropout: the rest).
+  - It sets SAT on every saturated island's pixels, and FILLED on islands within their rule's `maxPx`.
+  - It writes +Infinity into saturated islands over the cap. NaN dropouts over the cap stay NaN.
+  - It is the only writer of mask bits.
+- `fillHoles(image: LevelImage, mask: Uint8Array): void` runs pull-push over the FILLED pixels and mutates `image.data`. The valid inputs are finite pixels without FILLED. Work on each hole's window (its bounding box padded to a power of two): a whole-image pyramid for a few hundred small holes is wasted work.
+- `readSource` becomes `markHoles` → `fillHoles` → `cropCore` → `cutEdges`, and logs the counts of filled and saturated pixels.
+
+- [ ] Test `markHoles flags a bright-rimmed island SAT+FILLED, a dark one FILLED, an over-cap core SAT with +Infinity, and leaves edge-joined NaN at 0`.
+- [ ] Test `fillHoles fills a 1-pixel hole with its rim mean and a linear ramp's hole with the ramp` (pull-push reproduces a plane).
+- [ ] Test `fillHoles never reads +Infinity or an unfilled NaN as input`.
+- [ ] Test `cropCore crops the mask with the values`.
+- [ ] Implement, verify, commit.
+
+### Task 16: The mask goes through the pyramid · review: yes
+
+**Files:** `src/utils/levels/finiteBlockMean.ts`, `binLevel.ts` (`MaskedImage → MaskedImage`, the mask OR-binned), `chunkLevel.ts` (each chunk also gets its mask: same geometry, gutter pixels past the core 0), `src/@types/levels/LevelChunk.ts` (`mask: Uint8Array`), `src/utils/codec/encodeMaskChunk.ts` (create: an `RXM1` header like RXH1, then a u8 body), `src/utils/codec/codec.constants.ts`, `src/devServer/levels/{levels.constants.ts (MASK_EXTENSION = '.mask.gz'), levelStore.ts}` (writes the mask beside each chunk), `src/utils/levels/levels.constants.ts` (`LEVEL_MANIFEST_VERSION` 6; fix the `MAX_FLOAT_SKYCELLS` mention, which is now `MAX_FULL_RES_TILES`), `src/@types/levels/LevelManifest.ts` (`version: 6`). Tests: `tests/levels/{finiteBlockMean,binLevel,chunkLevel}.test.ts`, `tests/devServer/levelStore.test.ts`, `tests/codec/maskChunk.test.ts` (create).
+
+**Contract:**
+- `finiteBlockMean` gives +Infinity weight 0. With no finite pixel it returns +Infinity if any pixel is +Infinity, otherwise NaN. `cutEdges` inherits this.
+- `build-previews`' level filter applies to the masks too (they ride on their chunks).
+- The chunk route, `readChunkHeader` and the explorer stay unchanged.
+
+- [ ] Test `finiteBlockMean averages finite pixels beside +Infinity and returns +Infinity only for an all-saturated block`.
+- [ ] Test `binLevel ORs the mask of each 2×2 block`.
+- [ ] Test `the store writes a .mask.gz beside every chunk, and a preview write only L3–L5 of both`.
+- [ ] Implement, verify, commit. Then tick Task 4's Rebuild box only after the overnight run.
+
 ## Review Focus
 
 The five failure modes most likely to bite, each pinned to a test in its owning task:
