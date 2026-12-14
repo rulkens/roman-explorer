@@ -387,14 +387,14 @@ its layer's three planes (three writes of the same bytes); a composite band's th
 to the merged image (six writes). The fill layer's rect, channels and descriptor are this task's reading of the
 Adobe PSD specification, settled against the owner's fixture in Task 14.
 
-- [ ] Test `psbEncoder writes every byte of every file exactly once` (`coverOnce`): 5 × 3 frame, tilePx 2, two filters.
-- [ ] Test `psb: header and section lengths of a two-filter 3 × 2 PSB`: bytes 0–25 = `8BPS`, 0x0002, six 0, 0x0003, height 2, width 3, 0x0010, 0x0003. Colour mode length 0; image resources length `12 + SRGB_ICC.length` padded to even (hand-written as that expression, not a number); layer and mask length (u64) = the hand-computed total, layer info length (u64) 0, global mask length 0, then `8BIM` `Lr16` and its u64 length. Work every number out by hand in the test's comments.
-- [ ] Test `psb: layer records are bottom to top with their blend, clipping and visibility`: parse the records back. Order grey F062, fill F062, grey F158, fill F158, composite; keys `scrn`, `mul `, `scrn`, `mul `, `norm`; clipping 0, 1, 0, 1, 0; composite flags bit 1 set.
-- [ ] Test `psb: a filter band lands big-endian in its layer's three planes`: sample 0x1234 at pixel (1, 0) of F158 reads 0x12 0x34 at plane offset + 2 in each of the three planes.
-- [ ] Test `psb: image resource 1039 holds the sRGB profile`: from byte 34, `8BIM`, 0x040F, `00 00`, u32 `SRGB_ICC.length`, then bytes equal to `SRGB_ICC` (and a zero pad byte if its length is odd). The coverage test counts them once.
-- [ ] Test `psb: a composite band lands in the hidden layer and the merged image`: rgb (0x0102, 0x0304, 0x0506) at (0, 1) reads back in both.
-- [ ] Test `bigEndianPlanes round-trips`: de-interleaving and swapping, then reading back with a `DataView` big-endian, returns the block's samples.
-- [ ] Verify. Commit.
+- [x] Test `psbEncoder writes every byte of every file exactly once` (`coverOnce`): 5 × 3 frame, tilePx 2, two filters.
+- [x] Test `psb: header and section lengths of a two-filter 3 × 2 PSB`: bytes 0–25 = `8BPS`, 0x0002, six 0, 0x0003, height 2, width 3, 0x0010, 0x0003. Colour mode length 0; image resources length `12 + SRGB_ICC.length` padded to even (hand-written as that expression, not a number); layer and mask length (u64) = the hand-computed total, layer info length (u64) 0, global mask length 0, then `8BIM` `Lr16` and its u64 length. Work every number out by hand in the test's comments.
+- [x] Test `psb: layer records are bottom to top with their blend, clipping and visibility`: parse the records back. Order grey F062, fill F062, grey F158, fill F158, composite; keys `scrn`, `mul `, `scrn`, `mul `, `norm`; clipping 0, 1, 0, 1, 0; composite flags bit 1 set.
+- [x] Test `psb: a filter band lands big-endian in its layer's three planes`: sample 0x1234 at pixel (1, 0) of F158 reads 0x12 0x34 at plane offset + 2 in each of the three planes.
+- [x] Test `psb: image resource 1039 holds the sRGB profile`: from byte 34, `8BIM`, 0x040F, `00 00`, u32 `SRGB_ICC.length`, then bytes equal to `SRGB_ICC` (and a zero pad byte if its length is odd). The coverage test counts them once.
+- [x] Test `psb: a composite band lands in the hidden layer and the merged image`: rgb (0x0102, 0x0304, 0x0506) at (0, 1) reads back in both.
+- [x] Test `bigEndianPlanes round-trips`: de-interleaving and swapping, then reading back with a `DataView` big-endian, returns the block's samples.
+- [x] Verify. Commit.
 
 ### Task 10: Encoder dispatch and refusals
 
@@ -524,6 +524,7 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 **Owner:** in Photoshop, a new 4 × 2 px, 16-bit RGB document; one pixel layer named `F158` in Screen; a solid-colour fill layer of (255, 128, 0) clipped to it in Multiply; a pixel layer named `composite`, hidden, on top. Save As › Large Document Format.
 
 - [ ] Test `psb: the fill layer's record and SoCo block match Photoshop's`: parse the fixture's records. Our `layerRecord` and `soCoDescriptor` for the same layer and hue produce the same bytes (rect, channel set and lengths, blend, clipping, flags, `SoCo` payload). `luni` and any block Photoshop adds that we do not write are listed in the test as ignored, each with why.
+- [ ] Settle from the fixture (Task 9 review): whether Photoshop's fill layer carries a user mask (−2) or a non-empty rect, whether its pixel layers carry a −1 transparency channel and non-empty blending ranges, and flag bit 3 (0x08). Match the fixture in `layerRecord`, or list each in the test as ignored with why.
 - [ ] Test `psb: the Lr16 block sits where Photoshop puts it`: the fixture's layer-and-mask section reads with the same offsets our `psbLayout` gives for a 4 × 2 two-layer stack.
 - [ ] Verify. Commit.
 
