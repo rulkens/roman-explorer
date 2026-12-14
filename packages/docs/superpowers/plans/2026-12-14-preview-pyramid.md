@@ -136,10 +136,10 @@ export const VISIT_RULES: Record<VisitRuleName, VisitRule> = { longestExposure, 
 - `latestVisit`: the later `exposure_start_time` wins, compared as strings. The crawl writes `2026-11-09T11:58:00.5170000` (115,646 rows) or `2026-11-09T11:58:00` (174 rows). Both layouts sort correctly as strings, and `Date.parse` of the 7-digit form is not reliable. Equal strings fall through to `longestExposure`.
 - `groupSkycells` keeps the best row per skycell × filter under `VISIT_RULES.longestExposure` and builds each `SkycellFilter` from the winner. Its output is unchanged.
 
-- [ ] Test `latestVisit takes the later start whatever its precision` (`2026-11-10T02:00:00` beats `2026-11-09T11:58:00.5170000`; the reverse is false).
-- [ ] Test `latestVisit breaks a tied start by the longest exposure, then program`. None tie in the LMC today; a tie must still pick deterministically.
-- [ ] Existing `groupSkycells` tests pass with `exposure_start_time` added to the row fixture.
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Test `latestVisit takes the later start whatever its precision` (`2026-11-10T02:00:00` beats `2026-11-09T11:58:00.5170000`; the reverse is false).
+- [x] Test `latestVisit breaks a tied start by the longest exposure, then program`. None tie in the LMC today; a tie must still pick deterministically.
+- [x] Existing `groupSkycells` tests pass with `exposure_start_time` added to the row fixture.
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 4: Coarser edges and small holes filled: one cache rebuild · review: yes
 

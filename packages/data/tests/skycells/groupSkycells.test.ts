@@ -13,6 +13,7 @@ function row(filter: string, overrides: Partial<InventoryRow> = {}): InventoryRo
         program_title: 'P1',
         productLevel: '3, 4',
         exposure_time: 100,
+        exposure_start_time: '2026-11-09T11:58:00.5170000',
         s_region: REGION,
         ...overrides,
     };
