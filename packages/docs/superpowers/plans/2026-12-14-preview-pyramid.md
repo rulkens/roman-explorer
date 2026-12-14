@@ -274,9 +274,9 @@ export type LevelStore = {
 
 **Order of operations** (put it in the file header): `build-previews`, then `build-index`, then `npm run seed`. The seed records only what is on disk.
 
-- [ ] No unit test: orchestration over tested parts.
+- [x] No unit test: orchestration over tested parts.
 - [ ] Run it for "Fornax A". Each built folder holds `manifest.json`, `edges.f32.gz` and `L3`–`L5` only. A second run builds nothing.
-- [ ] Verify (typecheck, tests, `npx prettier --check .`). Commit.
+- [x] Verify (typecheck, tests, `npx prettier --check .`). Commit.
 
 ### Task 10: An absent level is a cold build · review: yes
 
