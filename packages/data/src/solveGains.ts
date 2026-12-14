@@ -1,6 +1,6 @@
 /**
  * Solves every `build/gains/*.jsonl` (`measure-gains`) into `detectorGains.json`, whose `id` is the first
- * 12 hex of the sha256 of its gains with sorted keys. Prints each key's gain, and per key pair the
+ * 12 hex of the sha256 of its gains with gains keys. Prints each key's gain, and per key pair the
  * weighted-median ratio raw and after correction (the correction should leave 1).
  */
 import { createHash } from 'node:crypto';
@@ -26,19 +26,26 @@ if (odd) {
     process.exit(1);
 }
 
-const observations = files.flatMap(({ pairs }) => pairs.flatMap((p) => p.observations));
+// Last file wins per pair, so a leftover shard file (a rerun with other shard counts) cannot double-count.
+const byName = new Map(files.flatMap(({ pairs }) => pairs).map((p) => [p.pair, p.observations]));
+const observations = [...byName.values()].flat();
 const { gains, groups } = solveGains(observations);
-const sorted = Object.fromEntries(Object.entries(gains).sort(([a], [b]) => a.localeCompare(b)));
-const id = createHash('sha256').update(JSON.stringify(sorted)).digest('hex').slice(0, 12);
-writeFileSync(DETECTOR_GAINS_FILE, `${JSON.stringify({ id, gains: sorted }, null, 4)}\n`);
+const id = createHash('sha256').update(JSON.stringify(gains)).digest('hex').slice(0, 12);
+writeFileSync(DETECTOR_GAINS_FILE, `${JSON.stringify({ id, gains: gains }, null, 4)}\n`);
 
 console.log(
-    `${observations.length} edges, ${Object.keys(sorted).length} keys, ${groups} group(s), id ${id}`,
+    `${observations.length} edges, ${Object.keys(gains).length} keys, ${groups} group(s), id ${id}`,
 );
-for (const [key, gain] of Object.entries(sorted)) console.log(`  ${key}  ${gain.toFixed(4)}`);
+for (const [key, gain] of Object.entries(gains)) console.log(`  ${key}  ${gain.toFixed(4)}`);
 const byPair = new Map<string, GainObservation[]>();
-for (const o of observations)
-    byPair.set(`${o.a} / ${o.b}`, [...(byPair.get(`${o.a} / ${o.b}`) ?? []), o]);
+for (const o of observations) {
+    // One line per detector pair: read it as a/b with a < b, negating d when it was measured the other way.
+    const flip = o.a > o.b;
+    const edge = flip ? { a: o.b, b: o.a, d: -o.d, w: o.w } : o;
+    const name = `${edge.a} / ${edge.b}`;
+    if (!byPair.has(name)) byPair.set(name, []);
+    byPair.get(name)!.push(edge);
+}
 for (const [pair, edges] of byPair) {
     const d = weightedMedian(
         edges.map((e) => e.d),

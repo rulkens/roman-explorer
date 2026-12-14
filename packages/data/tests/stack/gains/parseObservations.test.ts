@@ -10,3 +10,10 @@ test('parseObservations reads the constants line and each pair', () => {
 test('parseObservations refuses a file without constants', () => {
     expect(() => parseObservations('{"pair":"p"}\n')).toThrow(/constants/);
 });
+
+test('parseObservations ignores a cut-off last line but not a bad one before it', () => {
+    const head = '{"constants":{"K":1}}\n';
+    const ok = '{"pair":"p1","observations":[]}\n';
+    expect(parseObservations(`${head}${ok}{"pair":"p2","obs`).pairs).toHaveLength(1);
+    expect(() => parseObservations(`${head}{"pair":"p2","obs\n${ok}`)).toThrow();
+});

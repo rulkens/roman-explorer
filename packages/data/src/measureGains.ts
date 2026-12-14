@@ -5,7 +5,7 @@
  * `build/gains/observations-<k>of<n>.jsonl` (`observations.jsonl` unsharded). A rerun skips the pairs
  * the file holds, and a file measured with other constants is refused. Then `npm run solve-gains`.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { INVENTORY, GAINS_DIR } from './buildIndex.constants';
 import { createHttpRangeReader } from './devServer/levels/httpRangeReader';
 import { createLimiter } from './devServer/levels/createLimiter';
@@ -47,7 +47,10 @@ const file = new URL(
 const constants = JSON.stringify(GAIN_MEASURE_CONSTANTS);
 const done = new Set<string>();
 if (existsSync(file)) {
-    const held = parseObservations(readFileSync(file, 'utf8'));
+    const text = readFileSync(file, 'utf8');
+    // A kill mid-write leaves a last line without its newline; cut it, or the next append joins onto it.
+    if (!text.endsWith('\n')) writeFileSync(file, text.slice(0, text.lastIndexOf('\n') + 1));
+    const held = parseObservations(text);
     if (held.constants !== constants) {
         console.error(
             `${file.pathname} was measured with other constants; delete it to measure again`,
