@@ -35,7 +35,7 @@ shaders/
     fullscreen.wesl         fullscreenClip(vertexIndex): the covering triangle's clip position
     projection.wesl         View (64 B table), aitoff, aitoffRef, skyToClip(view, anchor, offset)
     sampling.wesl           isFiniteValue, isSaturated, sampleFinite
-    display.wesl            Display (144 B table) + its codes (CURVE_*, COMBINE_*, COLORMAP_*, SOFTEN_NOISE, FADE_ON)
+    display.wesl            Display (144 B table) + FADE_ON (the one code with no TS twin)
     pixel.wesl              stretch … localContrast, GroupSum: the per-pixel maths on values
     blur.wesl               BlurFrame (32 B table), blurReach, gaussianWeight, outsideTexture, texelOrZero
   accumulate/               mesh pass, chunk × layer → group + luminance targets
@@ -76,7 +76,7 @@ shaders/
 | `fullscreen.wgsl` | `lib/fullscreen.wesl` (`fullscreenClip`), wrapped by `{mix,blur,output}/vertex.wesl` |
 | `projection.wgsl` | `lib/projection.wesl`; the `view` binding moves to `accumulate/vertex.wesl` and `skyToClip` takes `view` as a parameter |
 | `sampling.wgsl` | `lib/sampling.wesl` |
-| `pixel.wgsl` | `lib/display.wesl` (Display + codes), `lib/pixel.wesl` (maths), `lib/blur.wesl` (BlurFrame) |
+| `pixel.wgsl` | `lib/display.wesl` (Display), `lib/pixel.wesl` (maths), `lib/blur.wesl` (BlurFrame); the TS-coded codes → `lib/constants.wesl` |
 | `accumulate.wgsl` | `accumulate/{io,vertex,fragment}.wesl` |
 | `composite.wgsl` | `mix/compositeFragment.wesl`; `Group`, `CompositeOut` → `mix/io.wesl` |
 | `anchor.wgsl` | `mix/anchorFragment.wesl`; `Anchor` → `mix/io.wesl` |
@@ -265,6 +265,10 @@ No new test: gpu-check is the test.
 | `CORE_WHITE_LUMA_LOW` | `const CORE_WHITE_LUMA_LOW: f32 = 0.8;` | `mosaicOverlay.constants` |
 | `CORE_WHITE_LUMA_HIGH` | `const CORE_WHITE_LUMA_HIGH: f32 = 0.95;` | `mosaicOverlay.constants` |
 | `PROBE_WORKGROUP` (`probes/projectionProbe.wesl`) | `const PROBE_WORKGROUP = 64u;` | `tools/gpuCheck/gpuCheck.constants` |
+| `CURVE_LINEAR`, `CURVE_LOG` | `const CURVE_LINEAR = 1u;` `const CURVE_LOG = 2u;` (moved verbatim from `pixel`) | `CURVE_CODES.linear`, `.log` |
+| `COMBINE_LUPTON`, `COMBINE_SCREEN` | `const COMBINE_LUPTON = 0u;` `const COMBINE_SCREEN = 2u;` | `COMBINE_CODES.lupton`, `.screen` |
+| `COLORMAP_AFMHOT`, `COLORMAP_GREY` | `const COLORMAP_AFMHOT = 1u;` `const COLORMAP_GREY = 2u;` | `COLORMAP_CODES.afmhot`, `.grey` |
+| `SOFTEN_NOISE` | `const SOFTEN_NOISE = 1u;` | `SOFTEN_CODES.noise` |
 
 Watch for the WESL parser rejecting today's `};` after a struct. If it does, drop the `;`, which means nothing in WGSL.
 
@@ -333,9 +337,8 @@ Watch for the WESL parser rejecting today's `};` after a struct. If it does, dro
   - WESL conditions and `?link`.
   - Sourcemaps for linked WGSL.
   - A convention test for `label:`.
-  - Parity rows for the display codes, unless the owner rules them in (open decision 4).
-
-## Open decisions (owner)
+  
+## Owner rulings (2026-12-15: all four as recommended)
 
 1. **Families or one folder per pass.** The plan uses four families (`accumulate`, `mix`, `blur`, `output`: three fullscreen `vertex.wesl` files). The alternative is seven pass folders, which means seven `vertex.wesl` and seven `FullscreenOut` copies. Recommended: families, because each family's passes change together.
 2. **Probes inside the shader root (`probes/`).** The alternative is a gpuCheck-owned `wesl.toml` with leaf symlinks into `lib/`, plus a second plugin instance. Recommended: `probes/`, because it needs one toml, no symlinks and no bundle cost.
