@@ -207,7 +207,7 @@ Drop as skymap-only: CameraUniforms, f32 denormals in Mpc, renormalising after `
 The CLAUDE.md line goes in "Project conventions":
 `- **Shaders are WESL**: \`.wesl\` linked by \`weslStaticPlugin\` (\`?static\`), folder shape and names enforced by tests; invoke the [\`wesl-shaders\`](.claude/skills/wesl-shaders/SKILL.md) skill before editing one.`
 
-- [ ] Write both. Commit (docs only; no gates needed beyond `npm run format:check`).
+- [x] Write both. Commit (docs only; no gates needed beyond `npm run format:check`).
 
 ## The move (behaviour-preserving steps)
 
