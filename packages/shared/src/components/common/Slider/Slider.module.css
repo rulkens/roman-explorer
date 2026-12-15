@@ -73,6 +73,12 @@
     transition: background var(--duration-color) var(--ease-standard);
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .fill {
+        transition: background var(--duration-color) var(--ease-standard);
+    }
+}
+
 /*
  * Edit mode: the same box becomes a text field. A darker well, the
  * fill gone and a caret say "type here" without changing a single dimension.

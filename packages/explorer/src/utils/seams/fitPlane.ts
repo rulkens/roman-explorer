@@ -8,7 +8,7 @@ import {
 } from './seams.constants';
 
 const median = (values: number[]) => {
-    const sorted = [...values].sort((x, y) => x - y);
+    const sorted = values.toSorted((x, y) => x - y);
     const mid = sorted.length >> 1;
     return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 };

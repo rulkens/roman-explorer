@@ -17,5 +17,5 @@ export function nearestFirst<T extends CellCorners>(items: readonly T[], centre:
         return dot(towards, sum) / Math.hypot(...sum);
     };
     const cosines = new Map(items.map((item) => [item, cosineOf(item)] as const));
-    return [...items].sort((a, b) => cosines.get(b)! - cosines.get(a)!);
+    return items.toSorted((a, b) => cosines.get(b)! - cosines.get(a)!);
 }
