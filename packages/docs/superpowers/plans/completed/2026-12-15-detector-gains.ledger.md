@@ -66,3 +66,5 @@ Full suite at c0f1f44: 212 files / 754 tests; typecheck clean.
 - Comment audit · sonnet · dispatched at a2ffd14
 - Comment audit · sonnet · a2ffd14→f1728e6 · 73 files, 71 clean, 2 fixed (2 deleted in gains.constants, 1 rewrap); gates green
 - /feature-done: typecheck + build PASS (dist ships no table), suite 212/753, checkboxes 40/40, no new TODOs, spec has Ground preparation; seam gate read as identity parity (see Isolation). Landing: plan + spec → completed, ledger archived, PR opened, not merged.
+- Owner ruling (coordinator): edges must be one scale. Gates · opus · d9a63e8→57e100b (pairRatio rejects bins/lever/slope/scatter/ratio; implausibleGains; 757 tests). Controller docs → 1de3b7f (tarred sync, edge-quality ruling, border-step tools in spec).
+- Gated sample (Orion 0/36, 21 pairs, 387 s): 1 edge accepted (F106 WFI03/WFI01 x45y59, d +0.091, w 359; its w 5509 sibling in the same cell rejected for scatter) · rejected 40 bins, 8 scatter, 1 lever. F062 WFI08/WFI18 now rejected (scatter); F062 WFI16/WFI18 not reachable in the sample. Solve: WFI01 0.956, WFI03 1.046.
