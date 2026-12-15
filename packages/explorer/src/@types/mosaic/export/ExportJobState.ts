@@ -1,6 +1,7 @@
 /**
  * Where the one export job stands, tagged by `kind`.
- * `running` counts bands (`done` of `total`); `done` names the picked target and the files written.
+ * `running` counts tiles read back (`done` of `total`, every stage of every band); `done` names the picked target
+ * and the files written.
  */
 export type ExportJobState =
     | { kind: 'idle' }

@@ -15,6 +15,8 @@ import type { OutputHistogram } from '../../overlay/histogram/OutputHistogram';
  * `offsets` are MJy/sr by fileSetName; `planes` each filter's background plane (backgroundPlanes).
  * `histogram` (the overlay's last readback) and `clipInspect` (the pinned clip overlays) are the session's;
  * `clipPreview`, the side hovered in the panel, is the panel's and goes with the selection.
+ * `pixelDeg` is the coadds' L0 pixel in degrees, from the first manifest: every coadd shares the skycell grid, so it is
+ * the session's and never reset. null until a manifest arrives.
  */
 export type MosaicState = MosaicProgress &
     MeasuredPools & {
@@ -25,4 +27,5 @@ export type MosaicState = MosaicProgress &
         histogram: OutputHistogram | null;
         clipInspect: ClipInspect;
         clipPreview: ClipSide | null;
+        pixelDeg: number | null;
     };

@@ -14,4 +14,5 @@ export const MOSAIC_INITIAL_STATE: MosaicState = {
     histogram: null,
     clipInspect: CLIP_INSPECT_OFF,
     clipPreview: null,
+    pixelDeg: null,
 };

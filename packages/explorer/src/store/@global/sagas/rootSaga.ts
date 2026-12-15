@@ -2,6 +2,7 @@ import { fork, take } from 'redux-saga/effects';
 import { skyReady } from '../../sky/actions';
 import { coverageOpacitySaga } from '../../skycells/coverageOpacitySaga';
 import { drawOutlinesSaga } from './drawOutlinesSaga';
+import { exportSaga } from '../../export/exportSaga';
 import { guardedSaga } from './guardedSaga';
 import { layersSaga } from '../../layers/layersSaga';
 import { measureSaga } from '../../mosaic/measureSaga';
@@ -28,4 +29,5 @@ export function* rootSaga() {
     yield fork(guardedSaga, searchSaga);
     yield fork(guardedSaga, layersSaga);
     yield fork(guardedSaga, debugHashSaga);
+    yield fork(guardedSaga, exportSaga);
 }
