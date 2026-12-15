@@ -28,6 +28,7 @@ import { nextRequests } from './utils/nextRequests';
 import { progressOf } from './utils/progressOf';
 import { requestId } from './utils/requestId';
 import { touchResident } from './utils/touchResident';
+import { waitingCoadds } from './utils/waitingCoadds';
 import { wantedFrameChunks } from './utils/wantedFrameChunks';
 import { withManifests } from './utils/withManifests';
 
@@ -140,7 +141,7 @@ function* chunkArrivedSaga(
  * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
  * flight. A settled view also aborts what is in flight but no longer first in its lane. `resident` and `known`
  * are shared across runs; `showPlanSaga` has already pruned them to the scene.
- * The view alone picks how fine; the plan's `toBuild` manifests have a lane of their own.
+ * The view alone picks how fine; coadds waiting on a build have a lane of their own.
  */
 export function* streamLevelsSaga(
     initial: OverlayScene,
@@ -148,7 +149,6 @@ export function* streamLevelsSaga(
     known: KnownManifests,
     { coldBuildLevel, toBuild }: OkMosaicPlan,
 ) {
-    const building = new Set(toBuild);
     const source = yield* contextSaga('levelSource');
     const overlay = yield* contextSaga('mosaicOverlay');
     const { overlayHost } = yield* contextSaga('skyAdapter');
@@ -176,9 +176,10 @@ export function* streamLevelsSaga(
         while (true) {
             const chunks = wantedFrameChunks(scene, view, contrast);
             const wants = levelWants(scene, view, chunks, run, resident.ids);
+            const waiting = waitingCoadds(toBuild, run.manifests);
             // The first of each lane, as if nothing were in flight: a 202 poll for a coadd that panned
             // away gives its slot to a nearer one.
-            abortUnwanted(run, moved ? nextRequests(wants, new Map(), building) : wants);
+            abortUnwanted(run, moved ? nextRequests(wants, new Map(), waiting) : wants);
             moved = false;
             run.total = run.done + wants.length;
             if (report || complete !== (wants.length === 0))
@@ -186,7 +187,7 @@ export function* streamLevelsSaga(
             if (wants.length === 0 && !complete) yield put(mosaicReady());
             complete = wants.length === 0;
             report = false;
-            for (const request of nextRequests(wants, run.inFlight, building)) {
+            for (const request of nextRequests(wants, run.inFlight, waiting)) {
                 const abort = new AbortController();
                 run.inFlight.set(requestId(request), abort);
                 yield fork(fetchLevelSaga, source, request, coldBuildLevel, abort.signal, results);

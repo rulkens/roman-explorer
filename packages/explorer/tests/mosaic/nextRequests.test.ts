@@ -28,3 +28,28 @@ test('a build waiting out its 202s holds its slot in the build lane, not in the 
     const started = names(nextRequests(wants, inFlight, new Set(cold)));
     expect(started).toEqual(cached.slice(0, MANIFESTS_IN_FLIGHT));
 });
+
+const chunk = (fileSetName: string, cx: number): LevelRequest => ({
+    kind: 'chunk',
+    coadd: { program: 1, fileSetName },
+    key: { fileSetName, level: 0, cx, cy: 0 },
+});
+
+test('a coadd waiting on a build holds one slot of the build lane, so its polls leave the chunk lane to others', () => {
+    const waiting = cold.slice(0, BUILD_LIMIT + 1);
+    const wants = [
+        ...waiting.flatMap((name) => [chunk(name, 0), chunk(name, 1)]),
+        chunk('ready', 0),
+    ];
+    const started = nextRequests(wants, new Map(), new Set(waiting));
+    expect(started.map(requestId)).toEqual([
+        ...waiting.slice(0, BUILD_LIMIT).map((name) => requestId(chunk(name, 0))),
+        requestId(chunk('ready', 0)),
+    ]);
+});
+
+test('a waiting coadd with a poll in flight starts none of its other requests', () => {
+    const wants = [chunk('cold0', 0), chunk('cold0', 1)];
+    const inFlight = new Map([[requestId(wants[1]), 0]]);
+    expect(nextRequests(wants, inFlight, new Set(['cold0']))).toEqual([]);
+});
