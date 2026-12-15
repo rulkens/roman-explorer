@@ -58,7 +58,7 @@ function StepEditorContainer(): ReactNode {
     );
     const hidden = useMemo(() => inertSteps(processingRecipe), [processingRecipe]);
 
-    // Stable handlers: StepFields is memo'd, so only the step an edit changed re-renders.
+    // Stable handlers: RenderStepRow is memo'd, so only the step an edit changed re-renders.
     const onField = useCallback(
         (kind: StepKind, key: string, value: unknown) => {
             if (kind !== 'colour' || key !== 'mode') {
