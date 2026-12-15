@@ -20,7 +20,7 @@ import { withManifests } from './utils/withManifests';
 /**
  * Puts a plan on the GPU: its float levels down to what the view needs, when the dev server serves them; a
  * capped or empty plan clears the overlay. Its striped skycells go to the sky adapter's hatch until they
- * land, whatever the overlay, and the builds of its `toBuild` are followed, both for the scene's life.
+ * land, whatever the overlay, and the builds of the coadds it draws are followed, both for the scene's life.
  * `resident` follows every overlay change here, whether or not a stream runs, or a later scene would skip
  * chunks whose textures are gone. `known` keeps the manifests of the area's coadds, filters off included,
  * so the scene draws their floats at once.
@@ -31,7 +31,7 @@ export function* showPlanSaga(plan: MosaicPlan, resident: ResidentChunks, known:
     const overlay = yield* contextSaga('mosaicOverlay');
     const levelSource = yield* contextSaga('levelSource');
     const streams = Boolean(overlay && levelSource);
-    yield fork(watchBuildsSaga, streams ? plan : null, known);
+    yield fork(watchBuildsSaga, streams ? plan : null);
     if (plan.status === 'capped' || plan.tiles.length === 0) {
         if (overlay) yield call(overlay.clear);
         resident.ids = residentInScene(resident.ids, null);

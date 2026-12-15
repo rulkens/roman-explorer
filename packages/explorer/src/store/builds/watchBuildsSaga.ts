@@ -1,7 +1,6 @@
 import type { Task } from 'redux-saga';
 import { call, cancel, fork, race, select, take } from 'redux-saga/effects';
 import { MAX_PROGRESS_COADDS } from '@roman-explorer/data/devServer/levels.constants';
-import type { KnownManifests } from '../../@types/levels/KnownManifests';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
 import type { BuildsState } from '../../@types/store/BuildsState';
 import { buildsSettled } from '../../utils/levels/build/buildsSettled';
@@ -13,21 +12,18 @@ import { untilSettledSaga } from './watchBuildsSaga/untilSettledSaga';
 import { selectBuilds } from './selectors';
 
 /**
- * Follows the builds of a plan's `watchedBuilds` for the life of the scene that forked it. It picks again when
+ * Follows the builds of the coadds a plan draws (`watchedBuilds`) for the life of the scene that forked it. It picks again when
  * the view settles, or once every followed build has settled, and follows anew only when the pick changed. An
  * unchanged pick that has all settled waits for the view alone, so an all-failed set never spins. A capped
  * plan, or none (nothing streams, so nothing builds), watches none and ends.
  */
-export function* watchBuildsSaga(plan: MosaicPlan | null, known: KnownManifests) {
+export function* watchBuildsSaga(plan: MosaicPlan | null) {
     const { overlayHost } = yield* contextSaga('skyAdapter');
     let watched: string[] | null = null;
     let follow: Task | null = null;
     while (true) {
         const centre = overlayHost.readView().centre;
-        const next =
-            plan?.status === 'ok'
-                ? watchedBuilds(plan, centre, known.byFileSet, MAX_PROGRESS_COADDS)
-                : [];
+        const next = plan?.status === 'ok' ? watchedBuilds(plan, centre, MAX_PROGRESS_COADDS) : [];
         const changed = watched?.join() !== next.join();
         if (changed) {
             if (follow) yield cancel(follow);
