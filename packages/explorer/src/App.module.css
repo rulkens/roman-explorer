@@ -12,11 +12,21 @@
     gap: var(--space-4);
 }
 
-/* Narrow screens: stay below the area panel (capped at 40vh under the search box); scroll the rest. */
+/* Narrow screens: the area panel under the search box takes --area-panel-cap of the height, more while its export
+   section is open (ExportSection's data-open), and this column stays below it, scrolling the rest. */
 @media (width <= 640px) {
+    .root {
+        --area-panel-cap: 40vh;
+    }
+
+    .root:has([data-open]) {
+        --area-panel-cap: 70vh;
+    }
+
     .bottomLeftColumn {
         max-block-size: calc(
-            60vh - 2 * var(--corner-offset) - var(--touch-target) - 2 * var(--space-4)
+            100vh - var(--area-panel-cap) - 2 * var(--corner-offset) - var(--touch-target) - 2 *
+                var(--space-4)
         );
         overflow-y: auto;
     }

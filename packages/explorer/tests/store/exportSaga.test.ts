@@ -10,6 +10,7 @@ import { createSkycellCache, mergeSkycells } from '../../src/services/skycellCac
 import {
     exportCancelRequested,
     exportFinished,
+    exportOpening,
     exportProgressed,
     exportRequested,
     exportStarted,
@@ -164,7 +165,10 @@ test('a finished export writes every byte of every file once and closes every si
 
     expect(state.export.job.kind).toBe('done');
     // Two bands × two stages (F158, composite) × two tiles.
-    expect(dispatched.find(exportStarted.match)?.payload).toEqual({ total: 8 });
+    expect(dispatched.find(exportStarted.match)?.payload).toEqual({ total: 8, bands: 2 });
+    const opening = dispatched.findIndex(exportOpening.match);
+    expect(opening).toBeGreaterThanOrEqual(0);
+    expect(opening).toBeLessThan(dispatched.findIndex(exportStarted.match));
     expect(reader.read).toHaveBeenCalledTimes(8);
     expect(chunk).toHaveBeenCalled();
     const last = dispatched.at(-1)!;
@@ -226,10 +230,11 @@ test('a chunk the source cannot deliver fails the export with its reason', async
 });
 
 test('a dismissed picker opens nothing', async () => {
-    const { state, target, openTileReader } = start({ dismiss: true });
+    const { state, target, openTileReader, dispatched } = start({ dismiss: true });
     await ended(state);
 
     expect(state.export.job.kind).toBe('cancelled');
+    expect(dispatched.some(exportOpening.match)).toBe(false);
     expect(target.open).not.toHaveBeenCalled();
     expect(openTileReader).not.toHaveBeenCalled();
 });

@@ -10,8 +10,11 @@ export const exportSlice = createSlice({
         exportRequestChanged(state, action: PayloadAction<Partial<ExportRequest>>) {
             Object.assign(state.request, action.payload);
         },
-        exportStarted(state, action: PayloadAction<{ total: number }>) {
-            state.job = { kind: 'running', done: 0, total: action.payload.total };
+        exportOpening(state) {
+            state.job = { kind: 'opening' };
+        },
+        exportStarted(state, action: PayloadAction<{ total: number; bands: number }>) {
+            state.job = { kind: 'running', done: 0, ...action.payload };
         },
         exportProgressed(state, action: PayloadAction<{ done: number }>) {
             if (state.job.kind === 'running') state.job.done = action.payload.done;

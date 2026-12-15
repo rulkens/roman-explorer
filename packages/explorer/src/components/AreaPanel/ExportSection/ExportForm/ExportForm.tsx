@@ -1,33 +1,36 @@
+import { useId } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import Select from '@roman-explorer/shared/components/common/Select/Select';
 import type { ExportEstimate } from '../../../../@types/mosaic/export/estimate/ExportEstimate';
 import type { ExportRequest } from '../../../../@types/mosaic/export/ExportRequest';
 import { cssRgb } from '../../../../utils/color/css/cssRgb';
 import { exportLevelLabel } from '../../../../utils/mosaic/export/view/exportLevelLabel';
-import { exportProblemText } from '../../../../utils/mosaic/export/view/exportProblemText';
-import { formatBytes } from '../../../../utils/mosaic/export/view/formatBytes';
+import ExportFiles from './ExportFiles/ExportFiles';
 import {
     EXPORT_LABEL,
-    FILES_LEGEND,
     FILTERS_LEGEND,
     FORMAT_LABELS,
     FORMAT_LEGEND,
     FORMATS,
     LEVEL_LABEL,
-    NAME_BREAK,
-    TOTAL_LABEL,
 } from './ExportForm.constants';
 import styles from './ExportForm.module.css';
 
 /**
  * Props of the export choices: level, filters, format, the files they make and the Export button.
- * `running` freezes every choice, `ready` is whether the mosaic has loaded; either turns the button off.
+ * `mix` is every filter of the area, ticked or not, `colours` their hues. `busy` freezes every choice, `ready` is
+ * whether the mosaic has loaded; either turns the button off.
  */
 export type ExportFormProps = {
     readonly request: ExportRequest;
     readonly estimate: ExportEstimate;
-    readonly running: boolean;
+    readonly mix: MixLayer[];
+    readonly colours: Record<FilterId, Vec3>;
+    readonly busy: boolean;
     readonly ready: boolean;
     readonly onRequestChange: (patch: Partial<ExportRequest>) => void;
     readonly onExport: () => void;
@@ -36,16 +39,19 @@ export type ExportFormProps = {
 function ExportForm({
     request,
     estimate,
-    running,
+    mix,
+    colours,
+    busy,
     ready,
     onRequestChange,
     onExport,
 }: ExportFormProps): ReactNode {
-    const { files, levels, mix, problem } = estimate;
+    const levelId = useId();
+    const formatName = useId();
+    const { levels, problem } = estimate;
     const { level, format, skipped } = request;
     const labels = Object.fromEntries(levels.map((l) => [String(l.level), exportLevelLabel(l)]));
-    const total = files.reduce((sum, { size }) => sum + size, 0);
-    const toggleFilter = (filter: string) =>
+    const toggleFilter = (filter: FilterId) =>
         onRequestChange({
             skipped: skipped.includes(filter)
                 ? skipped.filter((f) => f !== filter)
@@ -53,13 +59,13 @@ function ExportForm({
         });
 
     return (
-        <fieldset className={styles.root} disabled={running}>
+        <fieldset className={styles.root} disabled={busy}>
             <div className={styles.row}>
-                <label htmlFor="export-level" className={styles.label}>
+                <label htmlFor={levelId} className={styles.label}>
                     {LEVEL_LABEL}
                 </label>
                 <Select
-                    id="export-level"
+                    id={levelId}
                     fill
                     size="small"
                     value={String(level)}
@@ -71,7 +77,7 @@ function ExportForm({
             <fieldset className={styles.group}>
                 <legend className={styles.label}>{FILTERS_LEGEND}</legend>
                 <ul className={styles.list}>
-                    {mix.map(({ filter, rgb }) => (
+                    {mix.map(({ filter }) => (
                         <li key={filter}>
                             <label className={styles.choice}>
                                 <input
@@ -81,7 +87,7 @@ function ExportForm({
                                 />
                                 <span
                                     className={styles.swatch}
-                                    style={{ '--hue': cssRgb(rgb) } as CSSProperties}
+                                    style={{ '--hue': cssRgb(colours[filter]) } as CSSProperties}
                                     aria-hidden="true"
                                 />
                                 {filter}
@@ -97,7 +103,7 @@ function ExportForm({
                         <label key={each} className={styles.choice}>
                             <input
                                 type="radio"
-                                name="export-format"
+                                name={formatName}
                                 checked={format === each}
                                 onChange={() => onRequestChange({ format: each })}
                             />
@@ -106,33 +112,11 @@ function ExportForm({
                     ))}
                 </div>
             </fieldset>
-            <section className={styles.group} aria-label={FILES_LEGEND}>
-                <ul className={styles.files}>
-                    {files.map(({ name, size }) => (
-                        <li key={name} className={styles.file}>
-                            <span className={styles.name}>
-                                {name
-                                    .split(NAME_BREAK)
-                                    .flatMap((part, i) => [i > 0 && <wbr key={i} />, part])}
-                            </span>
-                            <span className={styles.size}>{formatBytes(size)}</span>
-                        </li>
-                    ))}
-                    <li className={styles.total}>
-                        <span>{TOTAL_LABEL}</span>
-                        <span className={styles.size}>{formatBytes(total)}</span>
-                    </li>
-                </ul>
-                {problem && (
-                    <p className={styles.problem} role="status">
-                        {exportProblemText(problem, estimate)}
-                    </p>
-                )}
-            </section>
+            <ExportFiles estimate={estimate} />
             <Button
                 variant="primary"
                 className={styles.button}
-                disabled={running || !ready || problem !== null}
+                disabled={busy || !ready || problem !== null}
                 onClick={onExport}
             >
                 {EXPORT_LABEL}

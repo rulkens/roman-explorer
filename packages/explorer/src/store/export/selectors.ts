@@ -9,3 +9,9 @@ export function selectExportRequest(state: RootState): ExportRequest {
 export function selectExportJob(state: RootState): ExportJobState {
     return state.export.job;
 }
+
+/** An export is under way, opening or running: its line and the frozen form stay until it ends. */
+export function selectExportBusy(state: RootState): boolean {
+    const { kind } = state.export.job;
+    return kind === 'opening' || kind === 'running';
+}

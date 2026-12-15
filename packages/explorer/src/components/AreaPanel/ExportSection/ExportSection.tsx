@@ -1,10 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import cx from 'classnames';
+import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
+import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import type { ExportEstimate } from '../../../@types/mosaic/export/estimate/ExportEstimate';
 import type { ExportJobState } from '../../../@types/mosaic/export/ExportJobState';
 import type { ExportRequest } from '../../../@types/mosaic/export/ExportRequest';
-import { exportBand } from '../../../utils/mosaic/export/view/exportBand';
 import { exportSummary } from '../../../utils/mosaic/export/view/exportSummary';
 import ExportForm from './ExportForm/ExportForm';
 import ExportJob from './ExportJob/ExportJob';
@@ -14,13 +16,16 @@ import { focusFirst } from './utils/focusFirst';
 
 /**
  * Props of the export disclosure docked in the area panel: the person's choices, the frozen job and what exporting
- * the selection would write (null where it could not start). `onClose` fires as the section closes, so a result
- * the person has read can be put away.
+ * the selection would write (null where it could not start). `busy` is a job opening or running. `onClose` fires as
+ * the section closes, so a result the person has read can be put away.
  */
 export type ExportSectionProps = {
     readonly request: ExportRequest;
     readonly job: ExportJobState;
+    readonly busy: boolean;
     readonly estimate: ExportEstimate | null;
+    readonly mix: MixLayer[];
+    readonly colours: Record<FilterId, Vec3>;
     readonly ready: boolean;
     readonly onRequestChange: (patch: Partial<ExportRequest>) => void;
     readonly onExport: () => void;
@@ -28,32 +33,23 @@ export type ExportSectionProps = {
     readonly onClose: () => void;
 };
 
-function ExportSection({
-    request,
-    job,
-    estimate,
-    ready,
-    onRequestChange,
-    onExport,
-    onCancel,
-    onClose,
-}: ExportSectionProps): ReactNode {
+function ExportSection(props: ExportSectionProps): ReactNode {
+    const { request, job, busy, estimate, mix, colours, ready } = props;
+    const { onRequestChange, onExport, onCancel, onClose } = props;
     const [open, setOpen] = useState(false);
     const toggle = useRef<HTMLButtonElement>(null);
     const body = useRef<HTMLDivElement>(null);
     const bodyId = useId();
-    const wasRunning = useRef(false);
-    const running = job.kind === 'running';
-    const band = running ? exportBand(job.done, job.total, estimate?.plan ?? null) : null;
+    const wasBusy = useRef(false);
 
     // The control that held focus (Export, Cancel) goes when the job starts or ends: focus follows into the body.
     useEffect(() => {
         if (open) focusFirst(body.current);
     }, [open]);
     useEffect(() => {
-        if (open && wasRunning.current && !running) focusFirst(body.current);
-        wasRunning.current = running;
-    }, [open, running]);
+        if (open && wasBusy.current && !busy) focusFirst(body.current);
+        wasBusy.current = busy;
+    }, [open, busy]);
 
     function setOpenTo(next: boolean) {
         setOpen(next);
@@ -69,7 +65,7 @@ function ExportSection({
     }
 
     return (
-        <section className={cx(styles.root, open && styles.rootOpen)} onKeyDown={onKeyDown}>
+        <section className={styles.root} data-open={open || undefined} onKeyDown={onKeyDown}>
             <button
                 ref={toggle}
                 type="button"
@@ -91,13 +87,15 @@ function ExportSection({
                         <ExportForm
                             request={request}
                             estimate={estimate}
-                            running={running}
+                            mix={mix}
+                            colours={colours}
+                            busy={busy}
                             ready={ready}
                             onRequestChange={onRequestChange}
                             onExport={onExport}
                         />
                     )}
-                    <ExportJob job={job} band={band} onCancel={onCancel} />
+                    <ExportJob job={job} onCancel={onCancel} />
                     {!ready && (
                         <p className={styles.note} role="status">
                             {NOT_READY_TEXT}

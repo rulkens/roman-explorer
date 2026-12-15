@@ -7,9 +7,9 @@ import type { ExportPlan } from '../ExportPlan';
 /**
  * One export as frozen when it starts (freezeExportSaga): the job never follows a later change to the selection or
  * the recipe. `display` is the composite's row, `filters` every filter of the mix in order (the composite draws them
- * all), `scene` the area's coadds; openFilesSaga fills in their manifests at the plan's level.
+ * all), `scene` the area's coadds; fetchManifestsSaga fills in their manifests at the plan's level.
  */
-export type ExportJob = {
+export type FrozenExport = {
     plan: ExportPlan;
     encoder: Encoder;
     display: MosaicDisplay;

@@ -1,6 +1,4 @@
 import type { ExportFormat } from '../../../../@types/mosaic/export/ExportFormat';
-/** Arcseconds in a degree: the level select quotes the pixel scale in ″/px. */
-export const ARCSEC_PER_DEG = 3600;
 
 /** Byte units smallest first, decimal as a file manager shows them. */
 export const BYTE_UNITS = [

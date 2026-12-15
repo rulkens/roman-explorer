@@ -1,7 +1,7 @@
 import { call, put } from 'redux-saga/effects';
 import type { LevelSource } from '../../../@types/levels/LevelSource';
 import type { PixelBlock } from '../../../@types/mosaic/export/encoding/PixelBlock';
-import type { ExportJob } from '../../../@types/mosaic/export/job/ExportJob';
+import type { FrozenExport } from '../../../@types/mosaic/export/job/FrozenExport';
 import type { ExportRun } from '../../../@types/mosaic/export/job/ExportRun';
 import type { RenderStage } from '../../../@types/mosaic/export/RenderStage';
 import type { TileReader } from '../../../@types/mosaic/export/TileReader';
@@ -24,7 +24,7 @@ import { stageFilters } from './utils/stageFilters';
  */
 export function* renderBandSaga(
     run: ExportRun,
-    job: ExportJob,
+    job: FrozenExport,
     source: LevelSource,
     reader: TileReader,
     stage: RenderStage,

@@ -3,6 +3,7 @@ import { exportSlice } from './exportSlice';
 
 export const {
     exportRequestChanged,
+    exportOpening,
     exportStarted,
     exportProgressed,
     exportFinished,

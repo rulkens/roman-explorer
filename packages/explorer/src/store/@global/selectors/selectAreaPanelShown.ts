@@ -1,8 +1,8 @@
 import type { RootState } from '../../../@types/store/RootState';
-import { selectExportJob } from '../../export/selectors';
+import { selectExportBusy } from '../../export/selectors';
 import { selectHasSelection } from '../../selection/selectors';
 
-/** A selection shows the area panel, and so does a running export, so its progress and Cancel never vanish. */
+/** A selection shows the area panel, and so does an export under way, so its progress and Cancel never vanish. */
 export function selectAreaPanelShown(state: RootState): boolean {
-    return selectHasSelection(state) || selectExportJob(state).kind === 'running';
+    return selectHasSelection(state) || selectExportBusy(state);
 }

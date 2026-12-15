@@ -1,5 +1,5 @@
-/* Shrinks with the panel's height cap, never past its toggle (closed) or a few rows (open): the body scrolls.
-   Both inset themselves so a focus ring inside the scroll box is not clipped. */
+/* Closed, it shrinks with the panel's height cap, never past its toggle; open, the panel's content gives way and the
+   body scrolls past 70vh. Both inset themselves so a focus ring inside the scroll box is not clipped. */
 .root {
     display: flex;
     flex-direction: column;
@@ -7,19 +7,10 @@
     border-block-start: 1px solid var(--border-divider);
 }
 
-.rootOpen {
+.root[data-open] {
     min-block-size: calc(var(--touch-target) * 3);
-    /* Opened to be used: it keeps its height, up to a share of the screen, and the panel's content gives way. */
     flex-shrink: 0;
     max-block-size: 70vh;
-}
-
-/* The narrow panel is capped at 40vh: there both sections share the height. */
-@media (width <= 640px) {
-    .rootOpen {
-        flex-shrink: 1;
-        max-block-size: none;
-    }
 }
 
 /* A real button for focus, Enter/Space and aria-expanded, without chrome. */

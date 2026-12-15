@@ -1,11 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react';
+import cx from 'classnames';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
-import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { ExportJobState } from '../../../../@types/mosaic/export/ExportJobState';
+import { exportPercent } from '../../../../utils/mosaic/export/view/exportPercent';
 import {
     CANCEL_LABEL,
     CANCELLED_TEXT,
     FAILED_FIX,
+    OPENING_TEXT,
     PROGRESS_LABEL,
     SAVING_TEXT,
     savedText,
@@ -14,38 +16,44 @@ import {
 import styles from './ExportJob.module.css';
 
 /**
- * Props of the export's state line: progress with Cancel while it runs, then what it ended as.
- * `band` is the band being written and how many there are, null where that is not known.
+ * Props of the export's state line: opening, then progress with Cancel while it runs, then what it ended as.
+ * Cancel arms at `running`: the opens before it cannot be interrupted.
  */
 export type ExportJobProps = {
     readonly job: ExportJobState;
-    readonly band: Vec2 | null;
     readonly onCancel: () => void;
 };
 
-function ExportJob({ job, band, onCancel }: ExportJobProps): ReactNode {
+function ExportJob({ job, onCancel }: ExportJobProps): ReactNode {
     switch (job.kind) {
         case 'idle':
             return null;
+        case 'opening':
+            return (
+                <p className={cx(styles.root, styles.text)} role="status">
+                    {OPENING_TEXT}
+                </p>
+            );
         case 'running': {
-            const fraction = job.total > 0 ? job.done / job.total : 0;
-            const percent = Math.floor(fraction * 100);
+            const { done, total, bands } = job;
+            const percent = exportPercent(done, total);
+            const band = Math.min(bands, Math.floor((done * bands) / total) + 1);
             return (
                 <div className={styles.root}>
                     <p className={styles.text} role="status">
-                        {job.done === job.total ? SAVING_TEXT : writingText(band, percent)}
+                        {done === total ? SAVING_TEXT : writingText(band, bands, percent)}
                     </p>
                     <div
                         className={styles.track}
                         role="progressbar"
                         aria-label={PROGRESS_LABEL}
                         aria-valuemin={0}
-                        aria-valuemax={job.total}
-                        aria-valuenow={job.done}
+                        aria-valuemax={total}
+                        aria-valuenow={done}
                     >
                         <div
                             className={styles.fill}
-                            style={{ '--progress': fraction } as CSSProperties}
+                            style={{ '--progress': percent / 100 } as CSSProperties}
                         />
                     </div>
                     <Button className={styles.button} onClick={onCancel} autoFocus>
@@ -56,19 +64,19 @@ function ExportJob({ job, band, onCancel }: ExportJobProps): ReactNode {
         }
         case 'done':
             return (
-                <p className={styles.text} role="status">
+                <p className={cx(styles.root, styles.text)} role="status">
                     {savedText(job.files.length, job.target)}
                 </p>
             );
         case 'cancelled':
             return (
-                <p className={styles.text} role="status">
+                <p className={cx(styles.root, styles.text)} role="status">
                     {CANCELLED_TEXT}
                 </p>
             );
         case 'failed':
             return (
-                <p className={styles.failed} role="alert">
+                <p className={cx(styles.root, styles.failed)} role="alert">
                     {job.message} {FAILED_FIX}
                 </p>
             );

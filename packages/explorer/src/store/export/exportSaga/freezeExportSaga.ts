@@ -1,16 +1,11 @@
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import { select } from 'redux-saga/effects';
-import type { ExportJob } from '../../../@types/mosaic/export/job/ExportJob';
 import type { ExportRequest } from '../../../@types/mosaic/export/ExportRequest';
+import type { FrozenExport } from '../../../@types/mosaic/export/job/FrozenExport';
 import type { MosaicDisplay } from '../../../@types/mosaic/display/MosaicDisplay';
 import type { Selection } from '../../../@types/selection/Selection';
 import { layerColours } from '../../../utils/color/layerColours';
-import { encoderFor } from '../../../utils/mosaic/export/encoding/encoderFor';
-import { planExport } from '../../../utils/mosaic/export/planExport';
-import { selectionOutline } from '../../../utils/mosaic/export/selectionOutline';
-import { stackLayers } from '../../../utils/mosaic/export/stackLayers';
-import { planMosaic } from '../../../utils/mosaic/planMosaic';
-import { toScene } from '../../../utils/mosaic/toScene';
+import { freezeExport } from '../../../utils/mosaic/export/freezeExport';
 import { drawnRecipe } from '../../../utils/processingRecipe/drawnRecipe';
 import { stepOf } from '../../../utils/processingRecipe/steps/stepOf';
 import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
@@ -35,17 +30,10 @@ export function* freezeExportSaga() {
     const recipe: ProcessingRecipe = yield select(selectCurrentProcessingRecipe);
     const pixelDeg: number | null = yield select(selectAreaPixelDeg);
     const request: ExportRequest = yield select(selectExportRequest);
-    const filters = mix.map(({ filter }) => filter);
-    const mosaic = planMosaic(skycells, filters);
-    if (pixelDeg === null || mosaic.status !== 'ok') throw new Error(EXPORT_NOT_READY);
-    const plan = planExport(request, selectionOutline(selection, skycells), pixelDeg, filters);
     const colours = layerColours(stepOf(drawnRecipe(recipe, mix), 'colour'), mix);
-    const job: ExportJob = {
-        plan,
-        encoder: encoderFor(plan, stackLayers(plan, colours)),
-        display,
-        filters,
-        scene: toScene(mosaic),
-    };
-    return job;
+    const draft = freezeExport(request, selection, skycells, mix, colours, pixelDeg);
+    if (!draft) throw new Error(EXPORT_NOT_READY);
+    const { plan, encoder, filters, scene } = draft;
+    const frozen: FrozenExport = { plan, encoder, display, filters, scene };
+    return frozen;
 }

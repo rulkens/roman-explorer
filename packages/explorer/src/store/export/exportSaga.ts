@@ -9,6 +9,7 @@ import {
     exportCancelRequested,
     exportFailed,
     exportFinished,
+    exportOpening,
     exportRequested,
     exportStarted,
 } from './actions';
@@ -18,6 +19,7 @@ import { freezeExportSaga } from './exportSaga/freezeExportSaga';
 import { openFilesSaga } from './exportSaga/openFilesSaga';
 import { renderBandSaga } from './exportSaga/renderBandSaga';
 import { writeBandSaga } from './exportSaga/writeBandSaga';
+import { exportBandCount } from './exportSaga/utils/exportBandCount';
 import { exportTileCount } from './exportSaga/utils/exportTileCount';
 
 /**
@@ -52,12 +54,13 @@ function* runExportSaga() {
             return;
         }
         run.target = target;
+        yield put(exportOpening());
         // Nothing before exportStarted can be cancelled (the UI offers Cancel on a running job), so a pending open
         // never resolves into a stream or a device that no one releases; what follows is abortable.
         yield* openFilesSaga(run, target, frozen);
         const reader: TileReader = yield call(openTileReader);
         run.reader = reader;
-        yield put(exportStarted({ total: exportTileCount(plan) }));
+        yield put(exportStarted({ total: exportTileCount(plan), bands: exportBandCount(plan) }));
         const job = yield* fetchManifestsSaga(frozen, source, run.controller.signal);
         const [width, height] = plan.frame.size;
         const buffer = new Uint16Array(
