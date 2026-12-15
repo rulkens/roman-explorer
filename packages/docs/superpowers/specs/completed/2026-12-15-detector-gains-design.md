@@ -113,16 +113,18 @@ The main session runs Nexus; nothing here touches its token.
 1. **Measure:** on the Nexus server, in a clone of this branch with `packages/data/mast/inventory.jsonl` present, run 8 shards in parallel: `npm run measure-gains -w @roman-explorer/data -- --shard=k/8` for k = 0…7.
 2. **Solve and commit:** `npm run solve-gains -w @roman-explorer/data`. Check the printed ratios (see Acceptance), then commit `packages/data/detectorGains.json` to this branch.
 3. **Rebuild:** `npm run build-previews -w @roman-explorer/data -- --shard=k/8` for k = 0…7. Version 8 with the new id makes every set stale.
-4. **Sync:** copy the Nexus `.data-cache/levels` over the local shared cache (`scripts/nexus.py get-tree`), then merge. Until the sync, no session on version 8 may run a dev server on the shared cache.
+4. **Sync:** tar the rebuilt `.data-cache/levels` on Nexus in chunks of ≤ 3 GB, fetch each tar with `scripts/nexus.py get` (a 2.7 GB tar has worked; `get-tree` would fetch ~87k files one request at a time), unpack and replace the local shared cache, then merge. Until the sync, no session on version 8 may run a dev server on the shared cache.
+
+**Edge quality (owner ruling):** an edge must be one scale or it doesn't count. `pairRatio` rejects a pair whose used bins number fewer than `GAIN_MIN_BINS`, span less than a factor `GAIN_MIN_LEVER` in brightness, or whose offset-corrected per-bin log-ratios scatter more than `GAIN_MAX_SCATTER` (1.4826·MAD) or sit beyond `GAIN_MAX_LOG_RATIO`; `measure-gains` logs each rejection with key pair, cell and reason. `solve-gains` refuses to write a table with any |ln g| > `GAIN_MAX_LOG_RATIO` and lists the offenders. Found on the local sample: F106 WFI03/WFI04 in Orion gave per-bin ratios of 0.18–0.31 and solved gains of 0.61–1.59.
 
 ## Acceptance
 
 - **Pair ratios:** the solve prints the raw ratio of F062 wfi16/wfi18 near 0.941 (and the other owner pairs near their values), and after correction within 0.005 of 1.
-- **Orion borders** (measured by the main session after the rebuild, with the seam work's border-step measure):
+- **Orion borders** (measured by the main session after the sync, with the seam-fix work's shot-and-measure scripts in the session scratchpad, `seamshots/` and `bisect/`):
   - the wide view's mean step of 1.54 drops;
   - the max of 7.7, at x37 y58|59, drops;
   - the Trapezium borders x40|41 y57, x41 y55|56 and x43 y52|53 drop.
-- **No regression with identity gains:** with the empty table, `npm run seam-check` gives today's result on a copy of the current cache's seam sets.
+- **No regression with identity gains:** with the empty table, `npm run seam-check` gives today's result on a copy of the current cache's seam sets. As measured, the empty table changes no pixel (byte-identical levels); ngc2862's 7 seam FAILs at the feature HEAD come from the visit-rule fix (see the plan's As built).
 
 ## Ground preparation
 
