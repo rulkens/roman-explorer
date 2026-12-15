@@ -6,7 +6,7 @@
 //   the weight), softness r16float Σ softness · mean(weight), weakest r16float (blend min over the groups' mean SNR,
 //   cleared to CHROMA_SNR_CAP). Anchor target → resolve g0 b4: rgba16float 2×1, the sky anchor's display-linear rgb
 //   at x 0, the white's at x 1. Display target (resolve's) → output g0 b1 (the main view's) and contrast-across g0 b1
-//   (the base view's): rgba16float display-linear rgb (combine, luminance, balance, chroma fade, gain), alpha the
+//   (the base view's): rgba16float display-linear rgb (combine, luminance, balance, chroma fade), alpha the
 //   coverage, the share of the mix's colour weight with data (0 = none).
 struct FullscreenOut { @builtin(position) pos: vec4f };
 

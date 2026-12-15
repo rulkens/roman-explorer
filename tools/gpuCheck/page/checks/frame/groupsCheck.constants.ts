@@ -9,7 +9,7 @@ import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 export const GROUPS_DISPLAY: MosaicDisplay = {
     ...CHECK_DISPLAY,
     layers: ['F062', 'F106'].map((filter) => ({ ...CHECK_DISPLAY.layers[0], filter })),
-    stretch: { curve: 'asinh', black: 0, white: 1, softness: 0.1, soften: 'fixed', noiseSigmas: 3 },
+    stretch: { ...CHECK_DISPLAY.stretch, curve: 'asinh', white: 1, softness: 0.1 },
     combine: 'add',
 };
 export const GROUPS_CASES: GroupsCase[] = [

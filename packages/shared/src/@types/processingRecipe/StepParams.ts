@@ -3,7 +3,6 @@ import type { BalanceStep } from './steps/colour/BalanceStep';
 import type { ChromaStep } from './steps/colour/ChromaStep';
 import type { ColourStep } from './steps/colour/ColourStep';
 import type { CombineStep } from './steps/colour/CombineStep';
-import type { DisplayStep } from './steps/finish/DisplayStep';
 import type { FadeStep } from './steps/input/FadeStep';
 import type { GradientStep } from './steps/input/GradientStep';
 import type { LocalContrastStep } from './steps/finish/LocalContrastStep';
@@ -31,5 +30,4 @@ export type StepParams =
     | BalanceStep
     | LocalContrastStep
     | ToneStep
-    | SaturationStep
-    | DisplayStep;
+    | SaturationStep;

@@ -18,7 +18,6 @@ const row = {
     ...drawn,
     layers: drawn.layers.map((layer) => ({ ...layer, sigmas: [0.02] })),
     balance: [{ group: 0, luminance: 0, p50: 1, low: 0.9, spread: 2, sigma: 0.02 }],
-    gain: 1,
     stretch: { ...drawn.stretch, soften: 'noise' as const, noiseSigmas: 20, softness: 0.15 },
     localContrast: { ...drawn.localContrast, compress: 0, detail: 1 },
 };
@@ -52,7 +51,7 @@ describe('applyLook', () => {
 
     it('each macro moves only its own fields', () => {
         const moves = {
-            brightness: ['gain'],
+            brightness: ['stretch.exposure'],
             contrast: ['tone.contrast'],
             colour: ['saturation.saturation'],
             background: ['balance.0.low', 'layers.0.sky'],
@@ -67,8 +66,8 @@ describe('applyLook', () => {
 
     it('a positive trim brightens, lowers the knee and raises detail; a negative one the reverse', () => {
         const at = (key: string, v: number) => applyLook(row, { ...NEUTRAL, [key]: v });
-        expect(at('brightness', 1).gain).toBeGreaterThan(row.gain);
-        expect(at('brightness', -1).gain).toBeLessThan(row.gain);
+        expect(at('brightness', 1).stretch.exposure).toBeGreaterThan(row.stretch.exposure);
+        expect(at('brightness', -1).stretch.exposure).toBeLessThan(row.stretch.exposure);
         expect(at('stars', 1).stretch.noiseSigmas).toBeLessThan(row.stretch.noiseSigmas);
         expect(at('stars', -1).stretch.noiseSigmas).toBeGreaterThan(row.stretch.noiseSigmas);
         expect(at('nebula', 1).localContrast.detail).toBeGreaterThan(row.localContrast.detail);

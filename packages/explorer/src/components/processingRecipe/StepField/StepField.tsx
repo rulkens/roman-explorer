@@ -1,6 +1,5 @@
 /**
- * StepField — one editable field of a processing recipe step, drawn from its FieldSpec. The exposure
- * controls and the step editor share it, so a field looks and behaves the same in both.
+ * StepField — one editable field of a processing recipe step, drawn from its FieldSpec.
  * CurveField draws the curve; the per-filter mix types are drawn by the editor itself.
  * A disabled number field says why in a tip on its slider (`disabledNote`), an enabled one its unit (`hint`); a trim
  * (`neutral`) rides a TrimSlider. A choice whose value is not among the options offered says so in a tip on its closed
@@ -84,6 +83,7 @@ function StepField({ spec, value, onChange, disabled = false }: StepFieldProps):
                 max={spec.max}
                 step={spec.step}
                 neutral={spec.neutral}
+                unit={spec.unit}
                 onChange={onChange}
                 disabled={disabled}
             />

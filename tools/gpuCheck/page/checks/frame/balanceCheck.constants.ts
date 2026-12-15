@@ -27,7 +27,15 @@ export const BALANCE_DISPLAY: MosaicDisplay = {
         [0, 1, 0],
         [1, 0, 0],
     ],
-    stretch: { curve: 'asinh', black: 0, white: 2, softness: 1, soften: 'noise', noiseSigmas: 2 },
+    stretch: {
+        curve: 'asinh',
+        exposure: 0,
+        black: 0,
+        white: 2,
+        softness: 1,
+        soften: 'noise',
+        noiseSigmas: 2,
+    },
     combine: 'add',
     balance: BALANCE_ANCHORS,
 };
@@ -38,6 +46,13 @@ export const BALANCE_DISPLAY: MosaicDisplay = {
 export const BALANCE_SKY_RGB: Vec3 = [0.150512, 0.180133, 0.201127];
 export const BALANCE_SKY_LUMA = 0.175351;
 export const BALANCE_WHITE_LUMA = 0.855309;
+/** One stop of exposure doubles every n at the medians: rgb (asinh(1.5) / asinh(50), asinh(2) / asinh(66.67),
+ * asinh(2) / asinh(40)), luma 0.289958. Anchors left at 0 stops would draw the sky (0.2813, 0.2906, 0.3115), bluish. */
+export const EXPOSURE_DISPLAY: MosaicDisplay = {
+    ...BALANCE_DISPLAY,
+    stretch: { ...BALANCE_DISPLAY.stretch, exposure: 1 },
+};
+export const EXPOSURE_SKY_LUMA = 0.289958;
 
 /** Every layer's sky at its f16, so a pixel drawn there is n = 0 exactly and stretches to 0 in every channel: balance
  * must leave it at 0 (black to black), where the two-point line through the anchors would lift it. */

@@ -17,14 +17,15 @@ import package::lib::sampling::sampleFinite;
 
 @fragment fn fs(in: VOut) -> AccumulateOut {
     let background = dot(layer.background, vec3f(1.0, in.uv - 0.5));
+    let gain = layer.filterGain * exp2(display.exposure);
     // A saturated pixel is the raw value whose normalised value is the stretch's white: drawn white, not as a hole.
-    let saturated = rawAt(display.white, layer.sky + background, layer.spread, layer.filterGain);
+    let saturated = rawAt(display.white, layer.sky + background, layer.spread, gain);
     let sampled = sampleFinite(values, mask, in.uv, GUTTER_PX, saturated);
     if (sampled.y <= 0.0) {
         discard;
     }
     let value = sampled.x - background;
-    var normalised = normalisedSample(value, layer.sky, layer.spread, layer.filterGain);
+    var normalised = normalisedSample(value, layer.sky, layer.spread, gain);
     let ungained = normalisedSample(value, layer.sky, layer.spread, 1.0);
     if (display.fade == FADE_ON && hasSigma(layer.fadeSigma)) {
         // The fade reads the ungained sample against the filter's own noise.

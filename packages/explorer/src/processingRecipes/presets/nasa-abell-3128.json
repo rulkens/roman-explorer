@@ -51,6 +51,7 @@
         {
             "kind": "stretch",
             "curve": "asinh",
+            "exposure": 0.2,
             "black": 0,
             "white": 20,
             "softness": 0.15,
@@ -87,10 +88,6 @@
             "kind": "saturation",
             "saturation": 1,
             "vibrance": 0.5
-        },
-        {
-            "kind": "display",
-            "gain": 1.15
         }
     ]
 }

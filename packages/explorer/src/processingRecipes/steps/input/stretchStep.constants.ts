@@ -1,5 +1,8 @@
 import type { StepDef } from '../../../@types/processingRecipe/StepDef';
 
+/** Exposure's reach either way, in stops. */
+export const MAX_EXPOSURE_STOPS = 3;
+
 export const STRETCH_STEP: StepDef<'stretch'> = {
     type: 'input',
     required: true,
@@ -7,6 +10,7 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
     defaults: {
         kind: 'stretch',
         curve: 'asinh',
+        exposure: 0,
         black: 0,
         white: 20,
         softness: 0.15,
@@ -23,6 +27,18 @@ export const STRETCH_STEP: StepDef<'stretch'> = {
                 { value: 'linear', label: 'linear' },
                 { value: 'log', label: 'log' },
             ],
+        },
+        {
+            type: 'number',
+            key: 'exposure',
+            label: 'Exposure',
+            min: -MAX_EXPOSURE_STOPS,
+            max: MAX_EXPOSURE_STOPS,
+            step: 0.1,
+            scale: 'linear',
+            unit: ' stops',
+            neutral: 0,
+            hint: '×2 per stop on every filter, before the curve',
         },
         {
             type: 'number',

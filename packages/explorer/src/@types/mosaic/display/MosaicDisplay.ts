@@ -27,7 +27,6 @@ export type MosaicDisplay = {
     planes: Record<FilterId, BackgroundPlane>;
     /** Fade k in σ; null when the processing recipe has no fade step. */
     fade: number | null;
-    gain: number;
     /** The luminance step's amount (0–1); 0 when the step is absent. Each layer's own weight is `LayerParams.luminance`. */
     luminance: number;
     /** Identity when the step is absent (contrast 1, straight curve), as is saturation (1, vibrance 0). */

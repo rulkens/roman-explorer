@@ -17,6 +17,7 @@
         {
             "kind": "stretch",
             "curve": "asinh",
+            "exposure": 0,
             "black": 0,
             "white": 20,
             "softness": 0.15,
@@ -30,10 +31,6 @@
         {
             "kind": "combine",
             "mode": "lupton"
-        },
-        {
-            "kind": "display",
-            "gain": 1
         }
     ]
 }

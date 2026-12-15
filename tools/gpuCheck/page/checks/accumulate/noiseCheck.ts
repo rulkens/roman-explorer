@@ -17,6 +17,7 @@ import {
     SOFTEN_DISPLAY,
     SOFTEN_EXPECTED,
     SOFTEN_EXPECTED_SOFTNESS,
+    SOFTEN_EXPOSURE_DISPLAY,
     SOFTEN_VALUE,
 } from '../../../gpuCheck.constants';
 import { checkPipelines } from '../../harness/checkPipelines';
@@ -33,9 +34,10 @@ export async function noiseCheck(): Promise<GpuCheckResult[]> {
         ]);
     const faded = await run(FADE_VALUE, FADE_DISPLAY);
     const softened = await run(SOFTEN_VALUE, SOFTEN_DISPLAY);
+    const exposed = await run(SOFTEN_VALUE, SOFTEN_EXPOSURE_DISPLAY);
     const error = await device.popErrorScope();
     if (error)
-        return ['noise-fade', 'noise-soften'].map((name) => ({
+        return ['noise-fade', 'noise-soften', 'noise-soften-exposure'].map((name) => ({
             name,
             pass: false,
             detail: error.message,
@@ -43,6 +45,13 @@ export async function noiseCheck(): Promise<GpuCheckResult[]> {
 
     const rgbOff = (rgba: number[], expected: number) =>
         Math.max(...rgba.slice(0, 3).map((c) => Math.abs(c - expected)));
+    const soften = (name: string, { rgba, softness }: typeof softened) => ({
+        name,
+        pass:
+            rgbOff(rgba, SOFTEN_EXPECTED) <= HALF_FLOAT_TOLERANCE &&
+            Math.abs(softness - SOFTEN_EXPECTED_SOFTNESS) <= HALF_FLOAT_TOLERANCE,
+        detail: `rgb (${rgba.slice(0, 3).join(', ')}), expected ${SOFTEN_EXPECTED}; softness ${softness}, expected ${SOFTEN_EXPECTED_SOFTNESS} ±${HALF_FLOAT_TOLERANCE}`,
+    });
     return [
         {
             name: 'noise-fade',
@@ -51,12 +60,7 @@ export async function noiseCheck(): Promise<GpuCheckResult[]> {
                 Math.abs(faded.rgba[3] - 1) <= HALF_FLOAT_TOLERANCE,
             detail: `rgba (${faded.rgba.join(', ')}), expected ${FADE_EXPECTED} in rgb and 1 in alpha`,
         },
-        {
-            name: 'noise-soften',
-            pass:
-                rgbOff(softened.rgba, SOFTEN_EXPECTED) <= HALF_FLOAT_TOLERANCE &&
-                Math.abs(softened.softness - SOFTEN_EXPECTED_SOFTNESS) <= HALF_FLOAT_TOLERANCE,
-            detail: `rgb (${softened.rgba.slice(0, 3).join(', ')}), expected ${SOFTEN_EXPECTED}; softness ${softened.softness}, expected ${SOFTEN_EXPECTED_SOFTNESS} ±${HALF_FLOAT_TOLERANCE}`,
-        },
+        soften('noise-soften', softened),
+        soften('noise-soften-exposure', exposed),
     ];
 }

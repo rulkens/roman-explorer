@@ -7,7 +7,7 @@ import { followDisplaySaga } from '../../src/store/mosaic/mosaicSaga/followDispl
 import { stepPatched } from '../../src/store/processingRecipe/actions';
 import { processingRecipeSlice } from '../../src/store/processingRecipe/processingRecipeSlice';
 
-const action = stepPatched({ kind: 'display', patch: { gain: 2 } });
+const action = stepPatched({ kind: 'stretch', patch: { exposure: 1 } });
 // The reducer has already run when the saga sees the action, so the state holds the new value.
 const state = {
     selection: { current: { kind: 'none' } },
@@ -34,7 +34,9 @@ function run(mosaicOverlay: MosaicOverlay | null) {
 test("a display action pushes the store's display row to the overlay", () => {
     const setDisplay = vi.fn();
     run({ setDisplay } as unknown as MosaicOverlay);
-    expect(setDisplay).toHaveBeenCalledWith(expect.objectContaining({ gain: 2 }));
+    expect(setDisplay).toHaveBeenCalledWith(
+        expect.objectContaining({ stretch: expect.objectContaining({ exposure: 1 }) }),
+    );
 });
 
 test('without an overlay a display action does nothing', () => {
