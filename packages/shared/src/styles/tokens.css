@@ -8,18 +8,10 @@
  * and one-use accents (a token would imply a reusable one).
  */
 
-/* Self-hosted (no Google Fonts request): subset to Latin + general punctuation. Files and
- * their OFL licences sit in the app's public/fonts. */
-@font-face {
-    font-family: 'Cormorant Garamond';
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/CormorantGaramond-SemiBold.woff2') format('woff2');
-}
-
-/* Body voice, self-hosted on the same terms as Cormorant: the variable file (wght 100–800) serves
- * body text and the 600 titles from one download. index.html preloads it so it swaps in before
- * the first paint, without shifting the panels. */
+/* Self-hosted (no Google Fonts request), subset to Latin + general punctuation; the file and its
+ * OFL licence sit in the app's public/fonts. The variable file (wght 100–800) serves body text and
+ * the 600 titles from one download. index.html preloads it so it swaps in before the first paint,
+ * without shifting the panels. */
 @font-face {
     font-family: 'Sora';
     font-weight: 100 800;
@@ -157,9 +149,6 @@
 
     /* Body copy: labels, titles, hints, messages. Readouts (numbers, filter names, skycell names) take mono. */
     --font-family-body: 'Sora', system-ui, sans-serif;
-
-    /* Display serif, for marquee text. */
-    --font-family-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
 
     --font-size-xxs: 8px; /* chevrons */
     --font-size-xs: 9px; /* badges, tiny chips */
