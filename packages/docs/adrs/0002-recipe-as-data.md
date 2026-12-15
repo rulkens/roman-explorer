@@ -75,6 +75,10 @@ Owner ruling: opacity leaves the recipe. It changed with every preset pick (0.8 
 > - **Frame cost:** measured by gpu-check's `frame-cost` on an Apple Metal adapter, a whole frame at 3456 × 2000 device px (three groups, colour noise at 1.5″ and fade 3): 6.0–6.2 ms with chroma on, 5.3–5.4 ms off at fov 0.5° (the colour noise 0.7–0.85 ms per drawn frame), and 6.0–6.1 ms on, 5.6–6.2 ms off zoomed in to 0.05° (within the runs' noise), against the spec's +0.5–1 ms estimate. Both frames carry the 20″ coverage fill; its box passes read every screen texel once and loop at most f per fragment, so the cost holds as f grows (one f² loop per fragment cost 60 ms at fov 0.1°). There is no cost at rest: the loop draws only when the view or display changes.
 > - **As built since:** a saturated core (a +Infinity or `MASK_SATURATED` tap, feathered over 1.5 data px) draws display white after the finish, gated by the pixel's luma from 0.8 to 0.95, so a tone curve that tops out under 1 cannot grey a core and a core the preset clipped to a colour paints no white disc; the chroma taps skip it.
 
+### Exposure note (2026-12-15): exposure in stops replaces the display step
+
+Owner ruling: brightness is a photographic exposure. The Stretch step's `exposure` (stops, −3 to +3, default 0) scales every filter's normalised signal by 2^exposure before the curve, `white` staying the clip; the display step and its post-stretch `gain` are gone. Exposure lives once, in the display uniform: accumulate multiplies it into each layer's gain (the saturated-pixel inverse with it; the fade and the colour SNR read the ungained sample) and the balance's anchor pass applies it too, or the balanced sky takes a cast away from 0 stops. The look's Brightness trim moves exposure. `version` stays 2: the parser folds a stored display `gain` g into `exposure` = log2 g in tenths of a stop (an exposure already there wins), which moves a saved look a little, since the gain acted after the curve.
+
 ## Consequences
 
 ### Positive
