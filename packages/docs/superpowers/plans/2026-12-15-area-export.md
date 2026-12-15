@@ -467,19 +467,19 @@ openTileReader: (() => Promise<TileReader>) | null;
 **Saga** (`exportSaga`: a loop of `take(exportRequested)` then `race({ job: call(runExportSaga), cancel: take(exportCancelRequested) })`; a cancel puts `exportCancelled`; a throw puts `exportFailed({ message })` in plain words with the source's reason):
 1. `freezeExportSaga`: select the selection, `currentSkycellsSaga`, `currentMixSaga`, `selectMosaicDisplay(state, mix)`, `selectAreaColours`, `selectAreaPixelDeg`, `selectExportRequest`. Then `selectionOutline`, `planExport`, `stackLayers`, `encoderFor`, and the scene: `toScene(planMosaic(skycells, mix filters))`. No effect before this returns may await.
 2. `exportFiles.pick(plan.format, plan.baseName)` is the first awaiting effect. Null puts `exportCancelled` and ends.
-3. `openFilesSaga`: open every `encoder.files` entry, write its `fixed` placements. Fetch every coadd's manifest at `plan.level` (`levelSource.manifest(ref, plan.level, signal)`) into the scene (`withManifests`). `openTileReader()`. Put `exportStarted({ total: bands × stages × tiles per band })`.
+3. `openFilesSaga`: open every `encoder.files` entry, write its `fixed` placements. `openTileReader()`. Put `exportStarted({ total: bands × stages × tiles per band })`. Then fetch every coadd's manifest at `plan.level` (`levelSource.manifest(ref, plan.level, signal)`) into the scene (`withManifests`). The unabortable opens come before `exportStarted` (which arms Cancel), so a cancel only interrupts abortable work; the running state still shows while manifests build levels.
 4. For each band (`y` step `tilePx`), for each stage: for each tile of `bandTiles`, compute `window = renderWindow(tile, view, stageDisplay)` once. `tileChunksSaga` fetches the stage's missing chunks over `frameViews(view, window, stageDisplay.localContrast)` at `plan.level`, for the stage's filters (every mix filter for the composite). At most `EXPORT_FETCH_LANES` in flight, each on the job's `AbortController`. It uploads each, then evicts past `EXPORT_RESIDENT_CHUNK_LIMIT` (`touchResident`, the tile's own chunks protected). Then `reader.read(scene, { view: plan.frame, window, display: stageDisplay, opacity: 1, inspect: CLIP_INSPECT_OFF }, tile)` and `toPixelBlock` into the band buffer at the tile's x. Then `writeBandSaga` writes every `encoder.place(slice)` write to its sink. Put `exportProgressed` per tile.
 5. Close every sink; put `exportFinished({ target: target.name, files: encoder.files.map(f => f.name) })`.
 6. `finally`: abort the controller, and unless finished, `target.abort()`; always `reader.destroy()`.
 
 The band buffer is one `Uint16Array` per stage pass, reused (sized for the composite), never the whole image.
 
-- [ ] Test `a finished export writes every byte of every file once and closes every sink`: fake level source (2 × 2-px chunks), a fake reader returning a ramp, fake files recording writes; a 1-band, 2-tile, one-filter tiffSet plan. Every file's bytes covered once; every sink closed; the last action `exportFinished` with three file names.
-- [ ] Test `a cancel mid-band aborts the target and destroys the reader`: dispatch `exportCancelRequested` after the first `exportProgressed`. The target's `abort` was called once, the reader's `destroy` once, the slice job is `cancelled`, and no sink was closed.
-- [ ] Test `a chunk the source cannot deliver fails the export with its reason`: the fake source rejects one chunk with "level 0 not built". The job is `failed` with a message containing that reason, and the target was aborted.
-- [ ] Test `a dismissed picker opens nothing`: `pick` resolves null. No `open`, no `openTileReader`, the job is `cancelled`.
-- [ ] No reducer tests: each reducer is one assignment the saga tests drive.
-- [ ] Verify. Commit.
+- [x] Test `a finished export writes every byte of every file once and closes every sink`: fake level source (2 × 2-px chunks), a fake reader returning a ramp, fake files recording writes; a 1-band, 2-tile, one-filter tiffSet plan. Every file's bytes covered once; every sink closed; the last action `exportFinished` with three file names.
+- [x] Test `a cancel mid-band aborts the target and destroys the reader`: dispatch `exportCancelRequested` after the first `exportProgressed`. The target's `abort` was called once, the reader's `destroy` once, the slice job is `cancelled`, and no sink was closed.
+- [x] Test `a chunk the source cannot deliver fails the export with its reason`: the fake source rejects one chunk with "level 0 not built". The job is `failed` with a message containing that reason, and the target was aborted.
+- [x] Test `a dismissed picker opens nothing`: `pick` resolves null. No `open`, no `openTileReader`, the job is `cancelled`.
+- [x] No reducer tests: each reducer is one assignment the saga tests drive.
+- [x] Verify. Commit.
 
 ### Task 13: The export section
 
