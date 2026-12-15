@@ -111,7 +111,7 @@ The main session runs Nexus; nothing here touches its token.
 3. **Rebuild:** `npm run build-previews -w @roman-explorer/data -- --shard=k/8` for k = 0…7. Version 8 with the new id makes every set stale.
 4. **Sync:** tar the rebuilt `.data-cache/levels` on Nexus in chunks of ≤ 3 GB, fetch each tar with `scripts/nexus.py get` (a 2.7 GB tar has worked; `get-tree` would fetch ~87k files one request at a time), unpack and replace the local shared cache, then merge. Until the sync, no session on version 8 may run a dev server on the shared cache.
 
-**Edge quality (owner rulings):** an edge must be one scale or it doesn't count, judged on the pooled fit, not per cell (a per-cell gate kept 1 edge in 50 on the Orion sample). `poolKeyPair` rejects a key pair with no degrees of freedom left (`bins`), contributing bins spanning less than a factor `GAIN_MIN_LEVER` (`lever`), a slope ≤ 0 (`slope`), a reduced χ² above `GAIN_MAX_CHI2` (`scatter`), or |ln s| beyond `GAIN_MAX_LOG_RATIO` (`ratio`); solve-gains prints each verdict. `solve-gains` refuses to write a table with any |ln g| > `GAIN_MAX_LOG_RATIO` and lists the offenders. Found on the local sample: F106 WFI03/WFI04 in Orion gave per-bin ratios of 0.18–0.31 and solved gains of 0.61–1.59.
+**Edge quality (owner rulings):** an edge must be one scale or it doesn't count, judged on the pooled fit, not per cell (a per-cell gate kept 1 edge in 50 on the Orion sample). `poolKeyPair` rejects a key pair with no degrees of freedom left (`bins`), contributing bins spanning less than a factor `GAIN_MIN_LEVER` (`lever`), a slope ≤ 0 (`slope`), a reduced χ² above `GAIN_MAX_CHI2` (`scatter`), or |ln s| beyond `GAIN_MAX_LOG_RATIO` (`ratio`); solve-gains prints each verdict. `solve-gains` inflates edge errors by the overdispersion it measures with 10-fold cross-validation (1.4826·MAD of held-out pulls; 6.1 on the Nexus measure), solves per connected group, and leaves a group with any |ln g| > `GAIN_MAX_LOG_RATIO` at gain 1, logged as "model misfit: likely colour term" (owner ruling; the Galactic Centre's 1054/F062 group, whose precise, consistent edges solve to 0.67–1.22). Program stays in the key: per-program gains of one detector disagree by up to 8%. Found on the local sample: F106 WFI03/WFI04 in Orion gave per-bin ratios of 0.18–0.31 and solved gains of 0.61–1.59.
 
 ## Acceptance
 
@@ -155,7 +155,7 @@ The ideal shape: an input's gain comes from its member name, gains are one more 
  stackVisits.ts:106  visits.length === 1 ? ['data'] : STACK_ARRAYS   →   visits.length === 1 ? SCIENCE_ARRAYS : STACK_ARRAYS
 ```
 
-**Growth, in one line:** `AsdfTree.inputs` · `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairBins`, `poolKeyPair`, `solveGains`, `implausibleGains`, `pairObservations`, `parseObservations`) · `@types/gains/` · `detectorGains.json` · `measureGains.ts`, `solveGains.ts` · `LEVEL_BUILD_FIELDS.gains` · `LevelsPluginOptions.planVisits`. `addVisit`, `skyOffsets`, `levelStore` and `buildPreviews`' skip are untouched by the feature.
+**Growth, in one line:** `AsdfTree.inputs` · `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairBins`, `poolKeyPair`, `solveGains`, `dropMisfitGroups`, `crossValidate`, `pairObservations`, `parseObservations`) · `@types/gains/` · `detectorGains.json` · `measureGains.ts`, `solveGains.ts` · `LEVEL_BUILD_FIELDS.gains` · `LevelsPluginOptions.planVisits`. `addVisit`, `skyOffsets`, `levelStore` and `buildPreviews`' skip are untouched by the feature.
 
 ## Decisions
 
