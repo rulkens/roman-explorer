@@ -132,6 +132,24 @@ Report: packages/docs/superpowers/conventions/ui-ux.md self-check, two screensho
   replaces movement with a fade; nothing depends on having seen it. Anything that moves on its own
   for more than 5 s can be paused. [WCAG 2.3.3, 2.2.2, MDN-motion]
 
+## The platform
+
+Chrome's Modern Web Guidance, read for our target: Chromium-class browsers (WebGPU) and ES2023.
+
+- **Focus follows what opens; what cannot be used is `inert`.** A folded section or the page under a modal is
+  `inert`, so Tab never lands on a control nobody can see; `aria-hidden` never covers anything focusable. [[MWG-a11y](https://developer.chrome.com/docs/modern-web-guidance/guides/accessibility/accessibility)]
+- **Reduced motion is decided per rule.** Every transition that moves, scales or resizes has its
+  `prefers-reduced-motion` branch in the same module; colour and opacity fades stay; no global `0.01ms` override;
+  code that waits for `transitionend` also goes on when nothing animates. [[MWG-motion](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-behaviors/motion)]
+- **Native before custom JS.** `<dialog>` with `showModal()` and `closedby`, `popover` with `popovertarget`,
+  `<details>`, `<select>` and the checkbox come first: they bring the top layer, Escape, light dismiss and focus
+  return. A custom widget is for what no element does (a curve's handles). [[MWG-dialog](https://developer.chrome.com/docs/modern-web-guidance/guides/ui-components/dialog), [MWG-html](https://developer.chrome.com/docs/modern-web-guidance/guides/html/html)]
+- **No ARIA beats bad ARIA.** A native element before a `role`; a `role` only with its whole keyboard pattern; no
+  redundant role, no `aria-label` on a plain `div` or `span`, no name repeating what `aria-pressed` or
+  `aria-expanded` already says. [[MWG-a11y](https://developer.chrome.com/docs/modern-web-guidance/guides/accessibility/accessibility)]
+- **Nothing shifts.** Content that arrives late floats over the sky or fills space reserved for it; a status or
+  error line never moves the control under the pointer. The headless check reads layout shift: 0 is the bar. [[MWG-perf](https://developer.chrome.com/docs/modern-web-guidance/guides/performance/performance)]
+
 ## Copy
 
 The first five are the owner's rulings; the rest come from the sources, where the owner has not ruled.
