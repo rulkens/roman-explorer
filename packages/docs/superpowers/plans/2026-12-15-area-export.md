@@ -381,7 +381,7 @@ export function psbEncoder(plan: ExportPlan, stack: StackLayer[]): Encoder;
 **Layout:** the spec's PSB table, every length field marked u64 there is 8 bytes. The image-resources section holds one block, resource 1039 with `SRGB_ICC` (Task 8's constant). Big-endian throughout. Layers bottom
 to top: per stack layer, the grey pixel layer (`scrn`, clipping 0, flags 0, rect = frame, channels 0/1/2) and its fill
 layer (`mul `, clipping 1, `SoCo` of the layer's hue as 0–255 doubles). Then the composite (`norm`, flags `0x02`,
-rect = frame, channels 0/1/2). Channel data in record order; each channel `compression 0` then `height × width × 2` B.
+rect = frame, channels 0/1/2). (Task 14 aligned this with Photoshop: −1 on every pixel layer, 40 B blending ranges, flags 0x08/0x18/0x0a, `SoCo` before `luni`, an unpadded `Lr16` length; the spec's PSB section is current.) Channel data in record order; each channel `compression 0` then `height × width × 2` B.
 Merged image: `compression 0`, then R, G, B planes. Placement by stage-kind row: a filter band's one plane goes to
 its layer's three planes (three writes of the same bytes); a composite band's three planes go to the hidden layer and
 to the merged image (six writes). The fill layer's rect, channels and descriptor are this task's reading of the
@@ -522,10 +522,10 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 
 **Owner:** in Photoshop, a new 4 × 2 px, 16-bit RGB document; one pixel layer named `F158` in Screen; a solid-colour fill layer of (255, 128, 0) clipped to it in Multiply; a pixel layer named `composite`, hidden, on top. Save As › Large Document Format.
 
-- [ ] Test `psb: the fill layer's record and SoCo block match Photoshop's`: parse the fixture's records. Our `layerRecord` and `soCoDescriptor` for the same layer and hue produce the same bytes (rect, channel set and lengths, blend, clipping, flags, `SoCo` payload). `luni` and any block Photoshop adds that we do not write are listed in the test as ignored, each with why.
-- [ ] Settle from the fixture (Task 9 review): whether Photoshop's fill layer carries a user mask (−2) or a non-empty rect, whether its pixel layers carry a −1 transparency channel and non-empty blending ranges, and flag bit 3 (0x08). Match the fixture in `layerRecord`, or list each in the test as ignored with why.
-- [ ] Test `psb: the Lr16 block sits where Photoshop puts it`: the fixture's layer-and-mask section reads with the same offsets our `psbLayout` gives for a 4 × 2 two-layer stack.
-- [ ] Verify. Commit.
+- [x] Test `psb: the fill layer's record and SoCo block match Photoshop's`: parse the fixture's records. Our `layerRecord` and `soCoDescriptor` for the same layer and hue produce the same bytes (rect, channel set and lengths, blend, clipping, flags, `SoCo` payload). `luni` and any block Photoshop adds that we do not write are listed in the test as ignored, each with why.
+- [x] Settle from the fixture (Task 9 review): whether Photoshop's fill layer carries a user mask (−2) or a non-empty rect, whether its pixel layers carry a −1 transparency channel and non-empty blending ranges, and flag bit 3 (0x08). Match the fixture in `layerRecord`, or list each in the test as ignored with why.
+- [x] Test `psb: the Lr16 block sits where Photoshop puts it`: the fixture's layer-and-mask section reads with the same offsets our `psbLayout` gives for a 4 × 2 two-layer stack.
+- [x] Verify. Commit.
 
 ### Task 15: Smoke, end to end (owner step for Photoshop)
 
