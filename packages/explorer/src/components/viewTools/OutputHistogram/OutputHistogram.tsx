@@ -49,13 +49,15 @@ function OutputHistogram({
                                     />
                                 ))}
                             </div>
-                            {empty ? (
-                                <p className={styles.empty} role="status">
-                                    {HISTOGRAM_EMPTY}
-                                </p>
-                            ) : (
-                                <HistogramChart histogram={histogram} />
-                            )}
+                            <div className={styles.chart}>
+                                {empty ? (
+                                    <p className={styles.empty} role="status">
+                                        {HISTOGRAM_EMPTY}
+                                    </p>
+                                ) : (
+                                    <HistogramChart histogram={histogram} />
+                                )}
+                            </div>
                         </div>
                     </CollapsibleSection>
                 </PanelSection>

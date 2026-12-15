@@ -16,12 +16,16 @@
     justify-content: space-between;
 }
 
+/* Empty and drawn fill one box, so the panel keeps its height when the pixels arrive. */
+.chart {
+    display: grid;
+    aspect-ratio: 4; /* geometry: the chart's 256 × 64 viewBox */
+}
+
 .empty {
     margin: 0;
     display: grid;
     place-items: center;
-    /* geometry: the chart's 256 × 64 viewBox, so empty and drawn are the same height */
-    aspect-ratio: 4;
     color: var(--color-fg-dim);
     font-size: var(--font-size-md);
     text-align: center;
