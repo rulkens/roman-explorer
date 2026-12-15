@@ -1,6 +1,6 @@
 # Detector gains Implementation Plan
 
-> **For agentic workers:** run this plan subagent-driven under [`sdd-execution.md`](../conventions/sdd-execution.md). Spec: [`2026-12-15-detector-gains-design.md`](../specs/2026-12-15-detector-gains-design.md). Branch `feat/detector-gains`, ledger `.superpowers/sdd/2026-12-15-detector-gains/progress.md`.
+> **For agentic workers:** run this plan subagent-driven under [`sdd-execution.md`](../../conventions/sdd-execution.md). Spec: [`2026-12-15-detector-gains-design.md`](../../specs/completed/2026-12-15-detector-gains-design.md). Branch `feat/detector-gains`, ledger [`2026-12-15-detector-gains.ledger.md`](2026-12-15-detector-gains.ledger.md).
 
 **Goal:** one gain per (program, filter, detector), divided out of every input before the sky match. The gains are measured and solved once, offline, and committed. On-demand builds take their visits from the visit rule.
 
@@ -35,9 +35,9 @@
 
 **Files:** `src/utils/stack/contextInputs.ts` → `src/utils/stack/context/contextInputs.ts`, `src/utils/stack/contextKey.ts` → `src/utils/stack/context/contextKey.ts`, `src/utils/stack/context/context.constants.ts` (create, takes `CONTEXT_PLANE_BITS` from `src/utils/stack/stack.constants.ts`), and every importer (`src/utils/stack/skySamples.ts`, `src/utils/stack/addVisit.ts`, the tests that import them). Fix the doc references in `src/@types/asdf/AsdfTree.ts`, `src/@types/stack/SkySamples.ts` and `src/@types/stack/VisitOffsets.ts` if their wording names the old folder.
 
-- [ ] Move with `git mv`, then fix the imports.
-- [ ] No new test: a move. The suite passes unchanged, including `tests/conventions`.
-- [ ] Verify, commit (`Context readers get their own folder`).
+- [x] Move with `git mv`, then fix the imports.
+- [x] No new test: a move. The suite passes unchanged, including `tests/conventions`.
+- [x] Verify, commit (`Context readers get their own folder`).
 
 ### Task 2: The combination lookup is its own function · prep
 
@@ -55,10 +55,10 @@ export function comboLookup(
 ```
 **Behaviour:** this is `addVisit.ts:20-42` lifted out. `valueOf` runs once per distinct `contextKey`, and `inputs` is `contextInputs` for that pixel. A one-plane context keeps its last context word's value, so a run of equal words never builds a key. `addVisit` keeps its own per-pixel loop and calls the resolver. Its fallback stays: the combination's offset, else the mean of its inputs' offsets, else `offsets.mean`.
 
-- [ ] Test `comboLookup calls valueOf once per combination and gives each pixel its combination's value` (one plane, context `[1, 1, 2, 1, 3]`: `valueOf` called 3 times, with inputs `[0]`, `[1]` and `[0, 1]`).
-- [ ] Test `comboLookup keys a two-plane pixel by both words` (context words of pixel 0 `1, 0` and pixel 1 `1, 1` resolve to different values; pixel 1's inputs are `[0, 32]`).
-- [ ] The existing `tests/stack/stackVisits.test.ts` passes unchanged.
-- [ ] Verify, commit (`The combination lookup is its own function`).
+- [x] Test `comboLookup calls valueOf once per combination and gives each pixel its combination's value` (one plane, context `[1, 1, 2, 1, 3]`: `valueOf` called 3 times, with inputs `[0]`, `[1]` and `[0, 1]`).
+- [x] Test `comboLookup keys a two-plane pixel by both words` (context words of pixel 0 `1, 0` and pixel 1 `1, 1` resolve to different values; pixel 1's inputs are `[0, 32]`).
+- [x] The existing `tests/stack/stackVisits.test.ts` passes unchanged.
+- [x] Verify, commit (`The combination lookup is its own function`).
 
 ### Task 3: One decode per visit · prep
 
@@ -72,8 +72,8 @@ export function visitScience(visit: VisitBlocks): VisitScience;
 ```
 **Behaviour:** decodes `data` and `context` with `decodeVisitBlock`, views them as f32 and u32 (the `f32` and `u32` helpers in `stackVisits.ts:27-30` move here), and takes `planes` from `visit.tree.contextPlanes`. `samplesOf` and `addDecoded` call it. The one-visit path (`stackVisits.ts:111-117`) is left alone: it reads no context until Task 10. `samplesOf` stays private in `stackVisits.ts`.
 
-- [ ] No new test: a move. `tests/devServer/buildCoaddLevels.test.ts` and `tests/stack/` pass unchanged.
-- [ ] Verify, commit (`One decode per visit`).
+- [x] No new test: a move. `tests/devServer/buildCoaddLevels.test.ts` and `tests/stack/` pass unchanged.
+- [x] Verify, commit (`One decode per visit`).
 
 ### Task 4: Shared samples are their own function · prep
 
@@ -88,9 +88,9 @@ export function pairedSamples(a: SkySamples, b: SkySamples): Map<number, PairedV
 ```
 **Behaviour:** the merge-join of `skyOffsets.ts:33-43`, which keeps both values instead of their difference. `skyOffsets` takes `median` of the element-wise `a − b` for each key, and its result is unchanged.
 
-- [ ] Test `pairedSamples pairs only the pixels both visits sampled, by combination pair` (a: pixels `[0, 2, 4]`, combos `[0, 0, 1]`; b: pixels `[2, 3, 4]`, combos `[1, 1, 0]` → two keys: `0·65536 + 1` holds a `[a@2]`, b `[b@2]`; `1·65536 + 0` holds a `[a@4]`, b `[b@4]`).
-- [ ] `tests/stack/skyOffsets.test.ts` passes unchanged.
-- [ ] Verify, commit (`Shared samples are their own function`).
+- [x] Test `pairedSamples pairs only the pixels both visits sampled, by combination pair` (a: pixels `[0, 2, 4]`, combos `[0, 0, 1]`; b: pixels `[2, 3, 4]`, combos `[1, 1, 0]` → two keys: `0·65536 + 1` holds a `[a@2]`, b `[b@2]`; `1·65536 + 0` holds a `[a@4]`, b `[b@4]`).
+- [x] `tests/stack/skyOffsets.test.ts` passes unchanged.
+- [x] Verify, commit (`Shared samples are their own function`).
 
 ### Task 5: The difference solver says no unit · prep
 
@@ -98,8 +98,8 @@ export function pairedSamples(a: SkySamples, b: SkySamples): Map<number, PairedV
 
 **Contract:** `type DifferenceEdge = { a: number; b: number; w: number; d: number }`, documented as x_a − x_b = d between nodes `a` and `b`, weighted by `w`, with no unit. `solveDifferences(count, edges)` has today's body and return. Its doc says "each node's value" instead of "offset", and names the gauge: per connected component, the values weighted by each node's summed edge weight sum to 0. `skyOffsets` keeps its own MJy/sr wording.
 
-- [ ] Rename with `git mv`. No new test: a rename.
-- [ ] Verify, commit (`The difference solver says no unit`).
+- [x] Rename with `git mv`. No new test: a rename.
+- [x] Verify, commit (`The difference solver says no unit`).
 
 ### Task 6: One visit plan reader and one CLI argument parser · prep
 
@@ -119,9 +119,9 @@ export function parseBuildArgs(args: string[], regions: Region[]): BuildArgs;
 ```
 **Behaviour:** `buildIndex.ts:16-21` and `buildPreviews.ts:29-53` call these. `buildPreviews` prints a thrown message and exits 1, as it does today. Console output of both scripts is unchanged.
 
-- [ ] Test `parseBuildArgs names every unknown region and the known ones` (`['Orion', 'Nowhere', 'Elsewhere']` → the message holds `"Nowhere"`, `"Elsewhere"` and `Orion`).
-- [ ] Test `parseBuildArgs takes the shard apart from the region names` (`['--shard=1/4', 'Orion']` → wanted `{Orion}`, shard index 1, count 4; `[]` → wanted is every region).
-- [ ] Verify, commit (`One visit plan reader and one CLI argument parser`).
+- [x] Test `parseBuildArgs names every unknown region and the known ones` (`['Orion', 'Nowhere', 'Elsewhere']` → the message holds `"Nowhere"`, `"Elsewhere"` and `Orion`).
+- [x] Test `parseBuildArgs takes the shard apart from the region names` (`['--shard=1/4', 'Orion']` → wanted `{Orion}`, shard index 1, count 4; `[]` → wanted is every region).
+- [x] Verify, commit (`One visit plan reader and one CLI argument parser`).
 
 ## Feature
 
@@ -146,10 +146,10 @@ export type LevelsPluginOptions = {
 - The default `planVisits` is `readVisitPlan(<inventory>, new Set()).then((plan) => plan.visits)`. `<inventory>` is `join(dirname(gitCommonDir()), INVENTORY_FILE)` with `INVENTORY_FILE = 'packages/data/mast/inventory.jsonl'` in `levels.constants.ts`, beside `LEVELS_CACHE_DIR`. A missing file fails the build with its path relative to the main checkout.
 - `coaddRefOf` is no longer imported here; delete it if nothing else uses it.
 
-- [ ] Test `a stale stacked set rebuilds from the visit rule, not from its coadd alone`. Write a manifest by hand into the temp root for `coadd` with `visits: [coadd, donor]` and `chunkPx` one off the build fields. Run the plugin with `planVisits` resolving `{coadd → [coadd, donor]}`, request the manifest and poll to done. The rebuilt manifest's `visits` is `[coadd, donor]`. **Run it before the fix: it must fail with `[coadd]`.**
-- [ ] Test `an on-demand build of a coadd the plan lacks fails and writes no manifest` (empty plan → the poll ends in the failure, and the temp root holds no manifest for it).
-- [ ] Existing `levelsPlugin` tests pass with `planVisits` resolving each test's coadd to `[coadd]`.
-- [ ] Verify, commit (`On-demand builds plan their visits from the rule`).
+- [x] Test `a stale stacked set rebuilds from the visit rule, not from its coadd alone`. Write a manifest by hand into the temp root for `coadd` with `visits: [coadd, donor]` and `chunkPx` one off the build fields. Run the plugin with `planVisits` resolving `{coadd → [coadd, donor]}`, request the manifest and poll to done. The rebuilt manifest's `visits` is `[coadd, donor]`. **Run it before the fix: it must fail with `[coadd]`.**
+- [x] Test `an on-demand build of a coadd the plan lacks fails and writes no manifest` (empty plan → the poll ends in the failure, and the temp root holds no manifest for it).
+- [x] Existing `levelsPlugin` tests pass with `planVisits` resolving each test's coadd to `[coadd]`.
+- [x] Verify, commit (`On-demand builds plan their visits from the rule`).
 
 ### Task 8: The tree names its inputs · review: yes
 
@@ -173,10 +173,10 @@ export type LevelsPluginOptions = {
         pixel_scale_ratio: 0.5042345293317538
   ```
 
-- [ ] Test `parseAsdfTree reads the inputs of NGC 2862 F158 in order` (9 inputs; the first is `r0102004003001005001_0001_wfi13_f158_cal.asdf`, the last `…_0004_wfi17_f158_cal.asdf`).
-- [ ] Test `parseAsdfTree rejects members that do not fill the context planes` (the excerpt with its context shape edited to `[2, 5000, 5000]`: 9 members cannot fill 2 planes).
-- [ ] The existing test `parseAsdfTree reads a head without weight or context when only the science array is asked for` also asserts `inputs` is `[]`.
-- [ ] Verify, commit (`The tree names its inputs`).
+- [x] Test `parseAsdfTree reads the inputs of NGC 2862 F158 in order` (9 inputs; the first is `r0102004003001005001_0001_wfi13_f158_cal.asdf`, the last `…_0004_wfi17_f158_cal.asdf`).
+- [x] Test `parseAsdfTree rejects members that do not fill the context planes` (the excerpt with its context shape edited to `[2, 5000, 5000]`: 9 members cannot fill 2 planes).
+- [x] The existing test `parseAsdfTree reads a head without weight or context when only the science array is asked for` also asserts `inputs` is `[]`.
+- [x] Verify, commit (`The tree names its inputs`).
 
 ### Task 9: An input's gain, and dividing it out
 
@@ -194,11 +194,11 @@ export function divideByGain(science: VisitScience, gains: readonly number[]): v
 ```
 **Behaviour:** the program is the 5 digits after `r`, as a number. Detector and filter are upper-cased. `missing` holds each key once, in input order. `divideByGain` resolves per combination with `comboLookup`.
 
-- [ ] Test `gainKeyOf reads program, filter and detector from an input name` (the example above, and `r0102004003001005001_0004_wfi17_f158_cal.asdf` → `1020/F158/WFI17`; `foo.asdf` throws).
-- [ ] Test `inputGains gives a missing key gain 1 and names it once` (two inputs of one absent key, one present at 0.95 → gains `[1, 0.95, 1]`, missing `['…']` with one entry).
-- [ ] Test `divideByGain divides a two-input pixel by the mean of its gains`. One plane, data `[10, 10, 10, NaN]`, context `[1, 2, 3, 1]`, gains `[0.9, 1.1]` → `[11.111…, 9.0909…, 10, NaN]`; the third pixel is 10 / 1.0 exactly.
-- [ ] Test `divideByGain refuses a context input past the members` (context `[4]`, gains of length 2 → throws).
-- [ ] Verify, commit (`An input's gain, and dividing it out`).
+- [x] Test `gainKeyOf reads program, filter and detector from an input name` (the example above, and `r0102004003001005001_0004_wfi17_f158_cal.asdf` → `1020/F158/WFI17`; `foo.asdf` throws).
+- [x] Test `inputGains gives a missing key gain 1 and names it once` (two inputs of one absent key, one present at 0.95 → gains `[1, 0.95, 1]`, missing `['…']` with one entry).
+- [x] Test `divideByGain divides a two-input pixel by the mean of its gains`. One plane, data `[10, 10, 10, NaN]`, context `[1, 2, 3, 1]`, gains `[0.9, 1.1]` → `[11.111…, 9.0909…, 10, NaN]`; the third pixel is 10 / 1.0 exactly.
+- [x] Test `divideByGain refuses a context input past the members` (context `[4]`, gains of length 2 → throws).
+- [x] Verify, commit (`An input's gain, and dividing it out`).
 
 ### Task 10: Builds divide by the committed gains · review: yes
 
@@ -221,10 +221,10 @@ export type DetectorGains = { id: string; gains: Record<string, number> };
 - The `STACK_ARRAYS` doc: "a one-visit build reads `SCIENCE_ARRAYS`".
 - The synthetic one-visit coadd gains a context block (input 0 everywhere), and its head names one member of a program absent from the table, so the chunk values stay `[1, 2, 3, 4]`.
 
-- [ ] Test `a build divides each input by its committed gain`. Module-mock `detectorGains.json` to `{ id: 't', gains: { '1020/F158/WFI13': 2 } }` and give the synthetic visit the member `r0102004003001005001_0001_wfi13_f158_cal.asdf`. The one-visit build's L5 chunk values are halved, and the manifest's `gains` is `t`.
-- [ ] Test `a build logs the keys its table lacks, once` (empty table, the logger hears one `no gain for 1020/F158/WFI13` line).
-- [ ] Existing `buildCoaddLevels`, `levelStore`, `levelsPlugin` and `progressRoute` tests pass. They spread `LEVEL_BUILD_FIELDS`, so they follow the bump.
-- [ ] Verify, commit (`Builds divide by the committed gains; manifest version 8`).
+- [x] Test `a build divides each input by its committed gain`. Module-mock `detectorGains.json` to `{ id: 't', gains: { '1020/F158/WFI13': 2 } }` and give the synthetic visit the member `r0102004003001005001_0001_wfi13_f158_cal.asdf`. The one-visit build's L5 chunk values are halved, and the manifest's `gains` is `t`.
+- [x] Test `a build logs the keys its table lacks, once` (empty table, the logger hears one `no gain for 1020/F158/WFI13` line).
+- [x] Existing `buildCoaddLevels`, `levelStore`, `levelsPlugin` and `progressRoute` tests pass. They spread `LEVEL_BUILD_FIELDS`, so they follow the bump.
+- [x] Verify, commit (`Builds divide by the committed gains; manifest version 8`).
 
 ### Task 11: A pair's ratio, and the solve
 
@@ -249,10 +249,10 @@ export function solveGains(observations: readonly GainObservation[]): { gains: R
 
 **Behaviour:** per bin, the medians of a and of b. Then a least-squares line m_a = s·m_b + c, weighted by bin counts. d = ln s.
 
-- [ ] Test `pairRatio reads the scale and ignores an offset`. b spans 1…400 MJy/sr, a = 0.941·b + 0.3 → d ≈ ln 0.941 within 1e-3, and w = the samples in the bins used.
-- [ ] Test `pairRatio gives null without a lever arm` (all samples between 0.6 and 0.9 → one bin → null).
-- [ ] Test `solveGains recovers three detectors' gains up to the gauge`. Edges built from g = {A: 0.95, B: 1.0, C: 1.05} with equal weights; expect the ratios A/B, C/B within 1e-9, Σ ln g = 0, groups 1. A second disconnected pair → groups 2.
-- [ ] Verify, commit (`A pair's ratio, and the solve`).
+- [x] Test `pairRatio reads the scale and ignores an offset`. b spans 1…400 MJy/sr, a = 0.941·b + 0.3 → d ≈ ln 0.941 within 1e-3, and w = the samples in the bins used.
+- [x] Test `pairRatio gives null without a lever arm` (as built: four bins whose b medians sit one float32 ulp apart, so only the `GAIN_MIN_LEVER` guard gives null; the one-bin form could never fail).
+- [x] Test `solveGains recovers three detectors' gains up to the gauge`. Edges built from g = {A: 0.95, B: 1.0, C: 1.05} with equal weights; expect the ratios A/B, C/B within 1e-9, Σ ln g = 0, groups 1. A second disconnected pair → groups 2.
+- [x] Verify, commit (`A pair's ratio, and the solve`).
 
 ### Task 12: measure-gains and solve-gains
 
@@ -268,8 +268,8 @@ export function solveGains(observations: readonly GainObservation[]): { gains: R
 - `solve-gains`: read every `build/gains/*.jsonl`, run `solveGains` and write `detectorGains.json` with `id` = the first 12 hex of sha256 over `JSON.stringify` of the gains with sorted keys. Print the group count, every key with its gain, and per key pair the weighted-median raw ratio exp(d) and the corrected ratio exp(d − ln g_a + ln g_b).
 - No new test: orchestration over tested helpers. The task's evidence is a run (Task 12 check below).
 
-- [ ] `npm run measure-gains -w @roman-explorer/data -- Orion --shard=0/20` runs to the end on the local inventory (main checkout). The controller runs the timing sample, not the implementer.
-- [ ] Verify, commit (`measure-gains and solve-gains`).
+- [x] `npm run measure-gains -w @roman-explorer/data -- Orion --shard=0/20` runs to the end on the local inventory (main checkout). The controller runs the timing sample, not the implementer.
+- [x] Verify, commit (`measure-gains and solve-gains`).
 
 ## Definition of Done
 
@@ -280,3 +280,9 @@ export function solveGains(observations: readonly GainObservation[]): { gains: R
   - The measure pass on ~20 local Orion sets prints edges, and solve-gains prints raw F062 wfi16/wfi18 near 0.941 when those detectors are present, and corrected within 0.005 of 1.
   - A timing estimate for the Nexus measure pass, from that sample.
 - **Deferred:** the Nexus measure, solve, commit of the real table, rebuild and sync (the main session); the Orion border-step acceptance (after the rebuild); gains for multi-input edges.
+
+## As built
+
+- **Seam-check.** Prep HEAD: 748/748, rows identical to baseline. Feature HEAD (8314bd6, cold, empty table): 741/748. carina's rows are identical. ngc2862's 7 FAILs (1.1–1.3σ, L3 bg-on, 58y39|59y39) come from Task 7: the cold ngc2862 sets now stack v03+v04 by the deepest rule, where the pristine cache held one-visit builds from the manifest bug. A cold build at f00cca5 (Task 7, before the gains) gives the same rows, and its 2,100 level files are byte-identical to the empty-table build, so the empty table changes no pixel.
+- **Timing sample.** `Orion --shard=0/36` measured 21 pairs in 302 s wall, at 2.5 GB peak RSS. Reading took 881 s and measuring 8 s, summed over pairs, so the pass is I/O-bound. It yielded 10 edges, 12 keys and 4 groups; the F062 WFI16/WFI18 pair was not in the sample.
+- **Measure quality (open).** In the sample, F106 WFI03/WFI04 at 083m06x39y50 gives per-bin ratios of 0.18–0.31, which is not one scale. The solve then gives F106 gains of 0.61–1.59. `pairRatio` has no fit-quality or plausibility gate, so the owner must rule on one before the Nexus measure.

@@ -1,7 +1,7 @@
 # Detector gains in visit stacking: design
 
 Status: **shape signed off by the owner, 2026-12-15** (via the coordinator, after the refactor-ground checkpoint). One PR, prep commits first.
-- **Builds on:** the visit gap fill spec, [`completed/2026-12-14-visit-gap-fill-design.md`](completed/2026-12-14-visit-gap-fill-design.md) (the sky match per input combination, the two-pass stack, `manifest.visits`).
+- **Builds on:** the visit gap fill spec, [`completed/2026-12-14-visit-gap-fill-design.md`](2026-12-14-visit-gap-fill-design.md) (the sky match per input combination, the two-pass stack, `manifest.visits`).
 - **Rulings (owner, 2026-12-15):** ratio edges from single-input combinations only; gauge = zero mean log-gain per connected group (the existing solver, unchanged); a detector with no overlap gets gain 1 and is named in the build log; one PR, each prep its own commit.
 
 ## Intent
