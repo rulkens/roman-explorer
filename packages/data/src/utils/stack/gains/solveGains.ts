@@ -1,14 +1,15 @@
-import type { GainObservation } from '../../../@types/gains/GainObservation';
+import type { PooledPair } from '../../../@types/gains/PooledPair';
 import { solveDifferences } from '../solveDifferences';
 
 /**
- * Each key's gain exp(x): the weighted least squares of the edges ln g_a − ln g_b = d, with a zero
- * degree-weighted mean ln g per connected group (the gauge: only ratios within a group are measured).
+ * Each key's gain exp(x): the weighted least squares of the accepted pooled pairs ln g_a − ln g_b = d,
+ * with a zero degree-weighted mean ln g per connected group (the gauge: only ratios within a group
+ * are measured).
  */
-export function solveGains(observations: readonly GainObservation[]) {
-    const keys = [...new Set(observations.flatMap(({ a, b }) => [a, b]))].sort();
+export function solveGains(pairs: readonly PooledPair[]) {
+    const keys = [...new Set(pairs.flatMap(({ a, b }) => [a, b]))].sort();
     const node = new Map(keys.map((key, i) => [key, i]));
-    const edges = observations.map(({ a, b, d, w }) => ({
+    const edges = pairs.map(({ a, b, d, w }) => ({
         a: node.get(a)!,
         b: node.get(b)!,
         d,

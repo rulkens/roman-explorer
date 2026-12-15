@@ -2,7 +2,10 @@ import { expect, test } from 'vitest';
 import { parseObservations } from '../../../src/utils/stack/gains/parseObservations';
 
 test('parseObservations reads the constants line and each pair', () => {
-    const pair = { pair: 'p1', observations: [{ a: 'x', b: 'y', d: 0.1, w: 5 }] };
+    const pair = {
+        pair: 'p1',
+        observations: [{ a: 'x', b: 'y', bins: [{ x: 1.5, y: 1.4, n: 40, ex: 0.01, ey: 0.01 }] }],
+    };
     const text = `{"constants":{"K":1}}\n${JSON.stringify(pair)}\n`;
     expect(parseObservations(text)).toEqual({ constants: '{"K":1}', pairs: [pair] });
 });

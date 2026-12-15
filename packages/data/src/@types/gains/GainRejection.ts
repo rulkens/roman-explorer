@@ -1,6 +1,10 @@
+import type { PooledPair } from './PooledPair';
+
 /**
- * Why `pairRatio` refused a pair as a gain edge: too few bins, too short a brightness lever,
- * a slope or offset-subtracted median ≤ 0, per-bin ratios that scatter (not one scale),
- * or a ratio too far from 1 to be a gain.
+ * A pooled key pair the gate refused, with its fit (NaN where the fit got no data): no degree of
+ * freedom left, too short a brightness lever, a slope ≤ 0, scatter beyond its errors (not one
+ * scale), or a ratio too far from 1 to be a gain.
  */
-export type GainRejection = { reason: 'bins' | 'lever' | 'slope' | 'scatter' | 'ratio' };
+export type GainRejection = PooledPair & {
+    reason: 'bins' | 'lever' | 'slope' | 'scatter' | 'ratio';
+};

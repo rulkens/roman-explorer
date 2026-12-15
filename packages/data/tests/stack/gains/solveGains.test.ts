@@ -7,6 +7,8 @@ const edge = (a: string, b: string, ga: number, gb: number) => ({
     b,
     d: Math.log(ga / gb),
     w: 100,
+    cells: 1,
+    chi2: 1,
 });
 
 test('solveGains recovers three detectors gains up to the gauge', () => {
