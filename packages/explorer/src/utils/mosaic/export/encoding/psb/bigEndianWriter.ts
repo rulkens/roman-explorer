@@ -1,7 +1,7 @@
 /**
  * Appends big-endian fields in order (each call returns the writer, so calls chain); `bytes()` joins them.
- * `block` writes a u32 length, then `data` zero-padded to `align`: the length counts the pad, as a PSB's
- * tagged blocks need. u64 splits into two u32 words: lengths past 2³² stay exact below 2⁵³.
+ * `block` writes a u32 length, then `data` zero-padded to `align`: the length counts the pad, as a layer
+ * record's tagged blocks need. u64 splits into two u32 words: lengths past 2³² stay exact below 2⁵³.
  */
 export function bigEndianWriter() {
     const parts: Uint8Array[] = [];

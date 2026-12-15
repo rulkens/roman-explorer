@@ -13,7 +13,6 @@ import { channelBytes } from './channelBytes';
 import { layerRecord } from './layerRecord';
 import {
     PSB_BLEND,
-    PSB_BLOCK_ALIGN,
     PSB_BLOCK_SIGNATURE,
     PSB_CLIPPED,
     PSB_COMPRESSION_BYTES,
@@ -21,15 +20,15 @@ import {
     PSB_EMPTY_RECT,
     PSB_FILL_CHANNELS,
     PSB_FILL_SUFFIX,
-    PSB_HIDDEN,
+    PSB_FLAGS,
     PSB_ICC_RESOURCE,
     PSB_LR16_KEY,
     PSB_MODE_RGB,
+    PSB_PIXEL_CHANNELS,
     PSB_RAW,
     PSB_RESERVED_BYTES,
     PSB_RESOURCE_ALIGN,
     PSB_RGB_CHANNELS,
-    PSB_SHOWN,
     PSB_SIGNATURE,
     PSB_SOLID_COLOUR_KEY,
     PSB_UNCLIPPED,
@@ -50,7 +49,7 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
     const rect: Vec4 = [0, 0, height, width];
     const pixels = (name: string, blend: string, flags: number): PsbLayer => ({
         rect,
-        channels: PSB_RGB_CHANNELS,
+        channels: PSB_PIXEL_CHANNELS,
         blend,
         clipping: PSB_UNCLIPPED,
         flags,
@@ -62,16 +61,20 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
         channels: PSB_FILL_CHANNELS,
         blend: PSB_BLEND.fill,
         clipping: PSB_CLIPPED,
-        flags: PSB_SHOWN,
+        flags: PSB_FLAGS.fill,
         name: `${filter}${PSB_FILL_SUFFIX}`,
         extra: { [PSB_SOLID_COLOUR_KEY]: soCoDescriptor(rgb) },
     });
     const layers = [
         ...stack.flatMap(({ filter, rgb }) => [
-            pixels(filter, PSB_BLEND.grey, PSB_SHOWN),
+            pixels(filter, PSB_BLEND.grey, PSB_FLAGS.grey),
             fill(filter, rgb),
         ]),
-        pixels(byStage(STAGE_NAME, { kind: 'composite' }), PSB_BLEND.composite, PSB_HIDDEN),
+        pixels(
+            byStage(STAGE_NAME, { kind: 'composite' }),
+            PSB_BLEND.composite,
+            PSB_FLAGS.composite,
+        ),
     ];
     const records = layers.map(layerRecord);
     const channelData = layers.reduce(
@@ -79,7 +82,6 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
         0,
     );
     const lr16 = 2 + records.reduce((sum, r) => sum + r.length, 0) + channelData; // 2: layer count
-    const lr16Padded = Math.ceil(lr16 / PSB_BLOCK_ALIGN) * PSB_BLOCK_ALIGN;
 
     const resource = bigEndianWriter()
         .ascii(PSB_BLOCK_SIGNATURE)
@@ -94,7 +96,7 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
         .u32(0)
         .ascii(PSB_BLOCK_SIGNATURE)
         .ascii(PSB_LR16_KEY)
-        .u64(lr16Padded)
+        .u64(lr16)
         .bytes();
     const head = bigEndianWriter()
         .ascii(PSB_SIGNATURE)
@@ -108,7 +110,7 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
         .u32(0) // colour mode data
         .u32(resource.length)
         .raw(resource.bytes())
-        .u64(lr16Head.length + lr16Padded)
+        .u64(lr16Head.length + lr16)
         .raw(lr16Head)
         .i16(layers.length);
     records.forEach((r) => head.raw(r));
@@ -119,22 +121,25 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
     });
     const fixed: Placement[] = [{ offset: 0, bytes: head.bytes() }];
     const planes: Record<string, number[]> = {};
+    const opaque: Record<string, number> = {};
     let at = head.length;
     for (const { name, channels, rect } of layers) {
         const bytes = channelBytes(rect);
         channels.forEach((_, i) => fixed.push(word(at + i * bytes)));
         // A fill holds no samples, so it has no planes.
         if (bytes > PSB_COMPRESSION_BYTES)
-            planes[name] = channels.map((_, i) => at + i * bytes + PSB_COMPRESSION_BYTES);
+            [opaque[name], ...planes[name]] = channels.map(
+                (_, i) => at + i * bytes + PSB_COMPRESSION_BYTES,
+            );
         at += channels.length * bytes;
     }
-    const mergedAt = at + lr16Padded - lr16; // past the Lr16 pad
-    fixed.push({ offset: at, bytes: new Uint8Array(mergedAt - at) }, word(mergedAt));
+    fixed.push(word(at));
     const plane = width * height * SAMPLE_BYTES;
-    const mergedStart = mergedAt + PSB_COMPRESSION_BYTES;
+    const mergedStart = at + PSB_COMPRESSION_BYTES;
     return {
-        fixed: fixed.filter((p) => p.bytes.length > 0),
+        fixed,
         planes,
+        opaque,
         merged: PSB_RGB_CHANNELS.map((c) => mergedStart + c * plane),
         size: mergedStart + STAGE_CHANNELS.composite * plane,
     };

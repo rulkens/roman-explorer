@@ -1,5 +1,8 @@
 import { expect } from 'vitest';
 
+/** Global tagged blocks whose length is u64 in a PSB, among those Photoshop writes after `Lr16`. */
+const U64_KEYS = new Set(['LMsk', 'FMsk', 'cinf']);
+
 /** A PSB reader written from Adobe's Photoshop File Formats spec (version 2), independent of the encoder. */
 export function readPsb(file: Uint8Array) {
     const view = new DataView(file.buffer, file.byteOffset, file.byteLength);
@@ -28,8 +31,8 @@ export function readPsb(file: Uint8Array) {
         const [signature, blend] = [text(4), text(4)];
         const [opacity, clipping, flags] = [u8(), u8(), u8(), u8()];
         const extraEnd = u32() + at;
-        skip(u32()); // layer mask data
-        skip(u32()); // blending ranges
+        const mask = file.subarray(take(u32()), at);
+        const ranges = file.subarray(take(u32()), at);
         const nameLength = u8();
         const name = text(nameLength);
         skip((4 - ((1 + nameLength) % 4)) % 4); // Pascal string padded to 4
@@ -45,19 +48,39 @@ export function readPsb(file: Uint8Array) {
         const chars = Array.from({ length: unicode.getUint32(0) }, (_, i) =>
             unicode.getUint16(4 + 2 * i),
         );
-        const fields = { rect, channels, signature, blend, opacity, clipping, flags, name, blocks };
+        const fields = {
+            rect,
+            channels,
+            signature,
+            blend,
+            opacity,
+            clipping,
+            flags,
+            mask,
+            ranges,
+            name,
+            blocks,
+        };
         return { ...fields, luni: String.fromCharCode(...chars) };
     });
     // A channel's data: compression u16, then its plane; `planes` holds where each non-empty plane's samples start.
-    const planes = layers.map(({ channels }) =>
-        channels.flatMap(({ length }) => {
-            const start = take(length);
-            expect(view.getUint16(start)).toBe(0);
-            return length > 2 ? [start + 2] : [];
-        }),
+    const starts = layers.map(({ channels }) => channels.map(({ length }) => take(length)));
+    const compressions = starts.map((layer) => layer.map((start) => view.getUint16(start)));
+    const planes = starts.map((layer, l) =>
+        layer.filter((_, c) => layers[l].channels[c].length > 2).map((start) => start + 2),
     );
     const lr16End = at;
-    at = layerAndMaskEnd;
+    // A global block's length leaves out its pad to 4: the next block starts at the length rounded up.
+    const after: string[] = [];
+    at = lr16.at + Math.ceil(lr16.length / 4) * 4;
+    while (at < layerAndMaskEnd) {
+        skip(4); // `8BIM` or `8B64`
+        const key = text(4);
+        const length = U64_KEYS.has(key) ? u64() : u32();
+        after.push(key);
+        skip(Math.ceil(length / 4) * 4);
+    }
+    expect(at).toBe(layerAndMaskEnd);
     const mergedCompression = u16();
     return {
         resources,
@@ -68,7 +91,9 @@ export function readPsb(file: Uint8Array) {
         lr16,
         layers,
         planes,
+        compressions,
         lr16End,
+        after,
         mergedCompression,
         merged: at,
     };

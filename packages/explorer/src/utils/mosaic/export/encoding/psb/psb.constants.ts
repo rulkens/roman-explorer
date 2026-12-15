@@ -17,7 +17,7 @@ export const PSB_ICC_RESOURCE = 1039;
 export const PSB_LR16_KEY = 'Lr16';
 export const PSB_UNICODE_NAME_KEY = 'luni';
 export const PSB_SOLID_COLOUR_KEY = 'SoCo';
-/** Tagged blocks pad their data to a multiple of 4; the length field counts the pad. */
+/** Tagged blocks pad their data to a multiple of 4. */
 export const PSB_BLOCK_ALIGN = 4;
 /** A layer's Pascal name pads to a multiple of 4, its length byte included. */
 export const PSB_NAME_ALIGN = 4;
@@ -28,11 +28,20 @@ export const PSB_RESOURCE_ALIGN = 2;
 export const PSB_RAW = 0;
 export const PSB_COMPRESSION_BYTES = 2;
 
-/** Channel ids: 0–2 are R, G, B; −1 is transparency, which Photoshop lists for a layer without pixels. */
+/** Channel ids: 0–2 are R, G, B; −1 is transparency. Photoshop gives every layer a −1 channel:
+ * it reads a bottom layer without one as the Background, which takes no blend mode and no clipped layer.
+ * The pixel layers' −1 comes first: the layout reads their colour planes as the rest. */
 export const PSB_RGB_CHANNELS = [0, 1, 2];
+export const PSB_PIXEL_CHANNELS = [-1, 0, 1, 2];
 export const PSB_FILL_CHANNELS = [-1, 0, 1, 2];
+/** A transparency sample of 0xffff is opaque: the −1 plane is written as all 0xff bytes. */
+export const PSB_OPAQUE_BYTE = 0xff;
 /** A fill layer's rect (top, left, bottom, right): empty, as Photoshop draws a fill from its `SoCo`, not its pixels. */
 export const PSB_EMPTY_RECT: Vec4 = [0, 0, 0, 0];
+/** Photoshop's default blending ranges ("blend if" 0–255), the five source and destination pairs it writes for an
+ * RGB layer, each range black 0x0000 then white 0xffff. */
+export const PSB_BLENDING_RANGES = 5 * 2;
+export const PSB_BLENDING_RANGE = 0x0000ffff;
 
 /** Blend keys, 4 chars each. A grey layer screens onto the stack; its fill multiplies the hue in. */
 export const PSB_BLEND = { grey: 'scrn', fill: 'mul ', composite: 'norm' } as const;
@@ -40,9 +49,9 @@ export const PSB_OPACITY = 255;
 /** Clipping 1 clips a layer to the one below it. */
 export const PSB_CLIPPED = 1;
 export const PSB_UNCLIPPED = 0;
-/** Layer flag bit 1. The spec calls it "visible", but a set bit hides the layer. */
-export const PSB_HIDDEN = 0x02;
-export const PSB_SHOWN = 0;
+/** Layer flags as Photoshop writes them: 0x08 says bit 4 is meaningful; bit 4 (0x10) marks pixels that do not draw,
+ * as a fill's; bit 1 (0x02) hides (the spec calls it "visible", but a set bit hides the layer). */
+export const PSB_FLAGS = { grey: 0x08, fill: 0x18, composite: 0x0a } as const;
 /** A fill layer's name is its filter's with this after it. */
 export const PSB_FILL_SUFFIX = ' hue';
 
