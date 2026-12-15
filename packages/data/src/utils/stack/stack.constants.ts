@@ -1,7 +1,5 @@
 import type { VisitArray } from '../../@types/asdf/VisitArray';
 
-/** Inputs per context plane (the bit layout: `contextInputs`). */
-export const CONTEXT_PLANE_BITS = 32;
 /** Odd, so no column repeats; ~800 k samples of a 25 M px visit. */
 export const SKY_MATCH_STRIDE = 31;
 /** The shared samples a pair of input combinations needs: IQR ~0.13 MJy/sr (measured) → median error ~0.005. */
@@ -19,5 +17,7 @@ export const BLEND_MARGIN_PX = 32;
  * it pulls a node by about Δ · weight / (its samples), under 1e-5 MJy/sr at 1000 samples.
  */
 export const SKY_TIE_WEIGHT = 1e-3;
-/** The blocks a stacked build reads of each visit; a one-visit build reads `data` alone. */
+/** The blocks a stacked build reads of each visit; a one-visit build reads `SCIENCE_ARRAYS`. */
 export const STACK_ARRAYS: readonly VisitArray[] = ['data', 'context', 'weight'];
+/** The blocks a one-visit build reads: the science and the context its gains are divided out by. */
+export const SCIENCE_ARRAYS: readonly VisitArray[] = ['data', 'context'];

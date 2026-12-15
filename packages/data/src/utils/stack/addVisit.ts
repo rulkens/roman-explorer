@@ -1,7 +1,6 @@
 import type { VisitOffsets } from '../../@types/stack/VisitOffsets';
 import type { VisitStack } from '../../@types/stack/VisitStack';
-import { contextInputs } from './contextInputs';
-import { contextKey } from './contextKey';
+import { comboLookup } from './context/comboLookup';
 
 /**
  * Adds one visit to `stack` in place: x is `data` less the offset of the input combination that made the
@@ -17,29 +16,17 @@ export function addVisit(
     offsets: VisitOffsets,
 ): void {
     const n = data.length;
-    const known = new Map<string, number>(offsets.combos);
-    const offsetOf = (p: number) => {
-        const key = contextKey(context, planes, n, p);
-        let offset = known.get(key);
-        if (offset === undefined) {
-            const inputs = contextInputs(context, planes, n, p);
-            const sum = inputs.reduce((s, i) => s + (offsets.inputs[i] ?? offsets.mean), 0);
-            offset = inputs.length ? sum / inputs.length : offsets.mean;
-            known.set(key, offset);
-        }
-        return offset;
-    };
-    // Neighbouring pixels mostly share their inputs: a one-plane context keeps its last offset.
-    let [lastWord, lastOffset] = [-1, 0];
+    const offsetOf = comboLookup(context, planes, n, (key, inputs) => {
+        const known = offsets.combos.get(key);
+        if (known !== undefined) return known;
+        const sum = inputs.reduce((s, i) => s + (offsets.inputs[i] ?? offsets.mean), 0);
+        return inputs.length ? sum / inputs.length : offsets.mean;
+    });
     for (let p = 0; p < n; p++) {
         const w = weight[p];
         const x = data[p];
         if (!(w > 0) || x !== x) continue;
-        let offset = lastOffset;
-        if (planes > 1 || context[p] !== lastWord) {
-            offset = offsetOf(p);
-            [lastWord, lastOffset] = [planes > 1 ? -1 : context[p], offset];
-        }
+        const offset = offsetOf(p);
         stack.sum[p] += w * (x - offset);
         stack.weight[p] += w;
     }

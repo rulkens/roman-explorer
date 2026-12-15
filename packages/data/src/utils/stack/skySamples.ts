@@ -1,6 +1,6 @@
 import type { SkySamples } from '../../@types/stack/SkySamples';
-import { contextInputs } from './contextInputs';
-import { contextKey } from './contextKey';
+import { contextInputs } from './context/contextInputs';
+import { contextKey } from './context/contextKey';
 
 /**
  * Samples `data` at every `stride`-th pixel that is finite and that some input made, with the input

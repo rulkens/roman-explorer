@@ -19,7 +19,6 @@ import {
     EDGE_BIN,
     GUTTER_PX,
     HISTOGRAM_LEVEL,
-    LEVEL_BUILD_FIELDS,
     LEVEL_COUNT,
     OVERLAP_PX,
 } from '../../utils/levels/levels.constants';
@@ -38,6 +37,7 @@ import {
     SKY_SAMPLE_STRIDE,
 } from '../../utils/source/source.constants';
 import { stackVisits } from '../visits/stackVisits';
+import { LEVEL_BUILD_FIELDS } from './cache/levelBuild.constants';
 
 /**
  * Marks and fills `full`'s holes in place and returns the mask. Not inline in `readSource`: a loop in

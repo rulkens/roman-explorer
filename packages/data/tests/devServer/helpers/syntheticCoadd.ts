@@ -16,6 +16,10 @@ const RAW_BYTES = 5000 * 5000 * 4;
 const PADDING_BYTES = 8;
 /** The science image's four values, repeated along every row. */
 const SCIENCE_PATTERN = new Float32Array([1, 2, 3, 4]);
+/** A member of a program no gain table holds (99999), so its gain is 1 and the science stays as written. */
+const UNGAINED_MEMBER = 'r9999904003001005001_0001_wfi13_f158_cal.asdf';
+/** The fixture's `members` flow sequence, which wraps over lines up to its closing bracket. */
+const MEMBERS = /^( {6}members: )\[[^\]]*\]/m;
 
 /**
  * One lz4 chunk: the 16 bytes of `pattern` as literals, then one match at offset 16 for the rest of
@@ -50,23 +54,24 @@ function block(used: Uint8Array): Uint8Array {
 }
 
 /**
- * The fixture's YAML head, then its blocks (hashing past `usedSize` fails on the padding), then the block
- * index naming them. By default only the science block, `[1, 2, 3, 4]` along each row: all a one-visit
- * build reads. A `science` value makes a stackable visit instead: the image constant at that value, a
- * constant `weight`, and every pixel made by input 0 alone (blocks 0, 1 and 2, as the head names them).
+ * The fixture's YAML head naming `member` as its one input, then its blocks (hashing past `usedSize`
+ * fails on the padding), then the block index naming them. The science is `[1, 2, 3, 4]` along each row
+ * by default, or constant at `science`; then a constant `weight`, and every pixel made by input 0 alone
+ * (blocks 0, 1 and 2, as the head names them).
  */
-export function syntheticAsdf(science?: number, weight = 1): Uint8Array {
-    const head = readFileSync(
+export function syntheticAsdf(science?: number, weight = 1, member = UNGAINED_MEMBER): Uint8Array {
+    const fixture = readFileSync(
         new URL('../../fixtures/asdf/ngc2862-head-excerpt.yaml', import.meta.url),
+        'latin1',
     );
-    const blocks =
-        science === undefined
-            ? [block(lz4Chunk(SCIENCE_PATTERN))]
-            : [
-                  block(lz4Chunk(new Float32Array(4).fill(science))),
-                  block(lz4Chunk(new Float32Array(4).fill(weight))),
-                  block(lz4Chunk(new Uint32Array(4).fill(1))),
-              ];
+    const head = Buffer.from(fixture.replace(MEMBERS, `$1[${member}]`), 'latin1');
+    const blocks = [
+        block(
+            lz4Chunk(science === undefined ? SCIENCE_PATTERN : new Float32Array(4).fill(science)),
+        ),
+        block(lz4Chunk(new Float32Array(4).fill(weight))),
+        block(lz4Chunk(new Uint32Array(4).fill(1))),
+    ];
     const offsets: number[] = [];
     let at = head.length;
     for (const b of blocks) [offsets[offsets.length], at] = [at, at + b.length];

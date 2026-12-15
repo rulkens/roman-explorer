@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, expect, test } from 'vitest';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import type { LevelManifest } from '../../src/@types/levels/LevelManifest';
-import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
+import { LEVEL_BUILD_FIELDS } from '../../src/devServer/levels/cache/levelBuild.constants';
 
 const chunkOf = (fileSetName: string, cx: number, values = 1) => ({
     key: { fileSetName, level: 0, cx, cy: 0 },
@@ -173,17 +173,6 @@ test('coaddsWithLevel lists partial and full sets, not a temp folder nor a stale
 const STACKED = 'r01020_p_v04003001005001_142p27x59y40_f158';
 const DONOR = 'r01020_p_v04003001006001_142p27x59y40_f158';
 const OTHER = 'r01020_p_v04003001007001_142p27x59y40_f158';
-
-test('a manifest written without visits reads as built from its own coadd', async () => {
-    parent = mkdtempSync(join(tmpdir(), 'rx-store-'));
-    const dir = join(parent, STACKED);
-    mkdirSync(join(dir, 'L3'), { recursive: true });
-    const coadd = { program: 1020, fileSetName: STACKED };
-    writeFileSync(join(dir, 'manifest.json'), JSON.stringify({ ...LEVEL_BUILD_FIELDS, coadd }));
-
-    const manifest = await createLevelStore(parent).readManifest(STACKED);
-    expect(manifest?.visits).toEqual([STACKED]);
-});
 
 test('a write from other visits replaces a set that holds its levels; one from the same visits in another order keeps it', async () => {
     parent = mkdtempSync(join(tmpdir(), 'rx-store-'));

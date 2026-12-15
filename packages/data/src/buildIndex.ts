@@ -1,7 +1,7 @@
-import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, stat, writeFile } from 'node:fs/promises';
 import { COVERAGE_ORDER } from './skycells.constants';
-import { INVENTORY, MOC, REGIONS, SEED } from './buildIndex.constants';
-import { readInventory } from './readInventory';
+import { INVENTORY, MOC, SEED } from './buildIndex.constants';
+import { readVisitPlan } from './devServer/visits/readVisitPlan';
 import { gitCommonDir } from './devServer/levels/cache/gitCommonDir';
 import { levelsCacheRoot } from './devServer/levels/cache/levelsCacheRoot';
 import { createLevelStore } from './devServer/levels/levelStore';
@@ -9,16 +9,12 @@ import { PREVIEW_FINEST_LEVEL } from './utils/levels/levels.constants';
 import { coverageMocs } from './utils/coverage/coverageMocs';
 import { pixelFilterCounts } from './utils/coverage/pixelFilterCounts';
 import { skycellPixels } from './utils/coverage/skycellPixels';
-import { groupSkycells } from './utils/skycells/groupSkycells';
-import { parseRegions } from './utils/skycells/parseRegions';
 import { seedSql } from './utils/seedSql/seedSql';
 
-const regions = parseRegions(JSON.parse(await readFile(REGIONS, 'utf8')));
-const { rows, skipped } = await readInventory(INVENTORY);
 // has_preview records what the shared level cache holds now: run build-previews first.
 const root = levelsCacheRoot(gitCommonDir());
 const previewed = await createLevelStore(root).coaddsWithLevel(PREVIEW_FINEST_LEVEL);
-const { skycells, dropped } = groupSkycells(rows, regions, previewed);
+const { skycells, dropped, skipped } = await readVisitPlan(INVENTORY, previewed);
 await mkdir(new URL('./', SEED), { recursive: true });
 await writeFile(SEED, seedSql(skycells));
 await mkdir(new URL('./', MOC), { recursive: true });

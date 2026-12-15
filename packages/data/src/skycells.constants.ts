@@ -25,3 +25,5 @@ export const VISIT_RULES: Record<VisitRuleName, VisitRule> = {
 };
 /** The rule outside every region, and in a region that names none. */
 export const DEFAULT_VISIT_RULE: VisitRuleName = 'deepest';
+/** CLI flag that selects a shard of a build: `--shard=<k>/<n>` (`parseShard`). */
+export const SHARD_FLAG = '--shard=';

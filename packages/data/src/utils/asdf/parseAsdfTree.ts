@@ -1,4 +1,5 @@
 import { VISIT_ARRAY_BYTEORDER, VISIT_ARRAY_DATATYPES, YAML_NUMBER } from './asdf.constants';
+import { CONTEXT_PLANE_BITS } from '../stack/context/context.constants';
 import type { VisitArray } from '../../@types/asdf/VisitArray';
 import type { AsdfTree } from '../../@types/asdf/AsdfTree';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
@@ -33,14 +34,39 @@ function arrayFields(yaml: string, name: VisitArray): Map<string, string> {
     return fields;
 }
 
+/**
+ * `meta.resample.members`, in order: member i is context id i (romancal adds the inputs in index
+ * order and appends each name as it goes). A flow sequence that wraps over lines, so split on
+ * commas, not lines. `members: []` counts as not found. Each skipped line has one way to match, so
+ * a miss fails fast.
+ */
+function resampleMembers(yaml: string, planes: number): string[] {
+    const [list] = capture(
+        yaml,
+        /^ {4}resample:\n(?: {6}.*\n)*? {6}members: \[([^\]\s][^\]]*)\]/m,
+        'meta.resample.members',
+    );
+    const members = list.split(',').map((name) => name.trim());
+    // The layout guard: an older romancal (the data's) or a newer one must give one bit per member.
+    if (
+        members.length <= CONTEXT_PLANE_BITS * (planes - 1) ||
+        members.length > CONTEXT_PLANE_BITS * planes
+    )
+        throw new Error(
+            `ASDF tree: ${members.length} members do not fill ${planes} context plane(s)`,
+        );
+    return members;
+}
+
 const blockOf = (fields: Map<string, string>, name: VisitArray) =>
     Number(capture(fields.get('source') ?? '', /^(\d+)$/, `roman.${name} source`)[0]);
 
 /**
- * Reads the block index of the science array and of each other of `arrays`, the science shape, the context's
- * planes (0 unless asked for) and the TAN WCS shifted by `cropPx` onto the core. Throws unless each array read
- * is little-endian in the type the build decodes, and the weight and context cover the science image. An array
- * not asked for is not looked at: a one-visit build reads only the science.
+ * Reads the block index of the science array and of each other of `arrays`, the science shape,
+ * the context's planes and inputs (0 and [] unless asked for) and the TAN WCS shifted by `cropPx`
+ * onto the core. Throws unless each array read is little-endian in the type the build decodes, and
+ * the weight and context cover the science image. An array not asked for is not looked at: a
+ * one-visit build reads only the data and context (SCIENCE_ARRAYS).
  */
 export function parseAsdfTree(
     yaml: string,
@@ -51,6 +77,7 @@ export function parseAsdfTree(
     const [rows, cols] = capture(data.get('shape') ?? '', /^\[(\d+), (\d+)\]$/, 'roman.data shape');
     const blocks: AsdfTree['blocks'] = { data: blockOf(data, 'data') };
     let planes = 0;
+    let inputs: string[] = [];
     if (arrays.includes('weight')) {
         const weight = arrayFields(yaml, 'weight');
         if (weight.get('shape') !== data.get('shape'))
@@ -67,6 +94,7 @@ export function parseAsdfTree(
             `roman.context shape [k, ${rows}, ${cols}]`,
         );
         [planes, blocks.context] = [Number(k), blockOf(context, 'context')];
+        inputs = resampleMembers(yaml, planes);
     }
     const wcsStart = yaml.indexOf('fitswcs_imaging');
     if (wcsStart < 0) throw new Error('ASDF tree: fitswcs_imaging not found');
@@ -97,6 +125,7 @@ export function parseAsdfTree(
     return {
         blocks,
         contextPlanes: planes,
+        inputs,
         shape: [Number(rows), Number(cols)] satisfies Vec2,
         wcs: {
             crval: vec('crval') as Vec2,

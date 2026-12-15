@@ -1,10 +1,11 @@
-import type { SkyEdge } from '../../@types/stack/SkyEdge';
+import type { DifferenceEdge } from '../../@types/stack/DifferenceEdge';
 import type { SkyMatch } from '../../@types/stack/SkyMatch';
 import type { SkySamples } from '../../@types/stack/SkySamples';
 import type { VisitOffsets } from '../../@types/stack/VisitOffsets';
 import { median } from '../noise/median';
 import { NODE_KEY_BASE, SKY_TIE_WEIGHT } from './stack.constants';
-import { solveSkyEdges } from './solveSkyEdges';
+import { pairedSamples } from './pairedSamples';
+import { solveDifferences } from './solveDifferences';
 
 /**
  * Each visit's offsets, one per input combination: for every pair of (visit, combination) nodes sharing at
@@ -19,7 +20,7 @@ import { solveSkyEdges } from './solveSkyEdges';
  * not anchored on the first visit: there the first visit is the outlier.
  */
 export function skyOffsets(samples: readonly SkySamples[], minShared: number): SkyMatch {
-    const edges: SkyEdge[] = [];
+    const edges: DifferenceEdge[] = [];
     const nodeOf = new Map<number, number>(); // visit * NODE_KEY_BASE + combination -> node
     const node = (visit: number, combo: number) => {
         const key = visit * NODE_KEY_BASE + combo;
@@ -28,23 +29,11 @@ export function skyOffsets(samples: readonly SkySamples[], minShared: number): S
     };
     for (let va = 0; va < samples.length; va++) {
         for (let vb = va + 1; vb < samples.length; vb++) {
-            const [sa, sb] = [samples[va], samples[vb]];
-            const diffs = new Map<number, number[]>(); // combination a * NODE_KEY_BASE + combination b -> x_a − x_b
-            for (let i = 0, j = 0; i < sa.pixels.length && j < sb.pixels.length;) {
-                if (sa.pixels[i] < sb.pixels[j]) i++;
-                else if (sa.pixels[i] > sb.pixels[j]) j++;
-                else {
-                    const key = sa.combos[i] * NODE_KEY_BASE + sb.combos[j];
-                    const list = diffs.get(key);
-                    const d = sa.values[i++] - sb.values[j++];
-                    if (list) list.push(d);
-                    else diffs.set(key, [d]);
-                }
-            }
-            for (const [key, list] of diffs) {
-                if (list.length < minShared) continue;
+            for (const [key, pair] of pairedSamples(samples[va], samples[vb])) {
+                if (pair.a.length < minShared) continue;
+                const diffs = pair.a.map((x, i) => x - pair.b[i]);
                 const [ca, cb] = [Math.floor(key / NODE_KEY_BASE), key % NODE_KEY_BASE];
-                edges.push({ a: node(va, ca), b: node(vb, cb), w: list.length, d: median(list) });
+                edges.push({ a: node(va, ca), b: node(vb, cb), w: diffs.length, d: median(diffs) });
             }
         }
     }
@@ -57,7 +46,7 @@ export function skyOffsets(samples: readonly SkySamples[], minShared: number): S
     for (const nodes of byVisit.values())
         for (let i = 1; i < nodes.length; i++)
             edges.push({ a: nodes[i - 1], b: nodes[i], w: SKY_TIE_WEIGHT, d: 0 });
-    const { offsets, degrees, components } = solveSkyEdges(nodeOf.size, edges);
+    const { values: offsets, degrees, components } = solveDifferences(nodeOf.size, edges);
     const visits = samples.map((s, visit): VisitOffsets => {
         const combos = new Map<string, number>();
         const single = new Map<number, number>();

@@ -12,5 +12,7 @@ export const SIGMA_CLIP = 3;
 export const SIGMA_CLIP_ITERATIONS = 5;
 /** σ / MAD for a Gaussian: 1 / Φ⁻¹(3/4). */
 export const MAD_TO_SIGMA = 1.4826;
+/** A Gaussian sample's median has standard error √(π/2) · σ / √n, against σ / √n for its mean. */
+export const MEDIAN_ERROR_FACTOR = 1.2533;
 /** `sortFloats` digit width: three passes cover a u32, and 2048 counters stay in cache. */
 export const RADIX_BITS = 11;

@@ -115,5 +115,11 @@ export const BYTES_PER_GB = 1e9;
 export const BYTES_PER_MB = 1e6;
 /** Under the main checkout, gitignored; one cache for all worktrees. `npm run cache:clear` removes it. */
 export const LEVELS_CACHE_DIR = '.data-cache/levels';
+/**
+ * The crawl's inventory, under the main checkout: on-demand builds plan their visits from it. Unlike
+ * buildIndex.constants' INVENTORY (this package's copy), it resolves from the main checkout, because the
+ * dev server may run in a worktree that lacks the gitignored inventory.
+ */
+export const INVENTORY_FILE = 'packages/data/mast/inventory.jsonl';
 /** Its parent is the main checkout, from any worktree. */
 export const GIT_COMMON_DIR_ARGS = ['rev-parse', '--path-format=absolute', '--git-common-dir'];

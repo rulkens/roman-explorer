@@ -7,8 +7,8 @@ import type { LevelStore } from '../../@types/devServer/LevelStore';
 import { encodeF16Chunk } from '../../utils/codec/encodeF16Chunk';
 import { encodeF32Chunk } from '../../utils/codec/encodeF32Chunk';
 import { encodeMaskChunk } from '../../utils/codec/encodeMaskChunk';
-import { LEVEL_BUILD_FIELDS } from '../../utils/levels/levels.constants';
 import { sameVisits } from '../../utils/levels/sameVisits';
+import { LEVEL_BUILD_FIELDS } from './cache/levelBuild.constants';
 import {
     CHUNK_EXTENSION,
     EDGES_FILE,
@@ -56,7 +56,7 @@ export function createLevelStore(root: string): LevelStore {
             ([key, value]) => manifest?.[key] === value,
         );
         if (!current) return null;
-        return { ...manifest, visits: manifest.visits ?? [fileSetName] };
+        return manifest;
     }
     async function hasLevel(fileSetName: string, level: number) {
         if (!(await readManifest(fileSetName))) return false;

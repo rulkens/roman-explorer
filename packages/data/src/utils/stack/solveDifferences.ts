@@ -1,20 +1,23 @@
-import type { SkyEdge } from '../../@types/stack/SkyEdge';
+import type { DifferenceEdge } from '../../@types/stack/DifferenceEdge';
 import { solveLinear } from './solveLinear';
 
 /**
- * Each node's offset, its degree (the samples it shares) and the count of connected components: the weighted least-squares solve of `edges`, one node per connected component pinned
- * at 0 (the Laplacian is singular along each component's constant), then shifted so the component's
- * offsets, weighted by each node's shared samples, sum to 0. A node on no edge gets 0.
+ * Each node's value, its degree (the summed weight of its edges), its connected component (`group`,
+ * numbered from 0 in order of each component's lowest node) and the count of components: the weighted least-squares solve of `edges`, one node per component
+ * pinned at 0 (the Laplacian is singular along each component's constant), then shifted so the
+ * component's values, weighted by each node's degree, sum to 0 (the gauge). A node on no edge gets 0.
  */
-export function solveSkyEdges(count: number, edges: readonly SkyEdge[]) {
+export function solveDifferences(count: number, edges: readonly DifferenceEdge[]) {
     const parent = Array.from({ length: count }, (_, i) => i);
     const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
     for (const { a, b } of edges) parent[root(a)] = root(b);
-    const offsets = new Array<number>(count).fill(0);
+    const values = new Array<number>(count).fill(0);
     const degrees = new Array<number>(count).fill(0);
+    const group = new Array<number>(count).fill(0);
     const members = new Map<number, number[]>();
     for (let i = 0; i < count; i++) members.set(root(i), [...(members.get(root(i)) ?? []), i]);
-    for (const nodes of members.values()) {
+    for (const [id, nodes] of [...members.values()].entries()) {
+        for (const n of nodes) group[n] = id;
         const at = new Map(nodes.map((n, i) => [n, i - 1])); // the first node is pinned: index −1
         const size = nodes.length - 1;
         const lhs = Array.from({ length: size }, () => new Array<number>(size).fill(0));
@@ -31,10 +34,10 @@ export function solveSkyEdges(count: number, edges: readonly SkyEdge[]) {
         let [sum, weight] = [0, 0];
         nodes.forEach((n, i) => {
             const w = degrees[n];
-            offsets[n] = i === 0 ? 0 : x[i - 1];
-            [sum, weight] = [sum + w * offsets[n], weight + w];
+            values[n] = i === 0 ? 0 : x[i - 1];
+            [sum, weight] = [sum + w * values[n], weight + w];
         });
-        if (weight > 0) for (const n of nodes) offsets[n] -= sum / weight;
+        if (weight > 0) for (const n of nodes) values[n] -= sum / weight;
     }
-    return { offsets, degrees, components: members.size };
+    return { values, degrees, group, components: members.size };
 }
