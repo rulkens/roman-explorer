@@ -25,14 +25,17 @@ test('pairRatio reads the scale and ignores an offset', () => {
     expect(ratio.w).toBe(150);
 });
 
-test('pairRatio gives null without a lever arm', () => {
-    const b = Array.from({ length: 500 }, (_, i) => 0.6 + (0.3 * i) / 499);
-    expect(
-        pairRatio(
-            b.map((v) => v * 0.9),
-            b,
-        ),
-    ).toBeNull();
+test("pairRatio gives null when the bins' b medians differ by one float32 ulp", () => {
+    // The means fall in four bins (3, 6, 12, 24), but b steps by one float32 ulp of 3 (the medians are float32): sxx is tiny and non-zero.
+    const a: number[] = [];
+    const b: number[] = [];
+    [3, 6, 12, 24].forEach((mean, k) => {
+        for (let i = 0; i < 40; i++) {
+            b.push(3 + k * 2 ** -22);
+            a.push(2 * mean - b[b.length - 1]);
+        }
+    });
+    expect(pairRatio(a, b)).toBeNull();
 });
 
 test('pairRatio weighs bins by their counts', () => {

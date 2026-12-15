@@ -1,4 +1,5 @@
 import { VISIT_ARRAY_BYTEORDER, VISIT_ARRAY_DATATYPES, YAML_NUMBER } from './asdf.constants';
+import { CONTEXT_PLANE_BITS } from '../stack/context/context.constants';
 import type { VisitArray } from '../../@types/asdf/VisitArray';
 import type { AsdfTree } from '../../@types/asdf/AsdfTree';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
@@ -47,7 +48,10 @@ function resampleMembers(yaml: string, planes: number): string[] {
     );
     const members = list.split(',').map((name) => name.trim());
     // The layout guard: an older romancal (the data's) or a newer one must give one bit per member.
-    if (members.length <= 32 * (planes - 1) || members.length > 32 * planes)
+    if (
+        members.length <= CONTEXT_PLANE_BITS * (planes - 1) ||
+        members.length > CONTEXT_PLANE_BITS * planes
+    )
         throw new Error(
             `ASDF tree: ${members.length} members do not fill ${planes} context plane(s)`,
         );

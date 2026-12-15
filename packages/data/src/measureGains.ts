@@ -26,7 +26,6 @@ import { regionOf } from './utils/skycells/regionOf';
 const { regions, skycells, visits } = await readVisitPlan(INVENTORY, new Set());
 const { wanted, shard } = readBuildArgsOrExit(regions);
 
-// Index over the filtered list, as build-previews shards it.
 const stacked = skycells
     .filter((cell) => wanted.has(regionOf(cell.corners, regions)?.name ?? ''))
     .flatMap((cell) => cell.filters)

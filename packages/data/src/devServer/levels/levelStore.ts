@@ -56,7 +56,7 @@ export function createLevelStore(root: string): LevelStore {
             ([key, value]) => manifest?.[key] === value,
         );
         if (!current) return null;
-        return { ...manifest, visits: manifest.visits ?? [fileSetName] };
+        return manifest;
     }
     async function hasLevel(fileSetName: string, level: number) {
         if (!(await readManifest(fileSetName))) return false;
