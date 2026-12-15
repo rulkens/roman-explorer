@@ -1,3 +1,5 @@
+import { SGREY_ICC, SRGB_ICC } from '../icc/icc.constants';
+
 /** Little-endian byte order (`II`), the TIFF magic, and the first IFD's offset: right after the 8-byte header. */
 export const TIFF_BYTE_ORDER = 0x4949;
 export const TIFF_MAGIC = 42;
@@ -37,6 +39,8 @@ export const TIFF_BITS_PER_SAMPLE = 16;
 export const TIFF_NO_COMPRESSION = 1;
 /** PhotometricInterpretation by channel count: 1 is grey with black at zero, 2 is RGB. */
 export const TIFF_PHOTOMETRIC: Record<1 | 3, number> = { 1: 1, 3: 2 };
+/** The ICC profile by channel count: a grey file needs a GRAY-class profile, an RGB one the sRGB profile. */
+export const ICC_BY_CHANNELS: Record<1 | 3, Uint8Array> = { 1: SGREY_ICC, 3: SRGB_ICC };
 /** Chunky: a pixel's samples sit together (rgbrgb…), as a PixelBlock holds them. */
 export const TIFF_PLANAR_CHUNKY = 1;
 /** 72 per inch (unit 2): the conventional placeholder; an export has no physical size. */

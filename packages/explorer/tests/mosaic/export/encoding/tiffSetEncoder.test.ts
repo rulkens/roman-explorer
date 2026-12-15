@@ -3,7 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { Encoder } from '../../../../src/@types/mosaic/export/encoding/Encoder';
 import type { ExportPlan } from '../../../../src/@types/mosaic/export/ExportPlan';
 import type { RenderStage } from '../../../../src/@types/mosaic/export/RenderStage';
-import { SRGB_ICC } from '../../../../src/utils/mosaic/export/encoding/icc/icc.constants';
+import {
+    SGREY_ICC,
+    SRGB_ICC,
+} from '../../../../src/utils/mosaic/export/encoding/icc/icc.constants';
 import { photoshopScript } from '../../../../src/utils/mosaic/export/encoding/tiff/photoshopScript';
 import { tiffSetEncoder } from '../../../../src/utils/mosaic/export/encoding/tiff/tiffSetEncoder';
 import { coverOnce } from './coverOnce';
@@ -97,12 +100,12 @@ describe('tiffSetEncoder', () => {
         expect(tags.get(259)!.values).toEqual([1]);
         expect(tags.get(278)!.values).toEqual([1]);
         // IFD 8 + 2 + 14 × 12 + 4 = 182. Out of line, even: StripOffsets 2 × 4 B (182), StripByteCounts
-        // 2 × 4 B (190), X and Y resolution 8 B each (198, 206), the profile from 214: data at 214 + 480.
-        expect(tags.get(273)!.values).toEqual([694, 700]);
+        // 2 × 4 B (190), X and Y resolution 8 B each (198, 206), the 360 B grey profile from 214: data at 574.
+        expect(tags.get(273)!.values).toEqual([574, 580]);
         expect(tags.get(279)!.values).toEqual([6, 6]); // one row of 3 px × 2 B per strip: 12 B in all
-        expect(file.length).toBe(694 + 12);
+        expect(file.length).toBe(574 + 12);
         const view = new DataView(file.buffer);
-        const samples = [0, 2, 4, 6, 8, 10].map((b) => view.getUint16(694 + b, true));
+        const samples = [0, 2, 4, 6, 8, 10].map((b) => view.getUint16(574 + b, true));
         expect(samples).toEqual([0x0102, 0x0304, 0x0506, 0x0708, 0x090a, 0xfffe]);
     });
 
@@ -112,11 +115,11 @@ describe('tiffSetEncoder', () => {
         )!;
         const tags = readIfd(file);
         expect(tags.get(278)!.values).toEqual([2]);
-        // Two strips, so the same out-of-line layout as the 3 × 2 grey file: data at 694. A row is
-        // 3 px × 2 B = 6 B: two rows (12 B) at 694, then the last row alone (6 B) at 706.
-        expect(tags.get(273)!.values).toEqual([694, 706]);
+        // Two strips, so the same out-of-line layout as the 3 × 2 grey file: data at 574. A row is
+        // 3 px × 2 B = 6 B: two rows (12 B) at 574, then the last row alone (6 B) at 586.
+        expect(tags.get(273)!.values).toEqual([574, 586]);
         expect(tags.get(279)!.values).toEqual([12, 6]);
-        expect(file.length).toBe(694 + 18);
+        expect(file.length).toBe(574 + 18);
     });
 
     it('tiff: the composite reads back as 16-bit RGB with BitsPerSample [16, 16, 16]', () => {
@@ -132,7 +135,7 @@ describe('tiffSetEncoder', () => {
         expect(tags.get(262)!.values).toEqual([2]);
         expect(tags.get(284)!.values).toEqual([1]);
         // As the grey file, with BitsPerSample's 6 B first (182): strips at 188 and 196, resolutions at
-        // 204 and 212, the profile from 220: data at 700, a row 3 px × 3 × 2 B = 18 B.
+        // 204 and 212, the 480 B sRGB profile from 220: data at 700, a row 3 px × 3 × 2 B = 18 B.
         expect(tags.get(273)!.values).toEqual([700, 718]);
         expect(tags.get(279)!.values).toEqual([18, 18]);
         const view = new DataView(file.buffer);
@@ -141,13 +144,19 @@ describe('tiffSetEncoder', () => {
         ]);
     });
 
-    it('tiff: tag 34675 holds the sRGB profile', () => {
+    it('tiff: tag 34675 holds the grey profile in a grey file and the sRGB profile in an RGB file', () => {
         const files = assemble(tiffSetEncoder(plan([3, 2], 2, [F158, COMPOSITE]), []), []);
-        for (const name of ['roman_t_F158.tif', 'roman_t_composite.tif']) {
+        const colourSpace = (icc: Uint8Array) => String.fromCharCode(...icc.slice(16, 20)); // ICC header, bytes 16-19
+        for (const [name, profile, space] of [
+            ['roman_t_F158.tif', SGREY_ICC, 'GRAY'],
+            ['roman_t_composite.tif', SRGB_ICC, 'RGB '],
+        ] as const) {
             const file = files.get(name)!;
             const icc = readIfd(file).get(34675)!;
-            expect([icc.type, icc.count, icc.at % 2]).toEqual([7, SRGB_ICC.length, 0]);
-            expect(file.slice(icc.at, icc.at + icc.count)).toEqual(SRGB_ICC);
+            expect([icc.type, icc.count, icc.at % 2]).toEqual([7, profile.length, 0]);
+            const embedded = file.slice(icc.at, icc.at + icc.count);
+            expect(embedded).toEqual(profile);
+            expect(colourSpace(embedded)).toBe(space);
         }
     });
 

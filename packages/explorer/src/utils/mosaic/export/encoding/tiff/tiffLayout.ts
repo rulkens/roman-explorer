@@ -1,7 +1,7 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { TiffLayout } from '../../../../../@types/mosaic/export/encoding/TiffLayout';
-import { SRGB_ICC } from '../icc/icc.constants';
 import {
+    ICC_BY_CHANNELS,
     TIFF_BITS_PER_SAMPLE,
     TIFF_BYTE_ORDER,
     TIFF_ENTRY_BYTES,
@@ -55,7 +55,7 @@ export function tiffLayout(
             [TIFF_TAGS.yResolution, rational, [TIFF_RESOLUTION, 1]],
             [TIFF_TAGS.planarConfiguration, short, [TIFF_PLANAR_CHUNKY]],
             [TIFF_TAGS.resolutionUnit, short, [TIFF_RESOLUTION_UNIT_INCH]],
-            [TIFF_TAGS.iccProfile, raw, [...SRGB_ICC]],
+            [TIFF_TAGS.iccProfile, raw, [...ICC_BY_CHANNELS[channels]]],
         ] as const;
     const valueBytes = ([, type, words]: ReturnType<typeof entries>[number]) =>
         words.length * type.wordBytes;
