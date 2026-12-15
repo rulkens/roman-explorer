@@ -59,6 +59,15 @@ console.log(
 );
 
 const { gains, groups } = solveGains(accepted);
+console.log(`${Object.keys(gains).length} keys, ${groups} group(s)`);
+for (const [key, gain] of Object.entries(gains)) console.log(`  ${key}  ${gain.toFixed(4)}`);
+for (const { a, b, d } of accepted) {
+    const corrected = d - Math.log(gains[a]) + Math.log(gains[b]);
+    console.log(
+        `  ${a} / ${b}: raw ${Math.exp(d).toFixed(4)}, corrected ${Math.exp(corrected).toFixed(4)}`,
+    );
+}
+// Printed before the guard, so a refused solve still shows every gain to tune against.
 const implausible = implausibleGains(gains);
 if (implausible.length > 0) {
     console.error(`implausible gains; ${DETECTOR_GAINS_FILE.pathname} not written:`);
@@ -68,12 +77,4 @@ if (implausible.length > 0) {
 // solveGains returns its keys sorted, so the JSON, and with it the id, does not depend on file order.
 const id = createHash('sha256').update(JSON.stringify(gains)).digest('hex').slice(0, 12);
 writeFileSync(DETECTOR_GAINS_FILE, `${JSON.stringify({ id, gains }, null, 4)}\n`);
-
-console.log(`${Object.keys(gains).length} keys, ${groups} group(s), id ${id}`);
-for (const [key, gain] of Object.entries(gains)) console.log(`  ${key}  ${gain.toFixed(4)}`);
-for (const { a, b, d } of accepted) {
-    const corrected = d - Math.log(gains[a]) + Math.log(gains[b]);
-    console.log(
-        `  ${a} / ${b}: raw ${Math.exp(d).toFixed(4)}, corrected ${Math.exp(corrected).toFixed(4)}`,
-    );
-}
+console.log(`id ${id}`);
