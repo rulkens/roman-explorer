@@ -3,7 +3,6 @@
  * and as the ring's screen-reader value. The text is built once, here.
  */
 
-import { memo } from 'react';
 import type { ReactNode } from 'react';
 import CompactInfoTip from '@roman-explorer/shared/components/common/CompactInfoTip/CompactInfoTip';
 import ProgressRing from '@roman-explorer/shared/components/common/ProgressRing/ProgressRing';
@@ -34,4 +33,4 @@ function PrepRing({ progress, name }: PrepRingProps): ReactNode {
     );
 }
 
-export default memo(PrepRing);
+export default PrepRing;
