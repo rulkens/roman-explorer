@@ -3,10 +3,7 @@ import { pixelScaleDeg } from '@roman-explorer/data/geometry/pixelScaleDeg';
 import type { OverlayView } from '../../@types/overlay/OverlayView';
 import { LEVEL_LOG2_EPSILON } from './levels.constants';
 
-/**
- * The coarsest level whose pixel is no bigger than a device pixel (≤, so an exact match stays coarse), within the
- * pyramid.
- */
+/** The coarsest level whose pixel is no bigger than a device pixel (≤: an exact match stays coarse). */
 export function targetLevel(
     { wcs, levels }: LevelManifest,
     { fovDeg, size, dpr }: OverlayView,
