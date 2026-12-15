@@ -61,9 +61,8 @@ const regionValues: Record<string, number[][][]> = {};
 // An opacity write that changes nothing: layersSaga calls setOpacity, which marks the overlay dirty.
 const redraw = () => store.dispatch(mosaicOpacityChanged(SEAM_OPACITY));
 const readView = () => appContext('skyAdapter').overlayHost.readView();
-// A field is a few skycells, so its plan draws from level 0.
-const drawnLevel = (view = readView()) =>
-    Math.min(...manifests.map((m) => targetLevel(m, view, 0)));
+// wantedChunks' rule: one level for the whole view, the finest any coadd needs.
+const drawnLevel = (view = readView()) => Math.min(...manifests.map((m) => targetLevel(m, view)));
 
 export async function seamSetup({ cells, filters, preset }: SeamField): Promise<string> {
     // The view's skycells reach the cache after the app settles; the selection resolves against it.

@@ -15,7 +15,7 @@ const tile = (name: string, ...fileSetNames: string[]) => ({
 });
 const plan: MosaicPlan = {
     status: 'ok',
-    finestLevel: 3,
+    coldBuildLevel: 3,
     tiles: [tile('a', 'a1', 'a2'), tile('b', 'b1')],
     striped: [skycell('a'), skycell('b')],
     toBuild: ['a1', 'a2', 'b1'],

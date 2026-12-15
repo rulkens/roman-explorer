@@ -160,9 +160,9 @@ async function finestRequested(n: number) {
     return Math.min(...keys.map((key) => key.level));
 }
 
-test('16 skycells stream from level 0, 17 from level 3; 257 cap', async () => {
+test('zoomed in, 16 skycells and 17 alike stream down to level 0; 257 cap', async () => {
     expect(await finestRequested(16)).toBe(0);
-    expect(await finestRequested(17)).toBe(3);
+    expect(await finestRequested(17)).toBe(0);
 
     const capped = start(cellsOf(MAX_MOSAIC_SKYCELLS + 1));
     await capped.select();

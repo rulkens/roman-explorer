@@ -4,7 +4,10 @@ export const SOURCE_PX = 5000;
 export const CROP_PX = 100;
 export const CORE_PX = SOURCE_PX - 2 * CROP_PX;
 export const LEVEL_COUNT = 6;
-/** The finest level a selection above MAX_FULL_RES_TILES draws, and the coarsest a preview build drops: L3–L5 are the preview. */
+/**
+ * The finest level a selection above MAX_FULL_RES_TILES builds up front, and the coarsest a preview build drops:
+ * L3–L5 are the preview.
+ */
 export const PREVIEW_FINEST_LEVEL = 3;
 export const CHUNK_PX = 600;
 export const GUTTER_PX = 1;

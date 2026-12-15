@@ -189,7 +189,7 @@ function levelsMiddleware(
             return board.building(fileSetName)
                 ? wait(req, res)
                 : send(req, res, 404, 'text/plain', '');
-        // A level a partial set lacks is wanted by a small selection: build down to it.
+        // A level a partial set lacks is wanted by a view zoomed in past the preview: build down to it.
         const keyed = route.kind !== 'edges';
         const finest = keyed ? buildFinestLevel(route.key.level) : 0;
         const lacks = keyed && !(await store.hasLevel(fileSetName, route.key.level));

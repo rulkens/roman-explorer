@@ -10,7 +10,6 @@ export function wantedFrameChunks(
     scene: OverlayScene,
     view: OverlayView,
     contrast: Omit<LocalContrastStep, 'kind'>,
-    finestLevel: number,
 ): ChunkKey[] {
-    return frameViews(view, contrast).flatMap((drawn) => wantedChunks(scene, drawn, finestLevel));
+    return frameViews(view, contrast).flatMap((drawn) => wantedChunks(scene, drawn));
 }

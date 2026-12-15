@@ -6,7 +6,6 @@ import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
-import { chunkKeyOf } from '../../src/utils/levels/chunkKeyOf';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { mosaicSaga } from '../../src/store/mosaic/mosaicSaga';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
@@ -114,14 +113,12 @@ test('chunks dropped by a cleared overlay are fetched again; ones a larger scene
     task.cancel();
 });
 
-test('growing from 16 to 17 tiles evicts the chunks finer than level 3 and keeps the rest', async () => {
+test('growing from 16 to 17 tiles keeps every resident chunk, the fine ones too: the view picks the level', async () => {
     const { task, select, overlay } = start();
     await select(cellsOf(16));
-    expect(overlay.evict).not.toHaveBeenCalled();
     await select(cellsOf(17));
-    const fine = Array.from({ length: 16 }, (_, i) => `c${i}_F129/0/0_0`);
-    const coarse = Array.from({ length: 16 }, (_, i) => `c${i}_F129/3/0_0`);
-    expect(stream.handed.at(-1)).toEqual(coarse);
-    expect(overlay.evict).toHaveBeenCalledWith(fine.map(chunkKeyOf));
+    const kept = Array.from({ length: 16 }, (_, i) => [`c${i}_F129/0/0_0`, `c${i}_F129/3/0_0`]);
+    expect(stream.handed.at(-1)).toEqual(kept.flat());
+    expect(overlay.evict).not.toHaveBeenCalled();
     task.cancel();
 });

@@ -48,23 +48,25 @@ describe('planMosaic', () => {
         expect(plan.tiles.map((t) => t.name)).toEqual(['a']);
         expect(planMosaic(cells, [])).toEqual({
             status: 'ok',
-            finestLevel: 0,
+            coldBuildLevel: 0,
             tiles: [],
             striped: [],
             toBuild: [],
         });
     });
 
-    it('planMosaic draws 16 tiles from level 0 and 17 from level 3', () => {
+    it('planMosaic builds 16 tiles cold from level 0 and 17 from level 3', () => {
         const tiled = (n: number) =>
             Array.from({ length: n }, (_, i) => cell(`c${i}`, [entry('F158', 1)]));
-        const finest = (n: number) => {
+        const coldBuild = (n: number) => {
             const plan = planMosaic(tiled(n), filters);
-            return plan.status === 'ok' ? plan.finestLevel : null;
+            return plan.status === 'ok' ? plan.coldBuildLevel : null;
         };
-        expect([finest(16), finest(17)]).toEqual([0, 3]);
+        expect([coldBuild(16), coldBuild(17)]).toEqual([0, 3]);
         // Tiles count, not skycells: 17 skycells of which one has no mix filter are 16 tiles.
-        expect(planMosaic([...tiled(16), cell('bare')], filters)).toMatchObject({ finestLevel: 0 });
+        expect(planMosaic([...tiled(16), cell('bare')], filters)).toMatchObject({
+            coldBuildLevel: 0,
+        });
     });
 
     it('planMosaic above 16 keeps every pair, lists the unpreviewed to build and stripes skycells with none previewed', () => {
@@ -80,7 +82,7 @@ describe('planMosaic', () => {
         const plan = planMosaic([...full, partial, ...bare], filters);
         if (plan.status !== 'ok') throw new Error('expected ok');
 
-        expect(plan.finestLevel).toBe(3);
+        expect(plan.coldBuildLevel).toBe(3);
         expect(plan.tiles).toHaveLength(17);
         expect(plan.tiles.find((t) => t.name === 'partial')!.layers.map((l) => l.filter)).toEqual([
             'F106',

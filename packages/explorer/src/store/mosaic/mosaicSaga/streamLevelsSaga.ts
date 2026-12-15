@@ -34,14 +34,14 @@ import { withManifests } from './utils/withManifests';
 async function fetchLevel(
     source: LevelSource,
     request: LevelRequest,
-    finestLevel: number,
+    coldBuildLevel: number,
     signal: AbortSignal,
 ): Promise<LevelResult> {
     if (request.kind === 'manifest')
         return {
             request,
             kind: 'manifest',
-            manifest: await source.manifest(request.coadd, finestLevel, signal),
+            manifest: await source.manifest(request.coadd, coldBuildLevel, signal),
         };
     if (request.kind === 'edges')
         return { request, kind: 'edges', edges: await source.edges(request.coadd, signal) };
@@ -63,13 +63,13 @@ function* drawnContrastSaga() {
 function* fetchLevelSaga(
     source: LevelSource,
     request: LevelRequest,
-    finestLevel: number,
+    coldBuildLevel: number,
     signal: AbortSignal,
     results: Channel<LevelResult>,
 ) {
     let result: LevelResult;
     try {
-        result = (yield call(fetchLevel, source, request, finestLevel, signal)) as LevelResult;
+        result = (yield call(fetchLevel, source, request, coldBuildLevel, signal)) as LevelResult;
     } catch {
         result = { request, kind: 'failed' };
     }
@@ -140,13 +140,13 @@ function* chunkArrivedSaga(
  * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
  * flight. A settled view also aborts what is in flight but no longer first in its lane. `resident` and `known`
  * are shared across runs; `showPlanSaga` has already pruned them to the scene.
- * Nothing finer than the plan's `finestLevel` is fetched; its `toBuild` manifests have a lane of their own.
+ * The view alone picks how fine; the plan's `toBuild` manifests have a lane of their own.
  */
 export function* streamLevelsSaga(
     initial: OverlayScene,
     resident: ResidentChunks,
     known: KnownManifests,
-    { finestLevel, toBuild }: OkMosaicPlan,
+    { coldBuildLevel, toBuild }: OkMosaicPlan,
 ) {
     const building = new Set(toBuild);
     const source = yield* contextSaga('levelSource');
@@ -174,7 +174,7 @@ export function* streamLevelsSaga(
     let moved = false;
     try {
         while (true) {
-            const chunks = wantedFrameChunks(scene, view, contrast, finestLevel);
+            const chunks = wantedFrameChunks(scene, view, contrast);
             const wants = levelWants(scene, view, chunks, run, resident.ids);
             // The first of each lane, as if nothing were in flight: a 202 poll for a coadd that panned
             // away gives its slot to a nearer one.
@@ -189,7 +189,7 @@ export function* streamLevelsSaga(
             for (const request of nextRequests(wants, run.inFlight, building)) {
                 const abort = new AbortController();
                 run.inFlight.set(requestId(request), abort);
-                yield fork(fetchLevelSaga, source, request, finestLevel, abort.signal, results);
+                yield fork(fetchLevelSaga, source, request, coldBuildLevel, abort.signal, results);
             }
             const [result, settled] = (yield race([
                 take(results),
@@ -217,7 +217,7 @@ export function* streamLevelsSaga(
                     run,
                     resident,
                     result.chunk,
-                    wantedFrameChunks(scene, overlayHost.readView(), contrast, finestLevel),
+                    wantedFrameChunks(scene, overlayHost.readView(), contrast),
                     overlay,
                 );
             else if (result.kind === 'edges')
