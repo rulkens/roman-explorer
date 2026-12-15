@@ -5,6 +5,7 @@
  */
 
 import cx from 'classnames';
+import { memo } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
@@ -107,4 +108,4 @@ function StepFields({
     );
 }
 
-export default StepFields;
+export default memo(StepFields);
