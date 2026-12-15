@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
 import { solveGains } from '../../../src/utils/stack/gains/solveGains';
+import { implausibleGains } from '../../../src/utils/stack/gains/implausibleGains';
 
 const edge = (a: string, b: string, ga: number, gb: number) => ({
     a,
@@ -20,4 +21,8 @@ test('solveGains recovers three detectors gains up to the gauge', () => {
     expect(Math.log(gains.A) + Math.log(gains.B) + Math.log(gains.C)).toBeCloseTo(0, 9);
     expect(groups).toBe(1);
     expect(solveGains([edge('A', 'B', 0.95, 1), edge('X', 'Y', 1.1, 1)]).groups).toBe(2);
+});
+
+test('implausibleGains lists a gain past the bound and not one inside it', () => {
+    expect(implausibleGains({ A: 1.2, B: 1.1, C: 1 })).toEqual(['A']);
 });

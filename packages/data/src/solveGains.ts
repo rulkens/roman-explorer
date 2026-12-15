@@ -1,12 +1,14 @@
 /**
  * Solves every `build/gains/*.jsonl` (`measure-gains`) into `detectorGains.json`, whose `id` is the first
  * 12 hex of the sha256 of its gains JSON, keys sorted. Prints each key's gain, and per key pair the
- * weighted-median ratio raw and after correction (the correction should leave 1).
+ * weighted-median ratio raw and after correction (the correction should leave 1). A gain past
+ * GAIN_MAX_LOG_RATIO in |ln| (`implausibleGains`) is printed and the file is not written.
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { GainObservation } from './@types/gains/GainObservation';
 import { DETECTOR_GAINS_FILE, GAINS_DIR } from './buildIndex.constants';
+import { implausibleGains } from './utils/stack/gains/implausibleGains';
 import { parseObservations } from './utils/stack/gains/parseObservations';
 import { solveGains } from './utils/stack/gains/solveGains';
 import { weightedMedian } from './utils/stack/gains/weightedMedian';
@@ -30,6 +32,12 @@ if (odd) {
 const byName = new Map(files.flatMap(({ pairs }) => pairs).map((p) => [p.pair, p.observations]));
 const observations = [...byName.values()].flat();
 const { gains, groups } = solveGains(observations);
+const implausible = implausibleGains(gains);
+if (implausible.length > 0) {
+    console.error(`implausible gains; ${DETECTOR_GAINS_FILE.pathname} not written:`);
+    for (const key of implausible) console.error(`  ${key}  ${gains[key].toFixed(4)}`);
+    process.exit(1);
+}
 // solveGains returns its keys sorted, so the JSON, and with it the id, does not depend on file order.
 const id = createHash('sha256').update(JSON.stringify(gains)).digest('hex').slice(0, 12);
 writeFileSync(DETECTOR_GAINS_FILE, `${JSON.stringify({ id, gains }, null, 4)}\n`);

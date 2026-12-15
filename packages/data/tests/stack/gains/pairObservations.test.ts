@@ -15,15 +15,26 @@ const m = (det: string) => `r0108301003001001001_0001_${det}_f062_cal.asdf`;
 test('pairObservations keeps single-input pairs of different detectors', () => {
     const a = sky(0.941, [[0]], () => 0);
     const b = sky(1, [[0]], () => 0);
-    const [edge] = pairObservations(a, [m('wfi16')], b, [m('wfi18')]);
-    expect(edge).toMatchObject({ a: '1083/F062/WFI16', b: '1083/F062/WFI18' });
-    expect(edge.d).toBeCloseTo(Math.log(0.941), 3);
+    const { edges, rejected } = pairObservations(a, [m('wfi16')], b, [m('wfi18')]);
+    expect(edges[0]).toMatchObject({ a: '1083/F062/WFI16', b: '1083/F062/WFI18' });
+    expect(edges[0].d).toBeCloseTo(Math.log(0.941), 3);
+    expect(rejected).toEqual([]);
+});
+
+test('pairObservations names a rejected edge instead of keeping it', () => {
+    const a = sky(0.8, [[0]], () => 0);
+    const b = sky(1, [[0]], () => 0);
+    expect(pairObservations(a, [m('wfi16')], b, [m('wfi18')])).toEqual({
+        edges: [],
+        rejected: [{ a: '1083/F062/WFI16', b: '1083/F062/WFI18', reason: 'ratio' }],
+    });
 });
 
 test('pairObservations skips the same detector and multi-input combinations', () => {
+    const none = { edges: [], rejected: [] };
     const a = sky(0.941, [[0]], () => 0);
     const b = sky(1, [[0]], () => 0);
-    expect(pairObservations(a, [m('wfi16')], b, [m('wfi16')])).toEqual([]);
+    expect(pairObservations(a, [m('wfi16')], b, [m('wfi16')])).toEqual(none);
     const both = sky(1, [[0, 1]], () => 0);
-    expect(pairObservations(a, [m('wfi16')], both, [m('wfi18'), m('wfi17')])).toEqual([]);
+    expect(pairObservations(a, [m('wfi16')], both, [m('wfi18'), m('wfi17')])).toEqual(none);
 });

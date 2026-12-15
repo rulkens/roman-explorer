@@ -3,7 +3,8 @@
  * `npm run measure-gains -- Orion --shard=k/n`. Each pair's visits are sampled raw, and every two
  * visits give edges (`pairObservations`), appended as one line per pair to
  * `build/gains/observations-<k>of<n>.jsonl` (`observations.jsonl` unsharded). A rerun skips the pairs
- * the file holds, and a file measured with other constants is refused. Then `npm run solve-gains`.
+ * the file holds, and a file measured with other constants is refused. Edges `pairRatio` rejects
+ * (not one scale) are logged with their reason, never written. Then `npm run solve-gains`.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { INVENTORY, GAINS_DIR } from './buildIndex.constants';
@@ -63,13 +64,14 @@ const limited = createLimiter(BUILD_LIMIT);
 // Memory, not jobs: a 15-visit pair holds as much as 15 one-visit ones (VISIT_BUDGET).
 const visitBudget = createLimiter(VISIT_BUDGET);
 const started = Date.now();
-let [reading, measuring, finished, failed] = [0, 0, 0, 0];
+let [reading, measuring, finished, failed, accepted] = [0, 0, 0, 0, 0];
+const rejections = new Map<string, number>();
 await Promise.all(
     todo.map(({ fileSetName }) =>
         limited(async () => {
             try {
                 const planned = visits.get(fileSetName)!;
-                const observations = await visitBudget(async () => {
+                const measured = await visitBudget(async () => {
                     const t0 = Date.now();
                     const blocks = await readVisitBlocks(planned, reader, silent, SCIENCE_ARRAYS);
                     const t1 = Date.now();
@@ -78,10 +80,10 @@ await Promise.all(
                         const { data, context, planes } = visitScience(visit);
                         return skySamples(data, context, planes, SKY_MATCH_STRIDE);
                     });
-                    const edges = samples.flatMap((a, i) =>
+                    const measured = samples.flatMap((a, i) =>
                         samples
                             .slice(i + 1)
-                            .flatMap((b, j) =>
+                            .map((b, j) =>
                                 pairObservations(
                                     a,
                                     blocks[i].tree.inputs,
@@ -91,9 +93,15 @@ await Promise.all(
                             ),
                     );
                     [reading, measuring] = [reading + t1 - t0, measuring + Date.now() - t1];
-                    return edges;
+                    return measured;
                 }, planned.length);
+                const observations = measured.flatMap(({ edges }) => edges);
                 appendFileSync(file, `${JSON.stringify({ pair: fileSetName, observations })}\n`);
+                accepted += observations.length;
+                for (const { a, b, reason } of measured.flatMap(({ rejected }) => rejected)) {
+                    console.log(`rejected ${a} / ${b} in ${fileSetName}: ${reason}`);
+                    rejections.set(reason, (rejections.get(reason) ?? 0) + 1);
+                }
                 finished++;
                 console.log(
                     `measured ${fileSetName} (${finished + failed}/${todo.length}), ${observations.length} edges, ${((Date.now() - started) / 1000).toFixed(0)} s`,
@@ -111,3 +119,5 @@ const s = (ms: number) => (ms / 1000).toFixed(0);
 console.log(
     `measured ${finished}, failed ${failed}: ${s(Date.now() - started)} s total, ${s(reading)} s reading, ${s(measuring)} s measuring (summed over pairs)`,
 );
+const byReason = [...rejections].map(([reason, n]) => `${n} ${reason}`).join(', ');
+console.log(`${accepted} edges accepted, rejected: ${byReason || 'none'}`);
