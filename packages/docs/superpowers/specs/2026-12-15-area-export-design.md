@@ -49,8 +49,8 @@ means up to 15k px on an edge at L0 (3 × 3 skycells of 4800 core px each), far 
 - **A. tiffSet.** Plain TIFFs any tool reads, plus a JSX script that builds the stack in Photoshop. Simple to
   encode. The stack exists only after the person runs the script, and the TIFFs carry no layer structure.
 - **B. PSB.** One file that opens as the finished stack. It needs our own encoder (no browser library writes 16-bit
-  layers), and each filter costs four planes (RGB plus the transparency plane Photoshop writes), so it is about 3.5×
-  tiffSet's size.
+  layers), and each filter costs three raw planes (a layer in an RGB document is RGB) plus a PackBits transparency plane of a
+  few bytes per row, so it is about 2.7× tiffSet's size.
 - **C. Composite only.** One RGB TIFF. Smallest, but it hands over the look, not the data: the person cannot re-tint
   or re-balance a filter.
 
@@ -348,19 +348,20 @@ created inside the folder the person picks. If that name is taken, the target ap
 | header (26 B) | `8BPS`, version 2, 6 zero bytes, channels 3, height u32, width u32, depth 16, mode 3 (RGB) |
 | colour mode data | length u32 = 0 |
 | image resources | length u32 = 12 + the profile's length padded to even; one block: `8BIM`, id u16 1039 (ICC Profile), name (empty Pascal string padded to even: `00 00`), data length u32, `SRGB_ICC`'s bytes, a zero pad byte if odd |
-| layer and mask info | length **u64**; layer info length u64 = 0; global layer mask info length u32 = 0; tagged block `8BIM` `Lr16`, length **u64** (the payload is always a multiple of 4: a pixel record ≡ 2, a fill record ≡ 0, pixel channel data ≡ 0, fill channel data ≡ 2 mod 4, and there is one more pixel layer than fill) |
+| layer and mask info | length **u64**; layer info length u64 = 0; global layer mask info length u32 = 0; tagged block `8BIM` `Lr16`, length **u64** unpadded as Photoshop writes it, then zero bytes to a multiple of 4; the layer-and-mask length counts them |
 | `Lr16` payload | layer count i16; the layer records bottom to top; then every layer's channel data in record order |
 | merged image data | compression u16 = 0; the composite's R, G, B planes, each `height × width × 2` B |
 
 Layers, bottom to top: per exported filter in recipe order, a grey pixel layer (rect = frame, channels −1, 0, 1, 2,
 blend `scrn`, clipping 0, flags 0x08) and a fill layer (empty rect, channels −1, 0, 1, 2 of 2 B each, no user mask,
 `SoCo` with the filter's hue before `luni`, blend `mul `, clipping 1, flags 0x18). Then the composite (rect = frame,
-channels −1, 0, 1, 2, blend `norm`, flags 0x0a: hidden). Every pixel layer carries −1 (0xffff) as Photoshop writes it;
+channels −1, 0, 1, 2, blend `norm`, flags 0x0a: hidden). Every pixel layer carries −1 (0xffff) as Photoshop writes it, as PackBits (compression 1: a u32 byte count per row,
+then each row's 2·w bytes of 0xff as runs of 128, so a row is 2·⌈2w / 128⌉ B and the plane is fixed bytes);
 a bottom layer without one opens as the Background and loses Screen and its clipped fill.
 A layer record: rect (4 × i32), channel count u16, per channel id i16 and length **u64** (2 + data), `8BIM`, blend
 key, opacity 255, clipping, flags, filler, extra-data length u32 (mask 0, blending ranges 40 B as Photoshop writes them (5 × `0000ffff 0000ffff`), Pascal
 name padded to 4, then `SoCo` for a fill layer, then `luni`).
-A channel's data: compression u16 = 0, then `height × width × 2` B. A filter band is byte-swapped once and written to
+A colour channel's data: compression u16 = 0, then `height × width × 2` B (the −1 plane is the PackBits one above). A filter band is byte-swapped once and written to
 its layer's three colour planes, with 0xffff to its −1 plane. A composite band is de-interleaved and swapped, then
 written to the hidden layer's planes and to the merged planes.
 The fill layer's rect, channel set, flags, block order and `SoCo` bytes, the blending ranges and the `Lr16` length are
@@ -374,7 +375,7 @@ redistribution terms. The grey one is `sGrey-v4.icc` from the same repo (CC0), w
 sRGB curve, so a filter TIFF opens colour-managed and matches the composite. `icc.constants.ts` exports `SRGB_ICC`
 and `SGREY_ICC`; the PSB is all RGB and reads `SRGB_ICC`.
 
-**Sizes.** A 15k² export (about 3 × 3 skycells at L0) with 8 filters is about 17.6 GB as PSB (each filter four planes, the composite seven) and
+**Sizes.** A 15k² export (about 3 × 3 skycells at L0) with 8 filters is about 13.6 GB as PSB (each filter three raw planes, the composite six, the transparency planes 64 MB in all) and
 about 5 GB as tiffSet. Both show before export.
 
 ### Store and saga
@@ -489,7 +490,7 @@ Per testing.md: hand-computed values, round trips and independent properties; no
 - **PSB correctness.** A wrong offset or a wrong `SoCo` byte makes Photoshop refuse the file or drop the fill. The
   coverage property, the hand table and the owner's fixture are the three guards. Photoshop is the final check (DoD).
 - **Closing a multi-GB file.** Chromium writes to a swap file and moves it on `close()`, which can take a while for
-  17 GB. Progress shows "Saving" until close resolves.
+  13 GB. Progress shows "Saving" until close resolves.
 - **A pre-existing PSB.** The save picker can point at an existing file. The person confirms "Replace", and Chromium
   truncates it to 0 bytes at pick, so `abort()` always removes the entry (`handle.remove`, Chromium-only; where it is
   missing an empty file stays).
