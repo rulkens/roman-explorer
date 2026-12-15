@@ -1,6 +1,6 @@
 import type { BuildBoard } from '../../@types/devServer/BuildBoard';
 import type { CoaddBuild } from '../../@types/levels/build/CoaddBuild';
-import { IDLE_BUILD } from './levels.constants';
+import { BUILDING_PHASES, IDLE_BUILD } from './levels.constants';
 
 /** An empty board; entries appear on a coadd's first signal and are never dropped (one per coadd asked for). */
 export function createBuildBoard(): BuildBoard {
@@ -13,7 +13,7 @@ export function createBuildBoard(): BuildBoard {
     }
     function building(fileSetName: string) {
         const phase = builds.get(fileSetName)?.phase;
-        return phase === 'queued' || phase === 'running';
+        return phase !== undefined && BUILDING_PHASES.includes(phase);
     }
     return {
         get: (fileSetName) => builds.get(fileSetName),

@@ -279,11 +279,13 @@ test('a capped scene watches nothing', async () => {
     task.cancel();
 });
 
-test('a preview scene watches only its unpreviewed pairs', async () => {
+// Prepare showed nothing over 16 tiles while it watched only the unpreviewed pairs.
+test('a preview scene watches every pair it draws, previewed or not', async () => {
     const cells = [...cellsOf(16, ['F129'], true), cellsOf(17)[16]];
     const { task, actions, select } = start(cells);
     await select();
-    expect(actions).toContainEqual(buildsWatched(['c16_F129']));
+    const names = cells.map(({ name }) => `${name}_F129`).sort();
+    expect(actions).toContainEqual(buildsWatched(names));
     task.cancel();
 });
 

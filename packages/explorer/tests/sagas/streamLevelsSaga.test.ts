@@ -1,6 +1,7 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
+import { IDLE_BUILD } from '@roman-explorer/data/devServer/levels.constants';
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { ResidentChunks } from '../../src/@types/levels/ResidentChunks';
@@ -8,6 +9,9 @@ import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import type { OkMosaicPlan } from '../../src/@types/mosaic/OkMosaicPlan';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
+import type { BuildsState } from '../../src/@types/store/BuildsState';
+import { buildArrived } from '../../src/store/builds/actions';
+import { BUILDS_INITIAL_STATE } from '../../src/store/builds/builds.constants';
 import { mosaicProgress } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { stepPatched } from '../../src/store/processingRecipe/actions';
@@ -84,8 +88,9 @@ function start(
         processingRecipe = PROCESSING_RECIPE_INITIAL_STATE.current,
     } = {},
 ) {
-    // The store the saga selects from; a test swaps `processingRecipe.current` before it puts a processing recipe action.
+    // The store the saga selects from; a test swaps `processingRecipe.current` or `builds` before it puts their action.
     const state = {
+        builds: BUILDS_INITIAL_STATE as BuildsState,
         mosaic,
         processingRecipe: { current: processingRecipe },
         selection: SELECTION_INITIAL_STATE,
@@ -131,7 +136,8 @@ function start(
         {
             channel,
             dispatch: (action: unknown) => void dispatched.push(action),
-            getState: () => state,
+            // A fresh root per read, as the store gives after each change: memoized selectors key on it.
+            getState: () => ({ ...state }),
             context: {
                 levelSource,
                 mosaicOverlay: overlay,
@@ -410,5 +416,26 @@ test('a chunk both views want is asked for once', async () => {
     // The base view's coarse chunks are the screen's: the three coarse chunks, once each.
     expect(asked).toHaveLength(3);
     expect(new Set(asked).size).toBe(3);
+    task.cancel();
+});
+
+test("a coadd the server starts building keeps one chunk poll and leaves the chunk lane to the next coadd's", async () => {
+    const { open, channel, task, state } = start(2);
+    await tick();
+    open('manifest').forEach(answer);
+    await tick();
+    const [building, next] = [coaddOf('F062'), coaddOf('F087')];
+    const chunksOf = (coadd: CoaddRef) =>
+        open('chunk').filter((c) => c.coadd.fileSetName === coadd.fileSetName);
+    expect(chunksOf(building)).toHaveLength(3);
+
+    const build = { fileSetName: building.fileSetName, ...IDLE_BUILD, phase: 'queued' as const };
+    state.builds = { [building.fileSetName]: build };
+    channel.put(buildArrived(build));
+    await tick();
+    // One request in flight for it, whatever its kind: here its edges, first in line.
+    const inFlight = [...open('edges'), ...open('chunk')];
+    expect(inFlight.filter((c) => c.coadd.fileSetName === building.fileSetName)).toHaveLength(1);
+    expect(chunksOf(next).map((c) => c.key?.level)).toEqual([5, 4, 3]);
     task.cancel();
 });
