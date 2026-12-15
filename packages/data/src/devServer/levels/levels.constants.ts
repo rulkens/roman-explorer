@@ -62,6 +62,8 @@ export const BUILD_STAGES: readonly BuildStage[] = [
 ];
 /** A build in one of these has a manifest to fetch, or a failure to report. */
 export const SETTLED_BUILD_PHASES: readonly BuildPhase[] = ['done', 'failed'];
+/** A coadd in one of these answers 202 for what the build has not written yet. */
+export const BUILDING_PHASES: readonly BuildPhase[] = ['queued', 'running'];
 
 /** A coadd the board has no entry for: not cached, not asked for. */
 export const IDLE_BUILD: Omit<CoaddBuild, 'fileSetName'> = {

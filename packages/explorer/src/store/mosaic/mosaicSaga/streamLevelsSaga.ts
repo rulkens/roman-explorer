@@ -17,12 +17,14 @@ import type { OverlayScene } from '../../../@types/overlay/OverlayScene';
 import { chunkId } from '../../../utils/levels/chunkId';
 import { chunkKeyOf } from '../../../utils/levels/chunkKeyOf';
 import { contextSaga } from '../../@global/sagas/contextSaga';
+import { selectBuildingCoadds } from '../../builds/selectors';
 import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
 import { CURRENT_WRITERS } from '../../processingRecipe/processingRecipeWriters.constants';
 import { viewSettled } from '../../sky/actions';
 import { levelEdgesArrived, levelManifestArrived, mosaicProgress, mosaicReady } from '../actions';
 import { COARSE_PROGRESS_LEVEL, RESIDENT_CHUNK_LIMIT } from '../mosaicSaga.constants';
 import { currentMixSaga } from './currentMixSaga';
+import { untilBuildingChangesSaga } from './untilBuildingChangesSaga';
 import { levelWants } from './utils/levelWants';
 import { nextRequests } from './utils/nextRequests';
 import { progressOf } from './utils/progressOf';
@@ -139,8 +141,9 @@ function* chunkArrivedSaga(
  * local contrast's base view): after every arrival, settled view and processing recipe change it recomputes what is wanted,
  * aborts what no longer is, and starts what fits the lanes (`nextRequests`). A processing recipe edit that leaves the views
  * as they were wants what was wanted already, so it fetches nothing. Cancelling it (a new scene) aborts everything in
- * flight. A settled view also aborts what is in flight but no longer first in its lane. `resident` and `known`
- * are shared across runs; `showPlanSaga` has already pruned them to the scene.
+ * flight. A settled view, or a build the dev server starts or lands, also aborts what is in flight but no
+ * longer first in its lane. `resident` and `known` are shared across runs; `showPlanSaga` has already pruned
+ * them to the scene.
  * The view alone picks how fine; coadds waiting on a build have a lane of their own.
  */
 export function* streamLevelsSaga(
@@ -169,18 +172,19 @@ export function* streamLevelsSaga(
     // Reported: the run's start, each manifest, edges or failure, and a finished run wanting again (a zoom in).
     // Fine chunks are not, as the spec's throttle asks.
     let report = true;
-    // Only a settled view re-ranks what is in flight: after an arrival, a newly wanted coarse chunk
-    // would otherwise abort a fine one mid-download.
-    let moved = false;
+    // Only a settled view or a build starting or landing re-ranks what is in flight: after an arrival, a
+    // newly wanted coarse chunk would otherwise abort a fine one mid-download.
+    let rerank = false;
     try {
         while (true) {
             const chunks = wantedFrameChunks(scene, view, contrast);
             const wants = levelWants(scene, view, chunks, run, resident.ids);
-            const waiting = waitingCoadds(toBuild, run.manifests);
+            const building: string[] = yield select(selectBuildingCoadds);
+            const waiting = waitingCoadds(toBuild, run.manifests, building);
             // The first of each lane, as if nothing were in flight: a 202 poll for a coadd that panned
-            // away gives its slot to a nearer one.
-            abortUnwanted(run, moved ? nextRequests(wants, new Map(), waiting) : wants);
-            moved = false;
+            // away gives its slot to a nearer one, and a coadd that started building keeps one poll.
+            abortUnwanted(run, rerank ? nextRequests(wants, new Map(), waiting) : wants);
+            rerank = false;
             run.total = run.done + wants.length;
             if (report || complete !== (wants.length === 0))
                 yield put(mosaicProgress(progressOf(run)));
@@ -192,13 +196,14 @@ export function* streamLevelsSaga(
                 run.inFlight.set(requestId(request), abort);
                 yield fork(fetchLevelSaga, source, request, coldBuildLevel, abort.signal, results);
             }
-            const [result, settled] = (yield race([
+            const [result, settled, , rebuilt] = (yield race([
                 take(results),
                 take(viewSettled.type),
                 take(CURRENT_WRITERS),
-            ])) as [LevelResult | undefined, unknown];
+                call(untilBuildingChangesSaga, building),
+            ])) as [LevelResult | undefined, unknown, unknown, boolean | undefined];
             if (!result) {
-                moved = Boolean(settled);
+                rerank = Boolean(settled || rebuilt);
                 view = overlayHost.readView();
                 contrast = yield* drawnContrastSaga();
                 continue;
