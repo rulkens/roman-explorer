@@ -8,7 +8,6 @@
     -webkit-backdrop-filter: blur(var(--blur-panel));
     backdrop-filter: blur(var(--blur-panel));
     box-shadow: var(--shadow-card);
-    font-family: var(--font-family-mono);
     font-size: var(--font-size-lg);
     line-height: var(--line-height-base);
     /* A panel tints its text by setting --panel-fg, never by redeclaring color. */

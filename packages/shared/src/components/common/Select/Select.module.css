@@ -13,7 +13,7 @@
     align-items: center;
     column-gap: var(--space-4);
     color: var(--color-fg-base);
-    font-family: var(--font-family-mono);
+    font-family: var(--font-family-body);
     font-weight: normal;
     letter-spacing: normal;
     text-transform: none;

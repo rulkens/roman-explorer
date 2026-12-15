@@ -9,7 +9,7 @@
     inline-size: 100%;
     appearance: textfield;
     color: var(--color-fg);
-    font-family: inherit;
+    font-family: var(--font-family-mono);
     font-weight: inherit;
     line-height: inherit;
     font-variant-numeric: tabular-nums;

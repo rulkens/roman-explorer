@@ -17,12 +17,14 @@
     src: url('/fonts/CormorantGaramond-SemiBold.woff2') format('woff2');
 }
 
-/* Body voice, self-hosted on the same terms as Cormorant. */
+/* Body voice, self-hosted on the same terms as Cormorant: the variable file (wght 100–800) serves
+ * body text and the 600 titles from one download. index.html preloads it so it swaps in before
+ * the first paint, without shifting the panels. */
 @font-face {
     font-family: 'Sora';
-    font-weight: 100;
+    font-weight: 100 800;
     font-display: swap;
-    src: url('/fonts/Sora-Thin.woff2') format('woff2');
+    src: url('/fonts/Sora-Variable.woff2') format('woff2');
 }
 
 :root {
@@ -152,6 +154,9 @@
     /* ── Typography ─────────────────────────────────────────────────────── */
     /* System mono (no webfont round-trip): `ui-monospace` is SF Mono / Cascadia Mono / the Linux Mono. */
     --font-family-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+    /* Body copy: labels, titles, hints, messages. Readouts (numbers, filter names, skycell names) take mono. */
+    --font-family-body: 'Sora', system-ui, sans-serif;
 
     /* Display serif, for marquee text. */
     --font-family-display: 'Cormorant Garamond', ui-serif, Georgia, serif;

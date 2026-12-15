@@ -58,6 +58,7 @@
 }
 
 .value {
+    font-family: var(--font-family-mono);
     font-variant-numeric: tabular-nums;
 }
 
@@ -141,7 +142,8 @@
     -webkit-backdrop-filter: blur(var(--blur-card));
     backdrop-filter: blur(var(--blur-card));
     box-shadow: var(--shadow-card);
-    font-family: var(--font-family-mono);
+    /* A sentence, inside the editing box's mono. */
+    font-family: var(--font-family-body);
     font-size: var(--font-size-lg);
     line-height: var(--line-height-tight);
     color: var(--color-fg-muted);
