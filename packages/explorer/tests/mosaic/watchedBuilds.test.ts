@@ -7,7 +7,7 @@ import { watchedBuilds } from '../../src/utils/mosaic/watchedBuilds';
 /** One tile per RA, each with an F158 coadd named for it, all of them to build. */
 const planAt = (...ras: number[]): OkMosaicPlan => ({
     status: 'ok',
-    finestLevel: 3,
+    coldBuildLevel: 3,
     tiles: ras.map((ra) => ({
         name: `t${ra}`,
         corners: [[ra, 0] as Vec2],

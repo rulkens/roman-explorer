@@ -80,8 +80,8 @@ export function createLevelSource(
     }
 
     return {
-        async manifest(coadd: CoaddRef, finestLevel: number, signal: AbortSignal) {
-            const path = `${base(coadd)}/${MANIFEST_SEGMENT}?${FINEST_QUERY}=${finestLevel}`;
+        async manifest(coadd: CoaddRef, coldBuildLevel: number, signal: AbortSignal) {
+            const path = `${base(coadd)}/${MANIFEST_SEGMENT}?${FINEST_QUERY}=${coldBuildLevel}`;
             return (await fetchBuilt(path, coadd.fileSetName, signal)).json();
         },
         async chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal) {

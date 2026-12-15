@@ -7,7 +7,7 @@ import { MAX_FULL_RES_TILES, MAX_MOSAIC_SKYCELLS } from './mosaic.constants';
 
 /**
  * Which coadds to draw for these skycells, one per mixed filter, and from which level; over MAX_MOSAIC_SKYCELLS
- * there is no mosaic. A skycell with none of the filters gets no tile, and only tiles count toward the level.
+ * there is no mosaic. A skycell with none of the filters gets no tile, and only tiles count toward the cold build.
  * Above MAX_FULL_RES_TILES a preview stands in for a build: only unpreviewed pairs are to build, and a skycell
  * with no previewed pair is striped until one lands.
  */
@@ -30,7 +30,7 @@ export function planMosaic(skycells: Skycell[], filters: FilterId[]): MosaicPlan
     );
     return {
         status: 'ok',
-        finestLevel: preview ? PREVIEW_FINEST_LEVEL : 0,
+        coldBuildLevel: preview ? PREVIEW_FINEST_LEVEL : 0,
         tiles: candidates.map(({ cell, pairs }) => ({
             name: cell.name,
             corners: cell.corners,

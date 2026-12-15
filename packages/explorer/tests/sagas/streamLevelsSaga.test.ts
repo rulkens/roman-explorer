@@ -69,7 +69,7 @@ const centred: OverlayView = {
 };
 
 // Nothing to build: every manifest takes the shared lane.
-const PLAN: OkMosaicPlan = { status: 'ok', finestLevel: 0, tiles: [], striped: [], toBuild: [] };
+const PLAN: OkMosaicPlan = { status: 'ok', coldBuildLevel: 0, tiles: [], striped: [], toBuild: [] };
 
 const onFar: OverlayView = { ...centred, centre: [FAR_RA, 20] };
 
