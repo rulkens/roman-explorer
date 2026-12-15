@@ -8,5 +8,6 @@
 .heading {
     composes: titleType from '../titleType.module.css';
     margin: 0;
+    font-family: var(--font-family-display);
     color: var(--color-fg-dim);
 }

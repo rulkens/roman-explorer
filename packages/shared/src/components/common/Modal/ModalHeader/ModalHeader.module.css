@@ -10,6 +10,7 @@
 
 .title {
     margin: 0;
+    font-family: var(--font-family-display);
     font-size: var(--font-size-sm);
     font-weight: 600;
     letter-spacing: var(--letter-spacing-widest);

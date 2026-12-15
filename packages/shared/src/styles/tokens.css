@@ -9,7 +9,8 @@
  */
 
 /* Self-hosted (no Google Fonts request): subset to Latin + general punctuation. Files and
- * their OFL licences sit in the app's public/fonts. */
+ * their OFL licences sit in the app's public/fonts. One static weight, so every title is 600;
+ * index.html preloads it, as titles are on screen at first paint. */
 @font-face {
     font-family: 'Cormorant Garamond';
     font-weight: 600;
@@ -18,8 +19,8 @@
 }
 
 /* Body voice, self-hosted on the same terms as Cormorant: the variable file (wght 100–800) serves
- * body text and the 600 titles from one download. index.html preloads it so it swaps in before
- * the first paint, without shifting the panels. */
+ * every body weight from one download. index.html preloads it so it swaps in before the first
+ * paint, without shifting the panels. */
 @font-face {
     font-family: 'Sora';
     font-weight: 100 800;
@@ -155,10 +156,10 @@
     /* System mono (no webfont round-trip): `ui-monospace` is SF Mono / Cascadia Mono / the Linux Mono. */
     --font-family-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
-    /* Body copy: labels, titles, hints, messages. Readouts (numbers, filter names, skycell names) take mono. */
+    /* Body copy: labels, hints, messages, buttons. Readouts (numbers, filter names, skycell names) take mono. */
     --font-family-body: 'Sora', system-ui, sans-serif;
 
-    /* Display serif, for marquee text. */
+    /* Titles: panel, section and modal headings. */
     --font-family-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
 
     --font-size-xxs: 8px; /* chevrons */

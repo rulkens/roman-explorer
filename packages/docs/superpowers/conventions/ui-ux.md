@@ -94,8 +94,8 @@ Report: packages/docs/superpowers/conventions/ui-ux.md self-check, two screensho
   [`packages/shared/src/styles/tokens.css`](../../../shared/src/styles/tokens.css), copied from skymap so both
   apps share fonts, spacing and colour; use its names (`--space-4`, `--surface-panel`, `--font-size-md`). A raw
   hex, rgba or px gap in a component is a finding, and every gap comes from the scale. A length off the scale
-  is geometry (a picture's size, an overlap, a tap area). Fonts: Cormorant Garamond for display, Sora for body
-  copy, system mono for readouts. [GOVUK-spacing]
+  is geometry (a picture's size, an overlap, a tap area). Fonts: the three faces of "Hierarchy of type",
+  each through its token. [GOVUK-spacing]
 - **Modern CSS, no workarounds** `[owner]`. Use grid and subgrid for shared columns, `gap`, logical
   properties, container queries, `:has()`, native `<dialog>` and popover, `:focus-visible`, and `color-mix()`
   on tokens. No negative-margin full-bleed tricks, no descendant selectors reaching into another component, no
@@ -113,8 +113,10 @@ Report: packages/docs/superpowers/conventions/ui-ux.md self-check, two screensho
 - **Contrast.** Text is 4.5:1 or more against what is behind it, the dim tokens included; control
   borders, icons and focus rings 3:1. Over the canvas or an image, measure against the brightest pixel
   behind and add a scrim if it fails. [WCAG 1.4.3, 1.4.11, NN-overimage]
-- **Hierarchy of type.** Titles in one display face, readouts and keys in a mono face, no
-  third face; new text a person must read is not smaller than the smallest token size. [HIG-type]
+- **Hierarchy of type.** Three faces, one job each: titles (panel, section and modal headings) in
+  Cormorant Garamond (`--font-family-display`); body copy (labels, hints, messages, buttons) in Sora
+  (`--font-family-body`); readouts and keys in system mono (`--font-family-mono`). No fourth face; new
+  text a person must read is not smaller than the smallest token size. [HIG-type]
 - **One measure.** Prose has one line width and one line height. All caps only for labels
   under one line, letterspaced 0.05–0.12em. [Butterick, Bringhurst]
 - **Icons match**: one size, one stroke weight, one level of detail per set; an icon-only control has
