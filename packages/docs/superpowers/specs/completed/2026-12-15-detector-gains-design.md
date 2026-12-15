@@ -78,15 +78,11 @@ Status: **shape signed off by the owner, 2026-12-15** (via the coordinator, afte
 - **Measure.** `npm run measure-gains -w @roman-explorer/data -- [region …] [--shard=k/n]` works like `build-previews`. It plans the same pairs (same regions, same rule), keeps the stacked ones and shards them.
   - For each pair it reads `data` and `context` of every visit and samples each visit raw, before any gain, as pass 1 does.
   - For every two visits, it takes the samples of each combination pair (`pairedSamples`). It keeps pairs where both combinations are single inputs with different keys, sharing at least `GAIN_MIN_SHARED` samples.
-  - From each such pair it fits `pairRatio`:
-    - Samples are binned by their mean value on `GAIN_BIN_EDGES` (MJy/sr).
-    - Each bin with at least `GAIN_BIN_MIN_SAMPLES` gives the medians (m_a, m_b).
-    - With at least `GAIN_MIN_BINS` bins, a count-weighted least-squares line m_a = s·m_b + c gives the slope s. The intercept takes up the sky offset, so the slope reads only the scale.
-    - The pair yields the edge {a, b, d = ln s, w = samples in the bins used}.
+  - From each such pair it writes raw bins, ungated (`pairBins`): samples are binned by their mean on `GAIN_BIN_EDGES` (MJy/sr); each bin with at least `GAIN_BIN_MIN_SAMPLES` gives the medians (x = m_b, y = m_a), the count and each median's standard error. The observation {a, b, bins} is written with a < b. One Nexus run is then enough: every gate is tuned locally on the downloaded observations.
   - One JSON line per pair is appended to `packages/data/build/gains/observations-<k>of<n>.jsonl` (gitignored). A rerun skips the pairs already in the file.
-- **Solve.** `npm run solve-gains -w @roman-explorer/data` reads every observation file and gives each key one node. It solves ln g_a − ln g_b = d with `solveDifferences` (today's `solveSkyEdges`, renamed and unchanged): weighted least squares, and per connected group a sample-weighted zero mean.
-  - It writes `detectorGains.json` with g = exp(x).
-  - It prints the groups and, per key pair, the raw weighted-median ratio and the ratio left after correction.
+- **Solve.** `npm run solve-gains -w @roman-explorer/data` reads every observation file and pools per key pair (`poolKeyPair`), across all cells: one shared slope s with a free intercept per observation (the sky offset differs per cell and visit pair), weighted by the bins' errors plus a relative floor `GAIN_BIN_FLOOR`. The pooled pair is the edge {a, b, d = ln s, w = 1/var(ln s)}, once it passes the gate.
+  - Each key gets one node; ln g_a − ln g_b = d is solved with `solveDifferences` (today's `solveSkyEdges`, renamed and unchanged): weighted least squares, and per connected group a zero mean.
+  - It writes `detectorGains.json` with g = exp(x), and prints per key pair the cells, s ± σ, reduced χ² and the verdict, then each key's gain and the corrected ratios.
 - **Why single-input edges only (owner):** they are pure differences between two nodes, which the existing solver takes unchanged. A multi-input combination would be a fractional equation, which needs a new solver.
 
 ### Reproducibility and staleness
@@ -115,7 +111,7 @@ The main session runs Nexus; nothing here touches its token.
 3. **Rebuild:** `npm run build-previews -w @roman-explorer/data -- --shard=k/8` for k = 0…7. Version 8 with the new id makes every set stale.
 4. **Sync:** tar the rebuilt `.data-cache/levels` on Nexus in chunks of ≤ 3 GB, fetch each tar with `scripts/nexus.py get` (a 2.7 GB tar has worked; `get-tree` would fetch ~87k files one request at a time), unpack and replace the local shared cache, then merge. Until the sync, no session on version 8 may run a dev server on the shared cache.
 
-**Edge quality (owner ruling):** an edge must be one scale or it doesn't count. `pairRatio` rejects a pair whose used bins number fewer than `GAIN_MIN_BINS`, span less than a factor `GAIN_MIN_LEVER` in brightness, or whose offset-corrected per-bin log-ratios scatter more than `GAIN_MAX_SCATTER` (1.4826·MAD) or sit beyond `GAIN_MAX_LOG_RATIO`; `measure-gains` logs each rejection with key pair, cell and reason. `solve-gains` refuses to write a table with any |ln g| > `GAIN_MAX_LOG_RATIO` and lists the offenders. Found on the local sample: F106 WFI03/WFI04 in Orion gave per-bin ratios of 0.18–0.31 and solved gains of 0.61–1.59.
+**Edge quality (owner rulings):** an edge must be one scale or it doesn't count, judged on the pooled fit, not per cell (a per-cell gate kept 1 edge in 50 on the Orion sample). `poolKeyPair` rejects a key pair with no degrees of freedom left (`bins`), contributing bins spanning less than a factor `GAIN_MIN_LEVER` (`lever`), a slope ≤ 0 (`slope`), a reduced χ² above `GAIN_MAX_CHI2` (`scatter`), or |ln s| beyond `GAIN_MAX_LOG_RATIO` (`ratio`); solve-gains prints each verdict. `solve-gains` refuses to write a table with any |ln g| > `GAIN_MAX_LOG_RATIO` and lists the offenders. Found on the local sample: F106 WFI03/WFI04 in Orion gave per-bin ratios of 0.18–0.31 and solved gains of 0.61–1.59.
 
 ## Acceptance
 
@@ -159,7 +155,7 @@ The ideal shape: an input's gain comes from its member name, gains are one more 
  stackVisits.ts:106  visits.length === 1 ? ['data'] : STACK_ARRAYS   →   visits.length === 1 ? SCIENCE_ARRAYS : STACK_ARRAYS
 ```
 
-**Growth, in one line:** `AsdfTree.inputs` · `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairRatio`, `solveGains`, `pairObservations`, `parseObservations`, `weightedMedian`) · `@types/gains/` · `detectorGains.json` · `measureGains.ts`, `solveGains.ts` · `LEVEL_BUILD_FIELDS.gains` · `LevelsPluginOptions.planVisits`. `addVisit`, `skyOffsets`, `levelStore` and `buildPreviews`' skip are untouched by the feature.
+**Growth, in one line:** `AsdfTree.inputs` · `utils/stack/gains/` (`gainKeyOf`, `inputGains`, `divideByGain`, `pairBins`, `poolKeyPair`, `solveGains`, `implausibleGains`, `pairObservations`, `parseObservations`) · `@types/gains/` · `detectorGains.json` · `measureGains.ts`, `solveGains.ts` · `LEVEL_BUILD_FIELDS.gains` · `LevelsPluginOptions.planVisits`. `addVisit`, `skyOffsets`, `levelStore` and `buildPreviews`' skip are untouched by the feature.
 
 ## Decisions
 

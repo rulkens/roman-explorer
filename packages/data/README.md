@@ -39,4 +39,4 @@ If the server is not running, start it in the browser.
    `N=packages/data/nexus; rm -rf $N/levels-new && mkdir $N/levels-new && for t in $N/<clone>/.data-cache/levels-part-*.tar; do tar -xf $t -C $N/levels-new; done && rsync -a --delete $N/levels-new/ .data-cache/levels/`
    Until the table is committed and synced, no session may run a dev server on the shared cache: it would rebuild sets against the old table.
 
-Changing any value recorded in `GAIN_MEASURE_CONSTANTS` (the bins, the edge gates and `SKY_MATCH_STRIDE`) makes `measure-gains` refuse the old files: delete them first.
+Changing any value recorded in `GAIN_MEASURE_CONSTANTS` (the bins, `GAIN_MIN_SHARED` and `SKY_MATCH_STRIDE`) makes `measure-gains` refuse the old files: delete them first. The edge gates (`GAIN_MIN_LEVER`, `GAIN_MAX_CHI2`, `GAIN_MAX_LOG_RATIO`, `GAIN_BIN_FLOOR`) run in `solve-gains`, so they can be tuned locally on downloaded observations without measuring again.
