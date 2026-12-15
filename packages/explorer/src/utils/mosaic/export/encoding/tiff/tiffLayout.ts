@@ -1,5 +1,6 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { TiffLayout } from '../../../../../@types/mosaic/export/encoding/TiffLayout';
+import { SAMPLE_BYTES } from '../../export.constants';
 import {
     ICC_BY_CHANNELS,
     TIFF_BITS_PER_SAMPLE,
@@ -28,7 +29,7 @@ export function tiffLayout(
     channels: 1 | 3,
     rowsPerStrip: number,
 ): TiffLayout {
-    const rowBytes = width * channels * (TIFF_BITS_PER_SAMPLE / 8);
+    const rowBytes = width * channels * SAMPLE_BYTES;
     const strips = Array.from({ length: Math.ceil(height / rowsPerStrip) }, (_, i) => i);
     const { short, long, rational, undefined: raw } = TIFF_TYPES;
     // Strip offsets need dataStart, which needs only the entries' sizes: measure at 0, then lay out.

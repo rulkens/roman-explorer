@@ -2,10 +2,10 @@ import type { Encoder } from '../../../../../@types/mosaic/export/encoding/Encod
 import type { StageRow } from '../../../../../@types/mosaic/export/encoding/StageRow';
 import type { ExportPlan } from '../../../../../@types/mosaic/export/ExportPlan';
 import type { StackLayer } from '../../../../../@types/mosaic/export/StackLayer';
-import { STAGE_NAME } from '../../export.constants';
+import { SAMPLE_BYTES, STAGE_NAME } from '../../export.constants';
 import { byStage } from '../byStage';
 import { bigEndianPlanes } from './bigEndianPlanes';
-import { PSB_EXTENSION, PSB_SAMPLE_BYTES } from './psb.constants';
+import { PSB_EXTENSION } from './psb.constants';
 import { psbLayout } from './psbLayout';
 
 /**
@@ -24,7 +24,7 @@ export function psbEncoder(plan: ExportPlan, stack: StackLayer[]): Encoder {
         files: [{ name, size, fixed }],
         place({ stage, y, block }) {
             const bands = bigEndianPlanes(block);
-            const row = y * block.width * PSB_SAMPLE_BYTES;
+            const row = y * block.width * SAMPLE_BYTES;
             return byStage(copies, stage).flatMap((starts) =>
                 starts.map((start, c) => ({ file: name, offset: start + row, bytes: bands[c] })),
             );

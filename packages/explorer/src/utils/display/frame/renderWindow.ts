@@ -7,8 +7,7 @@ import { windowMargin } from './windowMargin';
 
 /**
  * The window to render so that cropping `tile` out of it equals the whole frame's render: `tile` grown by windowMargin
- * per side, clamped to the frame. Past the frame's edge the whole render's passes read 0, so a window that stops there
- * reads what it reads, and it never outgrows the frame.
+ * per side. Clamped to the frame: the whole render reads nothing past its edge either.
  */
 export function renderWindow(
     tile: PixelWindow,

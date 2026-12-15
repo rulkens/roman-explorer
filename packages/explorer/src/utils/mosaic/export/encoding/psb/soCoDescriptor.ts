@@ -15,7 +15,7 @@ import {
 /**
  * The 'SoCo' tagged block's payload: a solid-colour fill of `rgb` (sRGB 0–1), as 0–255 doubles.
  * A descriptor key or class id is a u32 length then its chars, where length 0 means "4 chars follow".
- * The bytes are this reading of Adobe's spec; Task 14's fixture from Photoshop settles them.
+ * The bytes are this reading of Adobe's spec; the owner's Photoshop fixture settles them.
  */
 export function soCoDescriptor(rgb: Vec3): Uint8Array {
     const w = bigEndianWriter()

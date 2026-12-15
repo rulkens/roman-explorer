@@ -6,8 +6,8 @@ import { fullWindow } from './fullWindow';
 
 /**
  * The farthest any spatial pass reads past a pixel, in frame device px: the larger of the colour noise and coverage
- * fill blurs' reach (each blurs the screen target on its own). A pixel's bilinear read takes the coarse texels either
- * side of its own, the Gaussian reaches lib/blur.wesl's blurReach past those, and the box makes a texel f frame px.
+ * fill blurs' reach (each blurs the screen target on its own). The `+ 2` is the bilinear read's neighbouring coarse texel
+ * and the box texel the pixel sits in; the Gaussian reaches lib/blur.wesl's blurReach past those, and a texel is f frame px.
  * Local contrast's base window carries its own pad (contrastFrame), so it adds nothing here.
  */
 export function windowMargin(view: OverlayView, display: MosaicDisplay): number {

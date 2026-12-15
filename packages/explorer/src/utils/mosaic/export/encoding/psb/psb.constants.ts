@@ -1,12 +1,12 @@
 import type { Vec4 } from '@roman-explorer/shared/@types/math/Vec4';
+import { SAMPLE_BYTES } from '../../export.constants';
 
 /** Adobe's Photoshop File Formats Specification: a PSB is version 2 of `8BPS`, big-endian throughout. */
 export const PSB_SIGNATURE = '8BPS';
 export const PSB_VERSION = 2;
 export const PSB_RESERVED_BYTES = 6;
-/** Three channels, 16 bits each, colour mode 3 (RGB): every layer, grey ones included, is RGB. */
-export const PSB_CHANNELS = 3;
-export const PSB_DEPTH = 16;
+/** Colour mode 3 (RGB), 16 bits a channel: every layer, grey ones included, is RGB. */
+export const PSB_DEPTH = SAMPLE_BYTES * 8;
 export const PSB_MODE_RGB = 3;
 
 /** The signature of an image resource and of a tagged (additional layer information) block. */
@@ -27,7 +27,6 @@ export const PSB_RESOURCE_ALIGN = 2;
 /** Channel data: a u16 compression word (0, raw), then the plane's 16-bit samples. */
 export const PSB_RAW = 0;
 export const PSB_COMPRESSION_BYTES = 2;
-export const PSB_SAMPLE_BYTES = 2;
 
 /** Channel ids: 0–2 are R, G, B; −1 is transparency, which Photoshop lists for a layer without pixels. */
 export const PSB_RGB_CHANNELS = [0, 1, 2];

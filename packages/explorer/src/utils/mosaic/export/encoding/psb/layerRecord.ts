@@ -31,7 +31,7 @@ export function layerRecord({
         .ascii(name)
         .pad(PSB_NAME_ALIGN);
     for (const [key, data] of Object.entries(blocks))
-        extraData.ascii(PSB_BLOCK_SIGNATURE).ascii(key).block(4, PSB_BLOCK_ALIGN, data);
+        extraData.ascii(PSB_BLOCK_SIGNATURE).ascii(key).block(PSB_BLOCK_ALIGN, data);
     const w = bigEndianWriter();
     rect.forEach((edge) => w.i32(edge));
     w.u16(channels.length);
@@ -43,6 +43,7 @@ export function layerRecord({
         .u8(clipping)
         .u8(flags)
         .u8(0)
-        .block(4, 1, extraData.bytes())
+        .u32(extraData.length)
+        .raw(extraData.bytes())
         .bytes();
 }

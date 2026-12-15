@@ -24,8 +24,7 @@ export function chromaFrame(
     const sigmaScreen = (sigmaPlane * width) / (2 * halfWidth);
     if (!(sigmaScreen > 0)) return CHROMA_FRAME_OFF;
     const factor = Math.max(2, Math.ceil(sigmaScreen / CHROMA_SIGMA_MAX_PX));
-    // Floored, so a negative origin (past the frame's edge) still lands on the frame's grid.
-    const phase = origin.map((o) => o - Math.floor(o / factor) * factor) as Vec2;
+    const phase = origin.map((o) => o % factor) as Vec2;
     const size: Vec2 = [Math.ceil((phase[0] + w) / factor), Math.ceil((phase[1] + h) / factor)];
     return {
         uvScale: [1 / (factor * size[0]), 1 / (factor * size[1])],

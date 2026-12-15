@@ -1,3 +1,4 @@
+import { SAMPLE_BYTES } from '../../export.constants';
 import { SGREY_ICC, SRGB_ICC } from '../icc/icc.constants';
 
 /** Little-endian byte order (`II`), the TIFF magic, and the first IFD's offset: right after the 8-byte header. */
@@ -35,7 +36,7 @@ export const TIFF_TAGS = {
     iccProfile: 34675,
 } as const;
 
-export const TIFF_BITS_PER_SAMPLE = 16;
+export const TIFF_BITS_PER_SAMPLE = SAMPLE_BYTES * 8;
 export const TIFF_NO_COMPRESSION = 1;
 /** PhotometricInterpretation by channel count: 1 is grey with black at zero, 2 is RGB. */
 export const TIFF_PHOTOMETRIC: Record<1 | 3, number> = { 1: 1, 3: 2 };

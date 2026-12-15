@@ -5,7 +5,8 @@ import type { PsbLayer } from '../../../../../@types/mosaic/export/encoding/PsbL
 import type { PsbLayout } from '../../../../../@types/mosaic/export/encoding/PsbLayout';
 import type { ExportPlan } from '../../../../../@types/mosaic/export/ExportPlan';
 import type { StackLayer } from '../../../../../@types/mosaic/export/StackLayer';
-import { STAGE_NAME } from '../../export.constants';
+import { COMPOSITE_STAGE, SAMPLE_BYTES, STAGE_CHANNELS, STAGE_NAME } from '../../export.constants';
+import { byStage } from '../byStage';
 import { SRGB_ICC } from '../icc/icc.constants';
 import { bigEndianWriter } from './bigEndianWriter';
 import { channelBytes } from './channelBytes';
@@ -14,7 +15,6 @@ import {
     PSB_BLEND,
     PSB_BLOCK_ALIGN,
     PSB_BLOCK_SIGNATURE,
-    PSB_CHANNELS,
     PSB_CLIPPED,
     PSB_COMPRESSION_BYTES,
     PSB_DEPTH,
@@ -29,7 +29,6 @@ import {
     PSB_RESERVED_BYTES,
     PSB_RESOURCE_ALIGN,
     PSB_RGB_CHANNELS,
-    PSB_SAMPLE_BYTES,
     PSB_SHOWN,
     PSB_SIGNATURE,
     PSB_SOLID_COLOUR_KEY,
@@ -72,7 +71,7 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
             pixels(filter, PSB_BLEND.grey, PSB_SHOWN),
             fill(filter, rgb),
         ]),
-        pixels(STAGE_NAME.composite({ kind: 'composite' }), PSB_BLEND.composite, PSB_HIDDEN),
+        pixels(byStage(STAGE_NAME, COMPOSITE_STAGE), PSB_BLEND.composite, PSB_HIDDEN),
     ];
     const records = layers.map(layerRecord);
     const channelData = layers.reduce(
@@ -101,13 +100,14 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
         .ascii(PSB_SIGNATURE)
         .u16(PSB_VERSION)
         .raw(new Uint8Array(PSB_RESERVED_BYTES))
-        .u16(PSB_CHANNELS)
+        .u16(STAGE_CHANNELS.composite)
         .u32(height)
         .u32(width)
         .u16(PSB_DEPTH)
         .u16(PSB_MODE_RGB)
         .u32(0) // colour mode data
-        .block(4, 1, resource.bytes())
+        .u32(resource.length)
+        .raw(resource.bytes())
         .u64(lr16Head.length + lr16Padded)
         .raw(lr16Head)
         .i16(layers.length);
@@ -130,12 +130,12 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
     }
     const mergedAt = at + lr16Padded - lr16; // past the Lr16 pad
     fixed.push({ offset: at, bytes: new Uint8Array(mergedAt - at) }, word(mergedAt));
-    const plane = width * height * PSB_SAMPLE_BYTES;
+    const plane = width * height * SAMPLE_BYTES;
     const mergedStart = mergedAt + PSB_COMPRESSION_BYTES;
     return {
         fixed: fixed.filter((p) => p.bytes.length > 0),
         planes,
         merged: PSB_RGB_CHANNELS.map((c) => mergedStart + c * plane),
-        size: mergedStart + PSB_CHANNELS * plane,
+        size: mergedStart + STAGE_CHANNELS.composite * plane,
     };
 }
