@@ -512,9 +512,9 @@ Report: ui-ux.md self-check, two screenshots per state, one line per check.
 
 **Copy:** all six level options, L0–L5, each `L<n> · <scale>″/px · <w> × <h> px` (scale = pixelDeg × 2^n in arcsec, e.g. L0 0.055″), plus ` · builds first` when the plan's `finestLevel` is coarser than the level. Format radios "TIFF folder" / "Layered PSB". The file list gives each name and size (`tabular-nums`) and the total. The button reads "Export".
 
-- [ ] No unit test for components (no DOM environment). `selectExportEstimate` is a composition of tested utils: no test.
-- [ ] Screenshots at 1728 and 400 of every state in the brief, looked at; Escape, Enter and the next shortcut tried keyboard-only in each; the ui-ux.md "Before you commit" list run.
-- [ ] Verify. Commit.
+- [x] No unit test for components (no DOM environment). `selectExportEstimate` is a composition of tested utils: no test.
+- [x] Screenshots at 1728 and 400 of every state in the brief, looked at; Escape, Enter and the next shortcut tried keyboard-only in each; the ui-ux.md "Before you commit" list run.
+- [x] Verify. Commit.
 
 ### Task 14: The Photoshop fixture (owner step) · review: yes
 
