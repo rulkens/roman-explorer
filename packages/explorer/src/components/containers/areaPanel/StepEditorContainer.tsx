@@ -9,7 +9,7 @@ import { useAppDispatch, useAppSelector } from '../../../store/@global/hooks';
 import { selectAreaMix } from '../../../store/@global/selectors/selectAreaMix';
 import { selectDrawnRecipe } from '../../../store/@global/selectors/selectDrawnRecipe';
 import { selectPrepStages } from '../../../store/builds/selectors';
-import { selectMosaic } from '../../../store/mosaic/selectors/selectMosaic';
+import { selectMeasuredPools } from '../../../store/mosaic/selectors/selectMeasuredPools';
 import { selectMosaicDrawing } from '../../../store/mosaic/selectors/selectMosaicDrawing';
 import {
     stepEnabled,
@@ -36,7 +36,7 @@ function StepEditorContainer(): ReactNode {
     const source = useAppSelector(selectSourceProcessingRecipe);
     const drawn = useAppSelector(selectDrawnRecipe);
     const prepStages = useAppSelector(selectPrepStages);
-    const { stats, sigmas } = useAppSelector(selectMosaic);
+    const { stats, sigmas } = useAppSelector(selectMeasuredPools);
     const drawing = useAppSelector(selectMosaicDrawing);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
     const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
