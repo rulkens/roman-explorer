@@ -16,12 +16,13 @@ import { focusFirst } from './utils/focusFirst';
 /**
  * Props of the export disclosure docked in the area panel: the person's choices, the frozen job and what exporting
  * the selection would write (null where it could not start). `busy` is a job opening or running. `onClose` fires as
- * the section closes, so a result the person has read can be put away.
+ * the section closes, so a result the person has read can be put away. `building`: a level build is under way.
  */
 export type ExportSectionProps = {
     readonly request: ExportRequest;
     readonly job: ExportJobState;
     readonly busy: boolean;
+    readonly building: boolean;
     readonly estimate: ExportEstimate | null;
     readonly mix: MixLayer[];
     readonly colours: Record<FilterId, Vec3>;
@@ -33,7 +34,7 @@ export type ExportSectionProps = {
 };
 
 function ExportSection(props: ExportSectionProps): ReactNode {
-    const { request, job, busy, estimate, mix, colours, ready } = props;
+    const { request, job, busy, building, estimate, mix, colours, ready } = props;
     const { onRequestChange, onExport, onCancel, onClose } = props;
     const [open, setOpen] = useState(false);
     const toggle = useRef<HTMLButtonElement>(null);
@@ -77,7 +78,9 @@ function ExportSection(props: ExportSectionProps): ReactNode {
                     ▸
                 </span>
                 <span className={styles.title}>{EXPORT_TITLE}</span>
-                <span className={styles.summary}>{exportSummary(request, job, estimate)}</span>
+                <span className={styles.summary}>
+                    {exportSummary(request, job, estimate, building)}
+                </span>
                 {open && <kbd className={styles.key}>{KEY_HINT}</kbd>}
             </button>
             {open && (
@@ -94,7 +97,7 @@ function ExportSection(props: ExportSectionProps): ReactNode {
                             onExport={onExport}
                         />
                     )}
-                    <ExportJob job={job} onCancel={onCancel} />
+                    <ExportJob job={job} building={building} onCancel={onCancel} />
                     {!ready && (
                         <p className={styles.note} role="status">
                             {NOT_READY_TEXT}

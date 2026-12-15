@@ -22,8 +22,11 @@ export const ARCSEC_UNIT = '″/px';
 export const SIZE_JOINER = ' × ';
 export const SIZE_UNIT = 'px';
 
-/** Follows a progress fraction in the collapsed row. */
+/** A running export's line, in the panel and the collapsed row. */
 export const PERCENT_SUFFIX = '%';
+export const EXPORTING_TEXT = 'Exporting';
+export const PREPARING_TEXT = 'Preparing data…';
+export const SAVING_TEXT = 'Saving files';
 
 export const FORMAT_NOUN: Record<ExportFormat, string> = { tiffSet: 'a TIFF', psb: 'a PSB' };
 export const FILE_FIX: Record<ExportFormat, string> = {

@@ -444,7 +444,7 @@ export function createExportFiles(): ExportFiles;
 // store/export/actions.ts
 export const { exportRequestChanged, exportRequested, exportOpening, exportStarted, exportProgressed, exportFinished,
     exportCancelRequested, exportCancelled, exportFailed, exportDismissed } = exportSlice.actions;
-// payloads: exportRequestChanged(Partial<ExportRequest>), exportStarted({ total, bands }), exportProgressed({ done }),
+// payloads: exportRequestChanged(Partial<ExportRequest>), exportStarted({ total }), exportProgressed({ done }),
 // exportFinished({ target, files }), exportFailed({ message }); the rest none.
 // store/export/export.constants.ts
 export const EXPORT_INITIAL_STATE: ExportState; // request { level 2, format 'tiffSet', skipped [] }, job { kind: 'idle' }
@@ -462,7 +462,7 @@ openTileReader: (() => Promise<TileReader>) | null;
 
 **Mosaic `pixelDeg`:** `MosaicState` gains `pixelDeg: number | null`, the coadds' L0 pixel in degrees. Its one writer is a `levelManifestArrived` case in `mosaicSlice` that sets `pixelScaleDeg(manifest.wcs.cd)` (every coadd shares the skycell grid, so it is never reset). `selectAreaPixelDeg` reads it. The export needs a ready mosaic, so it is set by then. No test: one assignment through an existing util.
 
-**Reducers:** one writer per field. `exportRequestChanged` merges into `request`. `exportOpening` → opening (put right after a successful pick); `exportStarted` → running `{ done 0, total, bands }`; `exportProgressed` → running `done`; `exportFinished` → done; `exportCancelled` → cancelled; `exportFailed` → failed; `exportDismissed` → idle. `exportRequested` and `exportCancelRequested` change nothing in the slice (sagas take them).
+**Reducers:** one writer per field. `exportRequestChanged` merges into `request`. `exportOpening` → opening (put right after a successful pick); `exportStarted` → running `{ done 0, total }`; `exportProgressed` → running `done`; `exportFinished` → done; `exportCancelled` → cancelled; `exportFailed` → failed; `exportDismissed` → idle. `exportRequested` and `exportCancelRequested` change nothing in the slice (sagas take them).
 
 **Saga** (`exportSaga`: a loop of `take(exportRequested)` then `race({ job: call(runExportSaga), cancel: take(exportCancelRequested) })`; a cancel puts `exportCancelled`; a throw puts `exportFailed({ message })` in plain words with the source's reason):
 1. `freezeExportSaga`: select the selection, `currentSkycellsSaga`, `currentMixSaga`, `selectMosaicDisplay(state, mix)`, `selectAreaColours`, `selectAreaPixelDeg`, `selectExportRequest`. Then `selectionOutline`, `planExport`, `stackLayers`, `encoderFor`, and the scene: `toScene(planMosaic(skycells, mix filters))`. No effect before this returns may await.
@@ -498,7 +498,7 @@ export type ExportSectionProps = { … }; // props-only; the container selects a
 Person and job: As a person who found an area worth a picture, I need its filters and my look at full resolution so that I can finish it in Photoshop.
 Surface: inside the area panel, a disclosure docked between the scrolling content and the footer; sits above MosaicStatus.
 States: hidden (unsupported or a panel message); not ready (mosaic not 'ready': disabled, "Export once the mosaic has loaded");
-  ideal; problem (too big: the line names the file and the fix); running (bar + "Writing band 3 of 8 · 37%", Cancel export);
+  ideal; problem (too big: the line names the file and the fix); running (bar + "Exporting · 37%", or "Preparing data…" while a level builds, Cancel export);
   saving (close pending: "Saving files"); done ("Saved 10 files to <target>", role=status); cancelled ("Export cancelled. No files were kept.");
   failed (reason + fix, role=alert, form enabled); zero filters ticked (composite only); longest: every recipe filter ticked (list scrolls past a set height).
 Actions and keys: toggle row (Enter/Space) opens/closes → focus into the form / back to the toggle; Escape inside closes it and

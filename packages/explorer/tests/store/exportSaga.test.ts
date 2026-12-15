@@ -165,7 +165,7 @@ test('a finished export writes every byte of every file once and closes every si
 
     expect(state.export.job.kind).toBe('done');
     // Two bands × two stages (F158, composite) × two tiles.
-    expect(dispatched.find(exportStarted.match)?.payload).toEqual({ total: 8, bands: 2 });
+    expect(dispatched.find(exportStarted.match)?.payload).toEqual({ total: 8 });
     const opening = dispatched.findIndex(exportOpening.match);
     expect(opening).toBeGreaterThanOrEqual(0);
     expect(opening).toBeLessThan(dispatched.findIndex(exportStarted.match));

@@ -3,28 +3,28 @@ import cx from 'classnames';
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { ExportJobState } from '../../../../@types/mosaic/export/ExportJobState';
 import { exportPercent } from '../../../../utils/mosaic/export/view/exportPercent';
+import { exportProgressText } from '../../../../utils/mosaic/export/view/exportProgressText';
 import {
     CANCEL_LABEL,
     CANCELLED_TEXT,
     FAILED_FIX,
     OPENING_TEXT,
     PROGRESS_LABEL,
-    SAVING_TEXT,
     savedText,
-    writingText,
 } from './ExportJob.constants';
 import styles from './ExportJob.module.css';
 
 /**
  * Props of the export's state line: opening, then progress with Cancel while it runs, then what it ended as.
- * Cancel arms at `running`: the opens before it cannot be interrupted.
+ * Cancel arms at `running`: the opens before it cannot be interrupted. `building`: a level build is under way.
  */
 export type ExportJobProps = {
     readonly job: ExportJobState;
+    readonly building: boolean;
     readonly onCancel: () => void;
 };
 
-function ExportJob({ job, onCancel }: ExportJobProps): ReactNode {
+function ExportJob({ job, building, onCancel }: ExportJobProps): ReactNode {
     switch (job.kind) {
         case 'idle':
             return null;
@@ -35,13 +35,12 @@ function ExportJob({ job, onCancel }: ExportJobProps): ReactNode {
                 </p>
             );
         case 'running': {
-            const { done, total, bands } = job;
+            const { done, total } = job;
             const percent = exportPercent(done, total);
-            const band = Math.min(bands, Math.floor((done * bands) / total) + 1);
             return (
                 <div className={styles.root}>
                     <p className={styles.text} role="status">
-                        {done === total ? SAVING_TEXT : writingText(band, bands, percent)}
+                        {exportProgressText(done, total, building)}
                     </p>
                     <div
                         className={styles.track}

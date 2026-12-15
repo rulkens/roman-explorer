@@ -13,7 +13,7 @@ export const exportSlice = createSlice({
         exportOpening(state) {
             state.job = { kind: 'opening' };
         },
-        exportStarted(state, action: PayloadAction<{ total: number; bands: number }>) {
+        exportStarted(state, action: PayloadAction<{ total: number }>) {
             state.job = { kind: 'running', done: 0, ...action.payload };
         },
         exportProgressed(state, action: PayloadAction<{ done: number }>) {

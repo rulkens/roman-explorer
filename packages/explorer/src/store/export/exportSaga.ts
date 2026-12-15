@@ -19,7 +19,6 @@ import { freezeExportSaga } from './exportSaga/freezeExportSaga';
 import { openFilesSaga } from './exportSaga/openFilesSaga';
 import { renderBandSaga } from './exportSaga/renderBandSaga';
 import { writeBandSaga } from './exportSaga/writeBandSaga';
-import { exportBandCount } from './exportSaga/utils/exportBandCount';
 import { exportTileCount } from './exportSaga/utils/exportTileCount';
 
 /**
@@ -60,7 +59,7 @@ function* runExportSaga() {
         yield* openFilesSaga(run, target, frozen);
         const reader: TileReader = yield call(openTileReader);
         run.reader = reader;
-        yield put(exportStarted({ total: exportTileCount(plan), bands: exportBandCount(plan) }));
+        yield put(exportStarted({ total: exportTileCount(plan) }));
         const job = yield* fetchManifestsSaga(frozen, source, run.controller.signal);
         const [width, height] = plan.frame.size;
         const buffer = new Uint16Array(

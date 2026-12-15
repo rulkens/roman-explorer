@@ -1,6 +1,7 @@
 import { memo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../store/@global/hooks';
+import { selectBuildsRunning } from '../../../store/builds/selectors';
 import { selectAreaColours } from '../../../store/@global/selectors/selectAreaColours';
 import { selectAreaMessageKind } from '../../../store/@global/selectors/selectAreaMessageKind';
 import { selectAreaMix } from '../../../store/@global/selectors/selectAreaMix';
@@ -27,6 +28,7 @@ function ExportSectionContainer(): ReactNode {
     const request = useAppSelector(selectExportRequest);
     const job = useAppSelector(selectExportJob);
     const busy = useAppSelector(selectExportBusy);
+    const building = useAppSelector(selectBuildsRunning);
     const estimate = useAppSelector(selectExportEstimate);
     const mix = useAppSelector(selectAreaMix);
     const colours = useAppSelector(selectAreaColours);
@@ -51,6 +53,7 @@ function ExportSectionContainer(): ReactNode {
             request={request}
             job={job}
             busy={busy}
+            building={building}
             estimate={estimate}
             mix={mix}
             colours={colours}

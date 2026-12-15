@@ -255,7 +255,7 @@ export type ExportRequest = { level: number; format: ExportFormat; skipped: Filt
 export type ExportJobState =
     | { kind: 'idle' }
     | { kind: 'opening' } // picked; files and the GPU reader opening (Cancel not armed yet)
-    | { kind: 'running'; done: number; total: number; bands: number } // tiles; bands frozen from the plan
+    | { kind: 'running'; done: number; total: number } // tiles
     | { kind: 'done'; target: string; files: string[] }
     | { kind: 'cancelled' }
     | { kind: 'failed'; message: string };
@@ -382,7 +382,7 @@ about 5 GB as tiffSet. Both show before export.
 
 - Slice `export` (`E/store/export/`): `ExportState = { request: ExportRequest; job: ExportJobState }`. One writer each:
   `exportRequestChanged(Partial<ExportRequest>)` writes `request`; the job actions write `job`.
-- Actions: `exportRequestChanged`, `exportRequested`, `exportOpening`, `exportStarted({ total, bands })`, `exportProgressed({ done })`,
+- Actions: `exportRequestChanged`, `exportRequested`, `exportOpening`, `exportStarted({ total })`, `exportProgressed({ done })`,
   `exportFinished({ target, files })`, `exportCancelRequested`, `exportCancelled`, `exportFailed({ message })`,
   `exportDismissed` (back to idle when the section closes on a result).
 - The area comes from the selection, which has one home, so `exportRequested` carries nothing. The saga selects the
@@ -428,7 +428,7 @@ disclosure. (3), because the person tunes the look and exports from one place, w
   section header's summary gives the level and the total size.
 - Problem: a line above the button says what is too big and what to change ("The composite
   would be 6.2 GB; a TIFF holds 4 GB. Pick a coarser level or Layered PSB."). The button is disabled.
-- Running: a progress bar with words ("Writing band 3 of 8 · 37%"), and "Cancel export". The form is disabled.
+- Running: a progress bar with words ("Exporting · 37%"; a band is an internal unit, never shown), or "Preparing data…" while the dev server builds a level the export needs: progress counts tiles read back, and a build holds one tile for its whole length, and "Cancel export". The form is disabled.
 - Done: "Saved 10 files to roman_…" (`role="status"`).
 - Cancelled: "Export cancelled. No files were kept."
 - Failed: the reason and the fix beside the button (`role="alert"`), the form enabled again.
