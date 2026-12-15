@@ -70,6 +70,7 @@
     /* geometry: wide enough for "100.0 %" so the figure never shifts the row */
     min-inline-size: 7ch;
     text-align: end;
+    font-family: var(--font-family-mono);
     font-variant-numeric: tabular-nums;
     color: var(--color-fg-dim);
 }

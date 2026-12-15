@@ -12,6 +12,7 @@ body {
     margin: 0;
     height: 100%;
     background: var(--color-bg);
+    font-family: var(--font-family-body);
     color-scheme: dark;
     /* Keeps the map full-bleed: iPad Safari would otherwise show a 1 px elastic-scroll gutter. */
     overflow: hidden;

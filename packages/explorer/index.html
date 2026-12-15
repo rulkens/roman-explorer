@@ -6,6 +6,14 @@
         <title>Roman Explorer</title>
         <!-- no favicon yet: an empty one stops the browser requesting /favicon.ico (a 404) -->
         <link rel="icon" href="data:," />
+        <!-- body face, fetched with the HTML so it is in before the panels first draw (no swap shift) -->
+        <link
+            rel="preload"
+            href="/fonts/Sora-Variable.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
+        />
     </head>
     <body>
         <div id="root"></div>

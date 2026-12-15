@@ -27,6 +27,7 @@
     stroke-linejoin: round;
     paint-order: stroke;
     dominant-baseline: central;
+    font-family: var(--font-family-mono);
 }
 
 /* No --dot-colour: a ring, the filter takes no hue. The outline keeps a dark hue visible on the panel. */

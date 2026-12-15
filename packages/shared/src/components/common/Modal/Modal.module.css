@@ -13,7 +13,6 @@
     backdrop-filter: blur(var(--blur-panel));
     box-shadow: var(--shadow-card);
     color: var(--color-fg);
-    font-family: var(--font-family-mono);
     font-size: var(--font-size-lg);
     line-height: var(--line-height-base);
     /* Drawn in the top layer, but it inherits from where it is mounted, which may pass clicks through. */
