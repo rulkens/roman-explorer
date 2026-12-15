@@ -442,9 +442,9 @@ export function createExportFiles(): ExportFiles;
 **Contract:**
 ```ts
 // store/export/actions.ts
-export const { exportRequestChanged, exportRequested, exportStarted, exportProgressed, exportFinished,
+export const { exportRequestChanged, exportRequested, exportOpening, exportStarted, exportProgressed, exportFinished,
     exportCancelRequested, exportCancelled, exportFailed, exportDismissed } = exportSlice.actions;
-// payloads: exportRequestChanged(Partial<ExportRequest>), exportStarted({ total }), exportProgressed({ done }),
+// payloads: exportRequestChanged(Partial<ExportRequest>), exportStarted({ total, bands }), exportProgressed({ done }),
 // exportFinished({ target, files }), exportFailed({ message }); the rest none.
 // store/export/export.constants.ts
 export const EXPORT_INITIAL_STATE: ExportState; // request { level 2, format 'tiffSet', skipped [] }, job { kind: 'idle' }
@@ -462,7 +462,7 @@ openTileReader: (() => Promise<TileReader>) | null;
 
 **Mosaic `pixelDeg`:** `MosaicState` gains `pixelDeg: number | null`, the coadds' L0 pixel in degrees. Its one writer is a `levelManifestArrived` case in `mosaicSlice` that sets `pixelScaleDeg(manifest.wcs.cd)` (every coadd shares the skycell grid, so it is never reset). `selectAreaPixelDeg` reads it. The export needs a ready mosaic, so it is set by then. No test: one assignment through an existing util.
 
-**Reducers:** one writer per field. `exportRequestChanged` merges into `request`. `exportStarted` → running `{ done 0, total }`; `exportProgressed` → running `done`; `exportFinished` → done; `exportCancelled` → cancelled; `exportFailed` → failed; `exportDismissed` → idle. `exportRequested` and `exportCancelRequested` change nothing in the slice (sagas take them).
+**Reducers:** one writer per field. `exportRequestChanged` merges into `request`. `exportOpening` → opening (put right after a successful pick); `exportStarted` → running `{ done 0, total, bands }`; `exportProgressed` → running `done`; `exportFinished` → done; `exportCancelled` → cancelled; `exportFailed` → failed; `exportDismissed` → idle. `exportRequested` and `exportCancelRequested` change nothing in the slice (sagas take them).
 
 **Saga** (`exportSaga`: a loop of `take(exportRequested)` then `race({ job: call(runExportSaga), cancel: take(exportCancelRequested) })`; a cancel puts `exportCancelled`; a throw puts `exportFailed({ message })` in plain words with the source's reason):
 1. `freezeExportSaga`: select the selection, `currentSkycellsSaga`, `currentMixSaga`, `selectMosaicDisplay(state, mix)`, `selectAreaColours`, `selectAreaPixelDeg`, `selectExportRequest`. Then `selectionOutline`, `planExport`, `stackLayers`, `encoderFor`, and the scene: `toScene(planMosaic(skycells, mix filters))`. No effect before this returns may await.
@@ -488,7 +488,7 @@ The band buffer is one `Uint16Array` per stage pass, reused (sized for the compo
 **Contract:**
 ```ts
 /** Memoized (createSelector) over the request, the selection, the area's skycells, mix, colours and pixelDeg. */
-export const selectExportEstimate: (state: RootState) => { plan: ExportPlan; files: FilePlan[]; problem: ExportProblem | null } | null; // null: nothing to export
+export const selectExportEstimate: (state: RootState) => { plan: ExportPlan; files: FilePlan[]; problem: ExportProblem | null; levels: … } | null; // null: nothing to export; levels: each level's scale, size and "builds first" (whole-branch review)
 export function selectAreaPanelShown(state: RootState): boolean; // a selection, or a running export job
 export type ExportSectionProps = { … }; // props-only; the container selects and dispatches
 ```

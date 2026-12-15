@@ -254,7 +254,8 @@ export type ExportFormat = 'tiffSet' | 'psb';
 export type ExportRequest = { level: number; format: ExportFormat; skipped: FilterId[] };
 export type ExportJobState =
     | { kind: 'idle' }
-    | { kind: 'running'; done: number; total: number }
+    | { kind: 'opening' } // picked; files and the GPU reader opening (Cancel not armed yet)
+    | { kind: 'running'; done: number; total: number; bands: number } // tiles; bands frozen from the plan
     | { kind: 'done'; target: string; files: string[] }
     | { kind: 'cancelled' }
     | { kind: 'failed'; message: string };
@@ -377,7 +378,7 @@ about 5 GB as tiffSet. Both show before export.
 
 - Slice `export` (`E/store/export/`): `ExportState = { request: ExportRequest; job: ExportJobState }`. One writer each:
   `exportRequestChanged(Partial<ExportRequest>)` writes `request`; the job actions write `job`.
-- Actions: `exportRequestChanged`, `exportRequested`, `exportStarted({ total })`, `exportProgressed({ done })`,
+- Actions: `exportRequestChanged`, `exportRequested`, `exportOpening`, `exportStarted({ total, bands })`, `exportProgressed({ done })`,
   `exportFinished({ target, files })`, `exportCancelRequested`, `exportCancelled`, `exportFailed({ message })`,
   `exportDismissed` (back to idle when the section closes on a result).
 - The area comes from the selection, which has one home, so `exportRequested` carries nothing. The saga selects the
