@@ -4,16 +4,16 @@ import type { ExportLevel } from '../../../../@types/mosaic/export/estimate/Expo
 import { exportFrame } from '../exportFrame';
 import { ARCSEC_PER_DEG } from '../../../display/frame/frame.constants';
 
-/** Every level the select offers, each with the pixel scale and frame it would export. */
+/** Every level the select offers, each with the pixel scale and frame it would export; finer than `coldBuildLevel` builds first. */
 export function exportLevels(
     outline: Vec2[],
     pixelDeg: number,
-    finestLevel: number,
+    coldBuildLevel: number,
 ): ExportLevel[] {
     return Array.from({ length: LEVEL_COUNT }, (_, level) => ({
         level,
         arcsecPerPx: pixelDeg * ARCSEC_PER_DEG * 2 ** level,
         size: exportFrame(outline, pixelDeg, level).size,
-        buildsFirst: level < finestLevel,
+        buildsFirst: level < coldBuildLevel,
     }));
 }

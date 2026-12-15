@@ -1,7 +1,7 @@
 import { memo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import { useAppDispatch, useAppSelector } from '../../../store/@global/hooks';
-import { selectBuildsRunning } from '../../../store/builds/selectors';
+import { selectBuildingCoadds } from '../../../store/builds/selectors';
 import { selectAreaColours } from '../../../store/@global/selectors/selectAreaColours';
 import { selectAreaMessageKind } from '../../../store/@global/selectors/selectAreaMessageKind';
 import { selectAreaMix } from '../../../store/@global/selectors/selectAreaMix';
@@ -28,7 +28,8 @@ function ExportSectionContainer(): ReactNode {
     const request = useAppSelector(selectExportRequest);
     const job = useAppSelector(selectExportJob);
     const busy = useAppSelector(selectExportBusy);
-    const building = useAppSelector(selectBuildsRunning);
+    // A watched build queued or running holds the export's tile until it lands.
+    const building = useAppSelector(selectBuildingCoadds).length > 0;
     const estimate = useAppSelector(selectExportEstimate);
     const mix = useAppSelector(selectAreaMix);
     const colours = useAppSelector(selectAreaColours);

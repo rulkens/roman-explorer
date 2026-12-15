@@ -8,11 +8,6 @@ export function selectBuilds({ builds }: RootState): BuildsState {
     return builds;
 }
 
-/** A watched coadd's build is queued or running: an export's tile waits on it. */
-export function selectBuildsRunning({ builds }: RootState): boolean {
-    return Object.values(builds).some(({ phase }) => phase === 'queued' || phase === 'running');
-}
-
 /** One entry per Prepare step, in `BUILD_STAGES` order; null while no coadd is watched. */
 export const selectPrepStages = createSelector([selectBuilds], (builds) =>
     prepStages(Object.values(builds)),

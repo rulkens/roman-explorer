@@ -32,6 +32,7 @@ const display: MosaicDisplay = {
     ],
     stretch: {
         curve: 'asinh',
+        exposure: 0.4,
         black: 0.1,
         white: 0.9,
         softness: 0.05,
@@ -43,7 +44,6 @@ const display: MosaicDisplay = {
     offsets: { r_f062: 0.01, r_f158: 0.02 },
     planes: { F158: { centre: [1, 0, 0], coefficients: [0.01, -0.02, 0.03] } },
     fade: 2,
-    gain: 1.5,
     luminance: 0.7,
     tone: { contrast: 1.3, curve: [0, 0.3, 0.55, 0.8, 1], tangents: [1.2, 1.1, 1, 0.9, 0.8] },
     saturation: { saturation: 1.4, vibrance: 0.2 },
@@ -58,6 +58,7 @@ const display: MosaicDisplay = {
 describe('soloDisplay', () => {
     it("soloDisplay keeps the filter's input fields", () => {
         const solo = soloDisplay(display, 'F158');
+        // Exposure scales the signal before the stretch, as on screen: a solo layer keeps it.
         expect(solo.stretch).toEqual(display.stretch);
         expect(solo.combine).toBe('lupton');
         expect(solo.offsets).toEqual(display.offsets);
@@ -79,7 +80,6 @@ describe('soloDisplay', () => {
         expect(solo.groupWeights).toEqual([[1, 1, 1]]);
         expect(solo.colormap).toBeNull();
         expect(solo.balance).toBeNull();
-        expect(solo.gain).toBe(1);
         expect(solo.luminance).toBe(0);
         // A straight curve: knots k / 4, every slope 1.
         expect(solo.tone).toEqual({

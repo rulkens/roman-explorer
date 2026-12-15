@@ -476,10 +476,10 @@ Per testing.md: hand-computed values, round trips and independent properties; no
 
 ## Risks
 
-- **Slow first export of a big area.** Above 16 skycells the live view draws previews (`finestLevel` 3,
-  `planMosaic.ts`); L0–L2 of non-region pairs are not built, and the manifest call at the chosen level builds them
-  on request. Progress then sits on the first band for a long time. Mitigation: the level option says "builds
-  first" when the plan's `finestLevel` is coarser than it.
+- **Slow first export of a cold area.** A coadd built only to its previews (`coldBuildLevel`, `planMosaic.ts`)
+  lacks L0–L2, and the first chunk asked for at the chosen level builds them. Progress then sits on that tile for
+  the whole build. Mitigation: the level option says "builds first" when the plan's `coldBuildLevel` is coarser
+  than it, and the job line reads "Preparing data…" while a watched build is queued or running.
 - **Margin cost at L0.** The coverage fill's 20″ is σ ≈ 364 px at 0.055″/px (chroma factor 182), so the margin is
   about 1460 px per side. A 2048 tile renders a ~4.96k window (under the 8192 texture limit), about 885 MB of targets on the export device, and about 5.9× the tile's pixels drawn. At L1 the margin
   halves (~730 px, a ~3.5k window, ~440 MB). If the device refuses, lower `EXPORT_TILE_PX`; a fill drawn from a

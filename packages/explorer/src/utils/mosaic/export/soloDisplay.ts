@@ -29,7 +29,6 @@ export function soloDisplay(display: MosaicDisplay, filter: FilterId): MosaicDis
         offsets: display.offsets,
         planes: display.planes,
         fade: display.fade,
-        gain: 1,
         luminance: 0,
         tone: { ...tone, tangents: monotoneTangents(tone.curve, 1 / (CURVE_KNOTS - 1)) },
         saturation,

@@ -13,9 +13,11 @@ export const TILE_SEAM_VIEW: OverlayView = {
 };
 /** The members' quad spans a wider fov than the frame, so local contrast's padded base reads sky past every edge. */
 export const TILE_SEAM_QUAD_FOV_DEG = 0.5;
-/** Balance's three primary groups with local contrast, colour noise and balance on. */
+/** Balance's three primary groups with local contrast, colour noise and balance on, at a non-zero exposure: an
+ * export's tiles must match the screen's frame with the recipe's exposure too. */
 export const TILE_SEAM_DISPLAY: MosaicDisplay = {
     ...BALANCE_DISPLAY,
+    stretch: { ...BALANCE_DISPLAY.stretch, exposure: 0.5 },
     localContrast: { radius: 20, compress: 0.5, knee: 0.25, detail: 1.5 },
     chroma: { radius: 10, fade: 0 },
 };

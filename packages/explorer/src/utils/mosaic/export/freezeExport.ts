@@ -35,6 +35,6 @@ export function freezeExport(
         encoder: encoderFor(plan, stackLayers(plan, colours)),
         filters,
         scene: toScene(mosaic),
-        levels: exportLevels(outline, pixelDeg, mosaic.finestLevel),
+        levels: exportLevels(outline, pixelDeg, mosaic.coldBuildLevel),
     };
 }

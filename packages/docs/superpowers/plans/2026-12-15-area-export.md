@@ -510,7 +510,7 @@ Out of scope: a name field (the picker renames), compression.
 Report: ui-ux.md self-check, two screenshots per state, one line per check.
 ```
 
-**Copy:** all six level options, L0–L5, each `L<n> · <scale>″/px · <w> × <h> px` (scale = pixelDeg × 2^n in arcsec, e.g. L0 0.055″), plus ` · builds first` when the plan's `finestLevel` is coarser than the level. Format radios "TIFF folder" / "Layered PSB". The total size sits in the section header's summary (the per-file list was dropped at the owner's request). The button reads "Export".
+**Copy:** all six level options, L0–L5, each `L<n> · <scale>″/px · <w> × <h> px` (scale = pixelDeg × 2^n in arcsec, e.g. L0 0.055″), plus ` · builds first` when the plan's `coldBuildLevel` is coarser than the level. Format radios "TIFF folder" / "Layered PSB". The total size sits in the section header's summary (the per-file list was dropped at the owner's request). The button reads "Export".
 
 - [x] No unit test for components (no DOM environment). `selectExportEstimate` is a composition of tested utils: no test.
 - [x] Screenshots at 1728 and 400 of every state in the brief, looked at; Escape, Enter and the next shortcut tried keyboard-only in each; the ui-ux.md "Before you commit" list run.
