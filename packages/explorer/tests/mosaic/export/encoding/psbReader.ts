@@ -63,11 +63,13 @@ export function readPsb(file: Uint8Array) {
         };
         return { ...fields, luni: String.fromCharCode(...chars) };
     });
-    // A channel's data: compression u16, then its plane; `planes` holds where each non-empty plane's samples start.
+    // A channel's data: compression u16, then the channel; `planes` holds where each non-empty raw plane's samples start.
     const starts = layers.map(({ channels }) => channels.map(({ length }) => take(length)));
     const compressions = starts.map((layer) => layer.map((start) => view.getUint16(start)));
     const planes = starts.map((layer, l) =>
-        layer.filter((_, c) => layers[l].channels[c].length > 2).map((start) => start + 2),
+        layer
+            .filter((_, c) => layers[l].channels[c].length > 2 && compressions[l][c] === 0)
+            .map((start) => start + 2),
     );
     const lr16End = at;
     // A global block's length leaves out its pad to 4: the next block starts at the length rounded up.
@@ -90,6 +92,7 @@ export function readPsb(file: Uint8Array) {
         globalMask,
         lr16,
         layers,
+        starts,
         planes,
         compressions,
         lr16End,

@@ -39,7 +39,8 @@ const IGNORED_GLOBAL_BLOCKS = {
 describe('psbEncoder against a file Photoshop saved', () => {
     // tiny16.psb, saved by Photoshop (owner): 4 × 2 px, 16-bit RGB, Large Document Format. Bottom to top `F158`
     // (pixels, Screen), a fill of (255, 128, 0) named `Fill` clipped to it (Multiply), `composite` (pixels, hidden).
-    // Photoshop zips its planes (compression 3); ours are raw (0), so channel lengths are compared only for fills.
+    // Photoshop zips its pixel layers' channels (compression 3); ours are raw, −1 PackBits (1), so their
+    // compressions and lengths are not compared, only the fill's.
     const photoshop = () =>
         readPsb(new Uint8Array(readFileSync(new URL('fixtures/tiny16.psb', import.meta.url))));
     // Ours for the same stack. Photoshop stored the picked 128 as 127.998046875 (32767.5 / 256).
@@ -76,6 +77,7 @@ describe('psbEncoder against a file Photoshop saved', () => {
             soCo: blocks.get('SoCo'),
         });
         expect(fill(ours().layers[1])).toEqual(fill(theirs()[1]));
+        expect(ours().compressions[1]).toEqual(photoshop().compressions[1].slice(0, 4)); // past −2, ignored
     });
 
     it('psb: the Lr16 block sits where Photoshop puts it', () => {

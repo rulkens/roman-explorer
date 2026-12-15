@@ -37,7 +37,7 @@ export function layerRecord({
     const w = bigEndianWriter();
     rect.forEach((edge) => w.i32(edge));
     w.u16(channels.length);
-    channels.forEach((id) => w.i16(id).u64(channelBytes(rect)));
+    channels.forEach((id) => w.i16(id).u64(channelBytes(rect, id)));
     return w
         .ascii(PSB_BLOCK_SIGNATURE)
         .ascii(blend)

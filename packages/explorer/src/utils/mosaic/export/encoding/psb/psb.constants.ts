@@ -17,24 +17,29 @@ export const PSB_ICC_RESOURCE = 1039;
 export const PSB_LR16_KEY = 'Lr16';
 export const PSB_UNICODE_NAME_KEY = 'luni';
 export const PSB_SOLID_COLOUR_KEY = 'SoCo';
-/** Tagged blocks pad their data to a multiple of 4. */
+/** Tagged blocks pad their data to a multiple of 4. A layer record's blocks count the pad in their length;
+ * the global `Lr16` block does not, as in Photoshop's own files: a reader rounds its length up. */
 export const PSB_BLOCK_ALIGN = 4;
 /** A layer's Pascal name pads to a multiple of 4, its length byte included. */
 export const PSB_NAME_ALIGN = 4;
 /** An image resource's data pads to even; its length field does not count the pad. */
 export const PSB_RESOURCE_ALIGN = 2;
 
-/** Channel data: a u16 compression word (0, raw), then the plane's 16-bit samples. */
+/** Channel data: a u16 compression word, then the channel. Raw (0): the plane's 16-bit samples. PackBits (1): a
+ * u32 byte count per row (u16 in a PSD), then the rows, each runs of at most 128 bytes, a header byte 1 − n then
+ * the byte repeated: Adobe's spec, and Apple's PackBits (TN1023). */
 export const PSB_RAW = 0;
+export const PSB_PACKBITS = 1;
 export const PSB_COMPRESSION_BYTES = 2;
+export const PSB_ROW_COUNT_BYTES = 4;
+export const PSB_MAX_RUN = 128;
 
 /** Channel ids: 0–2 are R, G, B; −1 is transparency. Photoshop gives every layer a −1 channel:
- * it reads a bottom layer without one as the Background, which takes no blend mode and no clipped layer.
- * The pixel layers' −1 comes first: the layout reads their colour planes as the rest. */
+ * it reads a bottom layer without one as the Background, which takes no blend mode and no clipped layer. */
 export const PSB_RGB_CHANNELS = [0, 1, 2];
-export const PSB_PIXEL_CHANNELS = [-1, 0, 1, 2];
-export const PSB_FILL_CHANNELS = [-1, 0, 1, 2];
-/** A transparency sample of 0xffff is opaque: the −1 plane is written as all 0xff bytes. */
+export const PSB_TRANSPARENCY = -1;
+export const PSB_LAYER_CHANNELS = [PSB_TRANSPARENCY, ...PSB_RGB_CHANNELS];
+/** A transparency sample of 0xffff is opaque: every −1 channel is all 0xff bytes, so PackBits runs. */
 export const PSB_OPAQUE_BYTE = 0xff;
 /** A fill layer's rect (top, left, bottom, right): empty, as Photoshop draws a fill from its `SoCo`, not its pixels. */
 export const PSB_EMPTY_RECT: Vec4 = [0, 0, 0, 0];
