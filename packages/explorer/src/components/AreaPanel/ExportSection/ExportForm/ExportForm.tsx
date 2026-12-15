@@ -9,7 +9,7 @@ import type { ExportEstimate } from '../../../../@types/mosaic/export/estimate/E
 import type { ExportRequest } from '../../../../@types/mosaic/export/ExportRequest';
 import { cssRgb } from '../../../../utils/color/css/cssRgb';
 import { exportLevelLabel } from '../../../../utils/mosaic/export/view/exportLevelLabel';
-import ExportFiles from './ExportFiles/ExportFiles';
+import { exportProblemText } from '../../../../utils/mosaic/export/view/exportProblemText';
 import {
     EXPORT_LABEL,
     FILTERS_LEGEND,
@@ -21,7 +21,7 @@ import {
 import styles from './ExportForm.module.css';
 
 /**
- * Props of the export choices: level, filters, format, the files they make and the Export button.
+ * Props of the export choices: level, filters, format, why they cannot export (if so) and the Export button.
  * `mix` is every filter of the area, ticked or not, `colours` their hues. `busy` freezes every choice, `ready` is
  * whether the mosaic has loaded; either turns the button off.
  */
@@ -112,7 +112,11 @@ function ExportForm({
                     ))}
                 </div>
             </fieldset>
-            <ExportFiles estimate={estimate} />
+            {problem && (
+                <p className={styles.problem} role="status">
+                    {exportProblemText(problem, estimate)}
+                </p>
+            )}
             <Button
                 variant="primary"
                 className={styles.button}

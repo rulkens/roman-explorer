@@ -16,8 +16,8 @@ means up to 15k px on an edge at L0 (3 × 3 skycells of 4800 core px each), far 
 
 ## Goals
 
-- G1. The person picks a level (L0, the data's own 0.055″ pixel, through L5), the filters, and one of two formats, and sees each file's
-  size and the total before anything is written.
+- G1. The person picks a level (L0, the data's own 0.055″ pixel, through L5), the filters, and one of two formats, and sees the total
+  size before anything is written.
 - G2. **tiffSet:** a folder holding one 16-bit greyscale TIFF per chosen filter, one 16-bit RGB TIFF of the composite,
   and a Photoshop script that stacks the filter TIFFs as Screen layers tinted by each filter's hue, with the composite
   on top and hidden.
@@ -424,15 +424,15 @@ disclosure. (3), because the person tunes the look and exports from one place, w
 - Not ready: the mosaic is loading or measuring. The section shows "Export once the mosaic has loaded" and the
   Export button is disabled.
 - Ideal: a level select (all six, L0–L5; each option "L2 · 0.22″/px · 3 600 × 3 600 px"), the area's filters as checkboxes in recipe
-  order with their hue swatch (all ticked), format radios ("TIFF folder", "Layered PSB"), the file list with each
-  size, the total, and the Export button.
-- Problem: the file list stays; a line beside the total says what is too big and what to change ("The composite
+  order with their hue swatch (all ticked), format radios ("TIFF folder", "Layered PSB") and the Export button; the
+  section header's summary gives the level and the total size.
+- Problem: a line above the button says what is too big and what to change ("The composite
   would be 6.2 GB; a TIFF holds 4 GB. Pick a coarser level or Layered PSB."). The button is disabled.
 - Running: a progress bar with words ("Writing band 3 of 8 · 37%"), and "Cancel export". The form is disabled.
 - Done: "Saved 10 files to roman_…" (`role="status"`).
 - Cancelled: "Export cancelled. No files were kept."
 - Failed: the reason and the fix beside the button (`role="alert"`), the form enabled again.
-- Zero filters ticked: allowed; the file list shows the composite (and the script).
+- Zero filters ticked: allowed; the export holds the composite (and the script).
 - Longest content: every filter of the recipe ticked (seven today, more later). The list scrolls inside the section
   past a set height.
 
