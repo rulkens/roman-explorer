@@ -26,8 +26,13 @@ export const GAIN_REFITS = 2;
  * F106 WFI03 / WFI04 ran from a/b 0.31 to 0.18 across bins, a non-linear a(b), not a gain. A first guess.
  */
 export const GAIN_MAX_CHI2 = 3;
-/** A gain past this in |ln| (about ×0.86…×1.16) is not a detector gain; it rejects key pairs and halts the solve. */
+/** A gain past this in |ln| (about ×0.86…×1.16) is not a detector gain: it rejects a key pair, and drops a solved group whole. */
 export const GAIN_MAX_LOG_RATIO = 0.15;
+/**
+ * Folds of the held-out check that measures the edges' overdispersion: each solve keeps 90% of the
+ * edges, so a held-out edge's keys stay connected and its predicted ratio is nearly as sure as a full solve's.
+ */
+export const GAIN_CV_FOLDS = 10;
 
 /** What a measurement depends on, written at the top of each observations file: files measured with different values never mix. */
 export const GAIN_MEASURE_CONSTANTS = {

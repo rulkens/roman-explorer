@@ -4,7 +4,7 @@ import { solveDifferences } from '../solveDifferences';
 /**
  * Each key's gain exp(x): the weighted least squares of the accepted pooled pairs ln g_a − ln g_b = d,
  * with a zero degree-weighted mean ln g per connected group (the gauge: only ratios within a group
- * are measured).
+ * are measured). `groupOf` names each key's group.
  */
 export function solveGains(pairs: readonly PooledPair[]) {
     const keys = [...new Set(pairs.flatMap(({ a, b }) => [a, b]))].sort();
@@ -15,7 +15,8 @@ export function solveGains(pairs: readonly PooledPair[]) {
         d,
         w,
     }));
-    const { values, components } = solveDifferences(keys.length, edges);
+    const { values, group, components } = solveDifferences(keys.length, edges);
     const gains = Object.fromEntries(keys.map((key, i) => [key, Math.exp(values[i])]));
-    return { gains, groups: components };
+    const groupOf = Object.fromEntries(keys.map((key, i) => [key, group[i]]));
+    return { gains, groupOf, groups: components };
 }

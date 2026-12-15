@@ -2,8 +2,8 @@ import type { DifferenceEdge } from '../../@types/stack/DifferenceEdge';
 import { solveLinear } from './solveLinear';
 
 /**
- * Each node's value, its degree (the summed weight of its edges) and the
- * count of connected components: the weighted least-squares solve of `edges`, one node per component
+ * Each node's value, its degree (the summed weight of its edges), its connected component (`group`,
+ * numbered from 0 in order of each component's lowest node) and the count of components: the weighted least-squares solve of `edges`, one node per component
  * pinned at 0 (the Laplacian is singular along each component's constant), then shifted so the
  * component's values, weighted by each node's degree, sum to 0 (the gauge). A node on no edge gets 0.
  */
@@ -13,9 +13,11 @@ export function solveDifferences(count: number, edges: readonly DifferenceEdge[]
     for (const { a, b } of edges) parent[root(a)] = root(b);
     const values = new Array<number>(count).fill(0);
     const degrees = new Array<number>(count).fill(0);
+    const group = new Array<number>(count).fill(0);
     const members = new Map<number, number[]>();
     for (let i = 0; i < count; i++) members.set(root(i), [...(members.get(root(i)) ?? []), i]);
-    for (const nodes of members.values()) {
+    for (const [id, nodes] of [...members.values()].entries()) {
+        for (const n of nodes) group[n] = id;
         const at = new Map(nodes.map((n, i) => [n, i - 1])); // the first node is pinned: index −1
         const size = nodes.length - 1;
         const lhs = Array.from({ length: size }, () => new Array<number>(size).fill(0));
@@ -37,5 +39,5 @@ export function solveDifferences(count: number, edges: readonly DifferenceEdge[]
         });
         if (weight > 0) for (const n of nodes) values[n] -= sum / weight;
     }
-    return { values, degrees, components: members.size };
+    return { values, degrees, group, components: members.size };
 }
