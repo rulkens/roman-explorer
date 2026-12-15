@@ -76,7 +76,7 @@ The owner chose **A and B, as two options of one dialog**. They share everything
 5. **Output values.** The output pass's own encoding (sRGB, after finish and white cores) at opacity 1 with clip
    inspect off, onto an `rgba32float` target, read back and quantised to 16 bits on the CPU
    (`round(clamp(v, 0, 1) × 65535)`). `rgba16float` would leave about 11 bits near white. Quantising is encoding,
-   not compositing, so it stays on the CPU. Both formats embed one sRGB ICC profile, `SRGB_ICC` (`E/utils/mosaic/export/encoding/icc/`): TIFF tag 34675, PSB image resource 1039 (owner ruling).
+   not compositing, so it stays on the CPU. Every file embeds an ICC profile with the sRGB curve (`E/utils/mosaic/export/encoding/icc/`): `SRGB_ICC` in the RGB files (composite TIFF tag 34675, PSB image resource 1039), `SGREY_ICC` in the grey filter TIFFs, since Photoshop drops an RGB profile from a grey file (owner rulings).
 6. **Tiling.** A tile is a pixel window of one frame. The renderer draws the tile grown by a margin that covers every
    spatial pass's reach, then the tile is cropped out of it. Bands are one tile row high (`EXPORT_TILE_PX` = 2048).
    For each band and each stage, the tiles across the band fill one reused band buffer, which goes to the encoder
@@ -330,7 +330,7 @@ Entries: ImageWidth 256 LONG, ImageLength 257 LONG, BitsPerSample 258 SHORT (1 o
 PhotometricInterpretation 262 = 1 (grey, BlackIsZero) or 2 (RGB), StripOffsets 273 LONG ×n, SamplesPerPixel 277 = 1
 or 3, RowsPerStrip 278 LONG, StripByteCounts 279 LONG ×n, XResolution 282 and YResolution 283 RATIONAL 72/1,
 PlanarConfiguration 284 = 1, ResolutionUnit 296 = 2, ICCProfile 34675 UNDEFINED (count = the profile's length,
-value = its offset). A band's bytes are its block's `data` as is (the host is
+value = its offset; `ICC_BY_CHANNELS[channels]`: `SGREY_ICC` for 1, `SRGB_ICC` for 3). A band's bytes are its block's `data` as is (the host is
 little-endian), written at `dataStart + y · width · channels · 2`.
 
 The script (`<baseName>.jsx`, a fixed placement) opens the composite TIFF, adds each filter TIFF as a layer bottom to
@@ -363,10 +363,12 @@ and to the merged planes.
 The fill layer's rect, its channel set and the `SoCo` descriptor bytes are verified against the published Adobe PSD
 specification and against a tiny 16-bit PSB saved by Photoshop, which the owner supplies (fixture).
 
-**The profile.** One sRGB ICC blob in the repo, `E/utils/mosaic/export/encoding/icc/sRGB-v4.icc`, with
+**The profiles.** Two ICC blobs in the repo. The RGB one is `E/utils/mosaic/export/encoding/icc/sRGB-v4.icc`, with
 `sRGB-v4.icc.LICENSE.md` beside it naming its source and licence. The candidate is `sRGB-v4.icc` from
 saucecontrol's Compact-ICC-Profiles (CC0, under 1 KB); the ICC's own sRGB v4 profile is the fallback, under its
-redistribution terms. `icc.constants.ts` turns it into `SRGB_ICC: Uint8Array`, the one constant both encoders read.
+redistribution terms. The grey one is `sGrey-v4.icc` from the same repo (CC0), with its own `.LICENSE.md`: a grey profile on the
+sRGB curve, so a filter TIFF opens colour-managed and matches the composite. `icc.constants.ts` exports `SRGB_ICC`
+and `SGREY_ICC`; the PSB is all RGB and reads `SRGB_ICC`.
 
 **Sizes.** A 15k² export (about 3 × 3 skycells at L0) with 8 filters is about 13.5 GB as PSB (each filter three planes, the composite six) and
 about 5 GB as tiffSet. Both show before export.
@@ -445,7 +447,7 @@ states), with `ExportForm/` and `ExportJob/` under it; `components/containers/ar
 Per testing.md: hand-computed values, round trips and independent properties; no restated constants.
 
 - **Encoders:** the coverage property for each format (the profile's bytes included); the TIFF's tag 34675 and the
-  PSB's resource 1039 hold exactly `SRGB_ICC`'s bytes; a tiny TIFF parsed by an independent reader in the test
+  PSB's resource 1039 hold exactly the profile for their channels (`SGREY_ICC` grey, `SRGB_ICC` RGB, colour space `GRAY`/`RGB `); a tiny TIFF parsed by an independent reader in the test
   (on-disk format); the PSB's header, section lengths and records against a hand-computed table; a band's samples
   land big-endian in the right planes; after the owner's fixture lands, the `SoCo` and fill-layer bytes equal
   Photoshop's.

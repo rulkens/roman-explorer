@@ -54,7 +54,7 @@ packages/explorer/src/
   services/tileReader/createTileReader.ts                               (new, Task 7)
   utils/mosaic/export/encoding/tiff/{tiffLayout,tiffSetEncoder,photoshopScript}.ts, photoshopScript.jsx, tiff.constants.ts (new, Task 8)
   utils/mosaic/export/encoding/psb/{psbLayout,layerRecord,soCoDescriptor,bigEndianPlanes,psbEncoder}.ts, psb.constants.ts (new, Task 9)
-  utils/mosaic/export/encoding/icc/{sRGB-v4.icc,sRGB-v4.icc.LICENSE.md,icc.constants.ts} (new, Task 8)
+  utils/mosaic/export/encoding/icc/{sRGB-v4.icc,sGrey-v4.icc,*.LICENSE.md,icc.constants.ts} (new, Task 8)
   utils/mosaic/export/encoding/{encoderFor,exportProblem}.ts, encoding.constants.ts (new, Task 10)
   services/exportFiles/createExportFiles.ts                             (new, Task 11)
   store/export/{actions,exportSlice,export.constants,selectors,exportSaga,exportSaga.constants}.ts (new, Task 12)
@@ -343,7 +343,7 @@ export function tiffSetEncoder(plan: ExportPlan, stack: StackLayer[]): Encoder;
 export function photoshopScript(plan: ExportPlan, stack: StackLayer[]): string;
 ```
 
-**The profile:** download `sRGB-v4.icc` from saucecontrol's Compact-ICC-Profiles (CC0), commit it unchanged, and write `sRGB-v4.icc.LICENSE.md` with its source URL, commit or release, licence text and the date fetched. If the licence is not CC0 or public domain as found, use the ICC's sRGB v4 profile under its redistribution terms and record those. `icc.constants.ts` exports `SRGB_ICC: Uint8Array` (the file's bytes: a Vite `?inline` import decoded once, or a pure base64 decoder if `utilsPurity` objects to a global). It is in its own folder because `encoding.constants.ts` (Task 10) imports the encoders, and the encoders import the profile.
+**The profile:** (owner ruling after the Task 8 review: the grey TIFFs embed `sGrey-v4.icc` from the same repo, CC0, as `SGREY_ICC`; the composite and the PSB embed `SRGB_ICC`.) Download `sRGB-v4.icc` from saucecontrol's Compact-ICC-Profiles (CC0), commit it unchanged, and write `sRGB-v4.icc.LICENSE.md` with its source URL, commit or release, licence text and the date fetched. If the licence is not CC0 or public domain as found, use the ICC's sRGB v4 profile under its redistribution terms and record those. `icc.constants.ts` exports `SRGB_ICC: Uint8Array` (the file's bytes: a Vite `?inline` import decoded once, or a pure base64 decoder if `utilsPurity` objects to a global). It is in its own folder because `encoding.constants.ts` (Task 10) imports the encoders, and the encoders import the profile.
 
 **Layout:** the spec's TIFF table (little-endian, 14 IFD entries in tag order, one strip per band; ICCProfile 34675 UNDEFINED holds `SRGB_ICC`, out of line at an even offset). Files:
 `<baseName>_<filter>.tif` per filter stage, `<baseName>_composite.tif`, `<baseName>.jsx` (one fixed placement of
