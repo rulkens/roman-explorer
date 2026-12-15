@@ -83,9 +83,9 @@ describe('processingRecipe slice', () => {
     });
 
     it('a patch walked back to its source value is not modified', () => {
-        const there = reducer(undefined, stepPatched({ kind: 'display', patch: { gain: 2 } }));
+        const there = reducer(undefined, stepPatched({ kind: 'stretch', patch: { exposure: 1 } }));
         expect(modified(there)).toBe(true);
-        const back = reducer(there, stepPatched({ kind: 'display', patch: { gain: 1 } }));
+        const back = reducer(there, stepPatched({ kind: 'stretch', patch: { exposure: 0 } }));
         expect(modified(back)).toBe(false);
     });
 

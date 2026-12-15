@@ -29,7 +29,7 @@ export function packDisplay(
     inspect: ClipInspect,
     draws: OverlayDraw[],
 ): PackedDisplay {
-    const { curve, black, white, softness, soften, noiseSigmas } = display.stretch;
+    const { curve, exposure, black, white, softness, soften, noiseSigmas } = display.stretch;
     const row = new Float32Array(DISPLAY_BYTES / 4);
     const words = new Uint32Array(row.buffer);
     words.set([
@@ -37,7 +37,7 @@ export function packDisplay(
         COMBINE_CODES[display.combine],
         COLORMAP_CODES[display.colormap ?? 'none'],
     ]);
-    row.set([black, Math.max(white, black + MIN_STRETCH_SPAN), softness, display.gain, opacity], 3);
+    row.set([black, Math.max(white, black + MIN_STRETCH_SPAN), softness, exposure, opacity], 3);
     words[8] = SOFTEN_CODES[soften];
     row[9] = noiseSigmas;
     words[10] = display.fade === null ? 0 : 1;

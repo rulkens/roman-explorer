@@ -4,7 +4,7 @@ import { monotoneTangents } from '../../../../../packages/explorer/src/utils/dis
 import type { FinishCase } from '../../../@types/FinishCase';
 import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 
-/** finishCheck: the resolve and output pass over a cleared composite texel (add, linear, gain 1, opacity 1,
+/** finishCheck: the resolve and output pass over a cleared composite texel (add, linear, opacity 1,
  * luminance 0) into rgba32float, so the comparison is in resolved sRGB. With every finishing step absent it must equal
  * the output with no finishing step: the colour scaled by 1 / max(1, peak), clamped, sRGB-encoded. Grey cases: OKLab
  * L of linear grey g is g^(1/3). */
@@ -37,13 +37,6 @@ export const FINISH_CASES: FinishCase[] = [
         display: FINISH_DISPLAY,
         expected: FINISH_IDENTITY_SRGB[k],
     })),
-    // Gain runs before the clip: (2, 1, 0.5) · 0.5 = (1, 0.5, 0.25), not a clipped core dimmed.
-    {
-        name: 'finish-identity-gain-0.5',
-        rgb: [2, 1, 0.5],
-        display: { ...FINISH_DISPLAY, gain: 0.5 },
-        expected: [1, 0.7354, 0.5371],
-    },
     // OKLab L 0.6433, chroma 0: grey 0.6433^3 = 0.2662 linear, sRGB 0.5528.
     {
         name: 'finish-saturation-0',

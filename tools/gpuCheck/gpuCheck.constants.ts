@@ -97,13 +97,20 @@ export const CHECK_DISPLAY: MosaicDisplay = {
         },
     ],
     groupWeights: [[1, 1, 1]],
-    stretch: { curve: 'linear', black: 0, white: 1, softness: 1, soften: 'fixed', noiseSigmas: 3 },
+    stretch: {
+        curve: 'linear',
+        exposure: 0,
+        black: 0,
+        white: 1,
+        softness: 1,
+        soften: 'fixed',
+        noiseSigmas: 3,
+    },
     combine: 'lupton',
     colormap: null,
     offsets: {},
     planes: {},
     fade: null,
-    gain: 1,
     luminance: 0,
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
@@ -134,24 +141,38 @@ export const SOFTEN_VALUE = 1.9;
 export const SOFTEN_DISPLAY: MosaicDisplay = {
     ...NOISE_DISPLAY,
     layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.1, 0.4], gain: 2 }],
-    stretch: { curve: 'asinh', black: 0, white: 4, softness: 1, soften: 'noise', noiseSigmas: 2 },
+    stretch: {
+        curve: 'asinh',
+        exposure: 0,
+        black: 0,
+        white: 4,
+        softness: 1,
+        soften: 'noise',
+        noiseSigmas: 2,
+    },
+};
+/** The same doubling from one stop of exposure on a filter at gain 1: the knee stays at the filter's noise too. */
+export const SOFTEN_EXPOSURE_DISPLAY: MosaicDisplay = {
+    ...SOFTEN_DISPLAY,
+    layers: [{ ...SOFTEN_DISPLAY.layers[0], gain: 1 }],
+    stretch: { ...SOFTEN_DISPLAY.stretch, exposure: 1 },
 };
 export const SOFTEN_EXPECTED = Math.asinh(10) / Math.asinh(20);
 export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
 /** The group target and the composite pair are 16-bit floats: 11 significant bits. */
 export const HALF_FLOAT_TOLERANCE = 1e-3;
 
-/** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by
+/** add: the resolve divides by alpha, no stretch of its own; Lupton divides the softness target by
  * alpha too. A case's softness texel is the weighted sum, as the composite pass writes it. */
 export const RESOLVE_CASES: ResolveCase[] = [
-    // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the output pass must scale it to (1, 0.5, 0.25),
-    // keeping the hue. sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel
-    // gives (255, 255, 225) instead.
+    // Linear (3, 1.5, 0.75) is past white, so the output pass must scale it to (1, 0.5, 0.25), keeping the hue.
+    // sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel gives (255, 255, 225)
+    // instead.
     {
         name: 'highlight-hue',
-        summed: { r: 1.5, g: 0.75, b: 0.375, a: 1 },
+        summed: { r: 3, g: 1.5, b: 0.75, a: 1 },
         softness: 0,
-        display: { ...CHECK_DISPLAY, combine: 'add', gain: 2 },
+        display: { ...CHECK_DISPLAY, combine: 'add' },
         bytes: [255, 188, 137, 255],
     },
     // Mean -0.05 lies below 0 but 0.05 above black -0.1: linear 0 to 1 over black..white stretches it to 0.05, and

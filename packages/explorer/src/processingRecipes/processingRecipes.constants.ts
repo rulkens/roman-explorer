@@ -6,7 +6,6 @@ import { BALANCE_STEP } from './steps/colour/balanceStep.constants';
 import { CHROMA_STEP } from './steps/colour/chromaStep.constants';
 import { COLOUR_STEP } from './steps/colour/colourStep.constants';
 import { COMBINE_STEP } from './steps/colour/combineStep.constants';
-import { DISPLAY_STEP } from './steps/finish/displayStep.constants';
 import { FADE_STEP } from './steps/input/fadeStep.constants';
 import { GRADIENT_STEP } from './steps/input/gradientStep.constants';
 import { LOCAL_CONTRAST_STEP } from './steps/finish/localContrastStep.constants';
@@ -33,7 +32,6 @@ export const STEP_REGISTRY: { [K in StepKind]: StepDef<K> } = {
     localContrast: LOCAL_CONTRAST_STEP,
     tone: TONE_STEP,
     saturation: SATURATION_STEP,
-    display: DISPLAY_STEP,
 };
 
 /** Kinds in step order, the order a processing recipe's steps always come out in. */

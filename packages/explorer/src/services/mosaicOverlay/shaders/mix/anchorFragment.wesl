@@ -1,6 +1,7 @@
 // The anchor pass (2×1, only with balance): the sky anchor at x = 0 and the white at x = 1, through the functions the
-// main view's passes call, so both anchors land where a pixel of those values would. Gain 1, no background, no fade:
-// anchors must be the same for every tile and level. Writes display-linear rgb (resolveColour) for the resolve.
+// main view's passes call, so both anchors land where a pixel of those values would. No filter gain, background or
+// fade: anchors must be the same for every tile and level. Exposure scales them as it scales every filter, or the
+// balanced sky takes a cast off 0 stops. Writes display-linear rgb (resolveColour) for the resolve.
 import package::lib::display::Display;
 import package::lib::pixel::{groupContribution, memberSample, normalisedSample, resolveColour};
 import package::mix::io::{Anchor, FullscreenOut};
@@ -11,7 +12,8 @@ import package::mix::io::{Anchor, FullscreenOut};
 // What accumulate writes for one sample: n, 1, its softness. The white anchor is the high percentile, low + spread.
 fn anchorSample(anchor: Anchor, white: bool) -> vec3f {
     let value = select(anchor.sky, anchor.low + anchor.spread, white);
-    return memberSample(normalisedSample(value, anchor.low, anchor.spread, 1.0), anchor.stretchSigma, display);
+    let normalised = normalisedSample(value, anchor.low, anchor.spread, exp2(display.exposure));
+    return memberSample(normalised, anchor.stretchSigma, display);
 }
 
 @fragment fn fs(in: FullscreenOut) -> @location(0) vec4f {

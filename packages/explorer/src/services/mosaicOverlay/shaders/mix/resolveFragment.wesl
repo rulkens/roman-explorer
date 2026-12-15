@@ -1,5 +1,5 @@
-// Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, balance, chroma fade and
-// gain, written display-linear into the display target with alpha the coverage, the share of the mix's colour weight
+// Fullscreen pass over the composite pair: weighted mean, Screen, Lupton or colormap, luminance, balance and chroma
+// fade, written display-linear into the display target with alpha the coverage, the share of the mix's colour weight
 // with data (balanced weights sum to 1 over the groups; 0 = no data); the output pass finishes.
 import package::lib::constants::LUMA;
 import package::lib::display::Display;
@@ -51,8 +51,5 @@ fn balanceColour(colour: vec3f, sky: vec3f, white: vec3f) -> vec3f {
     // its undefined equal edges at chromaFade 0.
     let weakest = textureLoad(weakestSnr, texel, 0).r;
     let chromaKeep = select(1.0, smoothstep(0.0, display.chromaFade, weakest), display.chromaFade > 0.0);
-    colour = mix(vec3f(dot(colour, LUMA)), colour, chromaKeep);
-    // Gain is exposure, so it runs here, before the output pass's hue-preserving clip: a gain below 1 brings a
-    // clipped core back.
-    return vec4f(colour * display.gain, colourSum.a);
+    return vec4f(mix(vec3f(dot(colour, LUMA)), colour, chromaKeep), colourSum.a);
 }

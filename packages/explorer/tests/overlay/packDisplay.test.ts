@@ -33,6 +33,7 @@ const display: MosaicDisplay = {
     ],
     stretch: {
         curve: 'log',
+        exposure: 1.5,
         black: 0.1,
         white: 0.9,
         softness: 0.05,
@@ -44,7 +45,6 @@ const display: MosaicDisplay = {
     offsets: { r_f158: 0.02 },
     planes: {},
     fade: null,
-    gain: 1.5,
     luminance: 0,
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },

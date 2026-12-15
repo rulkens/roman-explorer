@@ -85,8 +85,7 @@ fn lumLanded(lum: vec4f, display: Display) -> bool {
 }
 
 // A texel's display-linear colour where colour landed (sum.a > 0): weighted mean, Screen, Lupton or colormap, then
-// luminance. `softSum` and `lum` are the softness and luminance targets' texels. No gain, no
-// balance: the caller applies them.
+// luminance. `softSum` and `lum` are the softness and luminance targets' texels. No balance: the caller applies it.
 fn resolveColour(sum: vec4f, softSum: f32, lum: vec4f, display: Display) -> vec3f {
     var colour = sum.rgb / sum.a;
     if (display.combine == COMBINE_SCREEN) {

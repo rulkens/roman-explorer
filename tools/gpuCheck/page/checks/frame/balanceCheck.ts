@@ -17,6 +17,8 @@ import {
     BALANCE_SKY_RGB,
     BALANCE_WHITE_LUMA,
     BLACK_DISPLAY,
+    EXPOSURE_DISPLAY,
+    EXPOSURE_SKY_LUMA,
     KINK_STEP,
     KINK_TOLERANCE,
     MIXED_ANCHORS,
@@ -52,6 +54,7 @@ export async function balanceCheck(): Promise<GpuCheckResult[]> {
         [0, 2].map((k) => skies[k]),
     );
     const absent = await resolved({ ...BALANCE_DISPLAY, balance: null }, skies);
+    const exposed = await resolved(EXPOSURE_DISPLAY, skies);
     const mixed = await resolved(
         MIXED_DISPLAY,
         MIXED_ANCHORS.map((a) => a.p50),
@@ -83,6 +86,12 @@ export async function balanceCheck(): Promise<GpuCheckResult[]> {
             'balance-white-neutral',
             white,
             offNeutral(white, BALANCE_WHITE_LUMA),
+            HALF_FLOAT_TOLERANCE,
+        ],
+        [
+            'balance-sky-neutral-exposure',
+            exposed,
+            offNeutral(exposed, EXPOSURE_SKY_LUMA),
             HALF_FLOAT_TOLERANCE,
         ],
         [

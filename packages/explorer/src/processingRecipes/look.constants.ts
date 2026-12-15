@@ -25,8 +25,11 @@ const NEBULA_COMPRESS = 0.5;
 export const LOOK_MACROS: Record<Exclude<keyof LookStep, 'kind'>, LookMacro> = {
     brightness: {
         label: 'Brightness',
-        hint: `Gain ±${BRIGHTNESS_STOPS} stops`,
-        apply: (v, d) => ({ ...d, gain: d.gain * 2 ** (BRIGHTNESS_STOPS * v) }),
+        hint: `Exposure ±${BRIGHTNESS_STOPS} stops`,
+        apply: (v, { stretch, ...d }) => ({
+            ...d,
+            stretch: { ...stretch, exposure: stretch.exposure + BRIGHTNESS_STOPS * v },
+        }),
     },
     contrast: {
         label: 'Contrast',

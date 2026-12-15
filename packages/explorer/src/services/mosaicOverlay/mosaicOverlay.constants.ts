@@ -89,7 +89,7 @@ export const WEAKEST_SNR_TARGET: GPUColorTargetState = {
         alpha: { operation: 'min', srcFactor: 'one', dstFactor: 'one' },
     },
 };
-/** The resolve's target, unblended: display-linear rgb (combine, luminance, balance, chroma fade, gain) and alpha the
+/** The resolve's target, unblended: display-linear rgb (combine, luminance, balance, chroma fade) and alpha the
  * coverage fraction, 0 to 1: the share of the mix's colour weight that has data (0 = none, Aladin shows through). The
  * chroma fade greys rgb only; alpha is never faded. The output pass finishes it. Half floats, like the composite pair
  * upstream: nothing is lost here that the frame keeps. */

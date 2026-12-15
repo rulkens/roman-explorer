@@ -131,7 +131,7 @@ describe('processing recipe persistence', () => {
         expect(fetchSpy).toHaveBeenCalledTimes(1);
 
         store.dispatch(processingRecipeChosen('mine-1'));
-        store.dispatch(stepPatched({ kind: 'display', patch: { gain: 2 } }));
+        store.dispatch(stepPatched({ kind: 'stretch', patch: { exposure: 1 } }));
         store.dispatch(processingRecipeSaved());
         await vi.waitFor(() => expect(processingRecipe().disk).toBe('saved'));
         expect(fetchSpy).toHaveBeenLastCalledWith('/processing-recipes/mine-1', expect.anything());

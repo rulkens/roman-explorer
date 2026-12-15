@@ -30,6 +30,7 @@
         {
             "kind": "stretch",
             "curve": "asinh",
+            "exposure": 0,
             "black": 0,
             "white": 20,
             "softness": 0.15,
@@ -48,10 +49,6 @@
             "kind": "chroma",
             "radius": 1.5,
             "fade": 0
-        },
-        {
-            "kind": "display",
-            "gain": 1
         }
     ]
 }
