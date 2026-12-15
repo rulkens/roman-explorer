@@ -1,4 +1,3 @@
-import type { GpuContext } from '../../../@types/overlay/GpuContext';
 import type { OverlayHost } from '../../../@types/overlay/OverlayHost';
 import { fullWindow } from '../../../utils/display/frame/fullWindow';
 import type { createOverlayRenderer } from '../../mosaicOverlay/createOverlayRenderer';
@@ -11,7 +10,8 @@ import type { OverlayState } from '../@types/OverlayState';
  * recounts the drawn frame at its own cadence. Returns `stop`.
  */
 export function startFrameLoop(
-    { context, canvas }: GpuContext,
+    context: GPUCanvasContext,
+    canvas: HTMLCanvasElement,
     host: OverlayHost,
     state: OverlayState,
     renderer: ReturnType<typeof createOverlayRenderer>,

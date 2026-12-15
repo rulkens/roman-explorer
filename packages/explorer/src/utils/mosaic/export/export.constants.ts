@@ -22,9 +22,6 @@ export const STAGE_NAME: StageRow<string> = {
     composite: () => 'composite',
 };
 
-/** The stage a PSB's merged layer and a composite TIFF stand for. */
-export const COMPOSITE_STAGE: RenderStage = { kind: 'composite' };
-
 /** Points per edge when a drawn area's outline is densified along its great circles: a 2° box at dec 80 bows ~11 px
  * past its corners at L0, and 16 chords leave a few hundredths of a px of that. */
 export const EXPORT_EDGE_SAMPLES = 16;

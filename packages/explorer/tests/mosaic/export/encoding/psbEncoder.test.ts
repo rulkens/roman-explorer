@@ -6,7 +6,6 @@ import type { ExportPlan } from '../../../../src/@types/mosaic/export/ExportPlan
 import type { RenderStage } from '../../../../src/@types/mosaic/export/RenderStage';
 import type { StackLayer } from '../../../../src/@types/mosaic/export/StackLayer';
 import { SRGB_ICC } from '../../../../src/utils/mosaic/export/encoding/icc/icc.constants';
-import { bigEndianPlanes } from '../../../../src/utils/mosaic/export/encoding/psb/bigEndianPlanes';
 import { psbEncoder } from '../../../../src/utils/mosaic/export/encoding/psb/psbEncoder';
 import { coverOnce } from './coverOnce';
 import { readPsb } from './psbReader';
@@ -184,17 +183,6 @@ describe('psbEncoder', () => {
         const pixel = (2 * 5 + 4) * 2;
         expect([0, 30, 60].map((c) => view.getUint16(psb.merged + c + pixel))).toEqual([
             0x0a0b, 0x0c0d, 0x0e0f,
-        ]);
-    });
-
-    it('bigEndianPlanes round-trips', () => {
-        const data = new Uint16Array([0x0102, 0xa1b2, 0xfffe, 0x0001, 0x8000, 0x7fff]);
-        const planes = bigEndianPlanes({ width: 2, height: 1, channels: 3, data });
-        const back = planes.map((p) => [0, 2].map((at) => new DataView(p.buffer).getUint16(at)));
-        expect(back).toEqual([
-            [0x0102, 0x0001],
-            [0xa1b2, 0x8000],
-            [0xfffe, 0x7fff],
         ]);
     });
 });

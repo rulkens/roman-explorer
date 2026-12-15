@@ -5,7 +5,7 @@ import type { PsbLayer } from '../../../../../@types/mosaic/export/encoding/PsbL
 import type { PsbLayout } from '../../../../../@types/mosaic/export/encoding/PsbLayout';
 import type { ExportPlan } from '../../../../../@types/mosaic/export/ExportPlan';
 import type { StackLayer } from '../../../../../@types/mosaic/export/StackLayer';
-import { COMPOSITE_STAGE, SAMPLE_BYTES, STAGE_CHANNELS, STAGE_NAME } from '../../export.constants';
+import { SAMPLE_BYTES, STAGE_CHANNELS, STAGE_NAME } from '../../export.constants';
 import { byStage } from '../byStage';
 import { SRGB_ICC } from '../icc/icc.constants';
 import { bigEndianWriter } from './bigEndianWriter';
@@ -71,7 +71,7 @@ export function psbLayout({ frame }: ExportPlan, stack: StackLayer[]): PsbLayout
             pixels(filter, PSB_BLEND.grey, PSB_SHOWN),
             fill(filter, rgb),
         ]),
-        pixels(byStage(STAGE_NAME, COMPOSITE_STAGE), PSB_BLEND.composite, PSB_HIDDEN),
+        pixels(byStage(STAGE_NAME, { kind: 'composite' }), PSB_BLEND.composite, PSB_HIDDEN),
     ];
     const records = layers.map(layerRecord);
     const channelData = layers.reduce(

@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
-import cx from 'classnames';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
@@ -74,7 +73,7 @@ function ExportSection(props: ExportSectionProps): ReactNode {
                 aria-controls={bodyId}
                 onClick={() => setOpenTo(!open)}
             >
-                <span className={cx(styles.chevron, open && styles.chevronOpen)} aria-hidden="true">
+                <span className={styles.chevron} aria-hidden="true">
                     ▸
                 </span>
                 <span className={styles.title}>{EXPORT_TITLE}</span>

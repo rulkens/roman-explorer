@@ -36,7 +36,7 @@ export async function createMosaicOverlay(host: OverlayHost): Promise<MosaicOver
         dirty: true,
     };
     const renderer = createOverlayRenderer(device, format);
-    const stop = startFrameLoop({ context, canvas }, host, state, renderer);
+    const stop = startFrameLoop(context, canvas, host, state, renderer);
     const changed = () => {
         state.dirty = true;
     };

@@ -11,7 +11,6 @@ function resized(bytes: Uint8Array, size: number): Uint8Array {
 }
 
 export class FakeFile {
-    readonly kind = 'file';
     openWritables = 0;
     constructor(
         readonly name: string,
@@ -23,12 +22,8 @@ export class FakeFile {
         return this.openWritables > 0;
     }
 
-    async getFile() {
-        return { size: this.bytes.length };
-    }
-
-    async createWritable({ keepExistingData = false } = {}) {
-        let swap: Uint8Array = keepExistingData ? this.bytes.slice() : new Uint8Array(0);
+    async createWritable() {
+        let swap: Uint8Array = new Uint8Array(0);
         this.openWritables++;
         return {
             truncate: async (size: number) => {
@@ -57,7 +52,6 @@ export class FakeFile {
 }
 
 export class FakeDirectory {
-    readonly kind = 'directory';
     readonly entries = new Map<string, FakeDirectory | FakeFile>();
 
     busy(): boolean {

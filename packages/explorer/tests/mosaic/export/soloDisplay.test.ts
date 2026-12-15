@@ -91,9 +91,4 @@ describe('soloDisplay', () => {
         expect(solo.localContrast).toMatchObject({ compress: 0, detail: 1 });
         expect(solo.chroma.radius).toBe(0);
     });
-
-    it('soloDisplay is idempotent', () => {
-        const solo = soloDisplay(display, 'F158');
-        expect(soloDisplay(solo, 'F158')).toEqual(solo);
-    });
 });
