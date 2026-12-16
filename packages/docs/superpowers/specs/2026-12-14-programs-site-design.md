@@ -198,6 +198,6 @@ every field the builds read; the site is a workspace like the others, swept by t
 ## Deferred
 
 - A filtered MAST search link per program (no verified URL format).
-- PI and category values: run `npm run crawl -w @roman-explorer/data` (fresh inventory), then `npm run build-programs`.
+- PI and category values: run `npm run update-cells -- --full` (fresh inventory), then `npm run build-programs`.
 - The production deploy and `ROMAN_SITE_ORIGIN`.
 - A `#program=` highlight in the explorer; skymap's dev feedback and review plugins; a landing page at `/`.

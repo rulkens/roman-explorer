@@ -71,7 +71,7 @@ npm install
 npm run dev         # vite dev server (leave running)
 npm run build       # tsc + vite build, all workspaces
 npm run typecheck   # tsc, all workspaces
-npm run crawl -w @roman-explorer/data   # MAST inventory crawl → packages/data/mast/
+npm run update-cells   # fetch MAST's new Roman records into packages/data/mast/ (-- --full refetches all)
 ```
 
 ## Compact Instructions

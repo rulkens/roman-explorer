@@ -9,5 +9,5 @@ Browser tooling for exploring public NASA Roman Space Telescope data.
 ```
 npm install
 npm run dev
-npm run crawl -w @roman-explorer/data
+npm run update-cells
 ```
