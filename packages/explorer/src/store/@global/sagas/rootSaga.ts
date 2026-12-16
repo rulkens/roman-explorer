@@ -10,6 +10,7 @@ import { mosaicSaga } from '../../mosaic/mosaicSaga';
 import { processingRecipePersistenceSaga } from '../../processingRecipe/processingRecipePersistenceSaga';
 import { searchSaga } from '../../search/searchSaga';
 import { debugHashSaga } from '../../debug/debugHashSaga';
+import { snapshotSaga } from '../../debug/snapshotSaga';
 import { hashChangeSaga } from '../../sky/hashChangeSaga';
 import { writeViewHashSaga } from '../../sky/writeViewHashSaga';
 import { skyEventsSaga } from './skyEventsSaga';
@@ -30,4 +31,5 @@ export function* rootSaga() {
     yield fork(guardedSaga, layersSaga);
     yield fork(guardedSaga, debugHashSaga);
     yield fork(guardedSaga, exportSaga);
+    yield fork(guardedSaga, snapshotSaga);
 }

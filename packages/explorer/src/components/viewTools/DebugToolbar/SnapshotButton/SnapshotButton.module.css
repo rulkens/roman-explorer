@@ -1,0 +1,23 @@
+.root {
+    display: contents;
+}
+
+.icon {
+    display: grid;
+}
+
+/* IconButton paints its own muted colour, which this wrapper overrides for the glyph inside. */
+.failedIcon {
+    composes: icon;
+    color: var(--color-status-bad);
+}
+
+/* In the accessibility tree, off the screen. */
+.liveRegion {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

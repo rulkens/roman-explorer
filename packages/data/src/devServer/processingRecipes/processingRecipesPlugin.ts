@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import type { Connect, Logger, Plugin } from 'vite';
 import type { ProcessingRecipesPluginOptions } from '../../@types/devServer/ProcessingRecipesPluginOptions';
 import { checkProcessingRecipeBody } from '../../utils/processingRecipes/checkProcessingRecipeBody';
+import { readBody } from '../http/readBody';
+import { reply } from '../http/reply';
 import { createProcessingRecipeFileStore } from './processingRecipeFileStore';
 import {
     MAX_BODY_BYTES,
@@ -10,21 +12,6 @@ import {
     PROCESSING_RECIPES_ROOT_URL,
     PROCESSING_RECIPES_ROUTE_PREFIX,
 } from './processingRecipes.constants';
-
-const reply = (res: ServerResponse, status: number, type = 'text/plain', body = '') =>
-    void res.writeHead(status, { 'Content-Type': type }).end(body);
-
-/** The body as text, or null once it passes the cap (returning ends the loop, which destroys the request stream). */
-async function readBody(req: IncomingMessage): Promise<string | null> {
-    const chunks: Buffer[] = [];
-    let size = 0;
-    for await (const chunk of req as AsyncIterable<Buffer>) {
-        size += chunk.length;
-        if (size > MAX_BODY_BYTES) return null;
-        chunks.push(chunk);
-    }
-    return Buffer.concat(chunks).toString('utf8');
-}
 
 function processingRecipesMiddleware(root: string, logger: Logger): Connect.NextHandleFunction {
     const store = createProcessingRecipeFileStore(root);
@@ -46,7 +33,7 @@ function processingRecipesMiddleware(root: string, logger: Logger): Connect.Next
             await store.remove(id);
             return reply(res, 204);
         }
-        const text = await readBody(req);
+        const text = await readBody(req, MAX_BODY_BYTES);
         if (text === null) return reply(res, 413, 'text/plain', 'body too large');
         const problem = checkProcessingRecipeBody(id, text);
         if (problem) return reply(res, 400, 'text/plain', problem);

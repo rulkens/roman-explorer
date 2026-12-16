@@ -10,21 +10,23 @@ import {
 import styles from './PanelHeader.module.css';
 
 /**
- * Props of a panel's title row: its heading, which names the panel, and an optional Close.
- * Without `onClose` the row is the heading alone.
+ * Props of a panel's title row: its heading, which names the panel, then optional panel-level `actions`
+ * (icon buttons) and an optional Close, which always comes last. Without either the row is the heading alone.
  */
 export type PanelHeaderProps = {
     readonly title: string;
+    readonly actions?: ReactNode;
     readonly onClose?: () => void;
 };
 
-function PanelHeader({ title, onClose }: PanelHeaderProps): ReactNode {
+function PanelHeader({ title, actions, onClose }: PanelHeaderProps): ReactNode {
     const headingId = useContext(PanelHeadingIdContext);
     return (
         <header className={styles.root}>
             <h2 id={headingId} className={styles.heading}>
                 {title}
             </h2>
+            {actions}
             {onClose && (
                 <IconButton label={CLOSE_LABEL} onClick={onClose}>
                     <CloseIcon size={CLOSE_ICON_SIZE} />
