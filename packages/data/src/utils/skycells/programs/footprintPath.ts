@@ -1,9 +1,9 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { Footprint } from '../../@types/programs/Footprint';
-import type { Skycell } from '../../@types/skycells/Skycell';
-import { makeTangentProjector } from '../geometry/makeTangentProjector';
-import { toUnitVector } from '../geometry/toUnitVector';
+import type { Footprint } from '../../../@types/programs/Footprint';
+import type { Skycell } from '../../../@types/skycells/Skycell';
+import { makeTangentProjector } from '../../geometry/makeTangentProjector';
+import { toUnitVector } from '../../geometry/toUnitVector';
 import { FOOTPRINT_MAX_CELLS } from './programs.constants';
 
 /**

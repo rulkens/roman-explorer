@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { footprintPath } from '../../src/utils/programs/footprintPath';
-import { toUnitVector } from '../../src/utils/geometry/toUnitVector';
+import { footprintPath } from '../../../src/utils/skycells/programs/footprintPath';
+import { toUnitVector } from '../../../src/utils/geometry/toUnitVector';
 import { squareSkycell } from './helpers/squareSkycell';
 
 const runs = (path: string) => path.match(/M[^z]*z/g) ?? [];

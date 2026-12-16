@@ -1,7 +1,7 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { Skycell } from '../../@types/skycells/Skycell';
-import { dot } from '../geometry/dot';
-import { sphericalCap } from '../geometry/sphericalCap';
+import type { Skycell } from '../../../@types/skycells/Skycell';
+import { dot } from '../../geometry/dot';
+import { sphericalCap } from '../../geometry/sphericalCap';
 import { THUMB_FILTER_ORDER } from './programs.constants';
 
 /** The coadd whose thumbnail stands for a field: the most preferred filter it has, on the skycell nearest `centre`. */

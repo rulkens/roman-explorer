@@ -1,7 +1,7 @@
-import type { Program } from '../../@types/programs/Program';
-import type { InventoryRow } from '../../@types/skycells/InventoryRow';
-import { L3_PRODUCT_LEVEL } from '../../skycells.constants';
-import { groupSkycells } from '../skycells/groupSkycells';
+import type { Program } from '../../../@types/programs/Program';
+import type { InventoryRow } from '../../../@types/skycells/InventoryRow';
+import { L3_PRODUCT_LEVEL } from '../../../skycells.constants';
+import { groupSkycells } from '../groupSkycells';
 import { buildField } from './buildField';
 import { groupFields } from './groupFields';
 import { programTitle } from './programTitle';

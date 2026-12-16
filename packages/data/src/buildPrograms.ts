@@ -7,9 +7,8 @@ import { createReadStream } from 'node:fs';
 import { mkdir, readdir, rm, writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import type { InventoryRow } from './@types/skycells/InventoryRow';
-import { INVENTORY } from './buildIndex.constants';
-import { PROGRAM_FILE_EXTENSION, PROGRAMS_DIR } from './buildPrograms.constants';
-import { buildProgram } from './utils/programs/buildProgram';
+import { INVENTORY, PROGRAM_FILE_EXTENSION, PROGRAMS_DIR } from './buildIndex.constants';
+import { buildProgram } from './utils/skycells/programs/buildProgram';
 
 const byProgram = new Map<number, InventoryRow[]>();
 for await (const line of createInterface({ input: createReadStream(INVENTORY) })) {

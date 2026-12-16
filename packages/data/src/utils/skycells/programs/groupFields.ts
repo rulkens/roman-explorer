@@ -1,7 +1,7 @@
-import type { Skycell } from '../../@types/skycells/Skycell';
-import { DEG } from '../../skycells.constants';
-import { dot } from '../geometry/dot';
-import { sphericalCap } from '../geometry/sphericalCap';
+import type { Skycell } from '../../../@types/skycells/Skycell';
+import { DEG } from '../../../skycells.constants';
+import { dot } from '../../geometry/dot';
+import { sphericalCap } from '../../geometry/sphericalCap';
 
 /**
  * Skycells joined into fields: two cells whose centres are within `linkDeg` share a field, and so on

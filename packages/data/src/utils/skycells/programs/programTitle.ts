@@ -1,4 +1,4 @@
-import type { ProgramTitle } from '../../@types/programs/ProgramTitle';
+import type { ProgramTitle } from '../../../@types/programs/ProgramTitle';
 import { CAR_PREFIX, EN_DASH, MOJIBAKE_DASH, TITLE_PLACEHOLDER } from './programs.constants';
 
 /** The program's real title (the first that is not the placeholder), repaired, single-spaced and split from its CAR number. */

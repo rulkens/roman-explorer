@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { pickThumb } from '../../src/utils/programs/pickThumb';
-import { toUnitVector } from '../../src/utils/geometry/toUnitVector';
+import { pickThumb } from '../../../src/utils/skycells/programs/pickThumb';
+import { toUnitVector } from '../../../src/utils/geometry/toUnitVector';
 import { squareSkycell } from './helpers/squareSkycell';
 
 const centre = toUnitVector(10, 0);

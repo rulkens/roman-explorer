@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { groupFields } from '../../src/utils/programs/groupFields';
+import { groupFields } from '../../../src/utils/skycells/programs/groupFields';
 import { squareSkycell } from './helpers/squareSkycell';
 
 const LINK = 0.115;

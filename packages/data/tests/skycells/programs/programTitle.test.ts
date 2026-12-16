@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { programTitle } from '../../src/utils/programs/programTitle';
+import { programTitle } from '../../../src/utils/skycells/programs/programTitle';
 
 test('programTitle strips the CAR prefix in each spelling', () => {
     expect(programTitle(['CAR-916.5: Orion Nebula/Trapezium Cluster'])).toEqual({

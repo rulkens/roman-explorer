@@ -62,9 +62,9 @@ Field tables: spec, "The record". `Footprint = { size: Vec2; path: string }` (`s
 
 ## Task 4: Pure helpers of the programs build
 
-**review: yes** (sky geometry). **Files:** `packages/data/src/utils/programs/{programTitle,groupFields,footprintPath,pickThumb,skycellAreaDeg2,buildField,buildProgram}.ts`,
-`packages/data/src/utils/programs/programs.constants.ts`, `packages/data/src/@types/programs/ProgramTitle.ts`,
-`packages/data/src/utils/geometry/toRaDec.ts`, tests in `packages/data/tests/programs/`.
+**review: yes** (sky geometry). **Files:** `packages/data/src/utils/skycells/programs/{programTitle,groupFields,footprintPath,pickThumb,skycellAreaDeg2,buildField,buildProgram}.ts`,
+`packages/data/src/utils/skycells/programs/programs.constants.ts`, `packages/data/src/@types/programs/ProgramTitle.ts`,
+`packages/data/src/utils/geometry/toRaDec.ts`, tests in `packages/data/tests/skycells/programs/`.
 
 Signatures:
 
@@ -103,7 +103,7 @@ Tests (hand-computed or real titles):
 
 ## Task 5: The build-programs script
 
-**Files:** `packages/data/src/buildPrograms.ts`, `packages/data/src/buildPrograms.constants.ts` (`PROGRAMS_DIR`, a URL to
+**Files:** `packages/data/src/buildPrograms.ts`, `packages/data/src/buildIndex.constants.ts` (`PROGRAMS_DIR`, a URL to
 `../../website/content/programs/`), `packages/data/package.json` (`"build-programs": "tsx src/buildPrograms.ts"`), root
 `package.json` (`build-programs`), `.prettierignore` (`packages/website/content/programs/*.json`).
 

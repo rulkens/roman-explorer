@@ -1,8 +1,8 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import { DEG } from '../../skycells.constants';
-import { makeTangentProjector } from '../geometry/makeTangentProjector';
-import { sphericalCap } from '../geometry/sphericalCap';
-import { toUnitVector } from '../geometry/toUnitVector';
+import { DEG } from '../../../skycells.constants';
+import { makeTangentProjector } from '../../geometry/makeTangentProjector';
+import { sphericalCap } from '../../geometry/sphericalCap';
+import { toUnitVector } from '../../geometry/toUnitVector';
 
 /**
  * Area of a small sky polygon ([ra, dec] degrees) in deg²: the shoelace of its corners projected

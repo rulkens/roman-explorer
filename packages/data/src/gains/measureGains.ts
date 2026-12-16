@@ -7,22 +7,22 @@
  * `npm run solve-gains`, which pools each key pair over its cells.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { INVENTORY, GAINS_DIR } from './buildIndex.constants';
-import { createHttpRangeReader } from './devServer/levels/httpRangeReader';
-import { createLimiter } from './devServer/levels/createLimiter';
-import { BUILD_LIMIT, VISIT_BUDGET } from './devServer/levels/levels.constants';
-import { readVisitBlocks } from './devServer/visits/readVisitBlocks';
-import { readBuildArgsOrExit } from './devServer/visits/readBuildArgsOrExit';
-import { readVisitPlan } from './devServer/visits/readVisitPlan';
-import { verifyVisitBlock } from './devServer/visits/verifyVisitBlock';
-import { visitScience } from './devServer/visits/visitScience';
-import { GAIN_MEASURE_CONSTANTS } from './utils/stack/gains/gains.constants';
-import { pairObservations } from './utils/stack/gains/pairObservations';
-import { parseObservations } from './utils/stack/gains/parseObservations';
-import { SCIENCE_ARRAYS, SKY_MATCH_STRIDE } from './utils/stack/stack.constants';
-import { skySamples } from './utils/stack/skySamples';
-import { inShard } from './utils/skycells/inShard';
-import { regionOf } from './utils/skycells/regionOf';
+import { INVENTORY, GAINS_DIR } from '../buildIndex.constants';
+import { createHttpRangeReader } from '../devServer/levels/httpRangeReader';
+import { createLimiter } from '../devServer/levels/createLimiter';
+import { BUILD_LIMIT, VISIT_BUDGET } from '../devServer/levels/levels.constants';
+import { readVisitBlocks } from '../devServer/visits/readVisitBlocks';
+import { readBuildArgsOrExit } from '../devServer/visits/readBuildArgsOrExit';
+import { readVisitPlan } from '../devServer/visits/readVisitPlan';
+import { verifyVisitBlock } from '../devServer/visits/verifyVisitBlock';
+import { visitScience } from '../devServer/visits/visitScience';
+import { GAIN_MEASURE_CONSTANTS } from '../utils/stack/gains/gains.constants';
+import { pairObservations } from '../utils/stack/gains/pairObservations';
+import { parseObservations } from '../utils/stack/gains/parseObservations';
+import { SCIENCE_ARRAYS, SKY_MATCH_STRIDE } from '../utils/stack/stack.constants';
+import { skySamples } from '../utils/stack/skySamples';
+import { inShard } from '../utils/skycells/inShard';
+import { regionOf } from '../utils/skycells/regionOf';
 
 const { regions, skycells, visits } = await readVisitPlan(INVENTORY, new Set());
 const { wanted, shard } = readBuildArgsOrExit(regions);

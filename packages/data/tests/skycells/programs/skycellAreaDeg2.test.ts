@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { skycellAreaDeg2 } from '../../src/utils/programs/skycellAreaDeg2';
+import { skycellAreaDeg2 } from '../../../src/utils/skycells/programs/skycellAreaDeg2';
 
 test('skycellAreaDeg2 of a 1° square on the equator is about 1 deg²', () => {
     // On the sphere: (π/180) · 2 sin(0.5°) sr = 0.99999 deg².

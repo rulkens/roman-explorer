@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import type { InventoryRow } from '../../src/@types/skycells/InventoryRow';
-import { buildProgram } from '../../src/utils/programs/buildProgram';
+import type { InventoryRow } from '../../../src/@types/skycells/InventoryRow';
+import { buildProgram } from '../../../src/utils/skycells/programs/buildProgram';
 
 const REGION = 'POLYGON ICRS  83.82 -5.42 83.86 -5.42 83.86 -5.38 83.82 -5.38';
 

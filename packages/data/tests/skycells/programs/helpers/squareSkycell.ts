@@ -1,4 +1,4 @@
-import type { Skycell } from '../../../src/@types/skycells/Skycell';
+import type { Skycell } from '../../../../src/@types/skycells/Skycell';
 
 /** A skycell `side` degrees square about (ra, dec), with one coadd per filter named `<name>_<filter>`. */
 export function squareSkycell(

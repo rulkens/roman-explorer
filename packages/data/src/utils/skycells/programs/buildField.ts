@@ -1,8 +1,8 @@
-import type { ProgramField } from '../../@types/programs/ProgramField';
-import type { Skycell } from '../../@types/skycells/Skycell';
-import { DEG } from '../../skycells.constants';
-import { sphericalCap } from '../geometry/sphericalCap';
-import { toRaDec } from '../geometry/toRaDec';
+import type { ProgramField } from '../../../@types/programs/ProgramField';
+import type { Skycell } from '../../../@types/skycells/Skycell';
+import { DEG } from '../../../skycells.constants';
+import { sphericalCap } from '../../geometry/sphericalCap';
+import { toRaDec } from '../../geometry/toRaDec';
 import { footprintPath } from './footprintPath';
 import { pickThumb } from './pickThumb';
 import { skycellAreaDeg2 } from './skycellAreaDeg2';

@@ -8,16 +8,16 @@
  */
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import type { GainObservation } from './@types/gains/GainObservation';
-import type { PooledPair } from './@types/gains/PooledPair';
-import { DETECTOR_GAINS_FILE, GAINS_DIR } from './buildIndex.constants';
-import { median } from './utils/noise/median';
-import { MAD_TO_SIGMA } from './utils/noise/noise.constants';
-import { crossValidate } from './utils/stack/gains/crossValidate';
-import { dropMisfitGroups } from './utils/stack/gains/dropMisfitGroups';
-import { parseObservations } from './utils/stack/gains/parseObservations';
-import { poolKeyPair } from './utils/stack/gains/poolKeyPair';
-import { solveGains } from './utils/stack/gains/solveGains';
+import type { GainObservation } from '../@types/gains/GainObservation';
+import type { PooledPair } from '../@types/gains/PooledPair';
+import { DETECTOR_GAINS_FILE, GAINS_DIR } from '../buildIndex.constants';
+import { median } from '../utils/noise/median';
+import { MAD_TO_SIGMA } from '../utils/noise/noise.constants';
+import { crossValidate } from '../utils/stack/gains/crossValidate';
+import { dropMisfitGroups } from '../utils/stack/gains/dropMisfitGroups';
+import { parseObservations } from '../utils/stack/gains/parseObservations';
+import { poolKeyPair } from '../utils/stack/gains/poolKeyPair';
+import { solveGains } from '../utils/stack/gains/solveGains';
 
 const names = readdirSync(GAINS_DIR).filter((name) => name.endsWith('.jsonl'));
 const files = names.map((name) => ({
