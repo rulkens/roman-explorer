@@ -6,7 +6,7 @@
  * so a missing group never darkens the rest. Luminance: a hued layer's weighted sample, summed by its own group pass, sets
  * the resolved luma.
  */
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { CompositeTexel } from '../../../@types/CompositeTexel';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
@@ -35,7 +35,7 @@ const member = (display: MosaicDisplay, value: number, k: number) => ({
 /** Groups: composite rgb, alpha mean(W) = 1, softness 0.1 · mean(W) (Lupton: and its resolved sRGB). Screen,
  * luminance: resolved sRGB. All against hand values. */
 export async function groupsCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
     const grouped: CompositeTexel[] = [];

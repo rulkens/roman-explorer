@@ -9,7 +9,7 @@ import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import type { OkMosaicPlan } from '../../src/@types/mosaic/OkMosaicPlan';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
-import type { BuildsState } from '../../src/@types/store/BuildsState';
+import type { BuildsState } from '../../src/@types/store/slices/BuildsState';
 import { buildArrived } from '../../src/store/builds/actions';
 import { BUILDS_INITIAL_STATE } from '../../src/store/builds/builds.constants';
 import { mosaicProgress } from '../../src/store/mosaic/actions';

@@ -1,7 +1,7 @@
 import { call, select, takeEvery } from 'redux-saga/effects';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import type { LayerId } from '../../@types/layers/LayerId';
-import type { LayersState } from '../../@types/store/LayersState';
+import type { LayersState } from '../../@types/store/slices/LayersState';
 import { layerToggled, mosaicOpacityChanged } from './actions';
 import { LAYERS } from './layers.constants';
 import { selectLayersVisible, selectLayerVisible, selectMosaicOpacity } from './selectors';

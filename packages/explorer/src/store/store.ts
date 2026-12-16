@@ -2,9 +2,13 @@ import { configureStore } from '@reduxjs/toolkit';
 import createSagaMiddleware from 'redux-saga';
 import type { SagaContext } from '../@types/store/SagaContext';
 import { createBuildProgressSource } from '../services/buildProgressSource/buildProgressSource';
+import { createExportFiles } from '../services/exportFiles/createExportFiles';
 import { createLevelSource } from '../services/levelSource/levelSource';
 import { createProcessingRecipeFiles } from '../services/processingRecipeFiles/processingRecipeFiles';
 import { createSkycellCache } from '../services/skycellCache/skycellCache';
+import { createTileReader } from '../services/tileReader/createTileReader';
+import { EXPORT_SUPPORTED } from './export/export.constants';
+import { exportSlice } from './export/exportSlice';
 import { levelEdgesArrived } from './mosaic/actions';
 import { skycellsSlice } from './skycells/skycellsSlice';
 import { selectionSlice } from './selection/selectionSlice';
@@ -30,6 +34,8 @@ export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
             : null,
         buildProgressSource,
         processingRecipeFiles: import.meta.env.DEV ? createProcessingRecipeFiles() : null,
+        exportFiles: EXPORT_SUPPORTED ? createExportFiles() : null,
+        openTileReader: EXPORT_SUPPORTED ? createTileReader : null,
     },
 });
 
@@ -44,6 +50,7 @@ export const store = configureStore({
         layers: layersSlice.reducer,
         debug: debugSlice.reducer,
         builds: buildsSlice.reducer,
+        export: exportSlice.reducer,
     },
     // Edges carry a Float32Array for measureSaga; no reducer stores it, so serializability does not matter.
     middleware: (getDefault) =>

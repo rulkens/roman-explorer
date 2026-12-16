@@ -8,6 +8,7 @@ import { weslStaticPlugin } from '../../tools/vite/weslStaticPlugin';
 // levelsPlugin is TypeScript in a workspace package: the default config bundler leaves it to
 // Node, which cannot resolve its extensionless imports, so the scripts load this file with
 // `--configLoader runner`. weslStaticPlugin links `*.wesl?static` shader imports at build time.
+// `.icc` is no asset type Vite knows, so the export's `sRGB-v4.icc?inline` needs it named (as in vitest.config).
 export default defineConfig({
     plugins: [
         weslStaticPlugin(fileURLToPath(new URL('./wesl.toml', import.meta.url))),
@@ -15,5 +16,6 @@ export default defineConfig({
         levelsPlugin(),
         processingRecipesPlugin(),
     ],
+    assetsInclude: ['**/*.icc'],
     server: { proxy: { '/api': 'http://localhost:8787' } }, // wrangler dev, see packages/api
 });

@@ -1,8 +1,10 @@
-// Byte-layout contract with packView: View, bound at accumulate g0 b0 and the projection probe's g0 b0 (64 B):
-//   m mat3x3f @0 (three columns, each padded to 16 B), p vec4f @48.
+// Byte-layout contract with packView: View, bound at accumulate g0 b0 and the projection probe's g0 b0 (80 B):
+//   m mat3x3f @0 (three columns, each padded to 16 B), p vec4f @48, window vec4f @64.
 // m: viewBasis (sky unit vector to view space: centre +x, east +y, north +z, Aladin's roll applied), built in f64.
-// p: (fov rad, 0, width CSS px, height CSS px).
-struct View { m: mat3x3f, p: vec4f };
+// p: (fov rad, 0, width CSS px, height CSS px), the whole frame's.
+// window: (scale x, scale y, offset x, offset y) taking the frame's clip to the target's, a pixel window of it;
+//   the whole frame is (1, 1, 0, 0).
+struct View { m: mat3x3f, p: vec4f, window: vec4f };
 
 // Keeps the divisions below finite at the poles (cphi = 0) and the antipode (cosHalf = 0).
 const TINY = 1e-30;
@@ -29,11 +31,13 @@ fn aitoffRef(lam: f32) -> f32 {
 // Aladin scales so that longitude fov/2 on the central row lands on the canvas edge. `anchor` (= m * mesh anchor)
 // comes from the CPU in f64, so the f32 error scales with the small offset, not with the whole unit vector.
 // A vertex in the seam band gets z = 2 (past the far plane, w = 1): a triangle all of whose vertices are there
-// is clipped away, and one that only touches the band keeps its true, same-side positions.
+// is clipped away, and one that only touches the band keeps its true, same-side positions. The window rescales
+// clip after the projection, never re-projects, so tiles of one frame share every vertex up to f32 rounding.
 fn skyToClip(view: View, anchor: vec3f, offset: vec3f) -> vec4f {
     let unit = anchor + view.m * offset;
     let plane = aitoff(unit) / aitoffRef(0.5 * view.p.x);
     let culled = unit.x < 0.0 && abs(unit.y) < SEAM_BAND;
     // East (+lon) to the left, north up; y rescaled from half-widths to half-heights.
-    return vec4f(-plane.x, plane.y * view.p.z / view.p.w, select(0.0, 2.0, culled), 1.0);
+    let frameClip = vec2f(-plane.x, plane.y * view.p.z / view.p.w);
+    return vec4f(frameClip * view.window.xy + view.window.zw, select(0.0, 2.0, culled), 1.0);
 }

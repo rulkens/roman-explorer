@@ -4,7 +4,7 @@ import { call, cancel, fork, select, take } from 'redux-saga/effects';
 import type { KnownManifests } from '../../@types/levels/KnownManifests';
 import type { ResidentChunks } from '../../@types/levels/ResidentChunks';
 import type { MosaicPlan } from '../../@types/mosaic/MosaicPlan';
-import type { MosaicState } from '../../@types/store/MosaicState';
+import type { MosaicState } from '../../@types/store/slices/MosaicState';
 import { mosaicSignature } from '../../utils/mosaic/mosaicSignature';
 import { currentPlanSaga } from './mosaicSaga/currentPlanSaga';
 import { followClipInspectSaga } from './mosaicSaga/followClipInspectSaga';

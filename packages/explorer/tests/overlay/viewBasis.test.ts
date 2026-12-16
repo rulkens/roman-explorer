@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { Mat3 } from '@roman-explorer/shared/@types/math/Mat3';
 import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
-import { viewBasis } from '../../src/services/mosaicOverlay/utils/viewBasis';
+import { viewBasis } from '../../src/utils/sky/viewBasis';
 
 const apply = (m: Mat3, v: Vec3): Vec3 => [
     m[0] * v[0] + m[3] * v[1] + m[6] * v[2],

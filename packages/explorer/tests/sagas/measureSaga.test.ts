@@ -5,7 +5,7 @@ import type { Action } from '@reduxjs/toolkit';
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { runSaga, stdChannel } from 'redux-saga';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { MosaicState } from '../../src/@types/store/MosaicState';
+import type { MosaicState } from '../../src/@types/store/slices/MosaicState';
 import { createSkycellCache, mergeSkycells } from '../../src/services/skycellCache/skycellCache';
 import {
     levelEdgesArrived,

@@ -3,7 +3,7 @@ import { FULLSCREEN_VERTICES } from '../../mosaicOverlay.constants';
 
 /**
  * Draws each fullscreen pass in order into its own target, cleared first. `encodeFrame` uses it for the anchor pass and
- * the resolve; the frame loop and gpu-check then run the base view's blur when drawn and the output pass (local
+ * the resolve; the frame renderer then runs the base view's blur when drawn and the output pass (local
  * contrast, finish, sRGB, opacity) through it.
  */
 export function encodeFullscreen(encoder: GPUCommandEncoder, passes: FullscreenPass[]): void {

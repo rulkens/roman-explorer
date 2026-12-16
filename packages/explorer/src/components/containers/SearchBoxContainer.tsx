@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../store/@global/hooks';
 import { searchEdited, searchSubmitted } from '../../store/search/actions';
 import SearchBox from '../SearchBox/SearchBox';
 import { selectSearchStatus } from '../../store/search/selectors';

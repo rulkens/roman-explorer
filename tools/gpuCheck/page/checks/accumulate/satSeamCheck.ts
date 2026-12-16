@@ -6,7 +6,7 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { MASK_SATURATED } from '@roman-explorer/data/utils/source/source.constants';
 import { createShaderModuleWithDevLog } from '@roman-explorer/shared/services/gpu/shaderCompileLogger';
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { gpuBuffer } from '../../harness/gpuBuffer';
 import probe from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/probes/satSeamProbe.wesl?static';
@@ -20,7 +20,7 @@ import {
 } from './saturationCheck.constants';
 
 export async function satSeamCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const [width, height] = SEAM_CHUNK_SIZE;
     const texture = (format: GPUTextureFormat, data: Uint16Array | Uint8Array) => {

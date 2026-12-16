@@ -1,6 +1,6 @@
 import { createSelector } from '@reduxjs/toolkit';
 import type { RootState } from '../../@types/store/RootState';
-import type { BuildsState } from '../../@types/store/BuildsState';
+import type { BuildsState } from '../../@types/store/slices/BuildsState';
 import { buildingCoadds } from '../../utils/levels/build/buildingCoadds';
 import { prepStages } from '../../utils/levels/prepStages';
 

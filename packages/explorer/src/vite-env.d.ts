@@ -30,3 +30,13 @@ declare module '*.wesl?static' {
     const wgsl: string;
     export default wgsl;
 }
+
+// File System Access pickers (Chromium only, so absent from lib.dom), narrowed to the options the export passes.
+// `remove()` is Chromium's non-standard FileSystemHandle method (a saved file has no parent to removeEntry from); optional, as other engines lack it.
+declare function showDirectoryPicker(options: {
+    mode: 'readwrite';
+}): Promise<FileSystemDirectoryHandle>;
+declare function showSaveFilePicker(options: {
+    suggestedName: string;
+    types: { description: string; accept: Record<string, string[]> }[];
+}): Promise<FileSystemFileHandle & { remove?(): Promise<void> }>;

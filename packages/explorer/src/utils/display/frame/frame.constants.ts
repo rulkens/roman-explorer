@@ -20,6 +20,7 @@ export const CHROMA_FRAME_OFF: ChromaFrame = {
     sigmaPx: 0,
     size: [1, 1],
     factor: 1,
+    phase: [0, 0],
 };
 /** The fill blur's radius: a pixel missing some colour groups takes its hue from confident pixels this far around. */
 export const COVERAGE_FILL_ARCSEC = 20;

@@ -7,7 +7,7 @@ import { outputHistogramOf } from '../utils/outputHistogramOf';
  * The output pass's histogram on its way to the CPU. `markDrawn` runs after every submitted frame; `poll` runs every
  * tick and, at most every READBACK_INTERVAL_MS after a drawn frame and never while a map is pending, recounts that
  * frame (`encodeCount`, the count pass) into the bins and reads them through one staging buffer, so frames between
- * reads cost nothing and the frame loop never waits. Emits only a histogram that differs from the last it emitted.
+ * reads cost nothing and the live loop never waits. Emits only a histogram that differs from the last it emitted.
  */
 export function createHistogramReadback(device: GPUDevice) {
     const size = HISTOGRAM_WORDS * Uint32Array.BYTES_PER_ELEMENT;

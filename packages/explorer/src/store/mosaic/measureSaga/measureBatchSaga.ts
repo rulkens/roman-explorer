@@ -1,7 +1,7 @@
 import type { Action } from '@reduxjs/toolkit';
 import { put, select } from 'redux-saga/effects';
 import type { MeasuredPools } from '../../../@types/mosaic/MeasuredPools';
-import type { MosaicState } from '../../../@types/store/MosaicState';
+import type { MosaicState } from '../../../@types/store/slices/MosaicState';
 import type { MeasureRun } from '../../../@types/levels/MeasureRun';
 import { poolStats } from '../../../utils/levels/poolStats';
 import { areaCoadds } from '../../../utils/mosaic/areaCoadds';

@@ -10,6 +10,7 @@ import {
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { CLIP_INSPECT_OFF } from '../../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { chromaFrame } from '../../../../../packages/explorer/src/utils/display/frame/chromaFrame';
+import { fullWindow } from '../../../../../packages/explorer/src/utils/display/frame/fullWindow';
 import { CHECK_OPACITY } from '../../../gpuCheck.constants';
 import { COVERAGE_FILL_ARCSEC } from '../../../../../packages/explorer/src/utils/display/frame/frame.constants';
 import type { CheckPipelines } from '../../../@types/CheckPipelines';
@@ -54,9 +55,9 @@ export async function chromaOutput(
         luminance: texture((i, j) => [0, 0, 0, saturation(i, j)], 'gpucheck-luminance-target'),
     };
     const [chroma, fill] = [0, 1].map(() => createChromaPasses(device, pipelines, screen));
-    const frame = chromaFrame(view, shown.chroma.radius);
+    const frame = chromaFrame(view, fullWindow(view), shown.chroma.radius);
     chroma.update(frame, screen);
-    fill.update(chromaFrame(view, COVERAGE_FILL_ARCSEC), screen);
+    fill.update(chromaFrame(view, fullWindow(view), COVERAGE_FILL_ARCSEC), screen);
     const target = device.createTexture({
         label: 'gpucheck-output-target',
         size: [width, height],

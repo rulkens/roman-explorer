@@ -1,5 +1,5 @@
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
-import type { ProcessingRecipeState } from '../../@types/store/ProcessingRecipeState';
+import type { ProcessingRecipeState } from '../../@types/store/slices/ProcessingRecipeState';
 import { PRESET_PROCESSING_RECIPES } from '../../processingRecipes/presets/presets.constants';
 import { DEFAULT_PROCESSING_RECIPE_ID } from '../../processingRecipes/processingRecipes.constants';
 import { parseProcessingRecipe } from '../../utils/processingRecipe/parseProcessingRecipe';

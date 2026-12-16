@@ -3,7 +3,7 @@
  * background, (constant, d/du, d/dv) about the chunk interior's centre, from a constant chunk; the sample at
  * CHECK_TEXEL against the hand value.
  */
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import { accumulatePipeline } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/pipelines';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { accumulateOnce } from '../../harness/accumulateOnce';
@@ -21,7 +21,7 @@ import {
 } from '../../../gpuCheck.constants';
 
 export async function backgroundCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const target = device.createTexture({
         label: 'gpucheck-accumulate-target',

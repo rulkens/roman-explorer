@@ -8,7 +8,6 @@
  */
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_DRAW, CHECK_OUTPUT_FORMAT, NOISE_DRAW } from '../../../gpuCheck.constants';
-import { checkPipelines } from '../../harness/checkPipelines';
 import { frameRig } from '../../harness/cost/frameRig';
 import { timeFrame } from '../../harness/cost/timeFrame';
 import {
@@ -36,7 +35,6 @@ export async function frameCostCheck(): Promise<GpuCheckResult[]> {
         }));
     const device = await adapter.requestDevice({ requiredFeatures: ['timestamp-query'] });
     device.pushErrorScope('validation');
-    const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
     /** A varied chunk, so the 9 value and 9 mask loads read distinct texels. */
     const values = Array.from(
         { length: FRAME_COST_CHUNK_PX ** 2 },
@@ -47,7 +45,7 @@ export async function frameCostCheck(): Promise<GpuCheckResult[]> {
         draw: { ...NOISE_DRAW, ...CHECK_DRAW, filter },
     }));
     const rigAt = (view: typeof FRAME_COST_VIEW, chroma: typeof FRAME_COST_CHROMA) =>
-        frameRig(device, pipelines, { ...FRAME_COST_DISPLAY, chroma }, view, members);
+        frameRig(device, CHECK_OUTPUT_FORMAT, { ...FRAME_COST_DISPLAY, chroma }, view, members);
     const medianMs = async (encode: (encoder: GPUCommandEncoder) => void) => {
         const ms: number[] = [];
         for (let k = 0; k < FRAME_COST_WARMUP + FRAME_COST_FRAMES; k++) {

@@ -12,7 +12,8 @@ import {
 import { packDisplay } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
 import { CLIP_INSPECT_OFF } from '../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { packView } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
-import { viewBasis } from '../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
+import { fullWindow } from '../../../../packages/explorer/src/utils/display/frame/fullWindow';
+import { viewBasis } from '../../../../packages/explorer/src/utils/sky/viewBasis';
 import type { MosaicDisplay } from '../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { AccumulateMember } from '../../@types/AccumulateMember';
 import type { CheckPipelines } from '../../@types/CheckPipelines';
@@ -26,7 +27,7 @@ import {
 } from '../../gpuCheck.constants';
 import { checkQuad } from './quad/checkQuad';
 import { gpuBuffer } from './gpuBuffer';
-import { memberBindGroup } from './memberBindGroup';
+import { uploadMember } from './uploadMember';
 import { outputOnto } from './output/outputOnto';
 import { readTexture } from './readTexture';
 
@@ -89,7 +90,11 @@ export async function groupOnce(
     const displayRow = uniform(packed.display, 'gpucheck-display-row');
     const records = uniform(packed.layers, 'gpucheck-layer-records');
     const view = uniform(
-        packView(viewBasis(CHECK_VIEW.centre, CHECK_VIEW.rotationDeg), CHECK_VIEW),
+        packView(
+            viewBasis(CHECK_VIEW.centre, CHECK_VIEW.rotationDeg),
+            CHECK_VIEW,
+            fullWindow(CHECK_VIEW),
+        ),
         'gpucheck-view-row',
     );
     const bind = (pipeline: GPURenderPipeline, resources: GPUBindingResource[], label: string) =>
@@ -140,7 +145,11 @@ export async function groupOnce(
         groupCounts: groups.map((group) => group.length),
         firstRecord: 0,
         sourceGroup: (k) =>
-            memberBindGroup(textures, sources[k], k, accumulate.getBindGroupLayout(1), records),
+            textures.bindGroup(
+                uploadMember(textures, sources[k], k),
+                accumulate.getBindGroupLayout(1),
+                records,
+            ),
         sourceMesh: () => quad,
     });
     outputOnto(

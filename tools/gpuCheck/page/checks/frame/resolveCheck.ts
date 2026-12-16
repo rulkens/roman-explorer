@@ -2,7 +2,7 @@
  * Runs in the page (imported through Vite by gpuCheck.ts): the real resolve shader over each of RESOLVE_CASES, one
  * texel of the composite pair, then the output pass onto an rgba8unorm target, read back as bytes.
  */
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import {
     CHECK_BYTES_FORMAT,
@@ -14,7 +14,7 @@ import { resolveTexel } from '../../harness/resolveTexel';
 
 /** Each case's bytes against its hand values; a WGSL or validation error fails them all. */
 export async function resolveCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_BYTES_FORMAT);
     const ran: number[][] = [];

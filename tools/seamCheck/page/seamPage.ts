@@ -7,7 +7,8 @@ import type { SeamMode } from '../@types/SeamMode';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { drawableLevel } from '../../../packages/explorer/src/services/mosaicOverlay/utils/drawableLevel';
-import { viewBasis } from '../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
+import { viewBasis } from '../../../packages/explorer/src/utils/sky/viewBasis';
+import { skyToFramePx } from '../../../packages/explorer/src/utils/sky/skyToFramePx';
 import {
     mixChanged,
     processingRecipeChosen,
@@ -50,7 +51,6 @@ import { segmentSteps } from './stats/segmentSteps';
 import { discPixels } from './stats/discPixels';
 import { linePixels } from './geometry/linePixels';
 import { readOverlay } from './readOverlay';
-import { screenOf } from './geometry/screenOf';
 import { seamGeometry } from './geometry/seamGeometry';
 
 let manifests: LevelManifest[] = [];
@@ -159,7 +159,7 @@ export function seamMidpoints(): (Vec2 | null)[] {
     const m = viewBasis(view.centre, view.rotationDeg);
     const [width, height] = devicePx(view);
     return geometry.boundaries.map((line) => {
-        const { mid } = linePixels(line, (sky) => screenOf(m, view, sky), width, height);
+        const { mid } = linePixels(line, (sky) => skyToFramePx(m, view, sky), width, height);
         return mid === null ? null : [(mid % width) / view.dpr, Math.floor(mid / width) / view.dpr];
     });
 }
@@ -169,7 +169,7 @@ export async function seamMeasure(zoom: string, background: boolean): Promise<Se
     const { width, height, data } = await readOverlay(redraw);
     const view = readView();
     const m = viewBasis(view.centre, view.rotationDeg);
-    const project = (sky: Vec2) => screenOf(m, view, sky);
+    const project = (sky: Vec2) => skyToFramePx(m, view, sky);
     const pixelsOf = (line: SeamLine) => linePixels(line, project, width, height);
     const level = drawnLevel(view);
     const stepRow = (kind: string, line: SeamLine, required: boolean): SeamRow => {

@@ -2,13 +2,13 @@
  * Runs in the page (imported through Vite by gpuCheck.ts): the output pass's histogram and clip overlay, through the
  * overlay's own outputBindGroup, encodeFullscreen, createHistogramCount and createHistogramReadback (the first two through `outputOnto`), onto
  * rgba8unorm. The display target holds HISTOGRAM_QUADRANTS at the finish identity, opacity 1, no saturation; the
- * counts arrive through the readback's own `markDrawn`, `poll` (the count pass) and `subscribe`, as the frame loop's do.
+ * counts arrive through the readback's own `markDrawn`, `poll` (the count pass) and `subscribe`, as the overlay renderer's `render` and `poll` drive them.
  */
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { Vec4 } from '@roman-explorer/shared/@types/math/Vec4';
 import type { ClipInspect } from '../../../../../packages/explorer/src/@types/overlay/histogram/ClipInspect';
 import type { OutputHistogram } from '../../../../../packages/explorer/src/@types/overlay/histogram/OutputHistogram';
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import { createHistogramReadback } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/histogramReadback';
 import { createHistogramCount } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/createHistogramCount';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
@@ -179,7 +179,7 @@ const binsOfPixels = (pixels: Vec4[][]) => {
 
 /** The five histogram cases; a WGSL or validation error fails them all. */
 export async function histogramCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_BYTES_FORMAT);
     const quadrants = (i: number, j: number) => HISTOGRAM_QUADRANTS[quadrantOf(i, j)];

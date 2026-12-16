@@ -1,5 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { Draft, PayloadAction } from '@reduxjs/toolkit';
+import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
+import { pixelScaleDeg } from '@roman-explorer/data/geometry/pixelScaleDeg';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { BackgroundPlane } from '../../@types/mosaic/BackgroundPlane';
 import type { MeasuredPools } from '../../@types/mosaic/MeasuredPools';
@@ -8,16 +10,25 @@ import type { GpuStatus } from '../../@types/overlay/GpuStatus';
 import type { ClipInspect } from '../../@types/overlay/histogram/ClipInspect';
 import type { ClipSide } from '../../@types/overlay/histogram/ClipSide';
 import type { OutputHistogram } from '../../@types/overlay/histogram/OutputHistogram';
-import type { MosaicState } from '../../@types/store/MosaicState';
+import type { MosaicState } from '../../@types/store/slices/MosaicState';
 import { MOSAIC_INITIAL_STATE } from './mosaic.constants';
 
 // An empty or capped plan restarts progress, offsets, planes and the hovered clip side; its pools are
 // measureBatchSaga's to empty, their one writer.
 function selectionReset(
-    { stats, sigmas, gpu, histogram, clipInspect }: MosaicState,
+    { stats, sigmas, gpu, histogram, clipInspect, pixelDeg }: MosaicState,
     status: MosaicState['status'],
 ): MosaicState {
-    return { ...MOSAIC_INITIAL_STATE, status, stats, sigmas, gpu, histogram, clipInspect };
+    return {
+        ...MOSAIC_INITIAL_STATE,
+        status,
+        stats,
+        sigmas,
+        gpu,
+        histogram,
+        clipInspect,
+        pixelDeg,
+    };
 }
 
 export const mosaicSlice = createSlice({
@@ -59,6 +70,10 @@ export const mosaicSlice = createSlice({
         },
         clipPreviewSet(state, action: PayloadAction<ClipSide | null>) {
             state.clipPreview = action.payload;
+        },
+        // The stream hands the manifest on to be measured; the slice keeps only its pixel.
+        levelManifestArrived(state, action: PayloadAction<LevelManifest>) {
+            state.pixelDeg = pixelScaleDeg(action.payload.wcs.cd);
         },
     },
 });

@@ -3,7 +3,7 @@
  * (`blurPasses`) and output pass (`encodeFullscreen`), over synthetic display targets for the screen and for the base
  * view `contrastFrame` lays out, both drawn from one picture in screen coordinates. Read back from rgba32float.
  */
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/blurPasses';
 import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
@@ -18,6 +18,7 @@ import { packDisplay } from '../../../../../packages/explorer/src/services/mosai
 import { CLIP_INSPECT_OFF } from '../../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
 import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/frame/contrastFrame';
+import { fullWindow } from '../../../../../packages/explorer/src/utils/display/frame/fullWindow';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OPACITY, CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
 import { blankBlur } from '../../harness/output/blankBlur';
@@ -52,10 +53,10 @@ function normalCdf(x: number): number {
 }
 
 export async function contrastCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
-    const frame = contrastFrame(CONTRAST_VIEW, CONTRAST_RADIUS);
+    const frame = contrastFrame(CONTRAST_VIEW, fullWindow(CONTRAST_VIEW), CONTRAST_RADIUS);
     const [width, height] = CONTRAST_VIEW.size;
     const [baseWidth, baseHeight] = frame.view.size;
     const [cx, cy] = [width / 2, height / 2];

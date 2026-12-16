@@ -4,7 +4,7 @@
  * target. Noise softening at a different σ per filter tints the sky, so a pixel at every filter's anchor coming out
  * neutral at the anchor's hand-computed luma shows the anchor pass and the pixel path agree.
  */
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OUTPUT_FORMAT, HALF_FLOAT_TOLERANCE, NOISE_DRAW } from '../../../gpuCheck.constants';
@@ -29,7 +29,7 @@ import {
 } from './balanceCheck.constants';
 
 export async function balanceCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
     /** The resolve's rgb with layer k drawn at `values[k]` everywhere, each in its group's pass. */

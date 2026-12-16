@@ -7,7 +7,7 @@
  * halo keeps its colour.
  */
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_DRAW, CHECK_OUTPUT_FORMAT, HALF_FLOAT_TOLERANCE } from '../../../gpuCheck.constants';
@@ -30,7 +30,7 @@ import {
 const offBy = (a: number[], b: number[]) => Math.max(...a.map((v, n) => Math.abs(v - b[n])));
 
 export async function saturationCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
     const outputs: Vec3[] = [];

@@ -1,7 +1,7 @@
 import { memo, useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { ClipSide } from '../../@types/overlay/histogram/ClipSide';
-import { useAppDispatch, useAppSelector } from '../../store/hooks';
+import { useAppDispatch, useAppSelector } from '../../store/@global/hooks';
 import { clipInspectSet, clipPreviewSet } from '../../store/mosaic/actions';
 import { selectClipInspect } from '../../store/mosaic/selectors/selectClipInspect';
 import { selectMosaicDrawing } from '../../store/mosaic/selectors/selectMosaicDrawing';

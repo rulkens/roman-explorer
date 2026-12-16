@@ -1,5 +1,5 @@
 import type { LayerId } from '../../@types/layers/LayerId';
-import type { LayersState } from '../../@types/store/LayersState';
+import type { LayersState } from '../../@types/store/slices/LayersState';
 import type { RootState } from '../../@types/store/RootState';
 
 export function selectLayersVisible({ layers }: RootState): LayersState['visible'] {

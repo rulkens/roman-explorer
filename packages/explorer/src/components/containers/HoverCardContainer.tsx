@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useAppSelector, useSkycellCache } from '../../store/hooks';
+import { useAppSelector, useSkycellCache } from '../../store/@global/hooks';
 import { mixFor } from '../../utils/color/mixFor';
 import { coverageByFilter } from '../../utils/selection/coverageByFilter';
 import HoverCard from '../HoverCard/HoverCard';
