@@ -1,15 +1,18 @@
-"""Page through every public Roman record in MAST and summarize where Roman has pointed.
+"""Fetch the Roman records MAST added since the last run into packages/data/mast/inventory.jsonl.
 
-Writes packages/data/mast/inventory.jsonl (raw rows) and packages/data/mast/summary.txt.
-Stdlib only, so it runs before the project has dependencies.
+`--full` refetches every record instead. Either way the file is replaced atomically, then
+summary.txt is rewritten. Stdlib only, so it runs before the project has dependencies.
 """
 
 import collections
 import importlib.util
 import json
+import os
 import sys
 import time
+import urllib.error
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 _spec = importlib.util.spec_from_file_location("constants", Path(__file__).with_suffix(".constants.py"))
@@ -17,20 +20,59 @@ constants = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(constants)
 
 
-def fetch_page(offset, count):
+def fetch_page(conditions, offset):
     body = json.dumps({
-        "target": [], "criteria": [], "limit": constants.PAGE_SIZE, "offset": offset,
-        "select_cols": constants.COLUMNS, "skip_count": not count,
+        "target": [], "conditions": conditions, "limit": constants.PAGE_SIZE, "offset": offset,
+        "select_cols": constants.COLUMNS, "sort_by": constants.SORT_BY, "skip_count": True,
     }).encode()
     request = urllib.request.Request(constants.SEARCH_URL, body, {"Content-Type": "application/json"})
     for attempt in range(constants.MAX_ATTEMPTS):
         try:
             with urllib.request.urlopen(request, timeout=constants.REQUEST_TIMEOUT_S) as response:
-                return json.load(response)
-        except Exception as error:  # network hiccups: back off and retry
+                return json.load(response)["results"]
+        except Exception as error:  # throttling, server errors and network hiccups: back off and retry
+            if isinstance(error, urllib.error.HTTPError) and error.code not in constants.RETRY_STATUSES:
+                raise
             print(f"offset {offset}: {error}, retry {attempt + 1}", file=sys.stderr, flush=True)
             time.sleep(constants.BACKOFF_S * (attempt + 1))
     raise RuntimeError(f"giving up at offset {offset}")
+
+
+def fetch_all(conditions):
+    """Fetch waves of CONCURRENCY pages until a wave ends on a short page."""
+    rows, offset, wave = [], 0, constants.CONCURRENCY * constants.PAGE_SIZE
+    with ThreadPoolExecutor(constants.CONCURRENCY) as pool:
+        while True:
+            offsets = range(offset, offset + wave, constants.PAGE_SIZE)
+            pages = list(pool.map(lambda page_offset: fetch_page(conditions, page_offset), offsets))
+            rows += [row for page in pages for row in page]
+            offset += wave
+            print(f"{len(rows)} rows fetched", flush=True)
+            if len(pages[-1]) < constants.PAGE_SIZE:
+                return rows
+
+
+def merge(old, fetched):
+    """One row per file set: a refetched one replaces its old row in place (MAST gives a re-ingested
+    file set a new ArchiveFileID, so that is no key), new ones append."""
+    return list({row["fileSetName"]: row for row in old + fetched}.values())
+
+
+def report(old, rows, seconds):
+    def skycells(rows):
+        return {row["fileSetName"].split("_")[constants.FILE_SET_SKYCELL_FIELD]
+                for row in rows if row["productLevel"] == constants.L3_PRODUCT_LEVEL}
+
+    old_names = {row["fileSetName"] for row in old}
+    by_category = collections.Counter(row["dataset_category"] for row in rows if row["fileSetName"] not in old_names)
+    programs = sorted({row["program"] for row in rows} - {row["program"] for row in old})
+    return "\n".join([
+        f"+{by_category.total()} rows ({len(rows)} total) in {seconds:.0f} s",
+        "new file sets: " + (", ".join(f"{category} {count}" for category, count in sorted(by_category.items())) or "none"),
+        f"new skycells: {len(skycells(rows) - skycells(old))}",
+        "new programs: " + (", ".join(map(str, programs)) or "none"),
+        constants.NEXT_STEP,
+    ])
 
 
 def summarize(rows):
@@ -51,44 +93,23 @@ def summarize(rows):
     return "\n".join(lines) + "\n"
 
 
-def resume_offset(path):
-    """Keep only whole pages of complete rows from an earlier run; return where to continue."""
-    if not path.exists():
-        return 0
-    lines = []
-    with open(path) as existing:
-        for line in existing:
-            if not line.endswith("\n"):
-                break
-            lines.append(line)
-    keep = len(lines) // constants.PAGE_SIZE * constants.PAGE_SIZE
-    with open(path, "w") as out:
-        out.writelines(lines[:keep])
-    return keep
-
-
 def main():
+    started = time.monotonic()
+    full = "--full" in sys.argv[1:]
     constants.OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = constants.OUT_DIR / constants.INVENTORY_FILE
-    offset = resume_offset(path)
-    print(f"resuming at {offset}", flush=True)
-    total = None
-    with open(path, "a") as out:
-        while True:
-            page = fetch_page(offset, count=total is None)
-            total = total or page.get("totalResults")
-            results = page["results"]
-            for row in results:
-                out.write(json.dumps(row) + "\n")
-            offset += len(results)
-            print(f"{offset}/{total}", flush=True)
-            if len(results) < constants.PAGE_SIZE:
-                break
-    with open(path) as existing:
-        rows = [json.loads(line) for line in existing]
-    summary = summarize(rows)
-    (constants.OUT_DIR / constants.SUMMARY_FILE).write_text(summary)
-    print(summary)
+    old = [json.loads(line) for line in open(path)] if path.exists() else []
+    # MAST has no ingest date, but numbers each ingest (a re-ingest too) past every earlier ArchiveFileID.
+    after = None if full or not old else max(row["ArchiveFileID"] for row in old)
+    conditions = [{"ArchiveFileID": f">{after}"}] if after else []
+    print(f"fetching {f'ingests after ArchiveFileID {after}' if after else 'every record'}", flush=True)
+    rows = merge([] if full else old, fetch_all(conditions))
+    temp = path.with_name(path.name + ".tmp")
+    with open(temp, "w") as out:
+        out.writelines(json.dumps(row) + "\n" for row in rows)
+    os.replace(temp, path)
+    (constants.OUT_DIR / constants.SUMMARY_FILE).write_text(summarize(rows))
+    print(report(old, rows, time.monotonic() - started))
 
 
 if __name__ == "__main__":

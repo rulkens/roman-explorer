@@ -23,8 +23,8 @@ paragraph. The script never touches the notes.
 
 **PI and category.** The crawl asks MAST for `investigator_name`, `program_category` and `program_subcategory`
 since 2026-12-14, but the committed records come from the 2026-12-12 inventory, which lacks them, so pages leave
-those rows out. To fill them: `npm run crawl -w @roman-explorer/data` (a fresh crawl; move the old
-`inventory.jsonl` aside first, the crawl resumes into an existing file), then `npm run build-programs`.
+those rows out. To fill them: `npm run update-cells -- --full` (an update only refetches recent
+exposures, so only a full refetch fills the older rows), then `npm run build-programs`.
 
 ## Serving at `/programs/`
 

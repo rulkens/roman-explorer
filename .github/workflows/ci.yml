@@ -56,6 +56,10 @@ jobs:
             - name: Tests
               run: npm test
 
+            # The MAST inventory script's pure parts (stdlib unittest).
+            - name: Python tests
+              run: npm run test:py -w @roman-explorer/data
+
             - name: Build
               run: npm run build
 
