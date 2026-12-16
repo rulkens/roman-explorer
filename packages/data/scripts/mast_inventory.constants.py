@@ -18,9 +18,6 @@ BACKOFF_S = 10
 # An explicit order, so parallel offset pages neither overlap nor skip; the default, ang_sep, ties for
 # every row of a search without a target.
 SORT_BY = ["ArchiveFileID"]
-# MAST has no release or ingest date, so an update refetches every exposure from this many days before
-# the newest one held: a late-ingested exposure from those days still arrives.
-SINCE_MARGIN_DAYS = 2
 # Pages in flight at once: one wave of 80,000 rows covers ~10 days of new data. A lone request costs
 # ~30 s whatever its size, but MAST slows under parallel load (measured 2026-12-16: 45,000 rows took
 # 74-95 s split 2, 3, 4, 8 or 16 ways), so more pages in flight buy little.

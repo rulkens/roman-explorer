@@ -5,8 +5,8 @@ description: Fetch the latest Roman releases from MAST into the local inventory 
 
 # `/update-cells` — fetch what MAST added since the last run
 
-`packages/data/scripts/mast_inventory.py` fetches every record whose exposure started after
-the newest one held, minus `SINCE_MARGIN_DAYS`, and merges it into `inventory.jsonl` by
+`packages/data/scripts/mast_inventory.py` fetches every record MAST ingested after the newest
+one held (by `ArchiveFileID`, re-ingests included) and merges it into `inventory.jsonl` by
 `fileSetName`. It only fetches: the index, seed and previews stay for the owner to run.
 
 ## Steps

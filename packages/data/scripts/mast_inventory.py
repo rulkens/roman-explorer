@@ -13,7 +13,6 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
 from pathlib import Path
 
 _spec = importlib.util.spec_from_file_location("constants", Path(__file__).with_suffix(".constants.py"))
@@ -51,11 +50,6 @@ def fetch_all(conditions):
             print(f"{len(rows)} rows fetched", flush=True)
             if len(pages[-1]) < constants.PAGE_SIZE:
                 return rows
-
-
-def since(rows):
-    latest = max(row["exposure_start_time"] or "" for row in rows)
-    return (date.fromisoformat(latest[:10]) - timedelta(days=constants.SINCE_MARGIN_DAYS)).isoformat()
 
 
 def merge(old, fetched):
@@ -105,9 +99,10 @@ def main():
     constants.OUT_DIR.mkdir(parents=True, exist_ok=True)
     path = constants.OUT_DIR / constants.INVENTORY_FILE
     old = [json.loads(line) for line in open(path)] if path.exists() else []
-    after = None if full or not old else since(old)
-    conditions = [{"exposure_start_time": ">" + after}] if after else []
-    print(f"fetching {'exposures after ' + after if after else 'every record'}", flush=True)
+    # MAST has no ingest date, but numbers each ingest (a re-ingest too) past every earlier ArchiveFileID.
+    after = None if full or not old else max(row["ArchiveFileID"] for row in old)
+    conditions = [{"ArchiveFileID": f">{after}"}] if after else []
+    print(f"fetching {f'ingests after ArchiveFileID {after}' if after else 'every record'}", flush=True)
     rows = merge([] if full else old, fetch_all(conditions))
     temp = path.with_name(path.name + ".tmp")
     with open(temp, "w") as out:

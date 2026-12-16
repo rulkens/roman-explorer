@@ -9,16 +9,9 @@ inventory = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(inventory)
 
 
-def row(name, archive_id=1, time="2026-12-12T08:49:20.3040000", level="3, 4", program=1):
-    return {"ArchiveFileID": archive_id, "fileSetName": name, "exposure_start_time": time,
+def row(name, archive_id=1, level="3, 4", program=1):
+    return {"ArchiveFileID": archive_id, "fileSetName": name,
             "productLevel": level, "program": program, "dataset_category": "skycell"}
-
-
-class Since(unittest.TestCase):
-    def test_takes_the_margin_off_the_latest_exposure_across_a_month_end(self):
-        inventory.constants.SINCE_MARGIN_DAYS = 2
-        rows = [row("a", time="2026-11-30T23:00:00.0000000"), row("b", time="2026-12-01T01:00:00.0000000")]
-        self.assertEqual(inventory.since(rows), "2026-11-29")
 
 
 class Merge(unittest.TestCase):
