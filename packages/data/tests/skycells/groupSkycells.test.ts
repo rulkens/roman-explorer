@@ -110,3 +110,40 @@ test('groupSkycells marks only the picked coadd previewed', () => {
         [winner.fileSetName, false],
     ]);
 });
+
+test('groupSkycells lists every visit of a deepest pair, longest first, and the latest alone for a latest region', () => {
+    // 0.08° cells on the equator: one at RA 100 inside a latest region, one at RA 110 outside every region.
+    const visits = (skycell: string, ra: number) => {
+        const s_region = `POLYGON ICRS  ${ra - 0.04} -0.04 ${ra + 0.04} -0.04 ${ra + 0.04} 0.04 ${ra - 0.04} 0.04`;
+        const at = (start: string, exposure_time: number) =>
+            row('F146', {
+                fileSetName: `r01020_p_v${exposure_time}_${skycell}_f146`,
+                s_region,
+                exposure_start_time: start,
+                exposure_time,
+                program: 1020,
+            });
+        return [
+            at('2026-11-01T00:00:00', 240),
+            at('2026-11-09T00:00:00', 60),
+            at('2026-11-05T00:00:00', 120),
+        ];
+    };
+    const latest: Region = { name: 'Field', centre: [100, 0], radiusDeg: 0.6, visit: 'latest' };
+    const { visits: planned } = groupSkycells(
+        [...visits('a', 100), ...visits('b', 110)],
+        [latest],
+        new Set(),
+    );
+    const names = (fileSetName: string) => planned.get(fileSetName)!.map((v) => v.fileSetName);
+    expect(names('r01020_p_v60_a_f146')).toEqual(['r01020_p_v60_a_f146']);
+    expect(names('r01020_p_v240_b_f146')).toEqual([
+        'r01020_p_v240_b_f146',
+        'r01020_p_v120_b_f146',
+        'r01020_p_v60_b_f146',
+    ]);
+    expect(planned.get('r01020_p_v240_b_f146')![0]).toEqual({
+        program: 1020,
+        fileSetName: 'r01020_p_v240_b_f146',
+    });
+});

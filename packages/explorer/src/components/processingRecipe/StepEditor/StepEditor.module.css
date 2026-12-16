@@ -26,3 +26,17 @@
 .heading:first-child {
     margin-block-start: 0;
 }
+
+/* A step type's heading under Render: the band's type a weight lighter, ruled only above, so it reads
+   as one group with the rows under it. */
+.subheading {
+    composes: titleType from '../../common/Panel/titleType.module.css';
+    --title-weight: 500;
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    margin: 0;
+    padding: var(--space-4) var(--panel-inset) var(--space-1);
+    border-block-start: 1px solid var(--border-divider);
+    color: var(--color-fg-dim);
+}

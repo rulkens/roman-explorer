@@ -1,5 +1,5 @@
 import { select, take } from 'redux-saga/effects';
-import type { BuildsState } from '../../../@types/store/BuildsState';
+import type { BuildsState } from '../../../@types/store/slices/BuildsState';
 import { buildsSettled } from '../../../utils/levels/build/buildsSettled';
 import { buildArrived } from '../actions';
 import { selectBuilds } from '../selectors';

@@ -9,23 +9,27 @@ import {
     LEVEL_PATTERN,
     LEVELS_ROUTE_PREFIX,
     MANIFEST_SEGMENT,
+    MASK_SEGMENT_SUFFIX,
     PROGRAM_PATTERN,
     PROGRESS_SEGMENT,
 } from './levels.constants';
 
-/** A `<level>/<cx>_<cy>` pair inside that level's chunk grid, else null. */
+/** A `<level>/<cx>_<cy>` pair inside that level's chunk grid, or its `.mask`, else null. */
 function chunkRoute(
     coadd: CoaddRef,
     levelSegment: string,
     chunkSegment: string,
 ): LevelRoute | null {
-    const match = CHUNK_SEGMENT_PATTERN.exec(chunkSegment);
+    const mask = chunkSegment.endsWith(MASK_SEGMENT_SUFFIX);
+    const cell = mask ? chunkSegment.slice(0, -MASK_SEGMENT_SUFFIX.length) : chunkSegment;
+    const match = CHUNK_SEGMENT_PATTERN.exec(cell);
     if (!LEVEL_PATTERN.test(levelSegment) || !match) return null;
     const level = Number(levelSegment);
     const side = levelChunkSides(CORE_PX, CHUNK_PX, level).length;
     const [cx, cy] = [Number(match[1]), Number(match[2])];
     if (level >= LEVEL_COUNT || cx >= side || cy >= side) return null;
-    return { kind: 'chunk', coadd, key: { fileSetName: coadd.fileSetName, level, cx, cy } };
+    const key = { fileSetName: coadd.fileSetName, level, cx, cy };
+    return { kind: mask ? 'mask' : 'chunk', coadd, key };
 }
 
 /**

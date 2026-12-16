@@ -92,7 +92,7 @@ Our own pyramid already holds the right data at every scale; only the small leve
 - `InventoryRow` gains `exposure_start_time`.
 - `coadd.has_preview` is set from what the store holds at seed time: L3 present for that coadd. It records a fact, not a hope, so a failed build stays striped.
 - **Order:** build first, seed second.
-- **Next:** [`2026-12-14-visit-gap-fill-design.md`](../2026-12-14-visit-gap-fill-design.md) builds a pair from all its visits (draft, its own PR).
+- **Next:** [`2026-12-14-visit-gap-fill-design.md`](2026-12-14-visit-gap-fill-design.md) builds a pair from all its visits (its own PR).
 
 **Client.**
 - `MosaicPlan` 'ok' carries `finestLevel`: 0 for 16 skycells or fewer, 3 above. `targetLevel` clamps to it, so the drawn level still follows the screen and stops at L3.
@@ -150,6 +150,7 @@ Signed off at the ground check (ask UV2b). Each prep is its own commit, landing 
 - **Fill:** pull-push from the hole's valid rim. It replaces the rim mean. A saturated core is never filled from +Infinity pixels.
 - **Mask:** u8 per pixel. Bit 0 SAT: the pixel was saturated at L0, or, at a coarser level, any pixel of its block was. Bit 1 FILLED. The mask is set in one place (the hole pass), cropped with the core, OR-binned with each level, and chunked with the same gutter geometry.
 - **On disk:** a sibling `L<k>/<cx>_<cy>.mask.gz` beside each chunk: an `RXM1` header and a u8 body, gzipped. The f16 chunk format and its readers are unchanged. No route and no client reader until a render step needs the mask. `LEVEL_MANIFEST_VERSION` 6.
+- **Manifest version history:** v6 = the mask files beside each chunk; v7 = negative cold pixels below sky − 7σ are holes.
 - **Cap measured:** on 4 coadds (Orion and Carina, F158 and F213), the p99 core diameter is 13–28 px. 256 px covers about 95% of islands on all four (`scratchpad/cores/`). The largest cores (400–1400 px) are the brightest stars; they stay +Infinity and draw white.
 - **Measurements behind the constants** (`utils/source/source.constants.ts`):
   - `SATURATED_RIM_MIN` = 100 MJy/sr: over seven program-1020 coadds (F106, F129, F158), every core's rim median was ≥ 168, every masked pixel's ≤ 66 (galaxy) and about 0.4 in the sky. A size cap could not split them: sky holes reach 129 px, cores start at 1 px.

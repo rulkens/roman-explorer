@@ -4,7 +4,16 @@ import {
 } from '../processingRecipe/processingRecipeWriters.constants';
 import { selectionChanged, selectionCleared } from '../selection/actions';
 import { skycellsMerged, skycellsTooWide } from '../skycells/actions';
-import { mosaicRetried, offsetsMeasured, statsMeasured } from './actions';
+import {
+    clipInspectSet,
+    clipPreviewSet,
+    mosaicCapped,
+    mosaicCleared,
+    mosaicRetried,
+    offsetsMeasured,
+    planesMeasured,
+    statsMeasured,
+} from './actions';
 
 // Not in mosaic.constants.ts: mosaicSlice imports that file, and this one imports actions.
 /** What the mosaic is computed from: the selection, its cache, the area's verdict and the mix's filters (a colour pick leaves the plan as it was). */
@@ -26,9 +35,18 @@ export const DISPLAY_WRITERS: string[] = [
     ...CURRENT_WRITERS,
     statsMeasured.type,
     offsetsMeasured.type,
+    planesMeasured.type,
 ];
 
-/** Float chunks kept on the GPU: 256 × 600² r16float is about 185 MB. */
+/** Every action that writes clipInspect or clipPreview: the overlay must hear each. */
+export const CLIP_WRITERS: string[] = [
+    clipInspectSet.type,
+    clipPreviewSet.type,
+    mosaicCapped.type,
+    mosaicCleared.type,
+];
+
+/** Chunks kept on the GPU: 256 × 600² × (2 B r16float values + 1 B r8uint mask) is about 277 MB. */
 export const RESIDENT_CHUNK_LIMIT = 256;
 /** Progress is put on chunks of this level or coarser only: a fine level is hundreds of arrivals. */
 export const COARSE_PROGRESS_LEVEL = 3;

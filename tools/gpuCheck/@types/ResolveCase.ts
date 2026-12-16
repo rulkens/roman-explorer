@@ -1,4 +1,4 @@
-import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 
 /**
  * One resolveCheck case: the real resolve over one texel of the composite pair (`resolveOnce`).

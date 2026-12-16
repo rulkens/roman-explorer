@@ -1,10 +1,10 @@
 import type { InventoryRow } from '../../@types/skycells/InventoryRow';
 
-/** Longest exposure wins; ties go to the higher program, then the higher fileSetName, so rebuilds are deterministic. */
-export function longestExposure(a: InventoryRow, b: InventoryRow): boolean {
+/** Longest exposure first; ties go to the higher program, then the higher fileSetName, so rebuilds are deterministic. */
+export function longestExposure(a: InventoryRow, b: InventoryRow): number {
     return (
-        (a.exposure_time - b.exposure_time ||
-            a.program - b.program ||
-            (a.fileSetName > b.fileSetName ? 1 : a.fileSetName < b.fileSetName ? -1 : 0)) > 0
+        b.exposure_time - a.exposure_time ||
+        b.program - a.program ||
+        (b.fileSetName > a.fileSetName ? 1 : b.fileSetName < a.fileSetName ? -1 : 0)
     );
 }

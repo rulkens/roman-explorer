@@ -17,7 +17,8 @@
         inset-block-start: calc(var(--corner-offset) + var(--touch-target) + var(--space-4));
         inset-inline-start: var(--corner-offset);
         inline-size: auto;
-        max-block-size: 40vh;
+        /* App's split of the height with the bottom-left column. */
+        max-block-size: var(--area-panel-cap);
     }
 }
 

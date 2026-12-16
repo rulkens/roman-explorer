@@ -7,7 +7,8 @@ import type { LevelStore } from '../../@types/devServer/LevelStore';
 import { encodeF16Chunk } from '../../utils/codec/encodeF16Chunk';
 import { encodeF32Chunk } from '../../utils/codec/encodeF32Chunk';
 import { encodeMaskChunk } from '../../utils/codec/encodeMaskChunk';
-import { LEVEL_BUILD_FIELDS } from '../../utils/levels/levels.constants';
+import { sameVisits } from '../../utils/levels/sameVisits';
+import { LEVEL_BUILD_FIELDS } from './cache/levelBuild.constants';
 import {
     CHUNK_EXTENSION,
     EDGES_FILE,
@@ -54,7 +55,8 @@ export function createLevelStore(root: string): LevelStore {
         const current = Object.entries(LEVEL_BUILD_FIELDS).every(
             ([key, value]) => manifest?.[key] === value,
         );
-        return current ? manifest : null;
+        if (!current) return null;
+        return manifest;
     }
     async function hasLevel(fileSetName: string, level: number) {
         if (!(await readManifest(fileSetName))) return false;
@@ -64,6 +66,7 @@ export function createLevelStore(root: string): LevelStore {
     return {
         readManifest,
         readChunk: async (key) => readFile(chunkPath(dirOf(key.fileSetName), key)),
+        readMask: async (key) => readFile(chunkPath(dirOf(key.fileSetName), key, MASK_EXTENSION)),
         readEdges: async (fileSetName) => readFile(join(dirOf(fileSetName), EDGES_FILE)),
         hasLevel,
         async coaddsWithLevel(level) {
@@ -75,7 +78,8 @@ export function createLevelStore(root: string): LevelStore {
         /**
          * Every dev server shares the cache and dedupes builds only within itself, so the set is built in a
          * unique sibling folder and swapped in whole: a folder another server just finished is kept, never
-         * wiped, and an older format's folder, or a partial one this write goes finer than, goes in one piece.
+         * wiped, and an older format's folder, a partial one this write goes finer than, or one from other visits,
+         * goes in one piece.
          * A crash leaves its temp folder behind.
          */
         async write(manifest, chunks, edges) {
@@ -85,6 +89,10 @@ export function createLevelStore(root: string): LevelStore {
             if (stray)
                 throw new Error(
                     `level store: a ${stray.key.fileSetName} chunk in ${fileSetName}'s write`,
+                );
+            if (manifest.visits[0] !== fileSetName)
+                throw new Error(
+                    `level store: ${fileSetName}'s visits start at ${manifest.visits[0]}, not at itself`,
                 );
             await mkdir(dirname(dir), { recursive: true });
             const temp = await mkdtemp(dir + TEMP_SUFFIX);
@@ -107,7 +115,13 @@ export function createLevelStore(root: string): LevelStore {
                 await writeFile(join(temp, MANIFEST_FILE), JSON.stringify(manifest));
 
                 const finest = Math.min(...chunks.map((chunk) => chunk.key.level));
-                if (await hasLevel(fileSetName, finest)) return;
+                const existing = await readManifest(fileSetName);
+                if (
+                    existing &&
+                    sameVisits(existing.visits, manifest.visits) &&
+                    (await hasLevel(fileSetName, finest))
+                )
+                    return;
                 await rename(dir, retired).catch(ignoring('ENOENT'));
                 // A rival swap landed between the check and here: its set stays, ours goes.
                 await rename(temp, dir).catch(ignoring('ENOTEMPTY', 'EEXIST'));

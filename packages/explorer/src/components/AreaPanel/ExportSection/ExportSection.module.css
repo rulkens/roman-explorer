@@ -1,0 +1,98 @@
+/* Closed, it shrinks with the panel's height cap, never past its toggle; open, the panel's content gives way and the
+   body scrolls past 70vh. Both inset themselves so a focus ring inside the scroll box is not clipped. */
+.root {
+    display: flex;
+    flex-direction: column;
+    min-block-size: var(--touch-target);
+    border-block-start: 1px solid var(--border-divider);
+}
+
+.root[data-open] {
+    min-block-size: calc(var(--touch-target) * 3);
+    flex-shrink: 0;
+    max-block-size: 70vh;
+}
+
+/* A real button for focus, Enter/Space and aria-expanded, without chrome. */
+.toggle {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-3);
+    flex: none;
+    min-block-size: var(--touch-target);
+    padding: var(--space-3) var(--panel-inset);
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.toggle:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+    border-radius: var(--radius-md);
+}
+
+.chevron {
+    display: inline-block;
+    font-size: var(--font-size-sm);
+    color: var(--color-fg-ghost);
+    transition: var(--transition-chevron);
+}
+
+.root[data-open] .chevron {
+    transform: rotate(90deg);
+}
+
+.title {
+    font-size: var(--font-size-sm);
+    letter-spacing: var(--letter-spacing-widest);
+    text-transform: uppercase;
+    color: var(--color-fg-dim);
+}
+
+.summary {
+    flex: 1;
+    min-inline-size: 0;
+    color: var(--color-fg-faint);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+}
+
+.key {
+    padding-inline: var(--space-2);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-sm);
+    color: var(--color-fg-faint);
+    font: inherit;
+    font-size: var(--font-size-sm);
+}
+
+.body {
+    display: grid;
+    gap: var(--space-6);
+    align-content: start;
+    min-block-size: 0;
+    padding: var(--space-2) var(--panel-inset) var(--space-6);
+    overflow-y: auto;
+}
+
+.note {
+    margin: 0;
+    color: var(--color-fg-dim);
+}
+
+@media (hover: hover) {
+    .toggle:hover .title,
+    .toggle:hover .chevron {
+        color: var(--color-fg-subtle);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .chevron {
+        transition: none;
+    }
+}

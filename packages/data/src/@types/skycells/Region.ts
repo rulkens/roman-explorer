@@ -1,5 +1,5 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import type { VisitRuleName } from './VisitRuleName';
+import type { VisitRuleName } from './visits/VisitRuleName';
 
 /**
  * A hand-curated sky region whose coadds get preview levels.

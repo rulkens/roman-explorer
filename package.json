@@ -12,7 +12,7 @@
         "dev": "npm run dev -w @roman-explorer/explorer",
         "build": "npm run build --workspaces --if-present",
         "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tools",
-        "test": "vitest run",
+        "test": "vitest run --configLoader runner",
         "build-index": "npm run build-index -w @roman-explorer/data",
         "build-programs": "npm run build-programs -w @roman-explorer/data",
         "dev:api": "npm run dev -w @roman-explorer/api",
@@ -22,14 +22,18 @@
         "format:check": "prettier --check .",
         "shot": "tsx tools/shot/shot.ts",
         "gpu-check": "tsx tools/gpuCheck/gpuCheck.ts",
-        "seam-check": "tsx tools/seamCheck/seamCheck.ts"
+        "seam-check": "tsx tools/seamCheck/seamCheck.ts",
+        "press-bench": "tsx tools/pressBench/pressBench.ts"
     },
     "devDependencies": {
         "@types/node": "25.6.0",
         "playwright": "1.59.1",
         "prettier": "3.10.2",
+        "smol-toml": "1.9.0",
+        "tinyglobby": "0.2.17",
         "ts-morph": "28.0.0",
         "tsx": "4.23.15",
-        "vitest": "4.1.12"
+        "vitest": "4.1.12",
+        "wesl": "0.7.26"
     }
 }

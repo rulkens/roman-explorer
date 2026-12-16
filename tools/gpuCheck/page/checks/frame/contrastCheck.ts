@@ -3,18 +3,25 @@
  * (`blurPasses`) and output pass (`encodeFullscreen`), over synthetic display targets for the screen and for the base
  * view `contrastFrame` lays out, both drawn from one picture in screen coordinates. Read back from rgba32float.
  */
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
-import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/blurPasses';
-import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/encodeFullscreen';
-import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/outputBindGroup';
-import { LOCAL_CONTRAST_SAMPLER } from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
-import { packContrast } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packContrast';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
+import { blurPasses } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/blurPasses';
+import { encodeFullscreen } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/encodeFullscreen';
+import { outputBindGroup } from '../../../../../packages/explorer/src/services/mosaicOverlay/gpu/passes/outputBindGroup';
+import {
+    CHROMA_TARGET,
+    BLUR_SAMPLER,
+    LUMINANCE_TARGET,
+} from '../../../../../packages/explorer/src/services/mosaicOverlay/mosaicOverlay.constants';
+import { packBlurFrame } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packBlurFrame';
 import { packDisplay } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packDisplay';
+import { CLIP_INSPECT_OFF } from '../../../../../packages/explorer/src/utils/mosaic/histogram/histogram.constants';
 import { linearise } from '../../../../../packages/explorer/src/utils/color/linearise';
-import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/contrastFrame';
+import { contrastFrame } from '../../../../../packages/explorer/src/utils/display/frame/contrastFrame';
+import { fullWindow } from '../../../../../packages/explorer/src/utils/display/frame/fullWindow';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
-import { CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
+import { CHECK_OPACITY, CHECK_OUTPUT_FORMAT } from '../../../gpuCheck.constants';
+import { blankBlur } from '../../harness/output/blankBlur';
 import { checkPipelines } from '../../harness/checkPipelines';
 import { gpuBuffer } from '../../harness/gpuBuffer';
 import { readTexture } from '../../harness/readTexture';
@@ -46,14 +53,19 @@ function normalCdf(x: number): number {
 }
 
 export async function contrastCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
-    const frame = contrastFrame(CONTRAST_VIEW, CONTRAST_RADIUS);
+    const frame = contrastFrame(CONTRAST_VIEW, fullWindow(CONTRAST_VIEW), CONTRAST_RADIUS);
     const [width, height] = CONTRAST_VIEW.size;
     const [baseWidth, baseHeight] = frame.view.size;
     const [cx, cy] = [width / 2, height / 2];
-    const contrastRow = gpuBuffer(device, packContrast(frame), GPUBufferUsage.UNIFORM);
+    const contrastRow = gpuBuffer(
+        device,
+        packBlurFrame(frame),
+        GPUBufferUsage.UNIFORM,
+        'gpucheck-contrast-row',
+    );
 
     /** An rgba32float texture whose texel at screen point (x, y) holds `picture(x, y)`; the base's texel centres are
      * taken to the screen through the inverse of the uv map. */
@@ -67,6 +79,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
                 data.set(picture(x, y), (j * w + i) * 4);
             }
         const t = device.createTexture({
+            label: base ? 'gpucheck-base-display-target' : 'gpucheck-display-target',
             size: [w, h],
             format: 'rgba32float',
             usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST,
@@ -77,6 +90,7 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
     /** The frame's blur of `base` and output pass over `screen`; the output's rgba, row-major. */
     const run = async (shown: MosaicDisplay, screen: GPUTexture, base: GPUTexture) => {
         const target = device.createTexture({
+            label: 'gpucheck-output-target',
             size: [width, height],
             format: CHECK_OUTPUT_FORMAT,
             usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
@@ -84,22 +98,36 @@ export async function contrastCheck(): Promise<GpuCheckResult[]> {
         const blur = blurPasses(device, pipelines.blurs, contrastRow, base);
         const displayRow = gpuBuffer(
             device,
-            packDisplay(shown, []).display,
+            packDisplay(shown, CHECK_OPACITY, CLIP_INSPECT_OFF, []).display,
             GPUBufferUsage.UNIFORM,
+            'gpucheck-display-row',
         );
+        // No chroma blurs: zero rows (σ 0) and blank targets; full coverage never reads the fill.
+        // Zero-initialised: no saturation.
+        const luminance = device.createTexture({
+            label: 'gpucheck-luminance-target',
+            size: [width, height],
+            format: LUMINANCE_TARGET.format,
+            usage: GPUTextureUsage.TEXTURE_BINDING,
+        });
         const group = outputBindGroup(
             device,
-            pipelines.output,
+            pipelines.outputLayout,
             displayRow,
-            screen,
-            contrastRow,
-            blur[1].target,
-            device.createSampler(LOCAL_CONTRAST_SAMPLER),
+            { display: screen, luminance },
+            device.createSampler(BLUR_SAMPLER),
+            {
+                contrast: { row: contrastRow, target: blur[1].target },
+                chroma: blankBlur(device, CHROMA_TARGET.format),
+                fill: blankBlur(device, CHROMA_TARGET.format),
+            },
         );
         const encoder = device.createCommandEncoder();
         encodeFullscreen(encoder, [...blur, { pipeline: pipelines.output, group, target }]);
         device.queue.submit([encoder.finish()]);
-        return new Float32Array(await readTexture(device, target, CONTRAST_ROW_BYTES));
+        const out = new Float32Array(await readTexture(device, target, CONTRAST_ROW_BYTES));
+        luminance.destroy();
+        return out;
     };
     const at = (out: Float32Array, i: number, j: number) =>
         Array.from(out.subarray((j * width + i) * 4, (j * width + i) * 4 + 3));

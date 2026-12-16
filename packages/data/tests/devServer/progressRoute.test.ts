@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vitest';
 import type { CoaddBuild } from '../../src/@types/levels/build/CoaddBuild';
-import { LEVEL_BUILD_FIELDS } from '../../src/utils/levels/levels.constants';
+import { LEVEL_BUILD_FIELDS } from '../../src/devServer/levels/cache/levelBuild.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { serveLevels } from './helpers/serveLevels';
 import { BUILD_TEST_TIMEOUT_MS, coadd, fakeReader, syntheticAsdf } from './helpers/syntheticCoadd';
@@ -82,7 +82,7 @@ test("progress streams a cold build's stages in order and its reads up to the to
     expect(builds[0].phase).toBe('idle');
     const stages = builds.map((build) => build.stage).filter((stage) => stage !== null);
     const steps = stages.filter((stage, i) => stage !== stages[i - 1]);
-    expect(steps).toEqual(['source', 'verify', 'mask', 'crop', 'bin']);
+    expect(steps).toEqual(['source', 'verify', 'stack', 'mask', 'crop', 'bin']);
     const { read, total } = builds.at(-1)!;
     expect(total).toBeGreaterThan(0);
     expect(read).toBe(total);

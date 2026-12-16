@@ -1,6 +1,6 @@
 import type { FetchStatus } from '../../@types/skycells/FetchStatus';
 import type { RootState } from '../../@types/store/RootState';
-import type { SkycellsState } from '../../@types/store/SkycellsState';
+import type { SkycellsState } from '../../@types/store/slices/SkycellsState';
 
 export function selectSkycells({ skycells }: RootState): SkycellsState {
     return skycells;

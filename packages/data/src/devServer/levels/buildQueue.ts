@@ -5,7 +5,7 @@ import type { LevelManifest } from '../../@types/levels/LevelManifest';
 import { QUEUED_BUILD_STALE_MS } from './levels.constants';
 
 /**
- * Runs `build` for at most `limit` coadds at once (each holds ~200 MB while it runs), the most recently
+ * Runs `build` for at most `limit` coadds at once (their memory is capped apart, by VISIT_BUDGET), the most recently
  * asked first: the explorer polls what it still wants every RETRY_AFTER_S and drops what it panned away
  * from, so a live ask always outranks an abandoned one. A waiting build nobody asked for in QUEUED_BUILD_STALE_MS
  * is dropped and reported to `dropped`; a started one always finishes. A coadd leaves the queue when

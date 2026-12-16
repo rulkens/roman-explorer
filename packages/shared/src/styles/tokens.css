@@ -8,21 +8,15 @@
  * and one-use accents (a token would imply a reusable one).
  */
 
-/* Self-hosted (no Google Fonts request): subset to Latin + general punctuation. Files and
- * their OFL licences sit in the app's public/fonts. */
-@font-face {
-    font-family: 'Cormorant Garamond';
-    font-weight: 600;
-    font-display: swap;
-    src: url('/fonts/CormorantGaramond-SemiBold.woff2') format('woff2');
-}
-
-/* Body voice, self-hosted on the same terms as Cormorant. */
+/* Self-hosted (no Google Fonts request), subset to Latin + general punctuation; the file and its
+ * OFL licence sit in the app's public/fonts. The variable file (wght 100–800) serves body text and
+ * the 600 titles from one download. index.html preloads it so it swaps in before the first paint,
+ * without shifting the panels. */
 @font-face {
     font-family: 'Sora';
-    font-weight: 100;
+    font-weight: 100 800;
     font-display: swap;
-    src: url('/fonts/Sora-Thin.woff2') format('woff2');
+    src: url('/fonts/Sora-Variable.woff2') format('woff2');
 }
 
 :root {
@@ -118,6 +112,12 @@
     --color-filter-f213: #d07178;
     --color-filter-f146: #8d989a;
 
+    /* ── Histogram channels: pure primaries at one intensity, so the three screen-blended read neutral grey where they overlap ── */
+
+    --color-histogram-red: rgb(217 0 0);
+    --color-histogram-green: rgb(0 217 0);
+    --color-histogram-blue: rgb(0 0 217);
+
     /* ── Disabled ─────────────────────────────────────────────────────────── */
     /* The one muted look: every disabled control, option and switch fades by this, so a swatch or icon reads dead too. */
     --opacity-disabled: 0.45;
@@ -147,8 +147,8 @@
     /* System mono (no webfont round-trip): `ui-monospace` is SF Mono / Cascadia Mono / the Linux Mono. */
     --font-family-mono: ui-monospace, 'SF Mono', Menlo, monospace;
 
-    /* Display serif, for marquee text. */
-    --font-family-display: 'Cormorant Garamond', ui-serif, Georgia, serif;
+    /* Body copy: labels, titles, hints, messages. Readouts (numbers, filter names, skycell names) take mono. */
+    --font-family-body: 'Sora', system-ui, sans-serif;
 
     --font-size-xxs: 8px; /* chevrons */
     --font-size-xs: 9px; /* badges, tiny chips */

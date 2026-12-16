@@ -1,4 +1,4 @@
-import { CURVE_KNOT_DECIMALS } from '../../../processingRecipes/steps/toneStep.constants';
+import { CURVE_KNOT_DECIMALS } from '../../../processingRecipes/steps/finish/toneStep.constants';
 
 /** Knot `k` set to `y`, held between its neighbours (and 0–1) so the curve never falls: parseProcessingRecipe rejects one that does. */
 export function moveCurveKnot(curve: readonly number[], k: number, y: number): number[] {

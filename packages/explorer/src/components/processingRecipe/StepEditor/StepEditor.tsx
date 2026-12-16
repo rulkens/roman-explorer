@@ -1,12 +1,12 @@
 /**
  * StepEditor — the processing recipe's steps in run order: the fixed prep, always on, then each render step
- * from the registry, less those the recipe makes inert (`hidden`). One row is open at a time, showing that step's
- * fields; a step switched off opens too, its fields muted, so it can be set up before it is switched on.
+ * from the registry under its type's heading, less those the recipe makes inert (`hidden`). One row is open
+ * at a time, the look's at first, showing that step's fields; a step switched off opens too, its fields
+ * muted, so it can be set up before it is switched on.
  */
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BUILD_STAGES } from '@roman-explorer/data/devServer/levels.constants';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
@@ -14,16 +14,16 @@ import type { Step } from '@roman-explorer/shared/@types/processingRecipe/Step';
 import type { StepKind } from '@roman-explorer/shared/@types/processingRecipe/StepKind';
 import type { PrepStageProgress } from '../../../@types/levels/build/PrepStageProgress';
 import type { MeasuredRange } from '../../../@types/processingRecipe/MeasuredRange';
+import { STEP_KINDS, STEP_REGISTRY } from '../../../processingRecipes/processingRecipes.constants';
+import PrepStepRows from '../PrepStepRows/PrepStepRows';
+import RenderStepRow from '../RenderStepRow/RenderStepRow';
 import {
-    PREP_LABELS,
-    STEP_KINDS,
-    STEP_REGISTRY,
-} from '../../../processingRecipes/processingRecipes.constants';
-import { stepChanged } from '../../../utils/processingRecipe/steps/stepChanged';
-import PrepRing from '../PrepRing/PrepRing';
-import StepFields from '../StepFields/StepFields';
-import StepRow from '../StepRow/StepRow';
-import { PREPARE_HEADING, RENDER_HEADING } from './StepEditor.constants';
+    OPENED_FIRST,
+    PREPARE_HEADING,
+    RENDER_HEADING,
+    STEP_TYPE_HEADINGS,
+    STEP_TYPES,
+} from './StepEditor.constants';
 import styles from './StepEditor.module.css';
 
 /**
@@ -67,61 +67,46 @@ function StepEditor({
     onFilterNumber,
     onReset,
 }: StepEditorProps): ReactNode {
-    const [openKind, setOpenKind] = useState<StepKind | null>(null);
-
+    const [openKind, setOpenKind] = useState<StepKind | null>(OPENED_FIRST);
+    const visible = STEP_KINDS.filter((kind) => !hidden.includes(kind));
     return (
         <div className={styles.root}>
             <h3 className={styles.heading}>
                 <span className={styles.headingText}>{PREPARE_HEADING}</span>
             </h3>
-            {BUILD_STAGES.map((stage) => {
-                const progress = prepStages?.find((p) => p.stage === stage);
-                return (
-                    <StepRow
-                        key={stage}
-                        label={PREP_LABELS[stage]}
-                        enabled
-                        open={false}
-                        lead={
-                            progress && <PrepRing progress={progress} name={PREP_LABELS[stage]} />
-                        }
-                    />
-                );
-            })}
+            <PrepStepRows prepStages={prepStages} />
             <h3 className={styles.heading}>
                 <span className={styles.headingText}>{RENDER_HEADING}</span>
             </h3>
-            {STEP_KINDS.filter((kind) => !hidden.includes(kind)).map((kind) => {
-                const { label, required, fields: specs } = STEP_REGISTRY[kind];
-                const step = steps.find((s) => s.kind === kind);
-                const enabled = step?.enabled ?? false;
-                const editable = step !== undefined && specs.length > 0;
-                const open = editable && openKind === kind;
+            {STEP_TYPES.map((type) => {
+                const kinds = visible.filter((kind) => STEP_REGISTRY[kind].type === type);
+                const heading = STEP_TYPE_HEADINGS[type];
                 return (
-                    <StepRow
-                        key={kind}
-                        label={label}
-                        enabled={enabled}
-                        open={open}
-                        idleNote={idles[kind]}
-                        onToggle={editable ? () => setOpenKind(open ? null : kind) : undefined}
-                        onEnable={required ? undefined : (on) => onEnable(kind, on)}
-                        onReset={specs.length > 0 ? () => onReset(kind) : undefined}
-                        changed={step !== undefined && stepChanged(step, source)}
-                    >
-                        {editable && (
-                            <StepFields
-                                step={step}
+                    <Fragment key={type}>
+                        {heading && kinds.length > 0 && (
+                            <h4 className={styles.subheading}>
+                                <span className={styles.headingText}>{heading}</span>
+                            </h4>
+                        )}
+                        {kinds.map((kind) => (
+                            <RenderStepRow
+                                key={kind}
+                                kind={kind}
+                                step={steps.find((s) => s.kind === kind)}
+                                open={openKind === kind}
+                                idleNote={idles[kind]}
+                                source={source}
                                 filters={filters}
                                 measured={measured}
                                 sigmaAvailable={sigmaAvailable}
-                                idle={idles[kind] !== undefined}
-                                muted={!enabled}
+                                onOpen={setOpenKind}
+                                onEnable={onEnable}
+                                onReset={onReset}
                                 onField={onField}
                                 onFilterNumber={onFilterNumber}
                             />
-                        )}
-                    </StepRow>
+                        ))}
+                    </Fragment>
                 );
             })}
         </div>

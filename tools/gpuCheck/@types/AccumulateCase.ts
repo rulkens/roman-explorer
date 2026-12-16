@@ -1,4 +1,4 @@
-import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { AccumulateMember } from './AccumulateMember';
 
 /**

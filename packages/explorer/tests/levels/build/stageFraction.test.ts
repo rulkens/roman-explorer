@@ -8,6 +8,7 @@ const build = (patch: Partial<CoaddBuild>): CoaddBuild => ({
     stage: 'source',
     read: 0,
     total: 0,
+    stageDone: 0,
     reason: null,
     ...patch,
 });
@@ -29,4 +30,10 @@ test('stageFraction is 1 past a stage, a byte fraction in source, 0 before', () 
     expect(stageFraction(build({ phase: 'queued', stage: null }), 'source')).toBe(0);
     const failedInSource = build({ phase: 'failed', read: 60, total: 120, reason: 'x' });
     expect(stageFraction(failedInSource, 'source')).toBe(0);
+});
+
+test('stageFraction follows the visits done in verify and stack', () => {
+    expect(stageFraction(build({ stage: 'stack', stageDone: 0.5 }), 'stack')).toBe(0.5);
+    expect(stageFraction(build({ stage: 'stack', stageDone: 0.5 }), 'verify')).toBe(1);
+    expect(stageFraction(build({ stage: 'verify', stageDone: 0.25 }), 'stack')).toBe(0);
 });

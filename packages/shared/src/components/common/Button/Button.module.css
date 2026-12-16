@@ -2,10 +2,9 @@
 
 /*
  * Base = secondary variant.  `font: inherit` is deliberate — it lets
- * the button absorb its parent's font-family / size / weight so
- * Buttons inside the mono HUD speak mono and Buttons inside the
- * splash card (whose .card sets mono explicitly) also speak mono,
- * without per-consumer wiring.
+ * the button absorb its parent's font-family / size / weight, so a
+ * Button speaks the voice of whatever it sits in without per-consumer
+ * wiring.
  */
 .root {
     font: inherit;

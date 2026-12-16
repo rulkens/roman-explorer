@@ -1,5 +1,5 @@
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { OverlayView } from '../../../../../packages/explorer/src/@types/overlay/OverlayView';
 import { CHECK_DISPLAY } from '../../../gpuCheck.constants';
 

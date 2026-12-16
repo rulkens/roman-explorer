@@ -1,5 +1,5 @@
 import { call, select, takeEvery } from 'redux-saga/effects';
-import type { MosaicDisplay } from '../../../@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../../@types/mosaic/display/MosaicDisplay';
 import { contextSaga } from '../../@global/sagas/contextSaga';
 import { selectMosaicDisplay } from '../../@global/selectors/selectMosaicDisplay';
 import { DISPLAY_WRITERS } from '../mosaicSaga.constants';

@@ -13,7 +13,8 @@
             "color": [0, 1, 0]
         },
         {
-            "filter": "F146"
+            "filter": "F146",
+            "color": [0, 1, 0]
         },
         {
             "filter": "F158",
@@ -50,6 +51,7 @@
         {
             "kind": "stretch",
             "curve": "asinh",
+            "exposure": 0.2,
             "black": 0,
             "white": 20,
             "softness": 0.15,
@@ -70,6 +72,11 @@
             "amount": 1
         },
         {
+            "kind": "chroma",
+            "radius": 1.5,
+            "fade": 0
+        },
+        {
             "kind": "balance"
         },
         {
@@ -81,11 +88,6 @@
             "kind": "saturation",
             "saturation": 1,
             "vibrance": 0.5
-        },
-        {
-            "kind": "display",
-            "gain": 1.15,
-            "opacity": 1
         }
     ]
 }

@@ -1,38 +1,55 @@
+import { createShaderModuleWithDevLog } from '@roman-explorer/shared/services/gpu/shaderCompileLogger';
 import {
     ANCHOR_TARGET,
+    CHROMA_TARGET,
     COMPOSITE_TARGET,
-    LOCAL_CONTRAST_TARGET,
     DISPLAY_TARGET,
+    LOCAL_CONTRAST_TARGET,
+    LUMINANCE_TARGET,
     MESH_VERTEX_BUFFERS,
     SOFTNESS_TARGET,
+    WEAKEST_SNR_TARGET,
 } from '../mosaicOverlay.constants';
-import {
-    ACCUMULATE_WGSL,
-    ANCHOR_WGSL,
-    COMPOSITE_WGSL,
-    LOCAL_CONTRAST_WGSL,
-    OUTPUT_WGSL,
-    RESOLVE_WGSL,
-} from '../shaders/overlayShaders.constants';
+import accumulateFragment from '../shaders/accumulate/fragment.wesl?static';
+import accumulateVertex from '../shaders/accumulate/vertex.wesl?static';
+import chromaBoxFragment from '../shaders/blur/chromaBoxFragment.wesl?static';
+import contrastFragment from '../shaders/blur/contrastFragment.wesl?static';
+import histogramCompute from '../shaders/histogram/compute.wesl?static';
+import texelFragment from '../shaders/blur/texelFragment.wesl?static';
+import blurVertex from '../shaders/blur/vertex.wesl?static';
+import anchorFragment from '../shaders/mix/anchorFragment.wesl?static';
+import compositeFragment from '../shaders/mix/compositeFragment.wesl?static';
+import resolveFragment from '../shaders/mix/resolveFragment.wesl?static';
+import mixVertex from '../shaders/mix/vertex.wesl?static';
+import outputFragment from '../shaders/output/fragment.wesl?static';
+import outputVertex from '../shaders/output/vertex.wesl?static';
 
 /**
- * The accumulate pipeline into `target` (the overlay's GROUP_TARGET; the GPU check's unblended rgba32float).
+ * The accumulate pipeline into `target` (the overlay's GROUP_TARGET; the GPU check's unblended rgba32float) and
+ * LUMINANCE_TARGET.
  * Explicit layouts: the draw record is a dynamic offset and r32float is only 'unfilterable-float'. r16float
- * chunks bind the same way: hardware filtering would bleed NaN, so the shader filters by hand.
+ * chunks bind the same way: hardware filtering would bleed NaN, so the shader filters by hand; their r8uint masks too.
  */
 export function accumulatePipeline(
     device: GPUDevice,
     target: GPUColorTargetState,
 ): GPURenderPipeline {
-    const module = device.createShaderModule({ code: ACCUMULATE_WGSL });
+    const vertex = createShaderModuleWithDevLog(device, accumulateVertex, 'accumulate/vertex');
+    const fragment = createShaderModuleWithDevLog(
+        device,
+        accumulateFragment,
+        'accumulate/fragment',
+    );
     const both = GPUShaderStage.VERTEX | GPUShaderStage.FRAGMENT;
     const frame = device.createBindGroupLayout({
+        label: 'accumulate-frame-bgl',
         entries: [
             { binding: 0, visibility: both, buffer: {} },
             { binding: 1, visibility: both, buffer: {} },
         ],
     });
     const draw = device.createBindGroupLayout({
+        label: 'accumulate-draw-bgl',
         entries: [
             { binding: 0, visibility: both, buffer: { hasDynamicOffset: true } },
             {
@@ -40,25 +57,44 @@ export function accumulatePipeline(
                 visibility: GPUShaderStage.FRAGMENT,
                 texture: { sampleType: 'unfilterable-float' },
             },
+            { binding: 2, visibility: GPUShaderStage.FRAGMENT, texture: { sampleType: 'uint' } },
         ],
     });
     return device.createRenderPipeline({
-        layout: device.createPipelineLayout({ bindGroupLayouts: [frame, draw] }),
-        vertex: { module, entryPoint: 'vs_accumulate', buffers: MESH_VERTEX_BUFFERS },
-        fragment: { module, entryPoint: 'fs_accumulate', targets: [target] },
+        label: 'accumulate-pipeline',
+        layout: device.createPipelineLayout({
+            label: 'accumulate-layout',
+            bindGroupLayouts: [frame, draw],
+        }),
+        vertex: { module: vertex, entryPoint: 'vs', buffers: MESH_VERTEX_BUFFERS },
+        fragment: { module: fragment, entryPoint: 'fs', targets: [target, LUMINANCE_TARGET] },
     });
 }
 
-/** One group's fullscreen composite into COMPOSITE_TARGET and SOFTNESS_TARGET; explicit: the group record is a dynamic offset. */
+/** A fullscreen family's vertex stage (`<family>/vertex.wesl`), which every pass of the family shares. */
+function fullscreenVertex(device: GPUDevice, code: string, family: string): GPUVertexState {
+    return {
+        module: createShaderModuleWithDevLog(device, code, `${family}/vertex`),
+        entryPoint: 'vs',
+    };
+}
+
+/** One group's fullscreen composite into COMPOSITE_TARGET, SOFTNESS_TARGET and WEAKEST_SNR_TARGET; explicit: the group record is a dynamic offset. */
 export function compositePipeline(device: GPUDevice): GPURenderPipeline {
-    const module = device.createShaderModule({ code: COMPOSITE_WGSL });
+    const fragment = createShaderModuleWithDevLog(
+        device,
+        compositeFragment,
+        'mix/compositeFragment',
+    );
     const frame = device.createBindGroupLayout({
+        label: 'composite-frame-bgl',
         entries: [
             { binding: 0, visibility: GPUShaderStage.FRAGMENT, buffer: {} },
             { binding: 1, visibility: GPUShaderStage.FRAGMENT, texture: {} },
         ],
     });
     const group = device.createBindGroupLayout({
+        label: 'composite-group-bgl',
         entries: [
             {
                 binding: 0,
@@ -68,54 +104,126 @@ export function compositePipeline(device: GPUDevice): GPURenderPipeline {
         ],
     });
     return device.createRenderPipeline({
-        layout: device.createPipelineLayout({ bindGroupLayouts: [frame, group] }),
-        vertex: { module, entryPoint: 'vs_fullscreen' },
+        label: 'composite-pipeline',
+        layout: device.createPipelineLayout({
+            label: 'composite-layout',
+            bindGroupLayouts: [frame, group],
+        }),
+        vertex: fullscreenVertex(device, mixVertex, 'mix'),
         fragment: {
-            module,
-            entryPoint: 'fs_composite',
-            targets: [COMPOSITE_TARGET, SOFTNESS_TARGET],
+            module: fragment,
+            entryPoint: 'fs',
+            targets: [COMPOSITE_TARGET, SOFTNESS_TARGET, WEAKEST_SNR_TARGET],
         },
     });
 }
 
 /** The fullscreen resolve of the composite pair into DISPLAY_TARGET. */
 export function resolvePipeline(device: GPUDevice): GPURenderPipeline {
-    const module = device.createShaderModule({ code: RESOLVE_WGSL });
+    const module = createShaderModuleWithDevLog(device, resolveFragment, 'mix/resolveFragment');
     return device.createRenderPipeline({
+        label: 'resolve-pipeline',
         layout: 'auto',
-        vertex: { module, entryPoint: 'vs_fullscreen' },
-        fragment: { module, entryPoint: 'fs_resolve', targets: [DISPLAY_TARGET] },
+        vertex: fullscreenVertex(device, mixVertex, 'mix'),
+        fragment: { module, entryPoint: 'fs', targets: [DISPLAY_TARGET] },
     });
 }
 
 /** The anchor pass into ANCHOR_TARGET: the balance anchors' colours, one texel each. */
 export function anchorPipeline(device: GPUDevice): GPURenderPipeline {
-    const module = device.createShaderModule({ code: ANCHOR_WGSL });
+    const module = createShaderModuleWithDevLog(device, anchorFragment, 'mix/anchorFragment');
     return device.createRenderPipeline({
+        label: 'anchor-pipeline',
         layout: 'auto',
-        vertex: { module, entryPoint: 'vs_fullscreen' },
-        fragment: { module, entryPoint: 'fs_anchor', targets: [ANCHOR_TARGET] },
+        vertex: fullscreenVertex(device, mixVertex, 'mix'),
+        fragment: { module, entryPoint: 'fs', targets: [ANCHOR_TARGET] },
     });
 }
 
-/** The base view's blur passes into LOCAL_CONTRAST_TARGET, across then down (`blurPasses` takes them in that order). */
-export function blurPipelines(device: GPUDevice): GPURenderPipeline[] {
-    const module = device.createShaderModule({ code: LOCAL_CONTRAST_WGSL });
-    return ['fs_blurAcross', 'fs_blurDown'].map((entryPoint) =>
+/** A blur's passes into `format`, across with `across`'s tap then down through the pass-through tap (`blurPasses`
+ * takes them in that order). */
+function blurPipelines(
+    device: GPUDevice,
+    across: GPUShaderModule,
+    format: GPUTextureFormat,
+): GPURenderPipeline[] {
+    const down = createShaderModuleWithDevLog(device, texelFragment, 'blur/texelFragment');
+    return (
+        [
+            [across, 'fsAcross', 'blur-across'],
+            [down, 'fsDown', 'blur-down'],
+        ] as const
+    ).map(([module, entryPoint, pass]) =>
         device.createRenderPipeline({
+            label: `${pass}-pipeline`,
             layout: 'auto',
-            vertex: { module, entryPoint: 'vs_fullscreen' },
-            fragment: { module, entryPoint, targets: [LOCAL_CONTRAST_TARGET] },
+            vertex: fullscreenVertex(device, blurVertex, 'blur'),
+            fragment: { module, entryPoint, targets: [{ format }] },
         }),
     );
 }
 
-/** The fullscreen output pass onto the canvas (`format`), premultiplied by the shader itself, so unblended. */
-export function outputPipeline(device: GPUDevice, format: GPUTextureFormat): GPURenderPipeline {
-    const module = device.createShaderModule({ code: OUTPUT_WGSL });
+/** Local contrast's blur of the base view into LOCAL_CONTRAST_TARGET: the log-luma tap across, then down. */
+export function localContrastPipelines(device: GPUDevice): GPURenderPipeline[] {
+    const across = createShaderModuleWithDevLog(device, contrastFragment, 'blur/contrastFragment');
+    return blurPipelines(device, across, LOCAL_CONTRAST_TARGET.format);
+}
+
+/** A chroma blur's passes into CHROMA_TARGET (`createChromaPasses` takes them in this order): the f × f box across
+ * and down, then the generic blur across and down, both through the pass-through tap. */
+export function chromaPipelines(device: GPUDevice): GPURenderPipeline[] {
+    const module = createShaderModuleWithDevLog(
+        device,
+        chromaBoxFragment,
+        'blur/chromaBoxFragment',
+    );
+    const box = [
+        ['fsAcross', 'chroma-box-across-pipeline'],
+        ['fsDown', 'chroma-box-down-pipeline'],
+    ].map(([entryPoint, label]) =>
+        device.createRenderPipeline({
+            label,
+            layout: 'auto',
+            vertex: fullscreenVertex(device, blurVertex, 'blur'),
+            fragment: { module, entryPoint, targets: [CHROMA_TARGET] },
+        }),
+    );
+    const across = createShaderModuleWithDevLog(device, texelFragment, 'blur/texelFragment');
+    return [...box, ...blurPipelines(device, across, CHROMA_TARGET.format)];
+}
+
+/** The fullscreen output pass onto the canvas (`format`), premultiplied by the shader itself, so unblended. `layout` is
+ * `outputGroupLayout`'s, which the count pipeline shares. */
+export function outputPipeline(
+    device: GPUDevice,
+    format: GPUTextureFormat,
+    layout: GPUBindGroupLayout,
+): GPURenderPipeline {
+    const module = createShaderModuleWithDevLog(device, outputFragment, 'output/fragment');
     return device.createRenderPipeline({
-        layout: 'auto',
-        vertex: { module, entryPoint: 'vs_fullscreen' },
-        fragment: { module, entryPoint: 'fs_output', targets: [{ format }] },
+        label: 'output-pipeline',
+        layout: device.createPipelineLayout({ label: 'output-layout', bindGroupLayouts: [layout] }),
+        vertex: fullscreenVertex(device, outputVertex, 'output'),
+        fragment: { module, entryPoint: 'fs', targets: [{ format }] },
+    });
+}
+
+/** histogram/compute.wesl: group 0 the output group (`layout`, `outputGroupLayout`'s), group 1 the bins. */
+export function histogramCountPipeline(
+    device: GPUDevice,
+    layout: GPUBindGroupLayout,
+): GPUComputePipeline {
+    const module = createShaderModuleWithDevLog(device, histogramCompute, 'histogram/compute');
+    const bins = device.createBindGroupLayout({
+        label: 'histogram-bins-bgl',
+        entries: [{ binding: 0, visibility: GPUShaderStage.COMPUTE, buffer: { type: 'storage' } }],
+    });
+    return device.createComputePipeline({
+        label: 'histogram-count-pipeline',
+        layout: device.createPipelineLayout({
+            label: 'histogram-count-layout',
+            bindGroupLayouts: [layout, bins],
+        }),
+        compute: { module, entryPoint: 'count' },
     });
 }

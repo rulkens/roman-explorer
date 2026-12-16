@@ -9,10 +9,11 @@ import {
     STEP_KINDS,
     STEP_REGISTRY,
 } from '../../processingRecipes/processingRecipes.constants';
-import { COLOUR_MODES } from '../../processingRecipes/steps/colourStep.constants';
-import { CURVE_KNOTS } from '../../processingRecipes/steps/toneStep.constants';
+import { COLOUR_MODES } from '../../processingRecipes/steps/colour/colourStep.constants';
+import { CURVE_KNOTS } from '../../processingRecipes/steps/finish/toneStep.constants';
 import { IMAGING_FILTERS } from '../filters/filters.constants';
 import { defaultStep } from './steps/defaultStep';
+import { migrateDisplayGain } from './migrateDisplayGain';
 import { upgradeV1 } from './upgradeV1';
 import { isRecord } from '../fields/isRecord';
 
@@ -132,7 +133,7 @@ function mixIssues(mix: unknown[]): ProcessingRecipeIssue[] {
 /** Parses a persisted processing recipe; anything it cannot honour comes back as issues and the file is left untouched. */
 export function parseProcessingRecipe(input: unknown): ProcessingRecipe | ProcessingRecipeIssue[] {
     if (!isRecord(input)) return [{ step: null, message: 'The preset file is not a JSON object' }];
-    const json = input.version === 1 ? upgradeV1(input) : input;
+    const json = migrateDisplayGain(input.version === 1 ? upgradeV1(input) : input);
     if (json.version !== 2) {
         return [
             {

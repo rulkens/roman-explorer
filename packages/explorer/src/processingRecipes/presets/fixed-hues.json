@@ -30,6 +30,7 @@
         {
             "kind": "stretch",
             "curve": "asinh",
+            "exposure": 0,
             "black": 0,
             "white": 20,
             "softness": 0.15,
@@ -45,9 +46,9 @@
             "mode": "lupton"
         },
         {
-            "kind": "display",
-            "gain": 1,
-            "opacity": 0.8
+            "kind": "chroma",
+            "radius": 1.5,
+            "fade": 0
         }
     ]
 }

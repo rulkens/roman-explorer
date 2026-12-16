@@ -1,5 +1,4 @@
-/**
- * Runs in the app page, imported through Vite by seamCheck.ts, so it shares the running app's store and saga
+/** Runs in the app page, imported through Vite by seamCheck.ts, so it shares the running app's store and saga
  * context: it selects the block, says when a view is fully drawn, and measures the overlay's drawn frame along
  * the block's lines. Module state carries the block between the launcher's calls.
  */
@@ -8,17 +7,19 @@ import type { SeamMode } from '../@types/SeamMode';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { drawableLevel } from '../../../packages/explorer/src/services/mosaicOverlay/utils/drawableLevel';
-import { viewBasis } from '../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
+import { viewBasis } from '../../../packages/explorer/src/utils/sky/viewBasis';
+import { skyToFramePx } from '../../../packages/explorer/src/utils/sky/skyToFramePx';
 import {
     mixChanged,
     processingRecipeChosen,
     stepEnabled,
     stepPatched,
 } from '../../../packages/explorer/src/store/processingRecipe/actions';
+import { mosaicOpacityChanged } from '../../../packages/explorer/src/store/layers/actions';
 import { selectMix } from '../../../packages/explorer/src/store/processingRecipe/selectors/selectMix';
 import { selectionChanged } from '../../../packages/explorer/src/store/selection/actions';
 import { skycellCache, store } from '../../../packages/explorer/src/store/store';
-import { devicePx } from '../../../packages/explorer/src/utils/display/devicePx';
+import { devicePx } from '../../../packages/explorer/src/utils/display/frame/devicePx';
 import { chunkId } from '../../../packages/explorer/src/utils/levels/chunkId';
 import { poolStats } from '../../../packages/explorer/src/utils/levels/poolStats';
 import { targetLevel } from '../../../packages/explorer/src/utils/levels/targetLevel';
@@ -50,7 +51,6 @@ import { segmentSteps } from './stats/segmentSteps';
 import { discPixels } from './stats/discPixels';
 import { linePixels } from './geometry/linePixels';
 import { readOverlay } from './readOverlay';
-import { screenOf } from './geometry/screenOf';
 import { seamGeometry } from './geometry/seamGeometry';
 
 let manifests: LevelManifest[] = [];
@@ -58,10 +58,11 @@ let geometry: SeamGeometry;
 /** Per zoom, per region, per channel: the region's drawn values, for the level-switch comparison. */
 const regionValues: Record<string, number[][][]> = {};
 
+// An opacity write that changes nothing: layersSaga calls setOpacity, which marks the overlay dirty.
+const redraw = () => store.dispatch(mosaicOpacityChanged(SEAM_OPACITY));
 const readView = () => appContext('skyAdapter').overlayHost.readView();
-// A field is a few skycells, so its plan draws from level 0.
-const drawnLevel = (view = readView()) =>
-    Math.min(...manifests.map((m) => targetLevel(m, view, 0)));
+// wantedChunks' rule: one level for the whole view, the finest any coadd needs.
+const drawnLevel = (view = readView()) => Math.min(...manifests.map((m) => targetLevel(m, view)));
 
 export async function seamSetup({ cells, filters, preset }: SeamField): Promise<string> {
     // The view's skycells reach the cache after the app settles; the selection resolves against it.
@@ -80,7 +81,7 @@ export async function seamSetup({ cells, filters, preset }: SeamField): Promise<
         });
     });
     store.dispatch(processingRecipeChosen(preset));
-    store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } }));
+    redraw();
     // The field's filters, coloured as the preset's own mix colours them (a null mix colours none).
     const mix = selectMix(store.getState()) ?? filters.map((filter) => ({ filter }));
     store.dispatch(mixChanged(mix.filter((layer) => filters.includes(layer.filter))));
@@ -97,13 +98,16 @@ export function seamGoto(fovDeg: number): void {
     appContext('skyAdapter').setView({ center: geometry.corner, fovDeg, rotationDeg: 0 });
 }
 
-export function seamMode({ soften, fade, contrast, balance }: SeamMode): void {
+export function seamMode({ soften, fade, contrast, balance, chroma, gradient }: SeamMode): void {
     store.dispatch(stepPatched({ kind: 'stretch', patch: { soften } }));
     store.dispatch(stepEnabled({ kind: 'fade', on: fade !== null }));
     if (fade !== null) store.dispatch(stepPatched({ kind: 'fade', patch: { k: fade } }));
     store.dispatch(stepEnabled({ kind: 'localContrast', on: contrast !== null }));
     if (contrast !== null) store.dispatch(stepPatched({ kind: 'localContrast', patch: contrast }));
     store.dispatch(stepEnabled({ kind: 'balance', on: balance }));
+    store.dispatch(stepEnabled({ kind: 'gradient', on: gradient }));
+    store.dispatch(stepEnabled({ kind: 'chroma', on: chroma !== null }));
+    if (chroma !== null) store.dispatch(stepPatched({ kind: 'chroma', patch: chroma }));
 }
 
 export function seamBackground(on: boolean): void {
@@ -155,20 +159,17 @@ export function seamMidpoints(): (Vec2 | null)[] {
     const m = viewBasis(view.centre, view.rotationDeg);
     const [width, height] = devicePx(view);
     return geometry.boundaries.map((line) => {
-        const { mid } = linePixels(line, (sky) => screenOf(m, view, sky), width, height);
+        const { mid } = linePixels(line, (sky) => skyToFramePx(m, view, sky), width, height);
         return mid === null ? null : [(mid % width) / view.dpr, Math.floor(mid / width) / view.dpr];
     });
 }
 
 /** Every measurement of one zoom; with the background step off only the boundary steps, reported, not required. */
 export async function seamMeasure(zoom: string, background: boolean): Promise<SeamRow[]> {
-    // A display writer that changes nothing: followDisplaySaga calls setDisplay, which marks the overlay dirty.
-    const { width, height, data } = await readOverlay(() =>
-        store.dispatch(stepPatched({ kind: 'display', patch: { opacity: SEAM_OPACITY } })),
-    );
+    const { width, height, data } = await readOverlay(redraw);
     const view = readView();
     const m = viewBasis(view.centre, view.rotationDeg);
-    const project = (sky: Vec2) => screenOf(m, view, sky);
+    const project = (sky: Vec2) => skyToFramePx(m, view, sky);
     const pixelsOf = (line: SeamLine) => linePixels(line, project, width, height);
     const level = drawnLevel(view);
     const stepRow = (kind: string, line: SeamLine, required: boolean): SeamRow => {

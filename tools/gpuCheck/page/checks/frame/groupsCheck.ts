@@ -3,10 +3,11 @@
  * target and composited by the real composite shader. A group stretches the mean of its members with data, so a
  * missing member never darkens it; under Lupton the composite writes the weighted mean unstretched and the resolve
  * stretches it. Screen sums −ln(1 − W·s) over groups and the real resolve takes 1 − exp(−Σ / a),
- * so a missing group never darkens the rest. Luminance: a layer summed into its own target sets the resolved luma.
+ * so a missing group never darkens the rest. Luminance: a hued layer's weighted sample, summed by its own group pass, sets
+ * the resolved luma.
  */
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
+import type { MosaicDisplay } from '../../../../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { CompositeTexel } from '../../../@types/CompositeTexel';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import { CHECK_OUTPUT_FORMAT, HALF_FLOAT_TOLERANCE, NOISE_DRAW } from '../../../gpuCheck.constants';
@@ -15,6 +16,8 @@ import {
     GROUPS_DISPLAY,
     LUMINANCE_CASES,
     LUMINANCE_DISPLAY,
+    LUMINANCE_MIX_CASE,
+    LUMINANCE_MIX_DISPLAY,
     LUPTON_GROUPS_CASE,
     LUPTON_GROUPS_DISPLAY,
     SCREEN_CASES,
@@ -32,7 +35,7 @@ const member = (display: MosaicDisplay, value: number, k: number) => ({
 /** Groups: composite rgb, alpha mean(W) = 1, softness 0.1 · mean(W) (Lupton: and its resolved sRGB). Screen,
  * luminance: resolved sRGB. All against hand values. */
 export async function groupsCheck(): Promise<GpuCheckResult[]> {
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
     const pipelines = checkPipelines(device, CHECK_OUTPUT_FORMAT);
     const grouped: CompositeTexel[] = [];
@@ -51,17 +54,27 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
     const lit: number[][] = [];
     for (const { values, amount } of LUMINANCE_CASES) {
         const shown = { ...LUMINANCE_DISPLAY, luminance: amount };
-        const [colour, luminance] = values.map((v, k) => member(shown, v, k));
-        lit.push((await groupOnce(device, pipelines, shown, [[colour]], [luminance])).rgb);
+        const groups = values.map((v, k) => [member(shown, v, k)]);
+        lit.push((await groupOnce(device, pipelines, shown, groups)).rgb);
     }
+    const mixed = (
+        await groupOnce(
+            device,
+            pipelines,
+            LUMINANCE_MIX_DISPLAY,
+            LUMINANCE_MIX_CASE.values.map((v, k) => [member(LUMINANCE_MIX_DISPLAY, v, k)]),
+        )
+    ).luminance;
     const groupCases = [...GROUPS_CASES, LUPTON_GROUPS_CASE];
     const error = await device.popErrorScope();
     if (error)
-        return [...groupCases, ...SCREEN_CASES, ...LUMINANCE_CASES].map(({ name }) => ({
-            name,
-            pass: false,
-            detail: error.message,
-        }));
+        return [...groupCases, ...SCREEN_CASES, ...LUMINANCE_CASES, LUMINANCE_MIX_CASE].map(
+            ({ name }) => ({
+                name,
+                pass: false,
+                detail: error.message,
+            }),
+        );
 
     const off = (rgb: number[], expected: number) =>
         Math.max(...rgb.map((c) => Math.abs(c - expected)));
@@ -93,5 +106,11 @@ export async function groupsCheck(): Promise<GpuCheckResult[]> {
             pass: off(lit[k], expected) <= HALF_FLOAT_TOLERANCE,
             detail: `resolved sRGB (${lit[k].join(', ')}), expected ${expected} ±${HALF_FLOAT_TOLERANCE}`,
         })),
+        {
+            name: LUMINANCE_MIX_CASE.name,
+            pass:
+                Math.abs(mixed[0] / mixed[1] - LUMINANCE_MIX_CASE.expected) <= HALF_FLOAT_TOLERANCE,
+            detail: `luminance target r ${mixed[0]}, g ${mixed[1]}: r / g ${mixed[0] / mixed[1]}, expected ${LUMINANCE_MIX_CASE.expected} ±${HALF_FLOAT_TOLERANCE}`,
+        },
     ];
 }

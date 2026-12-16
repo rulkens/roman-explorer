@@ -8,37 +8,32 @@ import type { LevelsPluginOptions } from '../../@types/devServer/LevelsPluginOpt
 import type { RangeReader } from '../../@types/devServer/RangeReader';
 import type { CoaddRef } from '../../@types/levels/CoaddRef';
 import { buildFinestLevel } from '../../utils/levels/buildFinestLevel';
+import { createVisitPlanner } from '../visits/createVisitPlanner';
+import { inventoryVisits } from '../visits/inventoryVisits';
 import { buildCoaddLevels } from './buildCoaddLevels';
 import { createBuildBoard } from './buildBoard';
 import { cacheBytes } from './cache/cacheBytes';
 import { gitCommonDir } from './cache/gitCommonDir';
 import { levelsCacheRoot } from './cache/levelsCacheRoot';
 import { createBuildQueue } from './buildQueue';
+import { createLimiter } from './createLimiter';
 import { createHttpRangeReader } from './httpRangeReader';
 import { parseLevelRoute } from './levelRoutes';
 import { progressRoute } from './progressRoute';
 import {
     BUILD_LIMIT,
     BYTES_PER_GB,
-    BYTES_PER_MB,
     CACHE_LABEL,
+    BUILT_TO_QUERY,
     FINEST_QUERY,
     LEVELS_ROUTE_PREFIX,
     RETRY_AFTER_S,
+    VISIT_BUDGET,
 } from './levels.constants';
 import { createLevelStore } from './levelStore';
+import { memoryLine } from './memoryLine';
 
 const gzipAsync = promisify(gzip);
-
-/**
- * macOS RSS keeps freed malloc pages, so RSS alone reads like a leak; the heap and the
- * ArrayBuffer total show what is still alive.
- */
-function memoryLine(): string {
-    const { rss, heapUsed, arrayBuffers } = process.memoryUsage();
-    const mb = (bytes: number) => (bytes / BYTES_PER_MB).toFixed(0);
-    return `rss ${mb(rss)} MB, heap ${mb(heapUsed)} MB, arrayBuffers ${mb(arrayBuffers)} MB`;
-}
 
 async function send(
     req: IncomingMessage,
@@ -59,8 +54,8 @@ async function send(
 }
 
 /**
- * A chunk or the edges file as the store holds it, already gzipped: sent whatever `Accept-Encoding` says
- * (every browser takes gzip), never zipped again.
+ * A chunk, its mask or the edges file as the store holds it, already gzipped: sent whatever
+ * `Accept-Encoding` says (every browser takes gzip), never zipped again.
  */
 function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
     res.writeHead(200, {
@@ -72,21 +67,22 @@ function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
 }
 
 /**
- * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: a
- * manifest request for a cold coadd, or a chunk request for a level a partial set lacks, answers
- * 202 at once and the client polls, so neither a slow build nor a client that hangs up ever
- * holds or cancels it. A failed build answers each path that asks next 500 with its reason, once
- * (a coadd has several chunk pollers); that path asking again builds again.
+ * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: a manifest ask for a cold coadd
+ * (or `builtTo` a level it lacks), or a chunk or mask ask for a level a partial set lacks, answers 202 at once and the
+ * client polls, so neither a slow build nor a client that hangs up holds or cancels it. A failed build answers each path
+ * that asks next 500 with its reason, once (a coadd has several chunk pollers); that path asking again builds again.
  */
 function levelsMiddleware(
     root: string,
     reader: RangeReader,
+    plannedVisits: (fileSetName: string) => Promise<CoaddRef[]>,
     logger: Logger,
 ): Connect.NextHandleFunction {
     const store = createLevelStore(root);
+    const readOf = { chunk: store.readChunk, mask: store.readMask };
     const board = createBuildBoard();
-    // Per coadd, the paths its failure has been answered 500 on: delivery bookkeeping, so the
-    // route keeps it, not the board.
+    const visitBudget = createLimiter(VISIT_BUDGET);
+    // Per coadd, the paths its failure has been answered 500 on: the route's bookkeeping, not the board's.
     const answered = new Map<string, Set<string>>();
     // A 500 body or a log line names the cache folder, never its absolute path.
     const reasonOf = (error: unknown) =>
@@ -95,32 +91,33 @@ function levelsMiddleware(
         const { fileSetName } = coadd;
         const started = performance.now();
         board.running(fileSetName);
-        // A faulted read's sibling parts still report; once this build settles they must not
-        // land on its failed entry, or on the next build's.
+        // A faulted read's siblings still report: once this build settles they must not land on any entry.
         let live = true;
         try {
-            // A request that saw no deep enough set just before a build landed it must not start a
-            // second. The chunk route starts one by this same test: were they to differ, a set they
+            // A request that saw no deep enough set just before a build landed it must not start a second.
+            // The chunk and manifest routes start one by this same test: were they to differ, a set they
             // disagree on would loop 202 -> done forever.
             const cached = await store.readManifest(fileSetName);
             if (cached && (await store.hasLevel(fileSetName, finestLevel))) {
                 board.done(fileSetName);
                 return cached;
             }
-            const manifest = await buildCoaddLevels(
-                coadd,
-                reader,
-                store,
-                logger,
-                {
-                    stage: (stage) => {
-                        if (live) board.stage(fileSetName, stage);
-                    },
-                    read: (read, total) => {
-                        if (live) board.read(fileSetName, read, total);
-                    },
-                },
-                finestLevel,
+            const visits = await plannedVisits(fileSetName);
+            const manifest = await visitBudget(
+                () =>
+                    buildCoaddLevels(
+                        visits,
+                        reader,
+                        store,
+                        logger,
+                        {
+                            stage: (stage) => live && board.stage(fileSetName, stage),
+                            read: (read, total) => live && board.read(fileSetName, read, total),
+                            step: (done, total) => live && board.step(fileSetName, done / total),
+                        },
+                        finestLevel,
+                    ),
+                visits.length,
             );
             board.done(fileSetName);
             const seconds = ((performance.now() - started) / 1000).toFixed(1);
@@ -179,25 +176,26 @@ function levelsMiddleware(
         if (route.kind === 'manifest') {
             // A build that landed since the failure wins: the reason is stale.
             const manifest = await store.readManifest(fileSetName);
-            // A partial manifest answers too: a preview draws as it is; only a finer chunk builds down (below).
-            if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
-            const asked = new URLSearchParams(req.url?.split('?')[1]).get(FINEST_QUERY);
-            return coldBuild(route.coadd, buildFinestLevel(Number(asked)), path, req, res);
+            const query = new URLSearchParams(req.url?.split('?')[1]);
+            const builtTo = query.get(BUILT_TO_QUERY);
+            const finest = buildFinestLevel(Number(builtTo ?? query.get(FINEST_QUERY)));
+            // A partial manifest answers unless asked builtTo a level it lacks, by build()'s own test.
+            if (manifest && (builtTo === null || (await store.hasLevel(fileSetName, finest))))
+                return send(req, res, 200, 'application/json', JSON.stringify(manifest));
+            return coldBuild(route.coadd, finest, path, req, res);
         }
-        // Between `write`'s two renames a building coadd's manifest or files are briefly gone:
-        // that is a wait, not an answer.
+        // Between `write`'s two renames a building coadd's manifest or files are briefly gone: a wait, not an answer.
         if (!(await store.readManifest(fileSetName)))
             return board.building(fileSetName)
                 ? wait(req, res)
                 : send(req, res, 404, 'text/plain', '');
-        // A level a partial set lacks is wanted by a small selection: build down to it.
-        const finest = route.kind === 'chunk' ? buildFinestLevel(route.key.level) : 0;
-        const lacks =
-            route.kind === 'chunk' && !(await store.hasLevel(fileSetName, route.key.level));
+        // A level a partial set lacks is wanted by a view zoomed in past the preview: build down to it.
+        const keyed = route.kind !== 'edges';
+        const finest = keyed ? buildFinestLevel(route.key.level) : 0;
+        const lacks = keyed && !(await store.hasLevel(fileSetName, route.key.level));
         if (lacks && !(await store.hasLevel(fileSetName, finest)))
             return coldBuild(route.coadd, finest, path, req, res);
-        const read =
-            route.kind === 'edges' ? store.readEdges(fileSetName) : store.readChunk(route.key);
+        const read = keyed ? readOf[route.kind](route.key) : store.readEdges(fileSetName);
         const bytes = await read.catch((error: NodeJS.ErrnoException) => {
             if (error.code !== 'ENOENT' || !board.building(fileSetName)) throw error;
             return null;
@@ -229,6 +227,7 @@ function levelsMiddleware(
 export function levelsPlugin({
     root: given,
     reader = createHttpRangeReader(),
+    planVisits = inventoryVisits,
 }: LevelsPluginOptions = {}): Plugin {
     return {
         name: 'roman:levels',
@@ -244,7 +243,8 @@ export function levelsPlugin({
                     ),
                 (error) => logger.warn(`levels cache: size of ${where} unknown (${error})`),
             );
-            server.middlewares.use(levelsMiddleware(root, reader, logger));
+            const plannedVisits = createVisitPlanner(planVisits);
+            server.middlewares.use(levelsMiddleware(root, reader, plannedVisits, logger));
         },
     };
 }

@@ -5,8 +5,8 @@ import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/Mi
 import { runSaga, stdChannel } from 'redux-saga';
 import type { Action } from '@reduxjs/toolkit';
 import { expect, test, vi } from 'vitest';
-import type { ProcessingRecipeState } from '../../src/@types/store/ProcessingRecipeState';
-import type { MosaicState } from '../../src/@types/store/MosaicState';
+import type { ProcessingRecipeState } from '../../src/@types/store/slices/ProcessingRecipeState';
+import type { MosaicState } from '../../src/@types/store/slices/MosaicState';
 import type { LevelSource } from '../../src/@types/levels/LevelSource';
 import type { MosaicOverlay } from '../../src/@types/overlay/MosaicOverlay';
 import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
@@ -51,6 +51,8 @@ function start() {
         setScene: vi.fn(),
         setDisplay: vi.fn(),
         clear: vi.fn(),
+        setInspect: vi.fn(),
+        subscribe: vi.fn(() => () => {}),
     };
     const mix: MixLayer[] = [{ filter: 'F129' }, { filter: 'F158' }];
     const state: {

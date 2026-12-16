@@ -1,0 +1,29 @@
+.root {
+    display: block;
+    inline-size: 100%;
+    /* Under `contain` an auto height is 150 px, not the viewBox ratio: the box around it sets the height. */
+    block-size: 100%;
+    /* A viewBox-only svg sizes its column as 300 px; contain it so the panel is one width in every state. */
+    contain: inline-size;
+    /* The channels blend with each other, not with the panel behind. */
+    isolation: isolate;
+}
+
+/* Pure primaries at one intensity: where all three overlap, screen blending reads neutral grey. */
+.red,
+.green,
+.blue {
+    mix-blend-mode: screen;
+}
+
+.red {
+    fill: var(--color-histogram-red);
+}
+
+.green {
+    fill: var(--color-histogram-green);
+}
+
+.blue {
+    fill: var(--color-histogram-blue);
+}

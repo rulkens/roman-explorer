@@ -1,5 +1,5 @@
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
-import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/LocalContrastStep';
+import type { LocalContrastStep } from '@roman-explorer/shared/@types/processingRecipe/steps/finish/LocalContrastStep';
 import { LOCAL_CONTRAST_IDENTITY } from './display.constants';
 import { enabledStep } from '../processingRecipe/steps/enabledStep';
 

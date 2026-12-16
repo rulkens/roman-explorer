@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import type { ReactNode } from 'react';
 import { selectionCleared } from '../../store/selection/actions';
-import { useAppDispatch } from '../../store/hooks';
+import { useAppDispatch } from '../../store/@global/hooks';
 import { isTyping } from '../../utils/dom/isTyping';
 
 /** Esc clears the selection. Renders nothing. A drag being drawn swallows its own Esc before this sees it. */

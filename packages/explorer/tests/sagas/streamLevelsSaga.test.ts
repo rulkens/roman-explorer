@@ -1,6 +1,7 @@
 import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
 import type { LevelManifest } from '@roman-explorer/data/@types/levels/LevelManifest';
+import { IDLE_BUILD } from '@roman-explorer/data/devServer/levels.constants';
 import { runSaga, stdChannel } from 'redux-saga';
 import { expect, test, vi } from 'vitest';
 import type { ResidentChunks } from '../../src/@types/levels/ResidentChunks';
@@ -8,11 +9,17 @@ import type { OverlayScene } from '../../src/@types/overlay/OverlayScene';
 import type { OverlayView } from '../../src/@types/overlay/OverlayView';
 import type { OkMosaicPlan } from '../../src/@types/mosaic/OkMosaicPlan';
 import type { ProcessingRecipe } from '@roman-explorer/shared/@types/processingRecipe/ProcessingRecipe';
+import type { BuildsState } from '../../src/@types/store/slices/BuildsState';
+import { buildArrived } from '../../src/store/builds/actions';
+import { BUILDS_INITIAL_STATE } from '../../src/store/builds/builds.constants';
 import { mosaicProgress } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
 import { stepPatched } from '../../src/store/processingRecipe/actions';
 import { PROCESSING_RECIPE_INITIAL_STATE } from '../../src/store/processingRecipe/processingRecipe.constants';
 import { streamLevelsSaga } from '../../src/store/mosaic/mosaicSaga/streamLevelsSaga';
+import { SELECTION_INITIAL_STATE } from '../../src/store/selection/selection.constants';
+import { SKYCELLS_INITIAL_STATE } from '../../src/store/skycells/skycells.constants';
+import { createSkycellCache } from '../../src/services/skycellCache/skycellCache';
 import { viewSettled } from '../../src/store/sky/actions';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 
@@ -66,7 +73,7 @@ const centred: OverlayView = {
 };
 
 // Nothing to build: every manifest takes the shared lane.
-const PLAN: OkMosaicPlan = { status: 'ok', finestLevel: 0, tiles: [], striped: [], toBuild: [] };
+const PLAN: OkMosaicPlan = { status: 'ok', coldBuildLevel: 0, tiles: [], striped: [], toBuild: [] };
 
 const onFar: OverlayView = { ...centred, centre: [FAR_RA, 20] };
 
@@ -81,8 +88,14 @@ function start(
         processingRecipe = PROCESSING_RECIPE_INITIAL_STATE.current,
     } = {},
 ) {
-    // The store the saga selects from; a test swaps `processingRecipe.current` before it puts a processing recipe action.
-    const state = { mosaic, processingRecipe: { current: processingRecipe } };
+    // The store the saga selects from; a test swaps `processingRecipe.current` or `builds` before it puts their action.
+    const state = {
+        builds: BUILDS_INITIAL_STATE as BuildsState,
+        mosaic,
+        processingRecipe: { current: processingRecipe },
+        selection: SELECTION_INITIAL_STATE,
+        skycells: SKYCELLS_INITIAL_STATE,
+    };
     const dispatched: unknown[] = [];
     const calls: Call[] = [];
     const record =
@@ -123,10 +136,12 @@ function start(
         {
             channel,
             dispatch: (action: unknown) => void dispatched.push(action),
-            getState: () => state,
+            // A fresh root per read, as the store gives after each change: memoized selectors key on it.
+            getState: () => ({ ...state }),
             context: {
                 levelSource,
                 mosaicOverlay: overlay,
+                skycellCache: createSkycellCache(),
                 skyAdapter: { overlayHost: { readView: () => view.current } },
             },
         },
@@ -351,6 +366,37 @@ test('a contrast edit re-wants nothing; a radius change re-wants the base view',
     task.cancel();
 });
 
+test("a nebula trim over an off local contrast step fetches the base view's chunks", async () => {
+    // Spread hues has no local contrast step. The coarse chunks' disc is 0.339° about the coadd's centre and the
+    // screen's 0.028° (fov 0.05°, 2:1): 0.385° north misses them by 0.018°. The identity's 20″ base view is
+    // 64 base px of 20″/4 a side (3σ = 60″ padding, rounded up), a 0.063° disc, so it reaches them.
+    const { calls, open, channel, task, state } = start(1, {
+        initialView: { ...centred, centre: [10, 20.385], fovDeg: 0.05 },
+    });
+    const chunkCalls = () => calls.filter((c) => c.kind === 'chunk');
+    await tick();
+    answer(open('manifest')[0]);
+    await tick();
+    expect(chunkCalls()).toEqual([]);
+
+    const current = state.processingRecipe.current;
+    state.processingRecipe.current = {
+        ...current,
+        steps: current.steps.map((s) => (s.kind === 'look' ? { ...s, nebula: 1 } : s)),
+    };
+    channel.put(stepPatched({ kind: 'look', patch: { nebula: 1 } }));
+    await tick();
+    // A 5″ base pixel is 13.9 coadd px: down to level 3, where the coadd is still one chunk.
+    const key = (level: number) => ({
+        fileSetName: coaddOf('F062').fileSetName,
+        level,
+        cx: 0,
+        cy: 0,
+    });
+    expect(chunkCalls().map((c) => c.key)).toEqual([key(5), key(4), key(3)]);
+    task.cancel();
+});
+
 test('a chunk both views want is asked for once', async () => {
     const processingRecipe: ProcessingRecipe = {
         ...PROCESSING_RECIPE_INITIAL_STATE.current,
@@ -370,5 +416,26 @@ test('a chunk both views want is asked for once', async () => {
     // The base view's coarse chunks are the screen's: the three coarse chunks, once each.
     expect(asked).toHaveLength(3);
     expect(new Set(asked).size).toBe(3);
+    task.cancel();
+});
+
+test("a coadd the server starts building keeps one chunk poll and leaves the chunk lane to the next coadd's", async () => {
+    const { open, channel, task, state } = start(2);
+    await tick();
+    open('manifest').forEach(answer);
+    await tick();
+    const [building, next] = [coaddOf('F062'), coaddOf('F087')];
+    const chunksOf = (coadd: CoaddRef) =>
+        open('chunk').filter((c) => c.coadd.fileSetName === coadd.fileSetName);
+    expect(chunksOf(building)).toHaveLength(3);
+
+    const build = { fileSetName: building.fileSetName, ...IDLE_BUILD, phase: 'queued' as const };
+    state.builds = { [building.fileSetName]: build };
+    channel.put(buildArrived(build));
+    await tick();
+    // One request in flight for it, whatever its kind: here its edges, first in line.
+    const inFlight = [...open('edges'), ...open('chunk')];
+    expect(inFlight.filter((c) => c.coadd.fileSetName === building.fileSetName)).toHaveLength(1);
+    expect(chunksOf(next).map((c) => c.key?.level)).toEqual([5, 4, 3]);
     task.cancel();
 });

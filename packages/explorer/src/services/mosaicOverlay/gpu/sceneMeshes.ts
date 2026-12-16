@@ -9,8 +9,9 @@ import { chunkMesh } from '../utils/chunkMesh';
 export function createSceneMeshes(device: GPUDevice) {
     const cache = createCache<string, GpuMesh>();
 
-    function buffer(data: Float32Array | Uint32Array, usage: number): GPUBuffer {
+    function buffer(label: string, data: Float32Array | Uint32Array, usage: number): GPUBuffer {
         const b = device.createBuffer({
+            label,
             size: data.byteLength,
             usage: usage | GPUBufferUsage.COPY_DST,
         });
@@ -23,9 +24,9 @@ export function createSceneMeshes(device: GPUDevice) {
             id,
             owner,
             anchor: mesh.anchor,
-            offsets: buffer(mesh.offsets, GPUBufferUsage.VERTEX),
-            uv: buffer(mesh.uv, GPUBufferUsage.VERTEX),
-            indices: buffer(mesh.indices, GPUBufferUsage.INDEX),
+            offsets: buffer('mesh-offsets', mesh.offsets, GPUBufferUsage.VERTEX),
+            uv: buffer('mesh-uv', mesh.uv, GPUBufferUsage.VERTEX),
+            indices: buffer('mesh-indices', mesh.indices, GPUBufferUsage.INDEX),
             indexCount: mesh.indices.length,
         };
         cache.set(id, uploaded);

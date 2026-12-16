@@ -5,12 +5,13 @@ import type { Action } from '@reduxjs/toolkit';
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import { runSaga, stdChannel } from 'redux-saga';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import type { MosaicState } from '../../src/@types/store/MosaicState';
+import type { MosaicState } from '../../src/@types/store/slices/MosaicState';
 import { createSkycellCache, mergeSkycells } from '../../src/services/skycellCache/skycellCache';
 import {
     levelEdgesArrived,
     levelManifestArrived,
     offsetsMeasured,
+    planesMeasured,
     statsMeasured,
 } from '../../src/store/mosaic/actions';
 import { MOSAIC_INITIAL_STATE } from '../../src/store/mosaic/mosaic.constants';
@@ -18,7 +19,7 @@ import { measureSaga } from '../../src/store/mosaic/measureSaga';
 import { mosaicSlice } from '../../src/store/mosaic/mosaicSlice';
 import { mixChanged } from '../../src/store/processingRecipe/actions';
 import { selectionChanged } from '../../src/store/selection/actions';
-import { manifestAt } from '../levels/seams.helpers';
+import { manifestAt } from '../levels/seams/seams.helpers';
 
 /** One skycell per coadd name: its F158 coadd is the name, its F062 coadd the name plus `-F062`. */
 const cellOf = (name: string): Skycell => ({
@@ -119,6 +120,21 @@ test('edges for a 3-tile chain dispatch the hand-solved offsets', async () => {
     expect(offsets.A).toBeCloseTo(0.016667, 5);
     expect(offsets.B).toBeCloseTo(-0.013333, 5);
     expect(offsets.C).toBeCloseTo(-0.003333, 5);
+    task.cancel();
+});
+
+test('edges that fit no plane put offsets but no planesMeasured: the store already holds those planes', async () => {
+    // Two coadds' strips fix no plane, so the planes equal the empty ones in the store; re-putting them would only
+    // wake every display selector.
+    const { put, dispatched, task } = start(['A', 'B']);
+    put(levelManifestArrived(manifestAt('A', 0, 0)));
+    put(levelManifestArrived(manifestAt('B', -4800, 0)));
+    put(levelEdgesArrived({ fileSetName: 'A', edges: edgesOf(5, 1.03) }));
+    put(levelEdgesArrived({ fileSetName: 'B', edges: edgesOf(1, 2) }));
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(dispatched.findLastIndex(offsetsMeasured.match)).toBeGreaterThanOrEqual(0);
+    expect(dispatched.some(planesMeasured.match)).toBe(false);
     task.cancel();
 });
 

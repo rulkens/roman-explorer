@@ -2,12 +2,15 @@ import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
 import {
     EDGES_SEGMENT,
+    BUILT_TO_QUERY,
     FINEST_QUERY,
     LEVELS_ROUTE_PREFIX,
     MANIFEST_SEGMENT,
+    MASK_SEGMENT_SUFFIX,
 } from '@roman-explorer/data/devServer/levels.constants';
 import { decodeF16Chunk } from '@roman-explorer/data/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '@roman-explorer/data/utils/codec/decodeF32Chunk';
+import { decodeMaskChunk } from '@roman-explorer/data/utils/codec/decodeMaskChunk';
 import type { BuildProgressSource } from '../../@types/levels/build/BuildProgressSource';
 import type { LevelSource } from '../../@types/levels/LevelSource';
 import { BUILDING_STATUS, DEFAULT_RETRY_AFTER_S, MS_PER_S } from './levelSource.constants';
@@ -78,14 +81,35 @@ export function createLevelSource(
     }
 
     return {
-        async manifest(coadd: CoaddRef, finestLevel: number, signal: AbortSignal) {
-            const path = `${base(coadd)}/${MANIFEST_SEGMENT}?${FINEST_QUERY}=${finestLevel}`;
+        async manifest(coadd: CoaddRef, coldBuildLevel: number, signal: AbortSignal) {
+            const path = `${base(coadd)}/${MANIFEST_SEGMENT}?${FINEST_QUERY}=${coldBuildLevel}`;
+            return (await fetchBuilt(path, coadd.fileSetName, signal)).json();
+        },
+        async builtManifest(coadd: CoaddRef, level: number, signal: AbortSignal) {
+            const path = `${base(coadd)}/${MANIFEST_SEGMENT}?${BUILT_TO_QUERY}=${level}`;
             return (await fetchBuilt(path, coadd.fileSetName, signal)).json();
         },
         async chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal) {
             const path = `${base(coadd)}/${key.level}/${key.cx}_${key.cy}`;
-            const response = await fetchBuilt(path, coadd.fileSetName, signal);
-            return { ...decodeF16Chunk(await response.arrayBuffer()), key };
+            const maskPath = `${path}${MASK_SEGMENT_SUFFIX}`;
+            // The first rejection aborts its sibling, so it stops polling 202s.
+            const failed = new AbortController();
+            const either = AbortSignal.any([signal, failed.signal]);
+            const fetchBytes = (piece: string) =>
+                fetchBuilt(piece, coadd.fileSetName, either)
+                    .then((response) => response.arrayBuffer())
+                    .catch((error) => {
+                        failed.abort(error);
+                        throw error;
+                    });
+            const [values, maskBytes] = await Promise.all([fetchBytes(path), fetchBytes(maskPath)]);
+            const chunk = decodeF16Chunk(values);
+            const { width, height, mask } = decodeMaskChunk(maskBytes);
+            if (width !== chunk.width || height !== chunk.height)
+                throw new Error(
+                    `${maskPath}: ${width}x${height}, values ${chunk.width}x${chunk.height}`,
+                );
+            return { ...chunk, mask, key };
         },
         async edges(coadd: CoaddRef, signal: AbortSignal) {
             const path = `${base(coadd)}/${EDGES_SEGMENT}`;

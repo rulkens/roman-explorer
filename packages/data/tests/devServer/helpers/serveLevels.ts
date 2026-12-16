@@ -7,16 +7,23 @@ import { join } from 'node:path';
 import type { Connect, ViteDevServer } from 'vite';
 import { onTestFinished } from 'vitest';
 import type { RangeReader } from '../../../src/@types/devServer/RangeReader';
+import type { CoaddRef } from '../../../src/@types/levels/CoaddRef';
 import { levelsPlugin } from '../../../src/devServer/levels/levelsPlugin';
+import { coadd } from './syntheticCoadd';
 
-/** Closes the server (open progress streams included) and removes the cache when the test ends. */
-export async function serveLevels(reader: RangeReader) {
+/**
+ * Closes the server (open progress streams included) and removes the cache when the test ends.
+ * `plan` stands in for the inventory's visit plan: by default the synthetic coadd alone.
+ */
+export async function serveLevels(
+    reader: RangeReader,
+    plan: ReadonlyMap<string, CoaddRef[]> = new Map([[coadd.fileSetName, [coadd]]]),
+) {
     const root = mkdtempSync(join(tmpdir(), 'rx-levels-plugin-'));
     let middleware: Connect.NextHandleFunction | undefined;
     const silent = { info() {}, warn() {}, error() {} };
-    const configureServer = levelsPlugin({ root, reader }).configureServer as (
-        server: ViteDevServer,
-    ) => void;
+    const configureServer = levelsPlugin({ root, reader, planVisits: async () => plan })
+        .configureServer as (server: ViteDevServer) => void;
     configureServer({
         middlewares: { use: (fn: Connect.NextHandleFunction) => (middleware = fn) },
         config: { logger: silent },

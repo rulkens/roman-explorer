@@ -37,6 +37,18 @@ test('the manifest, a chunk and the edges paths parse', () => {
     expect(parseLevelRoute(`${base}/edges`)).toEqual({ kind: 'edges', coadd });
 });
 
+test('parseLevelRoute reads a mask path', () => {
+    expect(parseLevelRoute(`${base}/0/7_7.mask`)).toEqual({
+        kind: 'mask',
+        coadd,
+        key: { fileSetName, level: 0, cx: 7, cy: 7 },
+    });
+    // Level 1 is a 4 × 4 grid; the on-disk name and a bare suffix are no route.
+    expect(parseLevelRoute(`${base}/1/8_0.mask`)).toBeNull();
+    expect(parseLevelRoute(`${base}/0/7_7.mask.gz`)).toBeNull();
+    expect(parseLevelRoute(`${base}/0/.mask`)).toBeNull();
+});
+
 test('parseLevelRoute reads /levels/progress', () => {
     expect(parseLevelRoute('/levels/progress')).toEqual({ kind: 'progress' });
     expect(parseLevelRoute('/levels/progress/extra')).toBeNull();

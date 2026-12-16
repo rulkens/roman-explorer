@@ -1,11 +1,11 @@
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import type { Region } from '../../@types/skycells/Region';
-import type { VisitRuleName } from '../../@types/skycells/VisitRuleName';
+import type { VisitRuleName } from '../../@types/skycells/visits/VisitRuleName';
 import { VISIT_RULES } from '../../skycells.constants';
 
 /**
  * Checks the parsed `regions.json` and returns its regions, throwing on the first bad entry.
- * Strict on `visit`: a typo such as "lastest" would otherwise fall back to the longest exposure unseen.
+ * Strict on `visit`: a typo such as "lastest" would otherwise fall back to the default rule unseen.
  */
 export function parseRegions(json: unknown): Region[] {
     if (!Array.isArray(json)) throw new Error('regions: expected an array of regions');

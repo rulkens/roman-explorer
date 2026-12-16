@@ -1,7 +1,7 @@
 /**
  * Runs in the page (imported through Vite by gpuCheck.ts): the real skycells' corners around PROJECTION_TARGET,
- * packed as the overlay packs a chunk mesh (`meshFromSkyVectors`), projected on the GPU by projection.wgsl from the view `makeOverlayHost` reads,
- * against Aladin's own `world2pix`, per fov and rotation. It builds an Aladin of the app's projection over the
+ * packed as the overlay packs a chunk mesh (`meshFromSkyVectors`), projected on the GPU by lib/projection.wesl from
+ * the view `makeOverlayHost` reads, against Aladin's own `world2pix`, per fov and rotation. It builds an Aladin of the app's projection over the
  * app, because the sky adapter hands out no `world2pix`; the host, basis, packing and WGSL are the overlay's own.
  */
 import A from 'aladin-lite';
@@ -9,15 +9,16 @@ import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
 import { toUnitVector } from '@roman-explorer/data/geometry/toUnitVector';
 import { DEG } from '@roman-explorer/data/skycells.constants';
 import { fetchSkycells } from '../../../../../packages/explorer/src/api/fetchSkycells';
-import { initGpu } from '../../../../../packages/explorer/src/services/gpu/initGpu';
-import projection from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/projection.wgsl?raw';
+import { createShaderModuleWithDevLog } from '@roman-explorer/shared/services/gpu/shaderCompileLogger';
+import { requestGpuDevice } from '../../../../../packages/explorer/src/services/gpu/requestGpuDevice';
 import { packView } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/packView';
 import { meshFromSkyVectors } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/meshFromSkyVectors';
 import { viewAnchor } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewAnchor';
-import { viewBasis } from '../../../../../packages/explorer/src/services/mosaicOverlay/utils/viewBasis';
+import { viewBasis } from '../../../../../packages/explorer/src/utils/sky/viewBasis';
 import { makeOverlayHost } from '../../../../../packages/explorer/src/services/skyAdapter/aladin/overlayHost';
 import { SKY_PROJECTION } from '../../../../../packages/explorer/src/services/skyAdapter/createSkyAdapter.constants';
 import { viewCover } from '../../../../../packages/explorer/src/utils/sky/viewCover';
+import { fullWindow } from '../../../../../packages/explorer/src/utils/display/frame/fullWindow';
 import type { GpuCheckResult } from '../../../@types/GpuCheckResult';
 import {
     CORNER_FLOATS,
@@ -31,7 +32,7 @@ import {
     PROJECTION_TOLERANCE_PX,
 } from '../../../gpuCheck.constants';
 import { gpuBuffer } from '../../harness/gpuBuffer';
-import probe from './projectionProbe.wgsl?raw';
+import probe from '../../../../../packages/explorer/src/services/mosaicOverlay/shaders/probes/projectionProbe.wesl?static';
 
 /** skyToClip of each corner record (anchor, offset) under `view`; returns clip xy pairs. */
 async function projectOnGpu(
@@ -43,20 +44,35 @@ async function projectOnGpu(
     const count = corners.length / CORNER_FLOATS;
     const size = count * 8;
     const out = device.createBuffer({
+        label: 'gpucheck-projection-clip',
         size,
         usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC,
     });
     const readback = device.createBuffer({
+        label: 'gpucheck-projection-readback',
         size,
         usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
     });
     const group = device.createBindGroup({
+        label: 'gpucheck-projection-group',
         layout: pipeline.getBindGroupLayout(0),
         entries: [
-            { binding: 0, resource: { buffer: gpuBuffer(device, view, GPUBufferUsage.UNIFORM) } },
+            {
+                binding: 0,
+                resource: {
+                    buffer: gpuBuffer(device, view, GPUBufferUsage.UNIFORM, 'gpucheck-view-row'),
+                },
+            },
             {
                 binding: 1,
-                resource: { buffer: gpuBuffer(device, corners, GPUBufferUsage.STORAGE) },
+                resource: {
+                    buffer: gpuBuffer(
+                        device,
+                        corners,
+                        GPUBufferUsage.STORAGE,
+                        'gpucheck-projection-corners',
+                    ),
+                },
             },
             { binding: 2, resource: { buffer: out } },
         ],
@@ -99,12 +115,15 @@ export async function projectionCheck(): Promise<GpuCheckResult[]> {
     await A.init;
     const aladin = A.aladin(sky, { projection: SKY_PROJECTION, log: false });
     const host = makeOverlayHost(aladin);
-    const { device } = await initGpu(document.createElement('canvas'));
+    const device = await requestGpuDevice();
     device.pushErrorScope('validation');
-    const code = [projection, `const PROBE_WORKGROUP = ${PROBE_WORKGROUP}u;`, probe].join('\n');
     const pipeline = device.createComputePipeline({
+        label: 'gpucheck-projection-pipeline',
         layout: 'auto',
-        compute: { module: device.createShaderModule({ code }), entryPoint: 'probe' },
+        compute: {
+            module: createShaderModuleWithDevLog(device, probe, 'probes/projectionProbe'),
+            entryPoint: 'probe',
+        },
     });
 
     const results: GpuCheckResult[] = [];
@@ -139,7 +158,7 @@ export async function projectionCheck(): Promise<GpuCheckResult[]> {
             const clip = await projectOnGpu(
                 device,
                 pipeline,
-                packView(m, view),
+                packView(m, view, fullWindow(view)),
                 new Float32Array(records),
             );
             const worst = Math.max(

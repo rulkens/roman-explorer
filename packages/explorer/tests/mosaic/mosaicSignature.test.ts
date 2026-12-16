@@ -9,7 +9,7 @@ const tile = (
     toBuild: string[] = [],
 ): MosaicPlan => ({
     status: 'ok',
-    finestLevel: 0,
+    coldBuildLevel: 0,
     tiles: [{ name, corners: [], layers: [{ filter: 'F158', coadd: { program, fileSetName } }] }],
     striped: [],
     toBuild,
@@ -24,7 +24,7 @@ test('mosaicSignature changes with a tile or its layer coadds, not with the plan
 
 test('mosaicSignature is empty for no tiles and distinct per capped count', () => {
     expect(
-        mosaicSignature({ status: 'ok', finestLevel: 0, tiles: [], striped: [], toBuild: [] }),
+        mosaicSignature({ status: 'ok', coldBuildLevel: 0, tiles: [], striped: [], toBuild: [] }),
     ).toBe('');
     expect(mosaicSignature({ status: 'capped', count: 65 })).not.toBe(
         mosaicSignature({ status: 'capped', count: 66 }),

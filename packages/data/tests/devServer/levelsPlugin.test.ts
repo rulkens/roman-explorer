@@ -8,16 +8,18 @@ import { buildCoaddLevels } from '../../src/devServer/levels/buildCoaddLevels';
 import { createLevelStore } from '../../src/devServer/levels/levelStore';
 import { decodeF16Chunk } from '../../src/utils/codec/decodeF16Chunk';
 import { decodeF32Chunk } from '../../src/utils/codec/decodeF32Chunk';
+import { decodeMaskChunk } from '../../src/utils/codec/decodeMaskChunk';
 import {
     LEVEL_BUILD_FIELDS,
     LEVEL_MANIFEST_VERSION,
-} from '../../src/utils/levels/levels.constants';
+} from '../../src/devServer/levels/cache/levelBuild.constants';
 import type { RangeReader } from '../../src/@types/devServer/RangeReader';
 import { serveLevels } from './helpers/serveLevels';
 import { writePreview } from './helpers/writePreview';
 import {
     BUILD_TEST_TIMEOUT_MS,
     coadd,
+    coaddUrl,
     fakeReader,
     silentReport,
     syntheticAsdf,
@@ -101,6 +103,25 @@ test('a chunk of a level a partial pyramid lacks answers 202, then 200 once the 
     expect([finest.width, finest.height]).toEqual([602, 602]);
 });
 
+// An export waits for every coadd at its level up front: a preview manifest must not answer for L2, or the
+// builds start tile by tile and the export drops back to preparing at each new band.
+test('a manifest asked builtTo 2 of a preview set answers 202 and builds down, then 200 with L2', async () => {
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    await writePreview(root);
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
+
+    const asked = `${origin}${base}/manifest.json?builtTo=2`;
+    expect((await fetch(asked)).status).toBe(202);
+    await until(async () => (await fetch(asked)).status === 200);
+    expect(existsSync(join(root, coadd.fileSetName, 'L2'))).toBe(true);
+});
+
+test('a manifest asked builtTo a level the set holds answers at once', async () => {
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    await writePreview(root);
+    expect((await fetch(`${origin}${base}/manifest.json?builtTo=3`)).status).toBe(200);
+});
+
 test('a chunk a partial pyramid holds is served at once, with no read', async () => {
     const { reader, counter } = countingReader(fakeReader(syntheticAsdf()));
     const { root, origin } = await serveLevels(reader);
@@ -142,6 +163,25 @@ test('a chunk and the edges file are served as stored, gzip-encoded, never zippe
     expect(edges.body.equals(readFileSync(join(dir, 'edges.f32.gz')))).toBe(true);
     expect(decodeF16Chunk(new Uint8Array(gunzipSync(chunk.body)).buffer).width).toBe(152);
     expect(decodeF32Chunk(new Uint8Array(gunzipSync(edges.body)).buffer).width).toBe(125);
+});
+
+test("a mask answers with the chunk's RXM1 bytes", async () => {
+    const { root, port, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    await writePreview(root);
+    const dir = join(root, coadd.fileSetName);
+
+    const held = await rawGet(port, `${base}/5/0_0.mask`);
+    expect(held.headers['content-encoding']).toBe('gzip');
+    expect(held.body.equals(readFileSync(join(dir, 'L5', '0_0.mask.gz')))).toBe(true);
+    const mask = decodeMaskChunk(new Uint8Array(gunzipSync(held.body)).buffer);
+    // 150 px of core with a 1 px gutter on both sides; the synthetic coadd has no hole to flag.
+    expect([mask.width, mask.height]).toEqual([152, 152]);
+    expect(mask.mask.every((bits) => bits === 0)).toBe(true);
+
+    // A level the preview lacks builds, as the chunk route does.
+    expect((await fetch(`${origin}${base}/0/0_0.mask`)).status).toBe(202);
+    await until(async () => (await fetch(`${origin}${base}/0/0_0.mask`)).status === 200);
+    expect(existsSync(join(dir, 'L0', '0_0.mask.gz'))).toBe(true);
 });
 
 test('an aborted request still finishes its build', async () => {
@@ -217,7 +257,7 @@ test('a failure is not reported once the coadd has been built since', async () =
     await failing;
     const quiet = { info() {}, warn() {} };
     await buildCoaddLevels(
-        coadd,
+        [coadd],
         fakeReader(syntheticAsdf()),
         createLevelStore(root),
         quiet,
@@ -305,4 +345,63 @@ test('a whole set missing a coarser level answers 500 and starts no build', asyn
 
     expect((await fetch(`${origin}${base}/1/0_0`)).status).toBe(500);
     expect(counter.calls).toBe(reads);
+});
+
+test("a deeper level of a stacked preview builds from the plan's visits, reading each one", async () => {
+    const donor = { program: 1083, fileSetName: 'r01083_p_v04003001006001_142p27x59y40_f158' };
+    const inner = fakeReader(syntheticAsdf(1), [[donor, syntheticAsdf(3)]]);
+    const urls = new Set<string>();
+    const reader: RangeReader = {
+        size: (url) => (urls.add(url), inner.size(url)),
+        read: inner.read,
+    };
+    const { root, origin } = await serveLevels(
+        reader,
+        new Map([[coadd.fileSetName, [coadd, donor]]]),
+    );
+    const quiet = { info() {}, warn() {} };
+    await buildCoaddLevels([coadd, donor], reader, createLevelStore(root), quiet, silentReport, 3);
+    urls.clear();
+
+    expect((await fetch(`${origin}${base}/0/0_0`)).status).toBe(202);
+    await until(async () => (await fetch(`${origin}${base}/0/0_0`)).status === 200);
+    expect(urls).toEqual(new Set([coaddUrl(coadd), coaddUrl(donor)]));
+    const manifest = await (await fetch(`${origin}${base}/manifest.json`)).json();
+    expect(manifest.visits).toEqual([coadd.fileSetName, donor.fileSetName]);
+});
+
+test('a stale stacked set rebuilds from the visit rule, not from its coadd alone', async () => {
+    const donor = { program: 1083, fileSetName: 'r01083_p_v04003001006001_142p27x59y40_f158' };
+    const reader = fakeReader(syntheticAsdf(1), [[donor, syntheticAsdf(3)]]);
+    const { root, origin } = await serveLevels(
+        reader,
+        new Map([[coadd.fileSetName, [coadd, donor]]]),
+    );
+    // A stacked set from before a build-field change: readManifest calls it absent.
+    mkdirSync(join(root, coadd.fileSetName));
+    writeFileSync(
+        join(root, coadd.fileSetName, 'manifest.json'),
+        JSON.stringify({
+            ...LEVEL_BUILD_FIELDS,
+            chunkPx: LEVEL_BUILD_FIELDS.chunkPx + 1,
+            visits: [coadd.fileSetName, donor.fileSetName],
+        }),
+    );
+
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
+    await builtManifest(origin);
+    const manifest = await (await fetch(`${origin}${base}/manifest.json`)).json();
+    expect(manifest.visits).toEqual([coadd.fileSetName, donor.fileSetName]);
+});
+
+test('an on-demand build of a coadd the plan lacks fails and writes no manifest', async () => {
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()), new Map());
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(202);
+    let failed: Response | undefined;
+    await until(
+        async () => (failed = await fetch(`${origin}${base}/manifest.json`)).status !== 202,
+    );
+    expect(failed!.status).toBe(500);
+    expect(await failed!.text()).toBe(`levels: ${coadd.fileSetName} is not in the visit plan`);
+    expect(existsSync(join(root, coadd.fileSetName, 'manifest.json'))).toBe(false);
 });

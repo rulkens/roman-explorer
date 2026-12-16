@@ -68,6 +68,7 @@
         {
             "kind": "stretch",
             "curve": "asinh",
+            "exposure": -0.1,
             "black": 0,
             "white": 20,
             "softness": 0.03,
@@ -81,6 +82,11 @@
         {
             "kind": "combine",
             "mode": "screen"
+        },
+        {
+            "kind": "chroma",
+            "radius": 1.5,
+            "fade": 0
         },
         {
             "kind": "localContrast",
@@ -98,11 +104,6 @@
             "kind": "saturation",
             "saturation": 1.05,
             "vibrance": 0
-        },
-        {
-            "kind": "display",
-            "gain": 0.94,
-            "opacity": 1
         }
     ]
 }

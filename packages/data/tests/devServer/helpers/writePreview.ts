@@ -7,7 +7,7 @@ import { coadd, fakeReader, silentReport, syntheticAsdf } from './syntheticCoadd
 export async function writePreview(root: string): Promise<void> {
     const quiet = { info() {}, warn() {} };
     await buildCoaddLevels(
-        coadd,
+        [coadd],
         fakeReader(syntheticAsdf()),
         createLevelStore(root),
         quiet,

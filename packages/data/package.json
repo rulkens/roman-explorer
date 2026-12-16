@@ -7,6 +7,8 @@
         "nexus": "python3 -I scripts/nexus.py",
         "build-index": "tsx src/buildIndex.ts",
         "build-previews": "tsx src/buildPreviews.ts",
+        "measure-gains": "tsx src/measureGains.ts",
+        "solve-gains": "tsx src/solveGains.ts",
         "typecheck": "tsc -p .",
         "cache:clear": "tsx src/clearLevelsCache.ts",
         "build-programs": "tsx src/buildPrograms.ts"
@@ -25,6 +27,7 @@
         "./utils/levels/*": "./src/utils/levels/*.ts",
         "./utils/codec/*": "./src/utils/codec/*.ts",
         "./utils/noise/*": "./src/utils/noise/*.ts",
+        "./utils/source/*": "./src/utils/source/*.ts",
         "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts",
         "./devServer/levels.constants": "./src/devServer/levels/levels.constants.ts",
         "./devServer/processingRecipesPlugin": "./src/devServer/processingRecipes/processingRecipesPlugin.ts",

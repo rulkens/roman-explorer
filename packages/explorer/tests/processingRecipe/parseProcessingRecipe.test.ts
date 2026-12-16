@@ -22,9 +22,19 @@ describe('parseProcessingRecipe', () => {
         for (const preset of PRESET_PROCESSING_RECIPES) {
             const out = parseProcessingRecipe(preset);
             expect(Array.isArray(out)).toBe(false);
-            // Every listed step survives as the file wrote it, on: nothing filled in from a registry default.
+            // Every listed step survives as the file wrote it, on; the one step filled in is the look, neutral.
             const listed = (preset as ProcessingRecipe).steps;
-            const on = (out as ProcessingRecipe).steps.filter((s) => s.enabled);
+            const [look, ...on] = (out as ProcessingRecipe).steps.filter((s) => s.enabled);
+            expect(look).toEqual({
+                kind: 'look',
+                enabled: true,
+                brightness: 0,
+                contrast: 0,
+                colour: 0,
+                background: 0,
+                stars: 0,
+                nebula: 0,
+            });
             expect(on).toEqual(listed.map((s) => ({ ...s, enabled: true })));
             expect(mixOf(out)).toEqual((preset as ProcessingRecipe).mix);
         }
@@ -135,8 +145,13 @@ describe('parseProcessingRecipe', () => {
         const out = parseProcessingRecipe(
             file([{ kind: 'stretch' }, { kind: 'fade' }]),
         ) as ProcessingRecipe;
-        expect(out.steps.map((s) => s.kind).slice(1, 4)).toEqual(['normalise', 'fade', 'stretch']);
-        expect(out.steps[2]).toEqual({ kind: 'fade', k: 2, enabled: true });
+        const at = out.steps.findIndex((s) => s.kind === 'normalise');
+        expect(out.steps.map((s) => s.kind).slice(at, at + 3)).toEqual([
+            'normalise',
+            'fade',
+            'stretch',
+        ]);
+        expect(out.steps[at + 1]).toEqual({ kind: 'fade', k: 2, enabled: true });
     });
 
     it('localContrast and balance parse; an old processing recipe parses unchanged', () => {
@@ -152,8 +167,8 @@ describe('parseProcessingRecipe', () => {
             out.steps
                 .filter((s) => s.enabled)
                 .map((s) => s.kind)
-                .slice(-4),
-        ).toEqual(['balance', 'localContrast', 'tone', 'display']);
+                .slice(-3),
+        ).toEqual(['balance', 'localContrast', 'tone']);
         expect(out.steps.find((s) => s.kind === 'localContrast')).toEqual({
             kind: 'localContrast',
             radius: 30,
@@ -169,14 +184,40 @@ describe('parseProcessingRecipe', () => {
 
     it('lists every kind in order; one the file omits is its defaults, on only when required', () => {
         const out = parseProcessingRecipe(
-            file([{ kind: 'display', gain: 2, opacity: 1 }]),
+            file([{ kind: 'tone', contrast: 2 }]),
         ) as ProcessingRecipe;
         expect(out.steps.map((s) => s.kind)).toEqual(Object.keys(STEP_REGISTRY));
         for (const step of out.steps) {
             const { defaults, required } = STEP_REGISTRY[step.kind];
-            const expected = step.kind === 'display' ? { gain: 2, opacity: 1 } : defaults;
-            expect(step).toEqual({ ...expected, kind: step.kind, enabled: required });
+            const enabled = step.kind === 'tone' || required;
+            const expected = step.kind === 'tone' ? { ...defaults, contrast: 2 } : defaults;
+            expect(step).toEqual({ ...expected, kind: step.kind, enabled });
         }
+    });
+
+    it("a retired display step's gain becomes the stretch's exposure, in tenths of a stop", () => {
+        const stretchOf = (steps: unknown[]) => {
+            const out = parseProcessingRecipe(file(steps)) as ProcessingRecipe;
+            return out.steps.find((s) => s.kind === 'stretch');
+        };
+        // log2 1.3 = 0.379 and log2 0.94 = −0.089; 20 is past the reach (log2 20 = 4.3), so it stops at 3.
+        expect(stretchOf([{ kind: 'display', gain: 1.3 }])).toMatchObject({ exposure: 0.4 });
+        expect(stretchOf([{ kind: 'display', gain: 0.94, opacity: 0.8 }])).toMatchObject({
+            exposure: -0.1,
+        });
+        expect(stretchOf([{ kind: 'display', gain: 20 }])).toMatchObject({ exposure: 3 });
+        const stretch = { kind: 'stretch', white: 10 };
+        expect(stretchOf([stretch, { kind: 'display', gain: 2 }])).toMatchObject({
+            white: 10,
+            exposure: 1,
+        });
+        expect(
+            stretchOf([
+                { ...stretch, exposure: -1 },
+                { kind: 'display', gain: 2 },
+            ]),
+        ).toMatchObject({ exposure: -1 });
+        expect(stretchOf([{ kind: 'display', gain: 0 }])).toMatchObject({ exposure: 0 });
     });
 
     it('a step written off keeps its values; a required step written off is an issue', () => {
@@ -204,13 +245,13 @@ describe('parseProcessingRecipe', () => {
         const out = parseProcessingRecipe(
             file([
                 { kind: 'stretch', curve: 'cubic', softness: 'x' },
-                { kind: 'display', gain: 0 },
+                { kind: 'tone', contrast: 'x' },
             ]),
         );
         expect(out).toEqual([
             { step: 0, message: expect.stringMatching(/Stretch.*Curve/) },
             { step: 0, message: expect.stringMatching(/Stretch.*Softness/) },
-            { step: 1, message: expect.stringMatching(/Display.*Gain/) },
+            { step: 1, message: expect.stringMatching(/Tone.*Contrast/) },
         ]);
     });
 

@@ -36,7 +36,10 @@ async function main(): Promise<void> {
                 async ([path, name]) => (await import(/* @vite-ignore */ path))[name](),
                 [module, exported],
             );
-            for (const r of ran) console.log(`${r.name} ${r.pass ? 'PASS' : 'FAIL'}  ${r.detail}`);
+            for (const r of ran)
+                console.log(
+                    `${r.name} ${r.skipped ? 'SKIP' : r.pass ? 'PASS' : 'FAIL'}  ${r.detail}`,
+                );
             results.push(...ran);
         }
         if (results.some((r) => !r.pass)) process.exitCode = 1;

@@ -27,6 +27,8 @@ export type AreaPanelProps = {
     readonly preset: ReactNode;
     readonly chart: ReactNode;
     readonly steps: ReactNode;
+    /** The export disclosure, docked above the footer so it stays on screen while the content scrolls. */
+    readonly exportSection: ReactNode;
     /** The mosaic's build status, in the footer so it stays on screen while the content scrolls. */
     readonly status: ReactNode;
     readonly onClose: () => void;
@@ -40,6 +42,7 @@ function AreaPanel({
     preset,
     chart,
     steps,
+    exportSection,
     status,
     onClose,
 }: AreaPanelProps): ReactNode {
@@ -76,6 +79,7 @@ function AreaPanel({
                     </>
                 )}
             </PanelContent>
+            {exportSection}
             {!kind && <PanelFooter>{status}</PanelFooter>}
         </Panel>
     );

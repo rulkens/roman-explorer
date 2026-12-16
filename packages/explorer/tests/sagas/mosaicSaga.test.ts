@@ -72,6 +72,8 @@ function start(cells: Skycell[], { mix = null as MixLayer[] | null, view = VIEW 
         uploadLevel: vi.fn(),
         evict: vi.fn(),
         clear: vi.fn(),
+        setInspect: vi.fn(),
+        subscribe: vi.fn(() => () => {}),
     } as unknown as MosaicOverlay;
     // Manifests never arrive: the stream waits on its first requests for the whole test.
     const never = () => new Promise(() => {});
@@ -149,6 +151,7 @@ async function finestRequested(n: number) {
         height: 1,
         gutter: 0,
         bits: new Uint16Array(1),
+        mask: new Uint8Array(1),
     }));
     await select();
     for (let i = 0; i < 50; i++) await tick();
@@ -157,9 +160,9 @@ async function finestRequested(n: number) {
     return Math.min(...keys.map((key) => key.level));
 }
 
-test('16 skycells stream from level 0, 17 from level 3; 257 cap', async () => {
+test('zoomed in, 16 skycells and 17 alike stream down to level 0; 257 cap', async () => {
     expect(await finestRequested(16)).toBe(0);
-    expect(await finestRequested(17)).toBe(3);
+    expect(await finestRequested(17)).toBe(0);
 
     const capped = start(cellsOf(MAX_MOSAIC_SKYCELLS + 1));
     await capped.select();
@@ -170,14 +173,26 @@ test('16 skycells stream from level 0, 17 from level 3; 257 cap', async () => {
 });
 
 test('a render edit or colour pick calls setDisplay and fetches nothing', async () => {
-    const { channel, task, overlay, levelSource, select, putProcessingRecipe } = start(cellsOf(2));
+    // Two filters: one colour group always balances to white, so only a pair shows a pick in the weights.
+    const { channel, task, overlay, levelSource, select, putProcessingRecipe, state } = start(
+        cellsOf(2, ['F129', 'F158']),
+    );
+    // A group with no measured layer weighs 0, so the pick shows in the weights only once the filters are measured.
+    const measured = { min: 0, max: 2, counts: [1, 1] };
+    state.mosaic = { ...state.mosaic, stats: { F106: measured, F129: measured, F158: measured } };
     await select();
     const manifests = vi.mocked(levelSource.manifest).mock.calls.length;
     vi.mocked(overlay.setScene).mockClear();
     vi.mocked(overlay.setDisplay).mockClear();
 
     channel.put(stepPatched({ kind: 'stretch', patch: { black: 0.1 } }));
-    putProcessingRecipe(mixChanged([{ filter: 'F129', color: [1, 0, 1] }]));
+    putProcessingRecipe(
+        mixChanged([
+            { filter: 'F106' },
+            { filter: 'F129', color: [1, 0, 1] },
+            { filter: 'F158', color: [1, 0, 0] },
+        ]),
+    );
     await tick();
 
     expect(overlay.setDisplay).toHaveBeenCalledTimes(2);
@@ -264,11 +279,13 @@ test('a capped scene watches nothing', async () => {
     task.cancel();
 });
 
-test('a preview scene watches only its unpreviewed pairs', async () => {
+// Prepare showed nothing over 16 tiles while it watched only the unpreviewed pairs.
+test('a preview scene watches every pair it draws, previewed or not', async () => {
     const cells = [...cellsOf(16, ['F129'], true), cellsOf(17)[16]];
     const { task, actions, select } = start(cells);
     await select();
-    expect(actions).toContainEqual(buildsWatched(['c16_F129']));
+    const names = cells.map(({ name }) => `${name}_F129`).sort();
+    expect(actions).toContainEqual(buildsWatched(names));
     task.cancel();
 });
 

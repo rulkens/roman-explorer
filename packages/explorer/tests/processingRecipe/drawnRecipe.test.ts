@@ -9,7 +9,7 @@ import {
     stepReset,
 } from '../../src/store/processingRecipe/actions';
 import { processingRecipeSlice } from '../../src/store/processingRecipe/processingRecipeSlice';
-import { COLOUR_MODES } from '../../src/processingRecipes/steps/colourStep.constants';
+import { COLOUR_MODES } from '../../src/processingRecipes/steps/colour/colourStep.constants';
 import { mosaicDisplay } from '../../src/utils/display/mosaicDisplay';
 import { drawnRecipe } from '../../src/utils/processingRecipe/drawnRecipe';
 import { parseProcessingRecipe } from '../../src/utils/processingRecipe/parseProcessingRecipe';
@@ -45,14 +45,23 @@ describe('drawnRecipe', () => {
         expect(stepOf(state.current, 'combine').mode).toBe('lupton');
         const parsed = parseProcessingRecipe(state.current) as ProcessingRecipe;
         expect(Array.isArray(parsed)).toBe(false);
-        expect(mosaicDisplay(parsed, mix, {}, {}, {}).combine).toBe('add');
+        expect(mosaicDisplay(parsed, mix, {}, {}, {}, {}).combine).toBe('add');
     });
 
-    it('a luminance filter the area lacks draws as off, with no other filter standing in', () => {
+    it('a luminance filter the area lacks draws with the widest mixed filter', () => {
         const state = reducer(undefined, stepEnabled({ kind: 'luminance', on: true }));
-        const unmixed = drawnRecipe(state.current, [mix[0], mix[2]]);
-        expect(stepOf(unmixed, 'luminance')).toMatchObject({ enabled: false, filter: 'F146' });
-        expect(stepOf(drawnRecipe(state.current, mix), 'luminance').enabled).toBe(true);
+        const named = reducer(state, stepPatched({ kind: 'luminance', patch: { filter: 'F146' } }));
+        const unmixed = drawnRecipe(named.current, [mix[0], mix[2]]);
+        expect(stepOf(unmixed, 'luminance')).toMatchObject({ enabled: true, filter: 'F213' });
+        expect(stepOf(drawnRecipe(named.current, mix), 'luminance').filter).toBe('F146');
+        expect(stepOf(drawnRecipe(named.current, []), 'luminance').enabled).toBe(false);
+    });
+
+    it("'mix' is never substituted", () => {
+        const state = reducer(undefined, stepEnabled({ kind: 'luminance', on: true }));
+        const all = reducer(state, stepPatched({ kind: 'luminance', patch: { filter: 'mix' } }));
+        const drawn = stepOf(drawnRecipe(all.current, [mix[0], mix[2]]), 'luminance');
+        expect(drawn).toMatchObject({ enabled: true, filter: 'mix' });
     });
 
     it('returns the stored recipe itself when nothing draws differently', () => {

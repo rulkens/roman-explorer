@@ -31,15 +31,18 @@ describe('balanceWeights', () => {
             expect(w.reduce((s, v) => s + v[k], 0)).toBeCloseTo(1, 9);
         }
     });
-    it('keeps an unlit component at 0 without NaN (blue + red only)', () => {
+    it('a blue + red pair synthesises green as their mean', () => {
         expect(
             balanceWeights([
                 [0, 0, 1],
                 [1, 0, 0],
             ]),
         ).toEqual([
-            [0, 0, 1],
-            [1, 0, 0],
+            [0, 0.5, 1],
+            [1, 0.5, 0],
         ]);
+    });
+    it('one fed channel draws grey', () => {
+        expect(balanceWeights([[1, 0, 0]])).toEqual([[1, 1, 1]]);
     });
 });

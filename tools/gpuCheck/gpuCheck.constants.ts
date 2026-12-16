@@ -1,5 +1,6 @@
+import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { Vec2 } from '@roman-explorer/shared/@types/math/Vec2';
-import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/MosaicDisplay';
+import type { MosaicDisplay } from '../../packages/explorer/src/@types/mosaic/display/MosaicDisplay';
 import type { OverlayView } from '../../packages/explorer/src/@types/overlay/OverlayView';
 import type { OverlayDraw } from '../../packages/explorer/src/services/mosaicOverlay/@types/OverlayDraw';
 import type { ResolveCase } from './@types/ResolveCase';
@@ -16,6 +17,13 @@ export const PAGE_CHECKS = [
     'frame/finishCheck',
     'frame/contrastCheck',
     'frame/balanceCheck',
+    'frame/chromaCheck',
+    'output/histogramCheck',
+    'accumulate/backgroundCheck',
+    'accumulate/saturationCheck',
+    'accumulate/satSeamCheck',
+    'cost/frameCostCheck',
+    'tile/tileSeamCheck',
 ];
 
 /** A row-major 2x2 chunk core: texel (1, 0) is no data, so a sample beside it must average only 1, 3 and 5. */
@@ -46,15 +54,42 @@ export const CHECK_VIEW: OverlayView = {
 export const CHECK_DRAW: OverlayDraw = {
     anchor: [1, 0, 0],
     filter: 'F158',
-    fileSetName: 'check',
+    background: [0, 0, 0],
     level: 0,
 };
+/** A constant 1.0 core in its NaN gutter (sky 0, spread 1) under a tilted background (constant, d/du, d/dv): at
+ * CHECK_TEXEL's uv 0.375 the background is 0.2 + 0.4·(−0.125) − 0.2·(−0.125) = 0.175, so n = 0.825. */
+export const BACKGROUND_CORE = [
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+    1,
+    1,
+    NaN,
+    NaN,
+    1,
+    1,
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+    NaN,
+];
+export const BACKGROUND_PLANE: Vec3 = [0.2, 0.4, -0.2];
+export const BACKGROUND_EXPECTED = 0.825;
+/** The file set the check's chunks are uploaded under (their texture cache key). */
+export const CHECK_FILE_SET_NAME = 'check';
+/** The mosaic opacity every check draws at: opaque, so a read texel is the drawn colour itself. */
+export const CHECK_OPACITY = 1;
 /** One filter in one group, weight white; the accumulate pass writes its normalised sample unstretched. */
 export const CHECK_DISPLAY: MosaicDisplay = {
     layers: [
         {
             filter: 'F158',
             group: 0,
+            luminance: 0,
             sky: 0,
             spread: 1,
             gain: 1,
@@ -63,17 +98,25 @@ export const CHECK_DISPLAY: MosaicDisplay = {
         },
     ],
     groupWeights: [[1, 1, 1]],
-    stretch: { curve: 'linear', black: 0, white: 1, softness: 1, soften: 'fixed', noiseSigmas: 3 },
+    stretch: {
+        curve: 'linear',
+        exposure: 0,
+        black: 0,
+        white: 1,
+        softness: 1,
+        soften: 'fixed',
+        noiseSigmas: 3,
+    },
     combine: 'lupton',
     colormap: null,
     offsets: {},
+    planes: {},
     fade: null,
-    gain: 1,
-    opacity: 1,
     luminance: 0,
     tone: { contrast: 1, curve: [0, 0.25, 0.5, 0.75, 1], tangents: [1, 1, 1, 1, 1] },
     saturation: { saturation: 1, vibrance: 0 },
     localContrast: { radius: 20, compress: 0, knee: 0.25, detail: 1 },
+    chroma: { radius: 0, fade: 0 },
     balance: null,
 };
 
@@ -99,24 +142,38 @@ export const SOFTEN_VALUE = 1.9;
 export const SOFTEN_DISPLAY: MosaicDisplay = {
     ...NOISE_DISPLAY,
     layers: [{ ...NOISE_DISPLAY.layers[0], sigmas: [0.1, 0.4], gain: 2 }],
-    stretch: { curve: 'asinh', black: 0, white: 4, softness: 1, soften: 'noise', noiseSigmas: 2 },
+    stretch: {
+        curve: 'asinh',
+        exposure: 0,
+        black: 0,
+        white: 4,
+        softness: 1,
+        soften: 'noise',
+        noiseSigmas: 2,
+    },
+};
+/** The same doubling from one stop of exposure on a filter at gain 1: the knee stays at the filter's noise too. */
+export const SOFTEN_EXPOSURE_DISPLAY: MosaicDisplay = {
+    ...SOFTEN_DISPLAY,
+    layers: [{ ...SOFTEN_DISPLAY.layers[0], gain: 1 }],
+    stretch: { ...SOFTEN_DISPLAY.stretch, exposure: 1 },
 };
 export const SOFTEN_EXPECTED = Math.asinh(10) / Math.asinh(20);
 export const SOFTEN_EXPECTED_SOFTNESS = 0.2;
 /** The group target and the composite pair are 16-bit floats: 11 significant bits. */
 export const HALF_FLOAT_TOLERANCE = 1e-3;
 
-/** add: the resolve divides by alpha and applies gain, no stretch of its own; Lupton divides the softness target by
+/** add: the resolve divides by alpha, no stretch of its own; Lupton divides the softness target by
  * alpha too. A case's softness texel is the weighted sum, as the composite pass writes it. */
 export const RESOLVE_CASES: ResolveCase[] = [
-    // Gain 2 lifts the texel to linear (3, 1.5, 0.75): past white, so the output pass must scale it to (1, 0.5, 0.25),
-    // keeping the hue. sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel
-    // gives (255, 255, 225) instead.
+    // Linear (3, 1.5, 0.75) is past white, so the output pass must scale it to (1, 0.5, 0.25), keeping the hue.
+    // sRGB: 255 * (1.055 * 0.5^(1/2.4) - 0.055) = 187.5, 0.25 -> 137.0. Clamping each channel gives (255, 255, 225)
+    // instead.
     {
         name: 'highlight-hue',
-        summed: { r: 1.5, g: 0.75, b: 0.375, a: 1 },
+        summed: { r: 3, g: 1.5, b: 0.75, a: 1 },
         softness: 0,
-        display: { ...CHECK_DISPLAY, combine: 'add', gain: 2 },
+        display: { ...CHECK_DISPLAY, combine: 'add' },
         bytes: [255, 188, 137, 255],
     },
     // Mean -0.05 lies below 0 but 0.05 above black -0.1: linear 0 to 1 over black..white stretches it to 0.05, and
@@ -162,6 +219,6 @@ export const PROJECTION_SKY_STYLE: Partial<CSSStyleDeclaration> = {
     height: '640px',
     zIndex: '1000',
 };
-/** projectionProbe.wgsl: one corner per invocation; a Corner is two vec3f, each padded to 16 B. */
+/** Mirrored in probes/projectionProbe.wesl: one corner per invocation; a Corner is two vec3f, each padded to 16 B. */
 export const PROBE_WORKGROUP = 64;
 export const CORNER_FLOATS = 8;
