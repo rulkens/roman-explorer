@@ -6,7 +6,9 @@ import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/Mi
 import Button from '@roman-explorer/shared/components/common/Button/Button';
 import Select from '@roman-explorer/shared/components/common/Select/Select';
 import type { ExportEstimate } from '../../../../@types/mosaic/export/estimate/ExportEstimate';
+import type { ExportFormat } from '../../../../@types/mosaic/export/ExportFormat';
 import type { ExportRequest } from '../../../../@types/mosaic/export/ExportRequest';
+import type { ExportDelivery } from '../../../../@types/mosaic/export/files/ExportDelivery';
 import { cssRgb } from '../../../../utils/color/css/cssRgb';
 import { exportLevelLabel } from '../../../../utils/mosaic/export/view/exportLevelLabel';
 import { exportProblemText } from '../../../../utils/mosaic/export/view/exportProblemText';
@@ -23,7 +25,8 @@ import styles from './ExportForm.module.css';
 /**
  * Props of the export choices: level, filters, format, why they cannot export (if so) and the Export button.
  * `mix` is every filter of the area, ticked or not, `colours` their hues. `busy` freezes every choice, `ready` is
- * whether the mosaic has loaded; either turns the button off.
+ * whether the mosaic has loaded; either turns the button off. `deliveries` picks each format's label: a TIFF set
+ * that downloads arrives as a zip, not a folder.
  */
 export type ExportFormProps = {
     readonly request: ExportRequest;
@@ -32,6 +35,7 @@ export type ExportFormProps = {
     readonly colours: Record<FilterId, Vec3>;
     readonly busy: boolean;
     readonly ready: boolean;
+    readonly deliveries: Record<ExportFormat, ExportDelivery>;
     readonly onRequestChange: (patch: Partial<ExportRequest>) => void;
     readonly onExport: () => void;
 };
@@ -43,6 +47,7 @@ function ExportForm({
     colours,
     busy,
     ready,
+    deliveries,
     onRequestChange,
     onExport,
 }: ExportFormProps): ReactNode {
@@ -107,7 +112,7 @@ function ExportForm({
                                 checked={format === each}
                                 onChange={() => onRequestChange({ format: each })}
                             />
-                            {FORMAT_LABELS[each]}
+                            {FORMAT_LABELS[each][deliveries[each]]}
                         </label>
                     ))}
                 </div>

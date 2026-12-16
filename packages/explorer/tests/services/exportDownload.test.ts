@@ -27,7 +27,7 @@ const exportsFolder = () => root.entries.get('exports') as FakeDirectory;
 const stored = (name: string) => (exportsFolder().entries.get(name) as FakeFile).bytes;
 
 describe('the download export target', () => {
-    it('a TIFF set downloads as one stored zip of its files, gaps as zeros', async () => {
+    it('a TIFF set downloads as one stored zip of its files in a <baseName>/ folder, gaps as zeros', async () => {
         const target = (await createExportFiles().pick('tiffSet', 'roman_x'))!;
         expect(target.delivery).toBe('download');
         const tif = await target.open('roman_x_F062.tif', 6);
@@ -41,8 +41,8 @@ describe('the download export target', () => {
         const zip = readZip(stored('roman_x.zip'));
         expect(zip.bad).toBeNull();
         expect(zip.files).toEqual({
-            'roman_x_F062.tif': [73, 73, 0, 7, 8, 9],
-            'roman_x.jsx': [1, 2, 3],
+            'roman_x/roman_x_F062.tif': [73, 73, 0, 7, 8, 9],
+            'roman_x/roman_x.jsx': [1, 2, 3],
         });
     });
 

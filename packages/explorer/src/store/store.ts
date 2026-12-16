@@ -25,6 +25,9 @@ export const skycellCache = createSkycellCache();
 
 const buildProgressSource = import.meta.env.DEV ? createBuildProgressSource() : null;
 
+/** Null where export cannot run. Read by exportSaga through the saga context, by ExportSectionContainer for its deliveries. */
+export const exportFiles = EXPORT_SUPPORTED ? createExportFiles() : null;
+
 // The adapter and the overlay join the context later: SkyViewContainer sets them before it dispatches skyReady.
 export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
     context: {
@@ -34,7 +37,7 @@ export const sagaMiddleware = createSagaMiddleware<Partial<SagaContext>>({
             : null,
         buildProgressSource,
         processingRecipeFiles: import.meta.env.DEV ? createProcessingRecipeFiles() : null,
-        exportFiles: EXPORT_SUPPORTED ? createExportFiles() : null,
+        exportFiles,
         openTileReader: EXPORT_SUPPORTED ? createTileReader : null,
     },
 });

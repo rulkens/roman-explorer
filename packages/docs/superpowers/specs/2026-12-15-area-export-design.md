@@ -289,7 +289,10 @@ export type ExportTarget = {
     finish(): Promise<string[]>; // closes every sink, hands a download over; the names the person gets
     abort(): Promise<void>; // aborts every open sink and removes every entry this target created
 };
-export type ExportFiles = { pick(format: ExportFormat, baseName: string): Promise<ExportTarget | null> };
+export type ExportFiles = {
+    deliveries: Record<ExportFormat, ExportDelivery>; // detected once; the format labels and `pick` read it
+    pick(format: ExportFormat, baseName: string): Promise<ExportTarget | null>;
+};
 /** E/@types/mosaic/export/TileReader.ts — an offscreen renderer on its own device. */
 export type TileReader = {
     uploadLevel(chunk: F16Chunk): void;
@@ -392,12 +395,12 @@ about 5 GB as tiffSet. Both show before export.
   selection, the request, the mix, the hues and the display row.
 - Context: `exportFiles: ExportFiles | null` and `openTileReader: (() => Promise<TileReader>) | null`, both null
   unless `EXPORT_SUPPORTED` (DEV, WebGPU and `FileSystemFileHandle.createWritable`; `store/export/export.constants.ts`,
-  read by `store.ts` and the container).
+  read by `store.ts`; the container reads `exportFiles` from `store.ts`).
 - Two targets behind `ExportFiles`, chosen per format by feature detection (`PICKER_NAME`), never by browser:
   - Picked (Chromium with File System Access): a folder of TIFFs or a saved PSB, as before.
   - Download (Brave by default, Firefox, Safari): one file in the origin's private file system (OPFS
     `exports/`), streamed band by band like the picked path, then handed over as an `<a download>` of its `File`.
-    A TIFF set is one stored zip64 (`zipContainer`: each entry's local header and data in open order, its CRC-32
+    A TIFF set is one stored zip64, its files under `<baseName>/` as in a picked folder (`zipContainer`: each entry's local header and data in open order, its CRC-32
     run as its in-order writes arrive, the headers and directory written at finish); a PSB is the file itself.
   - Cleanup: cancel or failure aborts the stream and removes the copy. A handed-over copy stays until the next
     export picks: Chromium cancels a download whose file is removed under it (headless check, 2026-12-16).
@@ -436,7 +439,7 @@ disclosure. (3), because the person tunes the look and exports from one place, w
 - Not ready: the mosaic is loading or measuring. The section shows "Export once the mosaic has loaded" and the
   Export button is disabled.
 - Ideal: a level select (all six, L0–L5; each option "L2 · 0.22″/px · 3 600 × 3 600 px"), the area's filters as checkboxes in recipe
-  order with their hue swatch (all ticked), format radios ("TIFF folder", "Layered PSB") and the Export button; the
+  order with their hue swatch (all ticked), format radios ("TIFF folder", or "TIFF set (.zip)" where it downloads; "Layered PSB") and the Export button; the
   section header's summary gives the level and the total size.
 - Problem: a line above the button says what is too big and what to change ("The composite
   would be 6.2 GB; a TIFF holds 4 GB. Pick a coarser level or Layered PSB."). The button is disabled.

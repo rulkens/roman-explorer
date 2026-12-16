@@ -5,6 +5,8 @@ import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
 import type { MixLayer } from '@roman-explorer/shared/@types/processingRecipe/MixLayer';
 import type { ExportEstimate } from '../../../@types/mosaic/export/estimate/ExportEstimate';
 import type { ExportJobState } from '../../../@types/mosaic/export/ExportJobState';
+import type { ExportFormat } from '../../../@types/mosaic/export/ExportFormat';
+import type { ExportDelivery } from '../../../@types/mosaic/export/files/ExportDelivery';
 import type { ExportRequest } from '../../../@types/mosaic/export/ExportRequest';
 import { exportSummary } from '../../../utils/mosaic/export/view/exportSummary';
 import ExportForm from './ExportForm/ExportForm';
@@ -16,7 +18,7 @@ import { focusFirst } from './utils/focusFirst';
 /**
  * Props of the export disclosure docked in the area panel: the person's choices, the frozen job and what exporting
  * the selection would write (null where it could not start). `busy` is a job opening or running. `onClose` fires as
- * the section closes, so a result the person has read can be put away.
+ * the section closes, so a result the person has read can be put away. `deliveries` is how each format would arrive.
  */
 export type ExportSectionProps = {
     readonly request: ExportRequest;
@@ -26,6 +28,7 @@ export type ExportSectionProps = {
     readonly mix: MixLayer[];
     readonly colours: Record<FilterId, Vec3>;
     readonly ready: boolean;
+    readonly deliveries: Record<ExportFormat, ExportDelivery>;
     readonly onRequestChange: (patch: Partial<ExportRequest>) => void;
     readonly onExport: () => void;
     readonly onCancel: () => void;
@@ -33,7 +36,7 @@ export type ExportSectionProps = {
 };
 
 function ExportSection(props: ExportSectionProps): ReactNode {
-    const { request, job, busy, estimate, mix, colours, ready } = props;
+    const { request, job, busy, estimate, mix, colours, ready, deliveries } = props;
     const { onRequestChange, onExport, onCancel, onClose } = props;
     const [open, setOpen] = useState(false);
     const toggle = useRef<HTMLButtonElement>(null);
@@ -90,6 +93,7 @@ function ExportSection(props: ExportSectionProps): ReactNode {
                             colours={colours}
                             busy={busy}
                             ready={ready}
+                            deliveries={deliveries}
                             onRequestChange={onRequestChange}
                             onExport={onExport}
                         />
