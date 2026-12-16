@@ -1,0 +1,43 @@
+{
+  "id": 1015,
+  "title": "Edge/Trace mapping, PSF and Relative flux (PRISM)",
+  "car": "CAR-147",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F087",
+    "F129",
+    "F158",
+    "PRISM"
+  ],
+  "firstDate": "2026-10-25",
+  "lastDate": "2026-10-25",
+  "visits": 34,
+  "exposures": 56,
+  "skycells": 252,
+  "areaDeg2": 1.47,
+  "fields": [
+    {
+      "centre": [
+        268.7975,
+        65.3437
+      ],
+      "fovDeg": 2.237,
+      "skycells": 252,
+      "areaDeg2": 1.47,
+      "filters": [
+        "F087",
+        "F129",
+        "F158"
+      ],
+      "thumb": "r01015_p_v01001001001003_270p65x57y60_f158",
+      "footprint": {
+        "size": [
+          42,
+          26
+        ],
+        "path": "M6 0h15v1h-15zM23 0h10v1h-10zM6 1h15v1h-15zM23 1h13v1h-13zM2 2h36v1h-36zM2 3h36v1h-36zM2 4h40v1h-40zM2 5h40v1h-40zM2 6h40v1h-40zM2 7h40v1h-40zM2 8h40v1h-40zM2 9h40v1h-40zM2 10h40v1h-40zM2 11h40v1h-40zM2 12h40v1h-40zM0 13h42v1h-42zM0 14h42v1h-42zM0 15h42v1h-42zM0 16h42v1h-42zM0 17h42v1h-42zM0 18h42v1h-42zM0 19h42v1h-42zM0 20h42v1h-42zM0 21h10v1h-10zM15 21h27v1h-27zM0 22h10v1h-10zM15 22h27v1h-27zM19 23h6v1h-6zM36 23h6v1h-6zM19 24h6v1h-6zM36 24h6v1h-6z"
+      }
+    }
+  ]
+}

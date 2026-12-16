@@ -1,0 +1,115 @@
+.root {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--site-text-small);
+}
+
+.column {
+    composes: label from '../../../styles/type.module.css';
+    padding-block: 0 var(--site-space-2);
+    padding-inline: 0 var(--site-space-3);
+    text-align: start;
+    border-block-end: 1px solid var(--border-divider);
+}
+
+.row {
+    border-block-end: 1px solid var(--border-divider);
+}
+
+.row td {
+    padding-block: var(--site-space-3);
+    padding-inline: 0 var(--site-space-3);
+    vertical-align: middle;
+}
+
+.figure {
+    inline-size: var(--site-figure);
+}
+
+.centre {
+    composes: figures from '../../../styles/type.module.css';
+    color: var(--color-fg);
+}
+
+.name {
+    display: block;
+    font-weight: 600;
+}
+
+.number {
+    composes: figures from '../../../styles/type.module.css';
+    white-space: nowrap;
+}
+
+.filters {
+    max-inline-size: 18rem;
+}
+
+.action {
+    text-align: end;
+}
+
+.open {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--touch-target);
+    padding-inline: var(--site-space-4);
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    background: var(--surface-control);
+    color: var(--color-fg);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+@media (hover: hover) {
+    .open:hover {
+        background: var(--surface-control-hover);
+        color: var(--color-fg);
+    }
+}
+
+.open:active {
+    background: var(--surface-control-active);
+}
+
+.hidden {
+    composes: visuallyHidden from '../../../styles/a11y.module.css';
+}
+
+/* On a phone a row is a block: the two pictures side by side, then the readouts under them. */
+@media (max-width: 900px) {
+    .head {
+        display: none;
+    }
+
+    .row {
+        display: grid;
+        grid-template-columns: var(--site-figure) var(--site-figure) minmax(0, 1fr);
+        gap: var(--site-space-2) var(--site-space-3);
+        padding-block: var(--site-space-4);
+    }
+
+    .row td {
+        padding: 0;
+    }
+
+    .centre {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: start;
+    }
+
+    .number,
+    .filters,
+    .action {
+        grid-column: 1 / -1;
+        text-align: start;
+    }
+
+    .number::before {
+        content: attr(data-label) ': ';
+        color: var(--color-fg-tertiary);
+    }
+}

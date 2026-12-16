@@ -1,0 +1,52 @@
+{
+  "id": 1008,
+  "title": "WFI Photometric Stability",
+  "car": "CAR-140",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-10-24",
+  "lastDate": "2026-10-24",
+  "visits": 40,
+  "exposures": 160,
+  "skycells": 266,
+  "areaDeg2": 1.55,
+  "fields": [
+    {
+      "centre": [
+        80.3448,
+        -69.5456
+      ],
+      "fovDeg": 2.435,
+      "skycells": 266,
+      "areaDeg2": 1.55,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01008_p_v01001001005001_082m68x60y33_f158",
+      "footprint": {
+        "size": [
+          26,
+          45
+        ],
+        "path": "M3 0h6v1h-6zM3 1h6v1h-6zM3 2h12v1h-12zM3 3h17v1h-17zM1 4h19v1h-19zM1 5h21v1h-21zM3 6h19v1h-19zM3 7h19v1h-19zM3 8h19v1h-19zM3 9h21v1h-21zM3 10h21v1h-21zM4 11h20v1h-20zM4 12h20v1h-20zM4 13h20v1h-20zM4 14h20v1h-20zM2 15h22v1h-22zM2 16h22v1h-22zM0 17h24v1h-24zM0 18h24v1h-24zM0 19h24v1h-24zM0 20h23v1h-23zM0 21h23v1h-23zM0 22h23v1h-23zM2 23h21v1h-21zM2 24h21v1h-21zM4 25h19v1h-19zM4 26h19v1h-19zM4 27h21v1h-21zM4 28h21v1h-21zM4 29h21v1h-21zM4 30h21v1h-21zM4 31h21v1h-21zM4 32h21v1h-21zM4 33h21v1h-21zM2 34h23v1h-23zM2 35h23v1h-23zM1 36h24v1h-24zM1 37h24v1h-24zM1 38h24v1h-24zM1 39h22v1h-22zM1 40h22v1h-22zM4 41h19v1h-19zM4 42h19v1h-19zM8 43h13v1h-13zM8 44h13v1h-13z"
+      }
+    }
+  ]
+}

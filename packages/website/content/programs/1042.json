@@ -1,0 +1,44 @@
+{
+  "id": 1042,
+  "title": "Ice Characterization - Trending WSM (Prism)",
+  "car": "CAR-192",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F146",
+    "F184",
+    "GRISM",
+    "PRISM"
+  ],
+  "firstDate": "2026-10-23",
+  "lastDate": "2026-12-06",
+  "visits": 222,
+  "exposures": 222,
+  "skycells": 321,
+  "areaDeg2": 1.87,
+  "fields": [
+    {
+      "centre": [
+        267.8869,
+        64.6992
+      ],
+      "fovDeg": 2.321,
+      "skycells": 321,
+      "areaDeg2": 1.87,
+      "filters": [
+        "F062",
+        "F146",
+        "F184"
+      ],
+      "thumb": "r01042_p_v01001001021002_270p65x62y52_f146",
+      "footprint": {
+        "size": [
+          46,
+          40
+        ],
+        "path": "M10 0h8v1h-8zM10 1h8v1h-8zM8 2h13v1h-13zM8 3h13v1h-13zM8 4h17v1h-17zM6 5h19v1h-19zM6 6h19v1h-19zM4 7h21v1h-21zM4 8h24v1h-24zM4 9h24v1h-24zM4 10h35v1h-35zM2 11h37v1h-37zM2 12h39v1h-39zM0 13h43v1h-43zM0 14h43v1h-43zM0 15h45v1h-45zM2 16h43v1h-43zM2 17h43v1h-43zM2 18h43v1h-43zM2 19h42v1h-42zM2 20h42v1h-42zM2 21h42v1h-42zM0 22h44v1h-44zM0 23h44v1h-44zM2 24h4v1h-4zM11 24h33v1h-33zM2 25h4v1h-4zM11 25h33v1h-33zM13 26h29v1h-29zM13 27h29v1h-29zM16 28h27v1h-27zM16 29h27v1h-27zM22 30h19v1h-19zM22 31h19v1h-19zM26 32h15v1h-15zM26 33h15v1h-15zM25 34h12v1h-12zM25 35h12v1h-12zM27 36h8v1h-8zM27 37h8v1h-8zM29 38h4v1h-4zM29 39h4v1h-4z"
+      }
+    }
+  ]
+}

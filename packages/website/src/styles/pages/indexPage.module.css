@@ -1,0 +1,25 @@
+.page {
+    composes: wrap from '../layout.module.css';
+    display: grid;
+    gap: var(--site-space-7);
+    padding-block-start: var(--site-space-7);
+}
+
+.intro {
+    display: grid;
+    gap: var(--site-space-3);
+}
+
+.lead {
+    max-inline-size: var(--site-measure);
+    color: var(--color-fg-muted);
+}
+
+.programs {
+    display: grid;
+    gap: var(--site-space-5);
+}
+
+.heading {
+    composes: label from '../type.module.css';
+}

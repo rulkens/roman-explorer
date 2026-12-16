@@ -1,0 +1,58 @@
+{
+  "id": 1018,
+  "title": "Crowded Field Time Series",
+  "car": "CAR-166",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F146"
+  ],
+  "firstDate": "2026-11-17",
+  "lastDate": "2026-11-30",
+  "visits": 865,
+  "exposures": 865,
+  "skycells": 182,
+  "areaDeg2": 1.06,
+  "fields": [
+    {
+      "centre": [
+        138.2209,
+        -69.7667
+      ],
+      "fovDeg": 1.305,
+      "skycells": 95,
+      "areaDeg2": 0.55,
+      "filters": [
+        "F146"
+      ],
+      "thumb": "r01018_p_v01004001001001_135m68x35y29_f146",
+      "footprint": {
+        "size": [
+          23,
+          24
+        ],
+        "path": "M12 0h4v1h-4zM12 1h4v1h-4zM10 2h9v1h-9zM10 3h9v1h-9zM10 4h11v1h-11zM10 5h11v1h-11zM10 6h13v1h-13zM10 7h13v1h-13zM10 8h11v1h-11zM8 9h13v1h-13zM8 10h13v1h-13zM7 11h14v1h-14zM6 12h15v1h-15zM5 13h16v1h-16zM4 14h17v1h-17zM2 15h17v1h-17zM2 16h17v1h-17zM0 17h19v1h-19zM0 18h19v1h-19zM2 19h15v1h-15zM4 20h11v1h-11zM4 21h11v1h-11zM5 22h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        80.2189,
+        -69.5413
+      ],
+      "fovDeg": 1.317,
+      "skycells": 87,
+      "areaDeg2": 0.51,
+      "filters": [
+        "F146"
+      ],
+      "thumb": "r01018_p_v02001001002205_082m68x61y33_f146",
+      "footprint": {
+        "size": [
+          20,
+          25
+        ],
+        "path": "M2 0h13v1h-13zM2 1h13v1h-13zM0 2h15v1h-15zM0 3h15v1h-15zM2 4h15v1h-15zM2 5h15v1h-15zM2 6h15v1h-15zM2 7h15v1h-15zM4 8h13v1h-13zM4 9h13v1h-13zM6 10h11v1h-11zM6 11h13v1h-13zM6 12h13v1h-13zM6 13h13v1h-13zM6 14h13v1h-13zM4 15h15v1h-15zM4 16h15v1h-15zM4 17h13v1h-13zM4 18h13v1h-13zM4 19h13v1h-13zM4 20h12v1h-12zM4 21h12v1h-12zM4 22h6v1h-6zM6 23h2v1h-2z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": 1034,
+  "title": "WSM PRISM Checkout",
+  "car": "CAR-088",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F146",
+    "PRISM"
+  ],
+  "firstDate": "2026-10-01",
+  "lastDate": "2026-10-22",
+  "visits": 12,
+  "exposures": 20,
+  "skycells": 101,
+  "areaDeg2": 0.59,
+  "fields": [
+    {
+      "centre": [
+        268.8244,
+        65.3238
+      ],
+      "fovDeg": 1.324,
+      "skycells": 101,
+      "areaDeg2": 0.59,
+      "filters": [
+        "F146"
+      ],
+      "thumb": "r01034_p_v03003001001001_270p65x57y60_f146",
+      "footprint": {
+        "size": [
+          25,
+          19
+        ],
+        "path": "M6 0h15v1h-15zM6 1h15v1h-15zM2 2h19v1h-19zM2 3h19v1h-19zM0 4h23v1h-23zM0 5h23v1h-23zM0 6h25v1h-25zM0 7h25v1h-25zM0 8h25v1h-25zM0 9h25v1h-25zM0 10h25v1h-25zM0 11h25v1h-25zM0 12h23v1h-23zM0 13h11v1h-11zM13 13h10v1h-10zM0 14h11v1h-11zM13 14h10v1h-10zM2 15h6v1h-6zM17 15h6v1h-6zM2 16h6v1h-6zM17 16h6v1h-6zM2 17h6v1h-6zM2 18h6v1h-6z"
+      }
+    }
+  ]
+}

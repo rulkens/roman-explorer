@@ -1,0 +1,13 @@
+.root {
+    display: block;
+    inline-size: var(--site-figure);
+    block-size: var(--site-figure);
+    padding: var(--site-space-2);
+    border: 1px solid var(--border-card);
+    border-radius: var(--radius-lg);
+    background: var(--surface-card-soft);
+}
+
+.cells {
+    fill: var(--color-accent);
+}

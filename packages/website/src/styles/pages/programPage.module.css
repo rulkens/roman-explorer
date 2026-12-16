@@ -1,0 +1,45 @@
+.page {
+    composes: wrap from '../layout.module.css';
+    display: grid;
+    gap: var(--site-space-6);
+    padding-block-start: var(--site-space-7);
+}
+
+.intro {
+    display: grid;
+    gap: var(--site-space-2);
+}
+
+.eyebrow {
+    composes: label from '../type.module.css';
+}
+
+.subtitle {
+    color: var(--color-fg-muted);
+}
+
+.note {
+    display: grid;
+    gap: var(--site-space-3);
+    max-inline-size: var(--site-measure);
+    color: var(--color-fg-muted);
+}
+
+.source {
+    composes: quiet from '../type.module.css';
+    font-size: var(--site-text-small);
+}
+
+.fields {
+    display: grid;
+    gap: var(--site-space-3);
+}
+
+.heading {
+    composes: label from '../type.module.css';
+}
+
+.mast {
+    composes: quiet from '../type.module.css';
+    font-size: var(--site-text-small);
+}

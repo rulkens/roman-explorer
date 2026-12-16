@@ -11,8 +11,13 @@ import { parseOnlyProject } from '../helpers/conventions/parseOnlyProject';
 import { sourceRoots } from '../helpers/conventions/sourceRoots';
 import { walkFiles } from '../helpers/conventions/walkFiles';
 
-/** file -> why it may hold a constant. Expected empty. */
-const CONSTANTS_LEDGER: ReadonlyMap<string, string> = new Map();
+/** file -> why it may hold a constant. Only names a framework reads by name. */
+const CONSTANTS_LEDGER: ReadonlyMap<string, string> = new Map([
+    [
+        'packages/website/src/content.config.ts',
+        'Astro reads the `collections` export from this file by name, so it cannot move to a constants file',
+    ],
+]);
 
 const VALUE_KINDS = new Set([
     SyntaxKind.StringLiteral,

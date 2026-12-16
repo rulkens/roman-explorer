@@ -1,0 +1,45 @@
+{
+  "id": 1024,
+  "title": "Count-rate dependent nonlinearity (Lamp-on-Lamp-off)",
+  "car": "CAR-172",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "DARK",
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184"
+  ],
+  "firstDate": "2026-09-21",
+  "lastDate": "2026-11-13",
+  "visits": 32,
+  "exposures": 86,
+  "skycells": 139,
+  "areaDeg2": 0.81,
+  "fields": [
+    {
+      "centre": [
+        68.2426,
+        -61.5774
+      ],
+      "fovDeg": 1.52,
+      "skycells": 139,
+      "areaDeg2": 0.81,
+      "filters": [
+        "F106"
+      ],
+      "thumb": "r01024_p_v06034001002001_068m61x45y41_f106",
+      "footprint": {
+        "size": [
+          25,
+          27
+        ],
+        "path": "M10 0h9v1h-9zM10 1h9v1h-9zM4 2h17v1h-17zM4 3h17v1h-17zM0 4h23v1h-23zM0 5h23v1h-23zM0 6h23v1h-23zM0 7h23v1h-23zM0 8h23v1h-23zM2 9h21v1h-21zM2 10h23v1h-23zM2 11h23v1h-23zM2 12h23v1h-23zM4 13h21v1h-21zM4 14h21v1h-21zM4 15h21v1h-21zM4 16h21v1h-21zM4 17h21v1h-21zM4 18h21v1h-21zM4 19h19v1h-19zM4 20h19v1h-19zM4 21h19v1h-19zM4 22h19v1h-19zM4 23h13v1h-13zM4 24h13v1h-13zM4 25h9v1h-9zM4 26h9v1h-9z"
+      }
+    }
+  ]
+}

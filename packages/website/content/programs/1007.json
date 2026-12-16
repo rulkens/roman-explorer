@@ -1,0 +1,52 @@
+{
+  "id": 1007,
+  "title": "WFI Bandpass Uniformity",
+  "car": null,
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-11-14",
+  "lastDate": "2026-11-15",
+  "visits": 136,
+  "exposures": 544,
+  "skycells": 185,
+  "areaDeg2": 1.08,
+  "fields": [
+    {
+      "centre": [
+        294.3264,
+        46.4423
+      ],
+      "fovDeg": 1.881,
+      "skycells": 185,
+      "areaDeg2": 1.08,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01007_p_v01001001009006_296p46x68y60_f158",
+      "footprint": {
+        "size": [
+          37,
+          18
+        ],
+        "path": "M4 0h28v1h-28zM4 1h28v1h-28zM0 2h36v1h-36zM0 3h36v1h-36zM0 4h36v1h-36zM0 5h36v1h-36zM0 6h36v1h-36zM0 7h36v1h-36zM0 8h36v1h-36zM0 9h36v1h-36zM0 10h36v1h-36zM0 11h36v1h-36zM0 12h36v1h-36zM0 13h37v1h-37zM0 14h37v1h-37zM0 15h37v1h-37zM0 16h37v1h-37z"
+      }
+    }
+  ]
+}

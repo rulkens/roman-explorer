@@ -1,0 +1,25 @@
+.root {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 10rem), 1fr));
+    gap: var(--site-space-4) var(--site-space-5);
+}
+
+.fact {
+    display: grid;
+    gap: var(--site-space-1);
+    align-content: start;
+}
+
+.wide {
+    composes: fact;
+    grid-column: 1 / -1;
+}
+
+.term {
+    composes: label from '../../../styles/type.module.css';
+}
+
+.figure {
+    composes: figures from '../../../styles/type.module.css';
+    color: var(--color-fg);
+}

@@ -1,0 +1,68 @@
+{
+  "id": 1083,
+  "title": "Orion Nebula/Trapezium Cluster",
+  "car": "CAR-916.5",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F106",
+    "F146",
+    "F158",
+    "F213"
+  ],
+  "firstDate": "2026-09-30",
+  "lastDate": "2026-10-08",
+  "visits": 43,
+  "exposures": 240,
+  "skycells": 691,
+  "areaDeg2": 4.03,
+  "fields": [
+    {
+      "centre": [
+        83.8732,
+        -5.4123
+      ],
+      "fovDeg": 2.968,
+      "skycells": 608,
+      "areaDeg2": 3.55,
+      "filters": [
+        "F062",
+        "F106",
+        "F146",
+        "F158",
+        "F213"
+      ],
+      "thumb": "r01083_p_v03005001004002_083m06x39y56_f158",
+      "footprint": {
+        "size": [
+          62,
+          60
+        ],
+        "path": "M35 0h2v1h-2zM35 1h2v1h-2zM33 2h7v1h-7zM33 3h7v1h-7zM31 4h11v1h-11zM31 5h11v1h-11zM29 6h15v1h-15zM29 7h15v1h-15zM25 8h19v1h-19zM25 9h19v1h-19zM17 10h29v1h-29zM17 11h29v1h-29zM14 12h32v1h-32zM14 13h32v1h-32zM14 14h34v1h-34zM14 15h34v1h-34zM12 16h38v1h-38zM12 17h38v1h-38zM8 18h42v1h-42zM8 19h42v1h-42zM0 20h52v1h-52zM0 21h52v1h-52zM0 22h52v1h-52zM0 23h54v1h-54zM0 24h54v1h-54zM0 25h54v1h-54zM0 26h54v1h-54zM2 27h54v1h-54zM2 28h54v1h-54zM4 29h54v1h-54zM4 30h54v1h-54zM4 31h54v1h-54zM4 32h54v1h-54zM6 33h54v1h-54zM6 34h54v1h-54zM6 35h54v1h-54zM6 36h54v1h-54zM8 37h53v1h-53zM8 38h53v1h-53zM8 39h52v1h-52zM8 40h52v1h-52zM10 41h50v1h-50zM10 42h50v1h-50zM12 43h46v1h-46zM12 44h46v1h-46zM12 45h44v1h-44zM13 46h39v1h-39zM54 46h2v1h-2zM13 47h39v1h-39zM13 48h33v1h-33zM13 49h33v1h-33zM15 50h25v1h-25zM15 51h25v1h-25zM15 52h25v1h-25zM15 53h25v1h-25zM17 54h21v1h-21zM17 55h21v1h-21zM19 56h16v1h-16zM19 57h16v1h-16zM19 58h12v1h-12zM19 59h12v1h-12z"
+      }
+    },
+    {
+      "centre": [
+        303.1156,
+        -19.8698
+      ],
+      "fovDeg": 1.311,
+      "skycells": 83,
+      "areaDeg2": 0.48,
+      "filters": [
+        "F106",
+        "F146",
+        "F158"
+      ],
+      "thumb": "r01083_p_v01003001001001_305m21x69y66_f158",
+      "footprint": {
+        "size": [
+          26,
+          16
+        ],
+        "path": "M8 0h16v1h-16zM8 1h16v1h-16zM4 2h20v1h-20zM4 3h20v1h-20zM0 4h24v1h-24zM0 5h24v1h-24zM0 6h24v1h-24zM0 7h24v1h-24zM0 8h24v1h-24zM0 9h24v1h-24zM2 10h24v1h-24zM2 11h24v1h-24zM2 12h10v1h-10zM20 12h6v1h-6zM2 13h6v1h-6zM2 14h6v1h-6z"
+      }
+    }
+  ]
+}

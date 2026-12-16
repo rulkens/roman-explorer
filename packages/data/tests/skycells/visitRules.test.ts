@@ -8,6 +8,7 @@ function row(overrides: Partial<InventoryRow>): InventoryRow {
         program: 1,
         program_title: 'P1',
         productLevel: '3, 4',
+        optical_element: 'F146',
         exposure_time: 100,
         exposure_start_time: '2026-11-09T11:58:00',
         s_region: 'POLYGON ICRS  1 2 3 4 5 6 7 8',

@@ -1,4 +1,4 @@
-import type { ViewLink } from './ViewLink';
+import type { ViewLink } from '@roman-explorer/shared/@types/sky/ViewLink';
 
 /**
  * The sky widget's live view: where it points, how wide and how it is turned.

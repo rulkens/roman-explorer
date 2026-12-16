@@ -1,0 +1,18 @@
+{
+  "id": 1048,
+  "title": "Spectroscopy Persistence",
+  "car": "CAR-197",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "DARK",
+    "GRISM"
+  ],
+  "firstDate": "2026-09-28",
+  "lastDate": "2026-11-01",
+  "visits": 12,
+  "exposures": 39,
+  "skycells": 0,
+  "areaDeg2": 0,
+  "fields": []
+}

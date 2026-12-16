@@ -1,0 +1,38 @@
+.root {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--site-space-1);
+    padding: 0;
+    list-style: none;
+}
+
+.chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--site-space-1);
+    padding: 0 var(--site-space-2);
+    border: 1px var(--chip-border, solid) var(--border-control);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-family-mono);
+    font-size: var(--site-text-small);
+    line-height: 1.6;
+    color: var(--color-fg-muted);
+}
+
+.filter {
+    composes: chip;
+}
+
+/* The hue is a dot beside the name, so the name still carries the meaning. */
+.filter::before {
+    content: '';
+    inline-size: 0.5em;
+    block-size: 0.5em;
+    border-radius: 50%;
+    background: var(--chip-hue);
+}
+
+.plain {
+    composes: chip;
+    --chip-border: dashed;
+}

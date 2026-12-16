@@ -1,0 +1,21 @@
+---
+/* The page for an address under /programs/ that does not exist. */
+import Base from '../layouts/Base.astro';
+import { BASE, EXPLORER_PATH } from '../site.constants';
+import styles from '../styles/pages/programPage.module.css';
+---
+
+<Base
+    title="Page not found · Roman Explorer"
+    description="There is no page at this address."
+    trail={[{ label: 'Roman Explorer', href: EXPLORER_PATH }, { label: 'Programs', href: BASE }]}
+>
+    <div class={styles.page}>
+        <header class={styles.intro}>
+            <h1>Page not found</h1>
+            <p class={styles.subtitle}>
+                There is no page at this address. <a href={BASE}>See all programs</a>.
+            </p>
+        </header>
+    </div>
+</Base>

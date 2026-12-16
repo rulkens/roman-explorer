@@ -1,0 +1,17 @@
+{
+  "id": 1025,
+  "title": "Count-rate dependent nonlinearity (Direct)",
+  "car": "CAR-173",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "DARK"
+  ],
+  "firstDate": "2026-09-17",
+  "lastDate": "2026-12-07",
+  "visits": 231,
+  "exposures": 2733,
+  "skycells": 0,
+  "areaDeg2": 0,
+  "fields": []
+}

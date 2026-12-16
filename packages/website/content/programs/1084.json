@@ -1,0 +1,47 @@
+{
+  "id": 1084,
+  "title": "PFAC Deep Field",
+  "car": "CAR-917",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F087",
+    "F106",
+    "F129",
+    "F158",
+    "F184",
+    "PRISM"
+  ],
+  "firstDate": "2026-10-01",
+  "lastDate": "2026-12-07",
+  "visits": 105,
+  "exposures": 445,
+  "skycells": 484,
+  "areaDeg2": 2.82,
+  "fields": [
+    {
+      "centre": [
+        264.141,
+        73.1436
+      ],
+      "fovDeg": 2.776,
+      "skycells": 484,
+      "areaDeg2": 2.82,
+      "filters": [
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184"
+      ],
+      "thumb": "r01084_p_v05002001001001_261p72x38y67_f158",
+      "footprint": {
+        "size": [
+          48,
+          43
+        ],
+        "path": "M7 0h6v1h-6zM4 1h2v1h-2zM7 1h16v1h-16zM4 2h19v1h-19zM29 2h11v1h-11zM4 3h38v1h-38zM3 4h39v1h-39zM3 5h39v1h-39zM44 5h2v1h-2zM3 6h43v1h-43zM3 7h43v1h-43zM3 8h43v1h-43zM3 9h41v1h-41zM3 10h41v1h-41zM3 11h42v1h-42zM3 12h42v1h-42zM1 13h44v1h-44zM1 14h44v1h-44zM1 15h44v1h-44zM1 16h44v1h-44zM0 17h45v1h-45zM0 18h45v1h-45zM0 19h45v1h-45zM0 20h45v1h-45zM0 21h45v1h-45zM2 22h45v1h-45zM2 23h45v1h-45zM1 24h46v1h-46zM1 25h44v1h-44zM1 26h44v1h-44zM1 27h43v1h-43zM1 28h43v1h-43zM1 29h43v1h-43zM1 30h43v1h-43zM1 31h43v1h-43zM1 32h9v1h-9zM12 32h32v1h-32zM1 33h9v1h-9zM15 33h29v1h-29zM1 34h7v1h-7zM17 34h27v1h-27zM6 35h2v1h-2zM17 35h9v1h-9zM29 35h15v1h-15zM29 36h15v1h-15zM31 37h8v1h-8zM40 37h4v1h-4zM31 38h8v1h-8zM31 39h6v1h-6zM31 40h6v1h-6zM35 41h2v1h-2z"
+      }
+    }
+  ]
+}

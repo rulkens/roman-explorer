@@ -1,0 +1,38 @@
+{
+  "id": 1096,
+  "title": "MPA Cooldown Monitor",
+  "car": "CAR-927",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F184"
+  ],
+  "firstDate": "2026-11-28",
+  "lastDate": "2026-11-29",
+  "visits": 52,
+  "exposures": 259,
+  "skycells": 199,
+  "areaDeg2": 1.16,
+  "fields": [
+    {
+      "centre": [
+        267.7018,
+        64.6238
+      ],
+      "fovDeg": 1.788,
+      "skycells": 199,
+      "areaDeg2": 1.16,
+      "filters": [
+        "F184"
+      ],
+      "thumb": "r01096_p_v02006001028001_270p65x63y51_f184",
+      "footprint": {
+        "size": [
+          35,
+          27
+        ],
+        "path": "M6 0h13v1h-13zM6 1h13v1h-13zM6 2h17v1h-17zM6 3h17v1h-17zM4 4h22v1h-22zM4 5h22v1h-22zM4 6h26v1h-26zM2 7h28v1h-28zM2 8h30v1h-30zM2 9h30v1h-30zM2 10h31v1h-31zM0 11h33v1h-33zM0 12h35v1h-35zM0 13h35v1h-35zM0 14h35v1h-35zM0 15h33v1h-33zM0 16h33v1h-33zM2 17h31v1h-31zM4 18h29v1h-29zM4 19h2v1h-2zM9 19h24v1h-24zM9 20h24v1h-24zM15 21h16v1h-16zM15 22h16v1h-16zM16 23h16v1h-16zM16 24h16v1h-16zM16 25h14v1h-14zM20 26h10v1h-10z"
+      }
+    }
+  ]
+}

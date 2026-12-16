@@ -1,0 +1,52 @@
+{
+  "id": 1055,
+  "title": "Time series of a second crowded field",
+  "car": "CAR-912",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-10-02",
+  "lastDate": "2026-11-05",
+  "visits": 140,
+  "exposures": 1600,
+  "skycells": 168,
+  "areaDeg2": 0.98,
+  "fields": [
+    {
+      "centre": [
+        250.499,
+        36.4273
+      ],
+      "fovDeg": 1.734,
+      "skycells": 168,
+      "areaDeg2": 0.98,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01055_p_v01001001014001_249p38x36y29_f158",
+      "footprint": {
+        "size": [
+          35,
+          24
+        ],
+        "path": "M6 0h9v1h-9zM6 1h9v1h-9zM6 2h13v1h-13zM6 3h13v1h-13zM4 4h19v1h-19zM4 5h19v1h-19zM2 6h24v1h-24zM2 7h30v1h-30zM2 8h30v1h-30zM0 9h34v1h-34zM0 10h34v1h-34zM4 11h30v1h-30zM4 12h30v1h-30zM9 13h25v1h-25zM9 14h25v1h-25zM9 15h25v1h-25zM9 16h25v1h-25zM9 17h25v1h-25zM9 18h25v1h-25zM10 19h24v1h-24zM10 20h13v1h-13zM25 20h9v1h-9zM10 21h13v1h-13zM27 21h7v1h-7zM19 22h2v1h-2zM19 23h2v1h-2z"
+      }
+    }
+  ]
+}

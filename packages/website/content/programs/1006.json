@@ -1,0 +1,52 @@
+{
+  "id": 1006,
+  "title": "WFI photometric and astrometric performance",
+  "car": "CAR-138",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-11-09",
+  "lastDate": "2026-11-10",
+  "visits": 744,
+  "exposures": 744,
+  "skycells": 289,
+  "areaDeg2": 1.68,
+  "fields": [
+    {
+      "centre": [
+        80.4011,
+        -69.544
+      ],
+      "fovDeg": 2.414,
+      "skycells": 289,
+      "areaDeg2": 1.68,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01006_p_v01002001005030_082m68x60y33_f158",
+      "footprint": {
+        "size": [
+          26,
+          45
+        ],
+        "path": "M3 0h6v1h-6zM3 1h6v1h-6zM3 2h13v1h-13zM3 3h17v1h-17zM1 4h19v1h-19zM1 5h21v1h-21zM1 6h21v1h-21zM1 7h21v1h-21zM2 8h20v1h-20zM2 9h22v1h-22zM2 10h22v1h-22zM2 11h22v1h-22zM2 12h22v1h-22zM2 13h22v1h-22zM2 14h22v1h-22zM2 15h22v1h-22zM2 16h22v1h-22zM0 17h24v1h-24zM0 18h24v1h-24zM0 19h24v1h-24zM0 20h24v1h-24zM0 21h24v1h-24zM0 22h25v1h-25zM0 23h25v1h-25zM0 24h25v1h-25zM0 25h25v1h-25zM0 26h25v1h-25zM0 27h25v1h-25zM0 28h25v1h-25zM0 29h25v1h-25zM0 30h25v1h-25zM0 31h25v1h-25zM1 32h24v1h-24zM1 33h24v1h-24zM1 34h24v1h-24zM1 35h24v1h-24zM1 36h24v1h-24zM1 37h24v1h-24zM1 38h24v1h-24zM1 39h22v1h-22zM1 40h22v1h-22zM3 41h20v1h-20zM3 42h20v1h-20zM8 43h13v1h-13zM8 44h13v1h-13z"
+      }
+    }
+  ]
+}

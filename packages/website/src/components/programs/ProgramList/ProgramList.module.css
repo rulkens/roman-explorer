@@ -1,0 +1,15 @@
+/* Number, name, filters, dates, area: the rows take these columns through subgrid. */
+.root {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) minmax(0, 16rem) auto auto;
+    column-gap: var(--site-space-5);
+    padding: 0;
+    list-style: none;
+    border-block-start: 1px solid var(--border-divider);
+}
+
+@media (max-width: 900px) {
+    .root {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+}

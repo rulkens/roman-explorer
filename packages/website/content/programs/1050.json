@@ -1,0 +1,17 @@
+{
+  "id": 1050,
+  "title": "WFI18 Reset Transient Test",
+  "car": "CAR-208",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "DARK"
+  ],
+  "firstDate": "2026-09-14",
+  "lastDate": "2026-09-22",
+  "visits": 110,
+  "exposures": 132,
+  "skycells": 0,
+  "areaDeg2": 0,
+  "fields": []
+}

@@ -18,3 +18,4 @@ packages/data/cache/
 shots/
 .superpowers/
 packages/data/processing-recipes/saved/
+.astro/

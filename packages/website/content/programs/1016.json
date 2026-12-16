@@ -1,0 +1,59 @@
+{
+  "id": 1016,
+  "title": "Absolute flux and spectrophotometric stability (PRISM)",
+  "car": "CAR-148",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F158",
+    "PRISM"
+  ],
+  "firstDate": "2026-11-01",
+  "lastDate": "2026-12-01",
+  "visits": 95,
+  "exposures": 95,
+  "skycells": 221,
+  "areaDeg2": 1.29,
+  "fields": [
+    {
+      "centre": [
+        204.683,
+        70.332
+      ],
+      "fovDeg": 1.653,
+      "skycells": 135,
+      "areaDeg2": 0.79,
+      "filters": [
+        "F158"
+      ],
+      "thumb": "r01016_p_v01001001001001_207p72x61y28_f158",
+      "footprint": {
+        "size": [
+          21,
+          34
+        ],
+        "path": "M8 0h4v1h-4zM8 1h4v1h-4zM8 2h9v1h-9zM8 3h9v1h-9zM8 4h13v1h-13zM8 5h13v1h-13zM8 6h11v1h-11zM8 7h11v1h-11zM8 8h13v1h-13zM4 9h17v1h-17zM4 10h17v1h-17zM0 11h21v1h-21zM0 12h21v1h-21zM0 13h21v1h-21zM0 14h19v1h-19zM2 15h17v1h-17zM2 16h17v1h-17zM4 17h15v1h-15zM2 18h17v1h-17zM2 19h16v1h-16zM2 20h16v1h-16zM2 21h16v1h-16zM5 22h13v1h-13zM5 23h13v1h-13zM5 24h13v1h-13zM5 25h13v1h-13zM5 26h13v1h-13zM5 27h13v1h-13zM5 28h13v1h-13zM5 29h12v1h-12zM5 30h12v1h-12zM5 31h4v1h-4zM5 32h4v1h-4z"
+      }
+    },
+    {
+      "centre": [
+        140.904,
+        81.7085
+      ],
+      "fovDeg": 1.314,
+      "skycells": 86,
+      "areaDeg2": 0.5,
+      "filters": [
+        "F158"
+      ],
+      "thumb": "r01016_p_v01002001001001_135p83x38y36_f158",
+      "footprint": {
+        "size": [
+          23,
+          23
+        ],
+        "path": "M13 0h3v1h-3zM13 1h3v1h-3zM11 2h6v1h-6zM11 3h8v1h-8zM11 4h8v1h-8zM11 5h9v1h-9zM10 6h12v1h-12zM10 7h12v1h-12zM8 8h15v1h-15zM8 9h15v1h-15zM7 10h14v1h-14zM7 11h14v1h-14zM2 12h19v1h-19zM2 13h19v1h-19zM0 14h20v1h-20zM0 15h20v1h-20zM0 16h18v1h-18zM0 17h18v1h-18zM2 18h14v1h-14zM4 19h12v1h-12zM4 20h9v1h-9zM6 21h7v1h-7z"
+      }
+    }
+  ]
+}

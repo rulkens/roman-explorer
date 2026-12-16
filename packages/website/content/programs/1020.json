@@ -1,0 +1,518 @@
+{
+  "id": 1020,
+  "title": "Backgrounds",
+  "car": "CAR-168",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-09-15",
+  "lastDate": "2026-11-29",
+  "visits": 140,
+  "exposures": 420,
+  "skycells": 2014,
+  "areaDeg2": 11.74,
+  "fields": [
+    {
+      "centre": [
+        328.6784,
+        -48.0058
+      ],
+      "fovDeg": 1.507,
+      "skycells": 121,
+      "areaDeg2": 0.7,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05017001001001_327m50x37y71_f158",
+      "footprint": {
+        "size": [
+          30,
+          21
+        ],
+        "path": "M14 0h4v1h-4zM20 0h2v1h-2zM10 1h12v1h-12zM8 2h17v1h-17zM8 3h17v1h-17zM5 4h20v1h-20zM3 5h22v1h-22zM3 6h24v1h-24zM0 7h27v1h-27zM0 8h27v1h-27zM0 9h27v1h-27zM0 10h27v1h-27zM1 11h26v1h-26zM1 12h28v1h-28zM2 13h27v1h-27zM2 14h25v1h-25zM2 15h14v1h-14zM2 16h14v1h-14zM2 17h10v1h-10zM2 18h10v1h-10zM6 19h6v1h-6zM6 20h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        323.6087,
+        -29.6399
+      ],
+      "fovDeg": 1.416,
+      "skycells": 117,
+      "areaDeg2": 0.68,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05013001001001_325m31x71y66_f158",
+      "footprint": {
+        "size": [
+          27,
+          21
+        ],
+        "path": "M13 0h4v1h-4zM13 1h4v1h-4zM6 2h15v1h-15zM23 2h2v1h-2zM6 3h15v1h-15zM23 3h2v1h-2zM2 4h23v1h-23zM2 5h23v1h-23zM0 6h25v1h-25zM0 7h25v1h-25zM0 8h27v1h-27zM0 9h27v1h-27zM0 10h27v1h-27zM0 11h27v1h-27zM0 12h27v1h-27zM0 13h27v1h-27zM0 14h27v1h-27zM2 15h11v1h-11zM2 16h11v1h-11zM2 17h8v1h-8zM2 18h8v1h-8zM4 19h6v1h-6zM4 20h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        316.3469,
+        -7.2017
+      ],
+      "fovDeg": 1.46,
+      "skycells": 111,
+      "areaDeg2": 0.65,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05008001001001_315m06x32y32_f158",
+      "footprint": {
+        "size": [
+          29,
+          19
+        ],
+        "path": "M7 0h16v1h-16zM7 1h16v1h-16zM4 2h23v1h-23zM4 3h23v1h-23zM0 4h27v1h-27zM0 5h27v1h-27zM0 6h27v1h-27zM0 7h27v1h-27zM0 8h27v1h-27zM0 9h27v1h-27zM2 10h25v1h-25zM2 11h25v1h-25zM2 12h27v1h-27zM2 13h27v1h-27zM2 14h11v1h-11zM23 14h2v1h-2zM2 15h11v1h-11zM23 15h2v1h-2zM5 16h4v1h-4zM5 17h4v1h-4z"
+      }
+    },
+    {
+      "centre": [
+        327.3952,
+        -43.412
+      ],
+      "fovDeg": 1.378,
+      "skycells": 111,
+      "areaDeg2": 0.65,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05016001001001_329m42x64y28_f158",
+      "footprint": {
+        "size": [
+          28,
+          22
+        ],
+        "path": "M15 0h2v1h-2zM15 1h2v1h-2zM7 2h17v1h-17zM7 3h17v1h-17zM4 4h21v1h-21zM4 5h21v1h-21zM2 6h23v1h-23zM2 7h23v1h-23zM0 8h25v1h-25zM0 9h25v1h-25zM0 10h27v1h-27zM0 11h27v1h-27zM0 12h27v1h-27zM0 13h27v1h-27zM0 14h27v1h-27zM2 15h13v1h-13zM2 16h13v1h-13zM2 17h10v1h-10zM2 18h10v1h-10zM6 19h6v1h-6zM5 20h7v1h-7zM5 21h4v1h-4z"
+      }
+    },
+    {
+      "centre": [
+        228.6992,
+        39.688
+      ],
+      "fovDeg": 1.393,
+      "skycells": 109,
+      "areaDeg2": 0.64,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v03004001005001_228p38x48y73_f158",
+      "footprint": {
+        "size": [
+          27,
+          24
+        ],
+        "path": "M6 0h7v1h-7zM6 1h7v1h-7zM4 2h13v1h-13zM4 3h13v1h-13zM2 4h19v1h-19zM2 5h19v1h-19zM0 6h21v1h-21zM0 7h21v1h-21zM0 8h25v1h-25zM0 9h25v1h-25zM0 10h25v1h-25zM0 11h25v1h-25zM2 12h25v1h-25zM2 13h25v1h-25zM8 14h19v1h-19zM8 15h19v1h-19zM12 16h13v1h-13zM12 17h13v1h-13zM13 18h10v1h-10zM13 19h10v1h-10zM13 20h8v1h-8zM13 21h8v1h-8zM15 22h6v1h-6zM15 23h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        319.4794,
+        -16.1042
+      ],
+      "fovDeg": 1.45,
+      "skycells": 109,
+      "areaDeg2": 0.64,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05010001001001_318m15x37y33_f158",
+      "footprint": {
+        "size": [
+          29,
+          19
+        ],
+        "path": "M8 0h15v1h-15zM8 1h15v1h-15zM4 2h23v1h-23zM4 3h23v1h-23zM0 4h27v1h-27zM0 5h27v1h-27zM0 6h27v1h-27zM0 7h27v1h-27zM2 8h25v1h-25zM2 9h25v1h-25zM2 10h27v1h-27zM2 11h27v1h-27zM2 12h27v1h-27zM2 13h27v1h-27zM2 14h13v1h-13zM23 14h4v1h-4zM4 15h8v1h-8zM4 16h8v1h-8zM6 17h6v1h-6zM6 18h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        317.9571,
+        -11.6207
+      ],
+      "fovDeg": 1.499,
+      "skycells": 107,
+      "areaDeg2": 0.62,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05009001001001_318m12x57y53_f158",
+      "footprint": {
+        "size": [
+          29,
+          20
+        ],
+        "path": "M8 0h11v1h-11zM21 0h2v1h-2zM8 1h11v1h-11zM21 1h2v1h-2zM4 2h23v1h-23zM4 3h23v1h-23zM0 4h27v1h-27zM0 5h27v1h-27zM0 6h27v1h-27zM0 7h27v1h-27zM2 8h25v1h-25zM2 9h25v1h-25zM2 10h25v1h-25zM2 11h27v1h-27zM2 12h27v1h-27zM2 13h19v1h-19zM23 13h6v1h-6zM2 14h15v1h-15zM19 14h2v1h-2zM23 14h6v1h-6zM2 15h10v1h-10zM2 16h10v1h-10zM6 17h6v1h-6zM6 18h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        326.1558,
+        -38.8038
+      ],
+      "fovDeg": 1.415,
+      "skycells": 107,
+      "areaDeg2": 0.62,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05015001001001_325m38x42y39_f158",
+      "footprint": {
+        "size": [
+          29,
+          22
+        ],
+        "path": "M10 0h13v1h-13zM10 1h13v1h-13zM6 2h19v1h-19zM6 3h19v1h-19zM4 4h23v1h-23zM4 5h23v1h-23zM0 6h27v1h-27zM0 7h27v1h-27zM0 8h27v1h-27zM0 9h27v1h-27zM2 10h27v1h-27zM2 11h27v1h-27zM2 12h27v1h-27zM2 13h27v1h-27zM2 14h17v1h-17zM23 14h4v1h-4zM4 15h11v1h-11zM4 16h11v1h-11zM4 17h7v1h-7zM4 18h7v1h-7zM8 19h2v1h-2zM8 20h2v1h-2z"
+      }
+    },
+    {
+      "centre": [
+        155.4263,
+        19.3105
+      ],
+      "fovDeg": 1.366,
+      "skycells": 106,
+      "areaDeg2": 0.62,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v03002001005001_156p18x54y69_f158",
+      "footprint": {
+        "size": [
+          26,
+          26
+        ],
+        "path": "M12 0h5v1h-5zM12 1h5v1h-5zM10 2h9v1h-9zM10 3h9v1h-9zM10 4h13v1h-13zM10 5h13v1h-13zM10 6h15v1h-15zM10 7h15v1h-15zM10 8h13v1h-13zM8 9h15v1h-15zM8 10h15v1h-15zM8 11h15v1h-15zM6 12h17v1h-17zM6 13h17v1h-17zM2 14h21v1h-21zM2 15h21v1h-21zM0 16h21v1h-21zM0 17h21v1h-21zM0 18h19v1h-19zM0 19h19v1h-19zM2 20h17v1h-17zM2 21h17v1h-17zM4 22h13v1h-13zM4 23h13v1h-13zM8 24h5v1h-5zM8 25h5v1h-5z"
+      }
+    },
+    {
+      "centre": [
+        324.8844,
+        -34.2082
+      ],
+      "fovDeg": 1.445,
+      "skycells": 106,
+      "areaDeg2": 0.62,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05014001001001_325m34x56y52_f158",
+      "footprint": {
+        "size": [
+          29,
+          20
+        ],
+        "path": "M10 0h13v1h-13zM10 1h13v1h-13zM6 2h19v1h-19zM6 3h19v1h-19zM4 4h23v1h-23zM4 5h23v1h-23zM0 6h27v1h-27zM0 7h27v1h-27zM0 8h27v1h-27zM0 9h27v1h-27zM0 10h27v1h-27zM0 11h29v1h-29zM2 12h27v1h-27zM2 13h17v1h-17zM23 13h4v1h-4zM2 14h17v1h-17zM23 14h4v1h-4zM2 15h12v1h-12zM2 16h12v1h-12zM4 17h8v1h-8zM4 18h8v1h-8z"
+      }
+    },
+    {
+      "centre": [
+        322.2786,
+        -25.1011
+      ],
+      "fovDeg": 1.461,
+      "skycells": 105,
+      "areaDeg2": 0.61,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05012001001001_322m24x46y38_f158",
+      "footprint": {
+        "size": [
+          29,
+          20
+        ],
+        "path": "M8 0h15v1h-15zM8 1h15v1h-15zM4 2h21v1h-21zM4 3h21v1h-21zM2 4h25v1h-25zM2 5h25v1h-25zM0 6h27v1h-27zM0 7h27v1h-27zM0 8h27v1h-27zM0 9h27v1h-27zM2 10h25v1h-25zM2 11h25v1h-25zM2 12h27v1h-27zM2 13h27v1h-27zM2 14h15v1h-15zM23 14h4v1h-4zM2 15h10v1h-10zM2 16h10v1h-10zM6 17h6v1h-6zM6 18h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        140.8374,
+        26.8392
+      ],
+      "fovDeg": 1.356,
+      "skycells": 104,
+      "areaDeg2": 0.61,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v03003001005001_142p27x63y41_f158",
+      "footprint": {
+        "size": [
+          25,
+          27
+        ],
+        "path": "M12 0h5v1h-5zM12 1h5v1h-5zM12 2h7v1h-7zM12 3h7v1h-7zM10 4h11v1h-11zM10 5h11v1h-11zM10 6h15v1h-15zM10 7h15v1h-15zM10 8h15v1h-15zM8 9h17v1h-17zM8 10h15v1h-15zM6 11h17v1h-17zM6 12h17v1h-17zM2 13h21v1h-21zM2 14h21v1h-21zM0 15h21v1h-21zM0 16h21v1h-21zM0 17h21v1h-21zM0 18h21v1h-21zM0 19h19v1h-19zM0 20h19v1h-19zM2 21h15v1h-15zM2 22h15v1h-15zM6 23h9v1h-9zM6 24h9v1h-9zM8 25h3v1h-3zM8 26h3v1h-3z"
+      }
+    },
+    {
+      "centre": [
+        156.5029,
+        9.9658
+      ],
+      "fovDeg": 1.346,
+      "skycells": 104,
+      "areaDeg2": 0.61,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v03001001005001_156p09x40y65_f158",
+      "footprint": {
+        "size": [
+          25,
+          27
+        ],
+        "path": "M11 0h6v1h-6zM11 1h6v1h-6zM10 2h9v1h-9zM10 3h11v1h-11zM10 4h11v1h-11zM10 5h13v1h-13zM10 6h13v1h-13zM10 7h15v1h-15zM10 8h15v1h-15zM8 9h15v1h-15zM8 10h15v1h-15zM6 11h17v1h-17zM6 12h17v1h-17zM2 13h21v1h-21zM2 14h21v1h-21zM0 15h21v1h-21zM0 16h21v1h-21zM0 17h21v1h-21zM0 18h21v1h-21zM0 19h19v1h-19zM0 20h19v1h-19zM2 21h15v1h-15zM2 22h15v1h-15zM6 23h9v1h-9zM6 24h8v1h-8zM8 25h4v1h-4z"
+      }
+    },
+    {
+      "centre": [
+        247.5877,
+        74.9367
+      ],
+      "fovDeg": 1.344,
+      "skycells": 103,
+      "areaDeg2": 0.6,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v03007001005001_248p76x50y41_f158",
+      "footprint": {
+        "size": [
+          27,
+          22
+        ],
+        "path": "M4 0h11v1h-11zM4 1h11v1h-11zM4 2h15v1h-15zM4 3h15v1h-15zM2 4h19v1h-19zM2 5h19v1h-19zM2 6h23v1h-23zM2 7h23v1h-23zM0 8h27v1h-27zM0 9h27v1h-27zM0 10h27v1h-27zM0 11h27v1h-27zM0 12h27v1h-27zM0 13h25v1h-25zM2 14h4v1h-4zM8 14h17v1h-17zM13 15h12v1h-12zM13 16h12v1h-12zM15 17h10v1h-10zM15 18h10v1h-10zM17 19h6v1h-6zM17 20h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        320.9003,
+        -20.5834
+      ],
+      "fovDeg": 1.394,
+      "skycells": 102,
+      "areaDeg2": 0.59,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v05011001001001_322m21x63y56_f158",
+      "footprint": {
+        "size": [
+          27,
+          20
+        ],
+        "path": "M6 0h15v1h-15zM6 1h15v1h-15zM2 2h23v1h-23zM2 3h23v1h-23zM0 4h25v1h-25zM0 5h25v1h-25zM0 6h25v1h-25zM0 7h25v1h-25zM0 8h27v1h-27zM0 9h27v1h-27zM0 10h27v1h-27zM0 11h27v1h-27zM0 12h27v1h-27zM0 13h14v1h-14zM21 13h4v1h-4zM2 14h12v1h-12zM21 14h4v1h-4zM2 15h8v1h-8zM2 16h8v1h-8zM4 17h4v1h-4zM4 18h4v1h-4z"
+      }
+    },
+    {
+      "centre": [
+        304.5934,
+        -29.8745
+      ],
+      "fovDeg": 1.373,
+      "skycells": 100,
+      "areaDeg2": 0.58,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v03005001005001_305m31x50y63_f158",
+      "footprint": {
+        "size": [
+          27,
+          22
+        ],
+        "path": "M13 0h6v1h-6zM13 1h6v1h-6zM8 2h15v1h-15zM8 3h15v1h-15zM4 4h21v1h-21zM4 5h21v1h-21zM2 6h23v1h-23zM2 7h23v1h-23zM0 8h25v1h-25zM0 9h25v1h-25zM0 10h27v1h-27zM0 11h27v1h-27zM0 12h27v1h-27zM0 13h27v1h-27zM2 14h25v1h-25zM2 15h12v1h-12zM2 16h12v1h-12zM2 17h8v1h-8zM2 18h8v1h-8zM4 19h4v1h-4zM4 20h4v1h-4z"
+      }
+    },
+    {
+      "centre": [
+        337.0095,
+        -8.4952
+      ],
+      "fovDeg": 1.404,
+      "skycells": 100,
+      "areaDeg2": 0.58,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v03006001005001_336m09x33y55_f158",
+      "footprint": {
+        "size": [
+          27,
+          20
+        ],
+        "path": "M12 0h9v1h-9zM12 1h9v1h-9zM4 2h21v1h-21zM4 3h21v1h-21zM2 4h23v1h-23zM2 5h23v1h-23zM0 6h25v1h-25zM0 7h25v1h-25zM0 8h25v1h-25zM0 9h25v1h-25zM0 10h25v1h-25zM0 11h25v1h-25zM2 12h25v1h-25zM2 13h25v1h-25zM2 14h25v1h-25zM2 15h8v1h-8zM2 16h8v1h-8zM2 17h6v1h-6zM2 18h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        239.6726,
+        6.1463
+      ],
+      "fovDeg": 1.373,
+      "skycells": 97,
+      "areaDeg2": 0.57,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v01003001005001_239p06x39y54_f158",
+      "footprint": {
+        "size": [
+          27,
+          22
+        ],
+        "path": "M10 0h11v1h-11zM10 1h11v1h-11zM6 2h17v1h-17zM6 3h17v1h-17zM4 4h19v1h-19zM4 5h19v1h-19zM2 6h23v1h-23zM2 7h23v1h-23zM2 8h25v1h-25zM2 9h25v1h-25zM0 10h27v1h-27zM0 11h27v1h-27zM0 12h19v1h-19zM21 12h2v1h-2zM0 13h19v1h-19zM21 13h2v1h-2zM0 14h15v1h-15zM2 15h12v1h-12zM2 16h12v1h-12zM2 17h10v1h-10zM2 18h10v1h-10zM4 19h6v1h-6zM4 20h6v1h-6z"
+      }
+    },
+    {
+      "centre": [
+        229.4468,
+        -3.6375
+      ],
+      "fovDeg": 1.299,
+      "skycells": 95,
+      "areaDeg2": 0.55,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01020_p_v01002001005001_228m03x37y40_f158",
+      "footprint": {
+        "size": [
+          27,
+          22
+        ],
+        "path": "M13 0h10v1h-10zM13 1h10v1h-10zM10 2h15v1h-15zM10 3h15v1h-15zM6 4h19v1h-19zM6 5h19v1h-19zM4 6h23v1h-23zM4 7h23v1h-23zM4 8h23v1h-23zM4 9h23v1h-23zM0 10h27v1h-27zM0 11h27v1h-27zM0 12h25v1h-25zM2 13h23v1h-23zM2 14h15v1h-15zM4 15h11v1h-11zM4 16h11v1h-11zM4 17h8v1h-8zM4 18h8v1h-8zM6 19h6v1h-6zM6 20h6v1h-6z"
+      }
+    }
+  ]
+}

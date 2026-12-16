@@ -1,0 +1,110 @@
+/*
+ * site.css — the programs site's own tokens and element rules: what cannot be a CSS module.
+ * Colour, radii, motion and the faces come from the shared tokens.css, so the site matches the
+ * explorer. The explorer's type and spacing scales are px for its panels; a reading page needs
+ * rem (it grows with the reader's text size), so the site adds its own scales here, as skymap's does.
+ * Body copy is the system sans the explorer's panels use: the only Sora file shipped is the 100
+ * weight, too thin to read at body size on black.
+ */
+@import '@roman-explorer/shared/styles/tokens.css';
+
+:root {
+    color-scheme: dark;
+
+    /* Three sizes in a view: small (chips, meta), body, and the display title. */
+    --site-text-small: 0.875rem;
+    --site-text-body: 1rem;
+    --site-text-title: clamp(2.25rem, 5vw, 3.5rem);
+    --site-font-body: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --site-leading: 1.55;
+    --site-measure: 62ch;
+
+    --site-space-1: 0.25rem;
+    --site-space-2: 0.5rem;
+    --site-space-3: 0.75rem;
+    --site-space-4: 1rem;
+    --site-space-5: 1.5rem;
+    --site-space-6: 2rem;
+    --site-space-7: 3rem;
+    --site-space-8: 4.5rem;
+
+    --site-wrap: 76rem;
+    --site-gutter: var(--site-space-5);
+    /* A footprint and a thumbnail share one square. */
+    --site-figure: 6rem;
+}
+
+@media (max-width: 700px) {
+    :root {
+        --site-gutter: var(--site-space-4);
+        --site-figure: 5rem;
+    }
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    background: var(--color-bg);
+    color: var(--color-fg-base);
+    font-family: var(--site-font-body);
+    font-size: 100%;
+    line-height: var(--site-leading);
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    font-size: var(--site-text-body);
+}
+
+h1,
+h2,
+h3,
+p,
+ol,
+ul,
+dl,
+dd,
+figure {
+    margin: 0;
+}
+
+h1 {
+    font-family: var(--font-family-display);
+    font-size: var(--site-text-title);
+    font-weight: 600;
+    line-height: 1.05;
+    color: var(--color-fg);
+    text-wrap: balance;
+}
+
+a {
+    color: var(--color-accent);
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 1px;
+}
+
+@media (hover: hover) {
+    a:hover {
+        color: var(--color-fg);
+    }
+}
+
+:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+    border-radius: var(--radius-md);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        transition-duration: 0s !important;
+    }
+}
+[hidden] {
+    display: none !important;
+}

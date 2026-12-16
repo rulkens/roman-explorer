@@ -1,0 +1,76 @@
+{
+  "id": 1093,
+  "title": "Bright Spectrophotometric Standards No Defocus",
+  "car": "CAR-905.2",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-10-15",
+  "lastDate": "2026-10-15",
+  "visits": 156,
+  "exposures": 156,
+  "skycells": 189,
+  "areaDeg2": 1.11,
+  "fields": [
+    {
+      "centre": [
+        88.3014,
+        15.8049
+      ],
+      "fovDeg": 1.312,
+      "skycells": 97,
+      "areaDeg2": 0.57,
+      "filters": [
+        "F106",
+        "F129",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01093_p_v01001001011001_087p15x27y63_f158",
+      "footprint": {
+        "size": [
+          24,
+          23
+        ],
+        "path": "M16 0h4v1h-4zM16 1h4v1h-4zM14 2h6v1h-6zM14 3h6v1h-6zM13 4h9v1h-9zM13 5h9v1h-9zM11 6h13v1h-13zM11 7h13v1h-13zM10 8h14v1h-14zM2 9h4v1h-4zM10 9h14v1h-14zM2 10h22v1h-22zM0 11h24v1h-24zM0 12h24v1h-24zM0 13h22v1h-22zM0 14h22v1h-22zM2 15h18v1h-18zM2 16h18v1h-18zM2 17h16v1h-16zM2 18h16v1h-16zM4 19h12v1h-12zM4 20h12v1h-12zM6 21h2v1h-2zM6 22h2v1h-2z"
+      }
+    },
+    {
+      "centre": [
+        254.4288,
+        34.2914
+      ],
+      "fovDeg": 1.284,
+      "skycells": 92,
+      "areaDeg2": 0.54,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01093_p_v01002001022001_253p34x30y50_f158",
+      "footprint": {
+        "size": [
+          25,
+          16
+        ],
+        "path": "M8 0h13v1h-13zM8 1h13v1h-13zM4 2h19v1h-19zM4 3h19v1h-19zM0 4h25v1h-25zM0 5h25v1h-25zM0 6h25v1h-25zM0 7h25v1h-25zM2 8h23v1h-23zM2 9h23v1h-23zM2 10h23v1h-23zM2 11h23v1h-23zM2 12h23v1h-23zM2 13h4v1h-4zM19 13h6v1h-6zM2 14h4v1h-4zM19 14h6v1h-6z"
+      }
+    }
+  ]
+}

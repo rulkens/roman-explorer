@@ -1,0 +1,17 @@
+{
+  "id": 1027,
+  "title": "WFI Science Monitor",
+  "car": "CAR-094",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "DARK"
+  ],
+  "firstDate": "2026-09-14",
+  "lastDate": "2026-12-06",
+  "visits": 171,
+  "exposures": 969,
+  "skycells": 0,
+  "areaDeg2": 0,
+  "fields": []
+}

@@ -1,0 +1,17 @@
+{
+  "id": 1051,
+  "title": "RCS tuning",
+  "car": "CAR-206",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "DARK"
+  ],
+  "firstDate": "2026-10-06",
+  "lastDate": "2026-10-06",
+  "visits": 25,
+  "exposures": 63,
+  "skycells": 0,
+  "areaDeg2": 0,
+  "fields": []
+}

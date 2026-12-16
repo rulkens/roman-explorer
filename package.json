@@ -14,6 +14,7 @@
         "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tools",
         "test": "vitest run --configLoader runner",
         "build-index": "npm run build-index -w @roman-explorer/data",
+        "build-programs": "npm run build-programs -w @roman-explorer/data",
         "dev:api": "npm run dev -w @roman-explorer/api",
         "migrate": "cd packages/api && wrangler d1 migrations apply roman-index --local",
         "seed": "cd packages/api && wrangler d1 execute roman-index --local --file=../data/build/seed.sql",

@@ -1,7 +1,7 @@
 import { eventChannel } from 'redux-saga';
 import type { EventChannel } from 'redux-saga';
 import { call, takeEvery } from 'redux-saga/effects';
-import { parseViewHash } from '../../utils/sky/url/parseViewHash';
+import { parseViewHash } from '@roman-explorer/shared/utils/viewHash/parseViewHash';
 import type { SkyAdapter } from '../../@types/sky/SkyAdapter';
 import { contextSaga } from '../@global/sagas/contextSaga';
 

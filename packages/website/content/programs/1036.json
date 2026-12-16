@@ -1,0 +1,26 @@
+{
+  "id": 1036,
+  "title": "Multi-element WFI FDPR characterization",
+  "car": "CAR-056",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213",
+    "GRISM",
+    "PRISM"
+  ],
+  "firstDate": "2026-10-15",
+  "lastDate": "2026-10-16",
+  "visits": 67,
+  "exposures": 255,
+  "skycells": 0,
+  "areaDeg2": 0,
+  "fields": []
+}

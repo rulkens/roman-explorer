@@ -1,0 +1,52 @@
+{
+  "id": 1059,
+  "title": "Mosaics and Dithers - BOXGAP6, 3x1, Imaging",
+  "car": "CAR-169.1",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213"
+  ],
+  "firstDate": "2026-10-23",
+  "lastDate": "2026-10-23",
+  "visits": 24,
+  "exposures": 144,
+  "skycells": 268,
+  "areaDeg2": 1.56,
+  "fields": [
+    {
+      "centre": [
+        159.5862,
+        -58.612
+      ],
+      "fovDeg": 2.222,
+      "skycells": 268,
+      "areaDeg2": 1.56,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01059_p_v01001001005002_160m57x53y30_f158",
+      "footprint": {
+        "size": [
+          31,
+          40
+        ],
+        "path": "M6 0h7v1h-7zM6 1h7v1h-7zM6 2h9v1h-9zM6 3h9v1h-9zM6 4h24v1h-24zM6 5h24v1h-24zM4 6h26v1h-26zM4 7h26v1h-26zM4 8h24v1h-24zM4 9h24v1h-24zM4 10h24v1h-24zM4 11h24v1h-24zM4 12h24v1h-24zM4 13h24v1h-24zM4 14h24v1h-24zM4 15h25v1h-25zM4 16h25v1h-25zM2 17h25v1h-25zM2 18h25v1h-25zM2 19h25v1h-25zM2 20h25v1h-25zM2 21h25v1h-25zM2 22h25v1h-25zM2 23h25v1h-25zM2 24h25v1h-25zM2 25h25v1h-25zM2 26h25v1h-25zM0 27h27v1h-27zM0 28h25v1h-25zM0 29h25v1h-25zM0 30h25v1h-25zM0 31h25v1h-25zM0 32h25v1h-25zM0 33h25v1h-25zM0 34h24v1h-24zM0 35h24v1h-24zM2 36h22v1h-22zM7 37h17v1h-17zM7 38h13v1h-13zM22 38h2v1h-2zM16 39h4v1h-4zM22 39h2v1h-2z"
+      }
+    }
+  ]
+}

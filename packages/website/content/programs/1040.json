@@ -1,0 +1,38 @@
+{
+  "id": 1040,
+  "title": "WFI Parallels to CGI primary observations",
+  "car": "CAR-193",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F129"
+  ],
+  "firstDate": "2026-11-01",
+  "lastDate": "2026-11-01",
+  "visits": 1,
+  "exposures": 13,
+  "skycells": 85,
+  "areaDeg2": 0.5,
+  "fields": [
+    {
+      "centre": [
+        226.7439,
+        72.0763
+      ],
+      "fovDeg": 1.263,
+      "skycells": 85,
+      "areaDeg2": 0.5,
+      "filters": [
+        "F129"
+      ],
+      "thumb": "r01040_p_v01001001001001_225p72x43y52_f129",
+      "footprint": {
+        "size": [
+          23,
+          25
+        ],
+        "path": "M7 0h2v1h-2zM7 1h2v1h-2zM5 2h8v1h-8zM5 3h8v1h-8zM2 4h13v1h-13zM2 5h15v1h-15zM0 6h17v1h-17zM0 7h19v1h-19zM0 8h19v1h-19zM0 9h19v1h-19zM0 10h19v1h-19zM0 11h2v1h-2zM4 11h17v1h-17zM4 12h17v1h-17zM6 13h15v1h-15zM6 14h15v1h-15zM8 15h13v1h-13zM8 16h15v1h-15zM10 17h13v1h-13zM10 18h11v1h-11zM10 19h11v1h-11zM10 20h9v1h-9zM12 21h7v1h-7zM12 22h5v1h-5zM12 23h5v1h-5z"
+      }
+    }
+  ]
+}

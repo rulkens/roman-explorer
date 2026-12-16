@@ -1,0 +1,23 @@
+/*
+ * type.module.css — named text styles components share. A vocabulary, not a component: no `.root`;
+ * take a class with `composes: label from '…/styles/type.module.css'`.
+ */
+
+/* A one-line label in capitals: section headings and column heads. */
+.label {
+    font-size: var(--site-text-small);
+    font-weight: 600;
+    letter-spacing: var(--letter-spacing-wider);
+    text-transform: uppercase;
+    color: var(--color-fg-tertiary);
+}
+
+/* Numbers that line up and update: counts, dates, coordinates. */
+.figures {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Secondary text: dimmer, never smaller than the small size. */
+.quiet {
+    color: var(--color-fg-tertiary);
+}

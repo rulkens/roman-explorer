@@ -1,0 +1,40 @@
+{
+  "id": 1088,
+  "title": "Dithered Grism Opportunity CAR",
+  "car": "CAR-919",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F106",
+    "GRISM",
+    "PRISM"
+  ],
+  "firstDate": "2026-10-17",
+  "lastDate": "2026-10-17",
+  "visits": 12,
+  "exposures": 106,
+  "skycells": 111,
+  "areaDeg2": 0.65,
+  "fields": [
+    {
+      "centre": [
+        264.2751,
+        73.1551
+      ],
+      "fovDeg": 1.499,
+      "skycells": 111,
+      "areaDeg2": 0.65,
+      "filters": [
+        "F106"
+      ],
+      "thumb": "r01088_p_v01001001010001_261p72x37y67_f106",
+      "footprint": {
+        "size": [
+          26,
+          18
+        ],
+        "path": "M5 0h11v1h-11zM5 1h11v1h-11zM1 2h20v1h-20zM1 3h24v1h-24zM1 4h24v1h-24zM1 5h24v1h-24zM1 6h24v1h-24zM1 7h24v1h-24zM1 8h24v1h-24zM1 9h23v1h-23zM0 10h24v1h-24zM0 11h24v1h-24zM0 12h24v1h-24zM0 13h24v1h-24zM0 14h24v1h-24zM17 15h7v1h-7zM22 16h2v1h-2zM22 17h2v1h-2z"
+      }
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": 1047,
+  "title": "WFI Unguided Observations",
+  "car": "CAR-196",
+  "pi": null,
+  "category": null,
+  "elements": [
+    "F062",
+    "F087",
+    "F106",
+    "F129",
+    "F146",
+    "F158",
+    "F184",
+    "F213",
+    "GRISM",
+    "PRISM"
+  ],
+  "firstDate": "2026-09-15",
+  "lastDate": "2026-09-15",
+  "visits": 24,
+  "exposures": 62,
+  "skycells": 171,
+  "areaDeg2": 1,
+  "fields": [
+    {
+      "centre": [
+        73.0223,
+        -67.3823
+      ],
+      "fovDeg": 1.265,
+      "skycells": 86,
+      "areaDeg2": 0.5,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01047_p_v01004001005001_075m68x60y62_f158",
+      "footprint": {
+        "size": [
+          25,
+          23
+        ],
+        "path": "M15 0h3v1h-3zM15 1h3v1h-3zM15 2h5v1h-5zM15 3h5v1h-5zM13 4h9v1h-9zM13 5h9v1h-9zM11 6h11v1h-11zM11 7h13v1h-13zM9 8h15v1h-15zM9 9h15v1h-15zM2 10h22v1h-22zM2 11h20v1h-20zM0 12h22v1h-22zM0 13h23v1h-23zM0 14h23v1h-23zM0 15h21v1h-21zM2 16h19v1h-19zM2 17h17v1h-17zM2 18h17v1h-17zM4 19h11v1h-11zM4 20h11v1h-11zM6 21h2v1h-2zM6 22h2v1h-2z"
+      }
+    },
+    {
+      "centre": [
+        80.3022,
+        -69.5776
+      ],
+      "fovDeg": 1.338,
+      "skycells": 85,
+      "areaDeg2": 0.5,
+      "filters": [
+        "F062",
+        "F087",
+        "F106",
+        "F129",
+        "F146",
+        "F158",
+        "F184",
+        "F213"
+      ],
+      "thumb": "r01047_p_v01001001008001_082m68x60y32_f158",
+      "footprint": {
+        "size": [
+          25,
+          23
+        ],
+        "path": "M16 0h4v1h-4zM16 1h4v1h-4zM15 2h5v1h-5zM15 3h5v1h-5zM13 4h9v1h-9zM13 5h9v1h-9zM11 6h11v1h-11zM11 7h13v1h-13zM9 8h15v1h-15zM9 9h15v1h-15zM2 10h22v1h-22zM2 11h20v1h-20zM0 12h22v1h-22zM0 13h22v1h-22zM0 14h22v1h-22zM0 15h21v1h-21zM2 16h19v1h-19zM4 17h15v1h-15zM4 18h15v1h-15zM4 19h11v1h-11zM4 20h11v1h-11zM6 21h2v1h-2zM6 22h2v1h-2z"
+      }
+    }
+  ]
+}
