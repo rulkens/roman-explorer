@@ -1,7 +1,8 @@
 .root {
     display: block;
     inline-size: 100%;
-    block-size: auto;
+    /* Under `contain` an auto height is 150 px, not the viewBox ratio: the box around it sets the height. */
+    block-size: 100%;
     /* A viewBox-only svg sizes its column as 300 px; contain it so the panel is one width in every state. */
     contain: inline-size;
     /* The channels blend with each other, not with the panel behind. */
