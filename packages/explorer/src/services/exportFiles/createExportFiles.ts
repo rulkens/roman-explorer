@@ -1,3 +1,5 @@
+import type { ExportFormat } from '../../@types/mosaic/export/ExportFormat';
+import type { ExportDelivery } from '../../@types/mosaic/export/files/ExportDelivery';
 import type { ExportFiles } from '../../@types/mosaic/export/files/ExportFiles';
 import type { ExportTarget } from '../../@types/mosaic/export/files/ExportTarget';
 import type { ExportPlace } from './@types/ExportPlace';
@@ -50,9 +52,17 @@ function targetAt(place: ExportPlace): ExportTarget {
 export function createExportFiles(): ExportFiles {
     // The last download's object URL: revoked, with its copy, when the next export picks.
     let handedOver: string | null = null;
+    // Detected once: the format's label and the target `pick` returns read this one answer.
+    const deliveries = Object.fromEntries(
+        Object.entries(PICKER_NAME).map(([format, picker]) => [
+            format,
+            picker in globalThis ? 'picked' : 'download',
+        ]),
+    ) as Record<ExportFormat, ExportDelivery>;
     return {
+        deliveries,
         pick: async (format, baseName) => {
-            if (!(PICKER_NAME[format] in globalThis)) {
+            if (deliveries[format] === 'download') {
                 if (handedOver) URL.revokeObjectURL(handedOver);
                 handedOver = null;
                 return downloadTarget(

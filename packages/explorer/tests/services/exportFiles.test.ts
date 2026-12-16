@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { FORMAT_LABELS } from '../../src/components/AreaPanel/ExportSection/ExportForm/ExportForm.constants';
 import { createExportFiles } from '../../src/services/exportFiles/createExportFiles';
 import { FakeDirectory, type FakeFile } from './fileSystemAccessFake';
 
@@ -65,5 +66,16 @@ describe('the export file target', () => {
         // The boundary: any other refusal is a real failure and still rejects.
         vi.stubGlobal('showDirectoryPicker', refuse('NotAllowedError'));
         await expect(createExportFiles().pick('tiffSet', 'roman_x')).rejects.toThrow('picker');
+    });
+
+    // The option names what the person gets, decided by the same detection that picks the target.
+    it('the TIFF set option reads as a folder where one is picked, as a zip where it downloads', () => {
+        const tiffSetLabel = () => {
+            const { deliveries } = createExportFiles();
+            return FORMAT_LABELS.tiffSet[deliveries.tiffSet];
+        };
+        expect(tiffSetLabel()).toBe('TIFF set (.zip)');
+        vi.stubGlobal('showDirectoryPicker', async () => new FakeDirectory());
+        expect(tiffSetLabel()).toBe('TIFF folder');
     });
 });

@@ -28,7 +28,8 @@ export async function downloadTarget(
     return {
         name,
         delivery: 'download',
-        open: (file, size) => files.open(file, size),
+        // The files sit under `<baseName>/`, as in a picked folder.
+        open: (file, size) => files.open(`${baseName}/${file}`, size),
         async finish() {
             await files.finish();
             await stream.close();

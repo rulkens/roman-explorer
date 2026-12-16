@@ -11,7 +11,6 @@ import {
     exportRequested,
     exportRequestChanged,
 } from '../../../store/export/actions';
-import { EXPORT_SUPPORTED } from '../../../store/export/export.constants';
 import {
     selectExportBusy,
     selectExportJob,
@@ -19,6 +18,7 @@ import {
 } from '../../../store/export/selectors';
 import { selectGpuMissing } from '../../../store/mosaic/selectors/selectGpuMissing';
 import { selectMosaicReady } from '../../../store/mosaic/selectors/selectMosaicReady';
+import { exportFiles } from '../../../store/store';
 import type { ExportRequest } from '../../../@types/mosaic/export/ExportRequest';
 import ExportSection from '../../AreaPanel/ExportSection/ExportSection';
 
@@ -44,7 +44,7 @@ function ExportSectionContainer(): ReactNode {
         if (!busy) dispatch(exportDismissed());
     }, [dispatch, busy]);
     // A panel message or a missing GPU leaves nothing to export, unless a job is still under way.
-    if (!EXPORT_SUPPORTED || ((kind || gpuMissing) && !busy)) return null;
+    if (!exportFiles || ((kind || gpuMissing) && !busy)) return null;
 
     return (
         <ExportSection
@@ -55,6 +55,7 @@ function ExportSectionContainer(): ReactNode {
             mix={mix}
             colours={colours}
             ready={ready}
+            deliveries={exportFiles.deliveries}
             onRequestChange={onRequestChange}
             onExport={onExport}
             onCancel={onCancel}
