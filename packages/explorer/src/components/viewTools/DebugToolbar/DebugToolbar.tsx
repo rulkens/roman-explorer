@@ -15,7 +15,7 @@ import styles from './DebugToolbar.module.css';
 /**
  * Props of the debug toolbar: one toggle row per sky layer, then the mosaic's opacity over them (0–1).
  * `layers` come in LAYERS order, each with its current visibility. `snapshot` is null where no dev server can write
- * one, which hides the snapshot button.
+ * one, which hides the snapshot button in the header.
  */
 export type DebugToolbarProps = {
     readonly layers: readonly { id: LayerId; label: string; visible: boolean }[];
@@ -36,7 +36,10 @@ function DebugToolbar({
 }: DebugToolbarProps): ReactNode {
     return (
         <Panel className={styles.root} as="aside">
-            <PanelHeader title={DEBUG_TITLE} />
+            <PanelHeader
+                title={DEBUG_TITLE}
+                actions={snapshot && <SnapshotButton status={snapshot} onSnapshot={onSnapshot} />}
+            />
             <PanelContent>
                 <PanelSection>
                     <CollapsibleSection title={LAYERS_HEADING} defaultOpen>
@@ -55,11 +58,6 @@ function DebugToolbar({
                         />
                     </CollapsibleSection>
                 </PanelSection>
-                {snapshot && (
-                    <PanelSection>
-                        <SnapshotButton status={snapshot} onSnapshot={onSnapshot} />
-                    </PanelSection>
-                )}
             </PanelContent>
         </Panel>
     );

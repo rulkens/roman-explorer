@@ -1,20 +1,23 @@
 .root {
+    display: contents;
+}
+
+.icon {
     display: grid;
-    justify-items: start;
-    gap: var(--space-2);
 }
 
-/* contain: the path wraps inside the panel's width instead of widening the column. */
-.status {
-    justify-self: stretch;
-    margin: 0;
-    min-block-size: 2lh;
-    contain: inline-size;
-    overflow-wrap: anywhere;
-    color: var(--status-fg, var(--color-fg-dim));
+/* IconButton paints its own muted colour, which this wrapper overrides for the glyph inside. */
+.failedIcon {
+    composes: icon;
+    color: var(--color-status-bad);
 }
 
-.error {
-    composes: status;
-    --status-fg: var(--color-status-bad);
+/* In the accessibility tree, off the screen. */
+.liveRegion {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }

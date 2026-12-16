@@ -1,12 +1,14 @@
 .root {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: var(--space-1);
     padding-inline: var(--panel-inset);
 }
 
+/* Grows to push the actions and Close to the row's end. */
 .heading {
     composes: titleType from '../titleType.module.css';
+    flex: 1;
     margin: 0;
     color: var(--color-fg-dim);
 }

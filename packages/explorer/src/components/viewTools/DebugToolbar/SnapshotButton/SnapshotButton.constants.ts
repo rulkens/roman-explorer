@@ -1,8 +1,9 @@
 import type { SnapshotStatus } from '../../../../@types/store/snapshot/SnapshotStatus';
 
 export const SNAPSHOT_LABEL = 'Snapshot for Claude';
+export const SNAPSHOT_ICON_SIZE = 16;
 
-/** What each status says under the button; idle says nothing. */
+/** What each status says in the live region and the tooltip; idle says nothing. */
 export const snapshotStatusText = (status: SnapshotStatus): string => {
     switch (status.kind) {
         case 'idle':
