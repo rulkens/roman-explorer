@@ -5,6 +5,12 @@ export const EXPORT_INITIAL_STATE: ExportState = {
     job: { kind: 'idle' },
 };
 
-/** The export needs the dev server's levels, WebGPU for the tile reader and File System Access for the target. */
+/**
+ * The export needs the dev server's levels, WebGPU for the tile reader and writable file handles: a picked folder
+ * or file where the browser has the pickers, else the origin's private file system and a download.
+ */
 export const EXPORT_SUPPORTED: boolean =
-    import.meta.env.DEV && 'gpu' in navigator && 'showDirectoryPicker' in window;
+    import.meta.env.DEV &&
+    'gpu' in navigator &&
+    typeof FileSystemFileHandle !== 'undefined' &&
+    'createWritable' in FileSystemFileHandle.prototype;

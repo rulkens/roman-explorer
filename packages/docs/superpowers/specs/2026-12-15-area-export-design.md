@@ -31,7 +31,7 @@ means up to 15k px on an edge at L0 (3 × 3 skycells of 4800 core px each), far 
 
 - A production (non-DEV) export. The float levels come from the dev server's `LevelSource`, which is null outside
   DEV (`E/store/store.ts:28-30`), so the export is DEV-only.
-- Browsers without File System Access (Firefox, Safari). Chromium only.
+- Browsers without WebGPU or writable file handles (`createWritable`): the section stays hidden there.
 - A TAN projection, or any projection but the existing AIT.
 - Compression, BigTIFF, and 32-bit output.
 - An export of a capped selection, or of a mosaic that has not finished measuring.
@@ -280,10 +280,13 @@ export type FilePlan = { name: string; size: number; fixed: Placement[] };
 export type FileWrite = Placement & { file: string };
 export type Encoder = { files: FilePlan[]; place(slice: BandSlice): FileWrite[] };
 /** E/@types/mosaic/export/files/ */
-export type FileSink = { writeAt(offset: number, bytes: Uint8Array): Promise<void>; close(): Promise<void> };
+export type FileSink = { writeAt(offset: number, bytes: Uint8Array): Promise<void> };
+export type ExportDelivery = 'picked' | 'download';
 export type ExportTarget = {
-    name: string; // the folder or file the person picked, for the done line
+    name: string; // the folder or file the person picked, or the download, for the done line
+    delivery: ExportDelivery;
     open(name: string, size: number): Promise<FileSink>; // creates, preallocates (truncate)
+    finish(): Promise<string[]>; // closes every sink, hands a download over; the names the person gets
     abort(): Promise<void>; // aborts every open sink and removes every entry this target created
 };
 export type ExportFiles = { pick(format: ExportFormat, baseName: string): Promise<ExportTarget | null> };
@@ -383,13 +386,21 @@ about 5 GB as tiffSet. Both show before export.
 - Slice `export` (`E/store/export/`): `ExportState = { request: ExportRequest; job: ExportJobState }`. One writer each:
   `exportRequestChanged(Partial<ExportRequest>)` writes `request`; the job actions write `job`.
 - Actions: `exportRequestChanged`, `exportRequested`, `exportOpening`, `exportStarted({ total, coadds })`, `exportPrepared({ ready })`, `exportProgressed({ done })`,
-  `exportFinished({ target, files })`, `exportCancelRequested`, `exportCancelled`, `exportFailed({ message })`,
+  `exportFinishing({ delivery })`, `exportFinished({ target, files, delivery })`, `exportCancelRequested`, `exportCancelled`, `exportFailed({ message })`,
   `exportDismissed` (back to idle when the section closes on a result).
 - The area comes from the selection, which has one home, so `exportRequested` carries nothing. The saga selects the
   selection, the request, the mix, the hues and the display row.
 - Context: `exportFiles: ExportFiles | null` and `openTileReader: (() => Promise<TileReader>) | null`, both null
-  unless `EXPORT_SUPPORTED` (DEV, WebGPU and `showDirectoryPicker`; `store/export/export.constants.ts`, read by
-  `store.ts` and the container).
+  unless `EXPORT_SUPPORTED` (DEV, WebGPU and `FileSystemFileHandle.createWritable`; `store/export/export.constants.ts`,
+  read by `store.ts` and the container).
+- Two targets behind `ExportFiles`, chosen per format by feature detection (`PICKER_NAME`), never by browser:
+  - Picked (Chromium with File System Access): a folder of TIFFs or a saved PSB, as before.
+  - Download (Brave by default, Firefox, Safari): one file in the origin's private file system (OPFS
+    `exports/`), streamed band by band like the picked path, then handed over as an `<a download>` of its `File`.
+    A TIFF set is one stored zip64 (`zipContainer`: each entry's local header and data in open order, its CRC-32
+    run as its in-order writes arrive, the headers and directory written at finish); a PSB is the file itself.
+  - Cleanup: cancel or failure aborts the stream and removes the copy. A handed-over copy stays until the next
+    export picks: Chromium cancels a download whose file is removed under it (headless check, 2026-12-16).
 - `exportSaga`: on `exportRequested`, race `runExportSaga` against `exportCancelRequested`.
   1. Freeze: the selection, outline, mix, hues, display row and the mosaic's `pixelDeg`; `planExport`, `stackLayers`, `encoderFor`.
   2. Pick the target (`exportFiles.pick`) as the first effect after the selects: Chromium needs the click's user
@@ -402,7 +413,8 @@ about 5 GB as tiffSet. Both show before export.
      flight, on the job's `AbortController`), upload them, evict past `EXPORT_RESIDENT_CHUNK_LIMIT` (`touchResident`,
      the tile's own chunks protected), read the tile and copy it into the band buffer. Then hand the band to
      `encoder.place`, write every placement, and put progress.
-  5. Close every sink; put `exportFinished`.
+  5. Put `exportFinishing({ delivery })`; `target.finish()` closes every sink (and hands a download over); put
+     `exportFinished({ target, files, delivery })`.
   6. `finally`, on cancel or failure: abort the fetches, `target.abort()`, `reader.destroy()`.
 - A chunk the source cannot deliver fails the job with the source's reason (a missing level would draw a hole).
 
@@ -429,7 +441,8 @@ disclosure. (3), because the person tunes the look and exports from one place, w
 - Problem: a line above the button says what is too big and what to change ("The composite
   would be 6.2 GB; a TIFF holds 4 GB. Pick a coarser level or Layered PSB."). The button is disabled.
 - Running: a progress bar with words ("Exporting · 37%"; a band is an internal unit, never shown), after "Preparing data · 3 of 12" while every coadd builds to the export's level first (the bar follows the same count), and "Cancel export". The form is disabled.
-- Done: "Saved 10 files to roman_…" (`role="status"`).
+- Finishing: "Saving files" (picked) or "Handing the download to your browser" (download).
+- Done: "Saved 10 files to roman_…" or "Your browser is downloading roman_….zip" (`role="status"`).
 - Cancelled: "Export cancelled. No files were kept."
 - Failed: the reason and the fix beside the button (`role="alert"`), the form enabled again.
 - Zero filters ticked: allowed; the export holds the composite (and the script).

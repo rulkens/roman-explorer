@@ -10,10 +10,12 @@ describe('exportProgressText', () => {
         );
     });
 
-    it('then the tiles read back as a percent, then the save', () => {
+    it('then the tiles read back as a percent', () => {
         expect(exportProgressText({ ready: 6, coadds: 6, done: 1, total: 4 })).toBe(
             'Exporting · 25%',
         );
-        expect(exportProgressText({ ready: 6, coadds: 6, done: 4, total: 4 })).toBe('Saving files');
+        expect(exportProgressText({ ready: 6, coadds: 6, done: 4, total: 4 })).toBe(
+            'Exporting · 100%',
+        );
     });
 });

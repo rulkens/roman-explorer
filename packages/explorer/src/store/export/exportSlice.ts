@@ -1,5 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
+import type { ExportDelivery } from '../../@types/mosaic/export/files/ExportDelivery';
 import type { ExportRequest } from '../../@types/mosaic/export/ExportRequest';
 import { EXPORT_INITIAL_STATE } from './export.constants';
 
@@ -22,7 +23,13 @@ export const exportSlice = createSlice({
         exportProgressed(state, action: PayloadAction<{ done: number }>) {
             if (state.job.kind === 'running') state.job.done = action.payload.done;
         },
-        exportFinished(state, action: PayloadAction<{ target: string; files: string[] }>) {
+        exportFinishing(state, action: PayloadAction<{ delivery: ExportDelivery }>) {
+            state.job = { kind: 'finishing', ...action.payload };
+        },
+        exportFinished(
+            state,
+            action: PayloadAction<{ target: string; files: string[]; delivery: ExportDelivery }>,
+        ) {
             state.job = { kind: 'done', ...action.payload };
         },
         exportCancelled(state) {

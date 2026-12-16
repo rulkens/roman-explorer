@@ -4,18 +4,20 @@ import Button from '@roman-explorer/shared/components/common/Button/Button';
 import type { ExportJobState } from '../../../../@types/mosaic/export/ExportJobState';
 import { exportPercent } from '../../../../utils/mosaic/export/view/exportPercent';
 import { exportProgressText } from '../../../../utils/mosaic/export/view/exportProgressText';
+import { FINISHING_TEXT } from '../../../../utils/mosaic/export/view/exportView.constants';
 import {
     CANCEL_LABEL,
     CANCELLED_TEXT,
+    DONE_TEXT,
     FAILED_FIX,
     OPENING_TEXT,
     PROGRESS_LABEL,
-    savedText,
 } from './ExportJob.constants';
 import styles from './ExportJob.module.css';
 
 /**
- * Props of the export's state line: opening, then progress with Cancel while it runs, then what it ended as.
+ * Props of the export's state line: opening, then progress with Cancel while it runs, finishing, then what it
+ * ended as.
  * Cancel arms at `running`: the opens before it cannot be interrupted.
  */
 export type ExportJobProps = {
@@ -63,10 +65,16 @@ function ExportJob({ job, onCancel }: ExportJobProps): ReactNode {
                 </div>
             );
         }
+        case 'finishing':
+            return (
+                <p className={cx(styles.root, styles.text)} role="status">
+                    {FINISHING_TEXT[job.delivery]}
+                </p>
+            );
         case 'done':
             return (
                 <p className={cx(styles.root, styles.text)} role="status">
-                    {savedText(job.files.length, job.target)}
+                    {DONE_TEXT[job.delivery](job.files, job.target)}
                 </p>
             );
         case 'cancelled':

@@ -45,6 +45,10 @@ export class FakeFile {
         };
     }
 
+    async getFile(): Promise<File> {
+        return new File([this.bytes.slice()], this.name);
+    }
+
     async remove() {
         if (this.busy()) throw domError('NoModificationAllowedError');
         this.parent.entries.delete(this.name);

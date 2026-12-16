@@ -1,3 +1,4 @@
+import type { ExportDelivery } from '../../../../@types/mosaic/export/files/ExportDelivery';
 import type { ExportFormat } from '../../../../@types/mosaic/export/ExportFormat';
 
 /** Byte units smallest first, decimal as a file manager shows them. */
@@ -27,7 +28,11 @@ export const PERCENT_SUFFIX = '%';
 export const EXPORTING_TEXT = 'Exporting';
 export const PREPARING_TEXT = 'Preparing data';
 export const OF_TEXT = ' of ';
-export const SAVING_TEXT = 'Saving files';
+/** While the files close and, on a download, the browser takes it over. */
+export const FINISHING_TEXT: Record<ExportDelivery, string> = {
+    picked: 'Saving files',
+    download: 'Handing the download to your browser',
+};
 
 export const FORMAT_NOUN: Record<ExportFormat, string> = { tiffSet: 'a TIFF', psb: 'a PSB' };
 export const FILE_FIX: Record<ExportFormat, string> = {

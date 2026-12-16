@@ -7,6 +7,7 @@ export const {
     exportStarted,
     exportPrepared,
     exportProgressed,
+    exportFinishing,
     exportFinished,
     exportCancelled,
     exportFailed,

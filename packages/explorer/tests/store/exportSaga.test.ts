@@ -10,6 +10,7 @@ import { createSkycellCache, mergeSkycells } from '../../src/services/skycellCac
 import {
     exportCancelRequested,
     exportFinished,
+    exportFinishing,
     exportOpening,
     exportPrepared,
     exportProgressed,
@@ -107,6 +108,7 @@ function start({
     const files = new Map<string, FakeFile>();
     const target = {
         name: 'exports',
+        delivery: 'picked',
         open: vi.fn(async (name: string, size: number) => {
             const file: FakeFile = {
                 bytes: new Uint8Array(size),
@@ -119,10 +121,11 @@ function start({
                     file.bytes.set(bytes, offset);
                     for (let i = 0; i < bytes.length; i++) file.counts[offset + i] += 1;
                 },
-                close: async () => {
-                    file.closed = true;
-                },
             };
+        }),
+        finish: vi.fn(async () => {
+            for (const file of files.values()) file.closed = true;
+            return [...files.keys()];
         }),
         abort: vi.fn(async () => {}),
     };
@@ -177,6 +180,8 @@ test('a finished export writes every byte of every file once and closes every si
     expect(chunk).toHaveBeenCalled();
     const last = dispatched.at(-1)!;
     expect(exportFinished.match(last) && last.payload.target).toBe('exports');
+    // The target closes (and on a download hands over) between the last tile and done.
+    expect(exportFinishing.match(dispatched.at(-2)!)).toBe(true);
     const names = exportFinished.match(last) ? last.payload.files : [];
     expect(names.map((name) => name.replace(/^roman_.*_L0/, ''))).toEqual([
         '_F158.tif',

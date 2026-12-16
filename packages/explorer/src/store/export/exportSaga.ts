@@ -9,6 +9,7 @@ import {
     exportCancelRequested,
     exportFailed,
     exportFinished,
+    exportFinishing,
     exportOpening,
     exportRequested,
     exportStarted,
@@ -71,11 +72,11 @@ function* runExportSaga() {
                 const band = yield* renderBandSaga(run, job, source, reader, stage, y, buffer);
                 yield* writeBandSaga(run.sinks, job.encoder.place({ stage, y, block: band }));
             }
-        for (const sink of Object.values(run.sinks)) yield call([sink, sink.close]);
+        const { delivery } = target;
+        yield put(exportFinishing({ delivery }));
+        const files: string[] = yield call([target, target.finish]);
         run.finished = true;
-        yield put(
-            exportFinished({ target: target.name, files: job.encoder.files.map((f) => f.name) }),
-        );
+        yield put(exportFinished({ target: target.name, files, delivery }));
     } finally {
         run.controller.abort();
         try {

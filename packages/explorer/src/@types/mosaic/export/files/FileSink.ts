@@ -1,8 +1,7 @@
 /**
- * One open output file, written at random offsets.
- * `close` flushes and releases it.
+ * One output file, written at random offsets.
+ * Its target closes it (`ExportTarget.finish`).
  */
 export type FileSink = {
     writeAt(offset: number, bytes: Uint8Array): Promise<void>;
-    close(): Promise<void>;
 };
