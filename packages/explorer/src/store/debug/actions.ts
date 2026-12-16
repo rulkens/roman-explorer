@@ -1,3 +1,4 @@
 import { debugSlice } from './debugSlice';
 
-export const { debugToggled, debugOpened } = debugSlice.actions;
+export const { debugToggled, debugOpened, snapshotRequested, snapshotStatusChanged } =
+    debugSlice.actions;

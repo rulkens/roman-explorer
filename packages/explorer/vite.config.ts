@@ -1,5 +1,6 @@
 import { levelsPlugin } from '@roman-explorer/data/devServer/levelsPlugin';
 import { processingRecipesPlugin } from '@roman-explorer/data/devServer/processingRecipesPlugin';
+import { snapshotPlugin } from '@roman-explorer/data/devServer/snapshotPlugin';
 import react from '@vitejs/plugin-react';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
@@ -15,6 +16,7 @@ export default defineConfig({
         react(),
         levelsPlugin(),
         processingRecipesPlugin(),
+        snapshotPlugin(),
     ],
     assetsInclude: ['**/*.icc'],
     server: { proxy: { '/api': 'http://localhost:8787' } }, // wrangler dev, see packages/api

@@ -31,6 +31,8 @@
         "./devServer/levelsPlugin": "./src/devServer/levels/levelsPlugin.ts",
         "./devServer/levels.constants": "./src/devServer/levels/levels.constants.ts",
         "./devServer/processingRecipesPlugin": "./src/devServer/processingRecipes/processingRecipesPlugin.ts",
+        "./devServer/snapshotPlugin": "./src/devServer/snapshot/snapshotPlugin.ts",
+        "./devServer/snapshot.constants": "./src/devServer/snapshot/snapshot.constants.ts",
         "./@types/programs/*": "./src/@types/programs/*.ts",
         "./utils/skycells/*": "./src/utils/skycells/*.ts"
     },

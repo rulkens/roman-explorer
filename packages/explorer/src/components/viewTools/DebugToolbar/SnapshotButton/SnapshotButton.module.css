@@ -1,0 +1,20 @@
+.root {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-2);
+}
+
+/* contain: the path wraps inside the panel's width instead of widening the column. */
+.status {
+    justify-self: stretch;
+    margin: 0;
+    min-block-size: 2lh;
+    contain: inline-size;
+    overflow-wrap: anywhere;
+    color: var(--status-fg, var(--color-fg-dim));
+}
+
+.error {
+    composes: status;
+    --status-fg: var(--color-status-bad);
+}
