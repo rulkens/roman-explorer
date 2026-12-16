@@ -59,7 +59,8 @@ function* runExportSaga() {
         yield* openFilesSaga(run, target, frozen);
         const reader: TileReader = yield call(openTileReader);
         run.reader = reader;
-        yield put(exportStarted({ total: exportTileCount(plan) }));
+        const coadds = frozen.scene.cells.flatMap((cell) => cell.coadds).length;
+        yield put(exportStarted({ total: exportTileCount(plan), coadds }));
         const job = yield* fetchManifestsSaga(frozen, source, run.controller.signal);
         const [width, height] = plan.frame.size;
         const buffer = new Uint16Array(

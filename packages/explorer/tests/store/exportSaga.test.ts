@@ -11,6 +11,7 @@ import {
     exportCancelRequested,
     exportFinished,
     exportOpening,
+    exportPrepared,
     exportProgressed,
     exportRequested,
     exportStarted,
@@ -130,6 +131,9 @@ function start({
         chunkOf(key),
     );
     if (failChunk) chunk.mockRejectedValueOnce(new Error('level 0 not built'));
+    const builtManifest = vi.fn(
+        async (_coadd: CoaddRef, _level: number, _signal: AbortSignal) => MANIFEST,
+    );
     const openTileReader = vi.fn(async () => reader);
     const dispatched: Action[] = [];
     const channel = stdChannel();
@@ -145,7 +149,7 @@ function start({
             getState: () => state,
             context: {
                 skycellCache,
-                levelSource: { manifest: async () => MANIFEST, chunk },
+                levelSource: { builtManifest, chunk },
                 exportFiles: { pick: vi.fn(async () => (dismiss ? null : target)) },
                 openTileReader,
             },
@@ -153,7 +157,7 @@ function start({
         exportSaga,
     );
     put(exportRequested());
-    return { state, files, target, reader, chunk, openTileReader, dispatched };
+    return { state, files, target, reader, chunk, builtManifest, openTileReader, dispatched };
 }
 
 const ended = (state: { export: { job: { kind: string } } }) =>
@@ -165,7 +169,7 @@ test('a finished export writes every byte of every file once and closes every si
 
     expect(state.export.job.kind).toBe('done');
     // Two bands × two stages (F158, composite) × two tiles.
-    expect(dispatched.find(exportStarted.match)?.payload).toEqual({ total: 8 });
+    expect(dispatched.find(exportStarted.match)?.payload).toEqual({ total: 8, coadds: 1 });
     const opening = dispatched.findIndex(exportOpening.match);
     expect(opening).toBeGreaterThanOrEqual(0);
     expect(opening).toBeLessThan(dispatched.findIndex(exportStarted.match));
@@ -198,6 +202,18 @@ test('a finished export writes every byte of every file once and closes every si
     expect(samples(names[0], 1)).toEqual(ramp36);
     expect(samples(names[1], 3)).toEqual(ramp36.flatMap((n) => [n, n, n]));
     expect(reader.destroy).toHaveBeenCalledTimes(1);
+});
+
+test('every coadd is built to the export level before the first tile, so progress never drops back', async () => {
+    const { state, chunk, builtManifest, dispatched } = start();
+    await ended(state);
+
+    expect(builtManifest.mock.calls.map(([ref, level]) => [ref, level])).toEqual([[REF, 0]]);
+    const built = builtManifest.mock.invocationCallOrder[0];
+    expect(chunk.mock.invocationCallOrder.every((order) => order > built)).toBe(true);
+    const prepared = dispatched.findIndex(exportPrepared.match);
+    expect(dispatched.find(exportPrepared.match)?.payload).toEqual({ ready: 1 });
+    expect(prepared).toBeLessThan(dispatched.findIndex(exportProgressed.match));
 });
 
 test('a cancel mid-band aborts the target and destroys the reader', async () => {

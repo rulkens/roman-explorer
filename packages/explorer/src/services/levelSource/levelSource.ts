@@ -2,6 +2,7 @@ import type { ChunkKey } from '@roman-explorer/data/@types/levels/ChunkKey';
 import type { CoaddRef } from '@roman-explorer/data/@types/levels/CoaddRef';
 import {
     EDGES_SEGMENT,
+    BUILT_TO_QUERY,
     FINEST_QUERY,
     LEVELS_ROUTE_PREFIX,
     MANIFEST_SEGMENT,
@@ -82,6 +83,10 @@ export function createLevelSource(
     return {
         async manifest(coadd: CoaddRef, coldBuildLevel: number, signal: AbortSignal) {
             const path = `${base(coadd)}/${MANIFEST_SEGMENT}?${FINEST_QUERY}=${coldBuildLevel}`;
+            return (await fetchBuilt(path, coadd.fileSetName, signal)).json();
+        },
+        async builtManifest(coadd: CoaddRef, level: number, signal: AbortSignal) {
+            const path = `${base(coadd)}/${MANIFEST_SEGMENT}?${BUILT_TO_QUERY}=${level}`;
             return (await fetchBuilt(path, coadd.fileSetName, signal)).json();
         },
         async chunk(coadd: CoaddRef, key: ChunkKey, signal: AbortSignal) {

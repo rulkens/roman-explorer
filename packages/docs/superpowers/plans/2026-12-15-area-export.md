@@ -444,7 +444,7 @@ export function createExportFiles(): ExportFiles;
 // store/export/actions.ts
 export const { exportRequestChanged, exportRequested, exportOpening, exportStarted, exportProgressed, exportFinished,
     exportCancelRequested, exportCancelled, exportFailed, exportDismissed } = exportSlice.actions;
-// payloads: exportRequestChanged(Partial<ExportRequest>), exportStarted({ total }), exportProgressed({ done }),
+// payloads: exportRequestChanged(Partial<ExportRequest>), exportStarted({ total, coadds }), exportPrepared({ ready }), exportProgressed({ done }),
 // exportFinished({ target, files }), exportFailed({ message }); the rest none.
 // store/export/export.constants.ts
 export const EXPORT_INITIAL_STATE: ExportState; // request { level 2, format 'tiffSet', skipped [] }, job { kind: 'idle' }
@@ -467,7 +467,7 @@ openTileReader: (() => Promise<TileReader>) | null;
 **Saga** (`exportSaga`: a loop of `take(exportRequested)` then `race({ job: call(runExportSaga), cancel: take(exportCancelRequested) })`; a cancel puts `exportCancelled`; a throw puts `exportFailed({ message })` in plain words with the source's reason):
 1. `freezeExportSaga`: select the selection, `currentSkycellsSaga`, `currentMixSaga`, `selectMosaicDisplay(state, mix)`, `selectAreaColours`, `selectAreaPixelDeg`, `selectExportRequest`. Then `selectionOutline`, `planExport`, `stackLayers`, `encoderFor`, and the scene: `toScene(planMosaic(skycells, mix filters))`. No effect before this returns may await.
 2. `exportFiles.pick(plan.format, plan.baseName)` is the first awaiting effect. Null puts `exportCancelled` and ends.
-3. `openFilesSaga`: open every `encoder.files` entry, write its `fixed` placements. `openTileReader()`. Put `exportStarted({ total: bands × stages × tiles per band })`. Then fetch every coadd's manifest at `plan.level` (`levelSource.manifest(ref, plan.level, signal)`) into the scene (`withManifests`). The unabortable opens come before `exportStarted` (which arms Cancel), so a cancel only interrupts abortable work; the running state still shows while manifests build levels.
+3. `openFilesSaga`: open every `encoder.files` entry, write its `fixed` placements. `openTileReader()`. Put `exportStarted({ total: bands × stages × tiles per band })`. Then fetch every coadd's manifest once it holds `plan.level` (`levelSource.builtManifest(ref, plan.level, signal)`, `?builtTo=`), putting `exportPrepared({ ready })` as each lands, into the scene (`withManifests`); no tile renders before every coadd is built. The unabortable opens come before `exportStarted` (which arms Cancel), so a cancel only interrupts abortable work; the running state still shows while manifests build levels.
 4. For each band (`y` step `tilePx`), for each stage: for each tile of `bandTiles`, compute `window = renderWindow(tile, view, stageDisplay)` once. `tileChunksSaga` fetches the stage's missing chunks over `frameViews(view, window, stageDisplay.localContrast)` at `plan.level`, for the stage's filters (every mix filter for the composite). At most `EXPORT_FETCH_LANES` in flight, each on the job's `AbortController`. It uploads each, then evicts past `EXPORT_RESIDENT_CHUNK_LIMIT` (`touchResident`, the tile's own chunks protected). Then `reader.read(scene, { view: plan.frame, window, display: stageDisplay, opacity: 1, inspect: CLIP_INSPECT_OFF }, tile)` and `toPixelBlock` into the band buffer at the tile's x. Then `writeBandSaga` writes every `encoder.place(slice)` write to its sink. Put `exportProgressed` per tile.
 5. Close every sink; put `exportFinished({ target: target.name, files: encoder.files.map(f => f.name) })`.
 6. `finally`: abort the controller, and unless finished, `target.abort()`; always `reader.destroy()`.
@@ -498,7 +498,7 @@ export type ExportSectionProps = { … }; // props-only; the container selects a
 Person and job: As a person who found an area worth a picture, I need its filters and my look at full resolution so that I can finish it in Photoshop.
 Surface: inside the area panel, a disclosure docked between the scrolling content and the footer; sits above MosaicStatus.
 States: hidden (unsupported or a panel message); not ready (mosaic not 'ready': disabled, "Export once the mosaic has loaded");
-  ideal; problem (too big: the line names the file and the fix); running (bar + "Exporting · 37%", or "Preparing data…" while a level builds, Cancel export);
+  ideal; problem (too big: the line names the file and the fix); running (bar + "Preparing data · 3 of 12" while every coadd builds, then "Exporting · 37%", Cancel export);
   saving (close pending: "Saving files"); done ("Saved 10 files to <target>", role=status); cancelled ("Export cancelled. No files were kept.");
   failed (reason + fix, role=alert, form enabled); zero filters ticked (composite only); longest: every recipe filter ticked (list scrolls past a set height).
 Actions and keys: toggle row (Enter/Space) opens/closes → focus into the form / back to the toggle; Escape inside closes it and

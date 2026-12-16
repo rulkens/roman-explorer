@@ -24,6 +24,9 @@ export const LEVELS_ROUTE_PREFIX = 'levels';
 export const MANIFEST_SEGMENT = 'manifest.json';
 /** `manifest.json?finest=<level>`: how deep a cold build goes; a chunk asked for finer builds the rest. */
 export const FINEST_QUERY = 'finest';
+/** `manifest.json?builtTo=<level>`: answer only once the set holds that level, building down to it; a stored
+ * partial manifest does not answer for it. Without it any stored manifest answers. */
+export const BUILT_TO_QUERY = 'builtTo';
 export const EDGES_SEGMENT = 'edges';
 export const PROGRAM_PATTERN = /^\d{1,6}$/;
 /**

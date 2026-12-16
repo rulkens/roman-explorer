@@ -25,7 +25,8 @@ export const SIZE_UNIT = 'px';
 /** A running export's line, in the panel and the collapsed row. */
 export const PERCENT_SUFFIX = '%';
 export const EXPORTING_TEXT = 'Exporting';
-export const PREPARING_TEXT = 'Preparing data…';
+export const PREPARING_TEXT = 'Preparing data';
+export const OF_TEXT = ' of ';
 export const SAVING_TEXT = 'Saving files';
 
 export const FORMAT_NOUN: Record<ExportFormat, string> = { tiffSet: 'a TIFF', psb: 'a PSB' };

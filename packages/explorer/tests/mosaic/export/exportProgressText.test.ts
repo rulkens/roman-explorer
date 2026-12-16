@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { exportProgressText } from '../../../src/utils/mosaic/export/view/exportProgressText';
 
-// A small export is a few tiles, and the dev server builds a missing level inside the first tile of each
-// filter: counted tiles alone held the line at 0% for the whole build.
+// Every coadd is built to the export's level before the first tile, so the line counts coadds while they
+// build and only then tiles: it never drops back from a percent to preparing.
 describe('exportProgressText', () => {
-    it('a level build under way reads as preparing, not as a frozen percent', () => {
-        expect(exportProgressText(0, 4, true)).toBe('Preparing data…');
+    it('counts the coadds ready while they build', () => {
+        expect(exportProgressText({ ready: 2, coadds: 6, done: 0, total: 4 })).toBe(
+            'Preparing data · 2 of 6',
+        );
     });
 
-    it('otherwise the tiles read back as a percent, then the save', () => {
-        expect(exportProgressText(1, 4, false)).toBe('Exporting · 25%');
-        expect(exportProgressText(4, 4, false)).toBe('Saving files');
+    it('then the tiles read back as a percent, then the save', () => {
+        expect(exportProgressText({ ready: 6, coadds: 6, done: 1, total: 4 })).toBe(
+            'Exporting · 25%',
+        );
+        expect(exportProgressText({ ready: 6, coadds: 6, done: 4, total: 4 })).toBe('Saving files');
     });
 });

@@ -382,7 +382,7 @@ about 5 GB as tiffSet. Both show before export.
 
 - Slice `export` (`E/store/export/`): `ExportState = { request: ExportRequest; job: ExportJobState }`. One writer each:
   `exportRequestChanged(Partial<ExportRequest>)` writes `request`; the job actions write `job`.
-- Actions: `exportRequestChanged`, `exportRequested`, `exportOpening`, `exportStarted({ total })`, `exportProgressed({ done })`,
+- Actions: `exportRequestChanged`, `exportRequested`, `exportOpening`, `exportStarted({ total, coadds })`, `exportPrepared({ ready })`, `exportProgressed({ done })`,
   `exportFinished({ target, files })`, `exportCancelRequested`, `exportCancelled`, `exportFailed({ message })`,
   `exportDismissed` (back to idle when the section closes on a result).
 - The area comes from the selection, which has one home, so `exportRequested` carries nothing. The saga selects the
@@ -394,7 +394,7 @@ about 5 GB as tiffSet. Both show before export.
   1. Freeze: the selection, outline, mix, hues, display row and the mosaic's `pixelDeg`; `planExport`, `stackLayers`, `encoderFor`.
   2. Pick the target (`exportFiles.pick`) as the first effect after the selects: Chromium needs the click's user
      activation, and nothing before the picker awaits. A dismissed picker puts `exportCancelled`.
-  3. Open every file (preallocated) and write its fixed placements; fetch the scene's manifests at the chosen level;
+  3. Open every file (preallocated) and write its fixed placements; fetch the scene's manifests once each holds the chosen level (every coadd built before the first tile);
      open a tile reader.
   4. For each band, for each stage: for each tile across the band, fetch its chunks (`exportChunks` over
      `frameViews` of the tile's render window (`renderWindow`, computed once and passed to the reader as the frame's
@@ -428,7 +428,7 @@ disclosure. (3), because the person tunes the look and exports from one place, w
   section header's summary gives the level and the total size.
 - Problem: a line above the button says what is too big and what to change ("The composite
   would be 6.2 GB; a TIFF holds 4 GB. Pick a coarser level or Layered PSB."). The button is disabled.
-- Running: a progress bar with words ("Exporting · 37%"; a band is an internal unit, never shown), or "Preparing data…" while the dev server builds a level the export needs: progress counts tiles read back, and a build holds one tile for its whole length, and "Cancel export". The form is disabled.
+- Running: a progress bar with words ("Exporting · 37%"; a band is an internal unit, never shown), after "Preparing data · 3 of 12" while every coadd builds to the export's level first (the bar follows the same count), and "Cancel export". The form is disabled.
 - Done: "Saved 10 files to roman_…" (`role="status"`).
 - Cancelled: "Export cancelled. No files were kept."
 - Failed: the reason and the fix beside the button (`role="alert"`), the form enabled again.
@@ -477,9 +477,11 @@ Per testing.md: hand-computed values, round trips and independent properties; no
 ## Risks
 
 - **Slow first export of a cold area.** A coadd built only to its previews (`coldBuildLevel`, `planMosaic.ts`)
-  lacks L0–L2, and the first chunk asked for at the chosen level builds them. Progress then sits on that tile for
-  the whole build. Mitigation: the level option says "builds first" when the plan's `coldBuildLevel` is coarser
-  than it, and the job line reads "Preparing data…" while a watched build is queued or running.
+  lacks L0–L2. The export asks every manifest `?builtTo=<level>` before the first tile: the levels route answers a
+  set that holds the level at once and builds the rest down (BUILD_LIMIT at a time) before answering, where a plain
+  manifest ask answers the partial pyramid so the view keeps drawing previews. The job line counts coadds ready
+  ("Preparing data · n of m"), then tiles; it never drops back. The level option says "builds first" when the
+  plan's `coldBuildLevel` is coarser than the level.
 - **Margin cost at L0.** The coverage fill's 20″ is σ ≈ 364 px at 0.055″/px (chroma factor 182), so the margin is
   about 1460 px per side. A 2048 tile renders a ~4.96k window (under the 8192 texture limit), about 885 MB of targets on the export device, and about 5.9× the tile's pixels drawn. At L1 the margin
   halves (~730 px, a ~3.5k window, ~440 MB). If the device refuses, lower `EXPORT_TILE_PX`; a fill drawn from a

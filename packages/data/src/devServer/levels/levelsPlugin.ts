@@ -24,6 +24,7 @@ import {
     BUILD_LIMIT,
     BYTES_PER_GB,
     CACHE_LABEL,
+    BUILT_TO_QUERY,
     FINEST_QUERY,
     LEVELS_ROUTE_PREFIX,
     RETRY_AFTER_S,
@@ -66,11 +67,10 @@ function sendStored(res: ServerResponse, gzipped: Uint8Array): void {
 }
 
 /**
- * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: a manifest
- * request for a cold coadd, or a chunk or mask request for a level a partial set lacks, answers
- * 202 at once and the client polls, so neither a slow build nor a client that hangs up ever
- * holds or cancels it. A failed build answers each path that asks next 500 with its reason, once
- * (a coadd has several chunk pollers); that path asking again builds again.
+ * Serves `/levels/...` from the disk cache and builds a missing coadd in the background: a manifest ask for a cold coadd
+ * (or `builtTo` a level it lacks), or a chunk or mask ask for a level a partial set lacks, answers 202 at once and the
+ * client polls, so neither a slow build nor a client that hangs up holds or cancels it. A failed build answers each path
+ * that asks next 500 with its reason, once (a coadd has several chunk pollers); that path asking again builds again.
  */
 function levelsMiddleware(
     root: string,
@@ -82,8 +82,7 @@ function levelsMiddleware(
     const readOf = { chunk: store.readChunk, mask: store.readMask };
     const board = createBuildBoard();
     const visitBudget = createLimiter(VISIT_BUDGET);
-    // Per coadd, the paths its failure has been answered 500 on: delivery bookkeeping, so the
-    // route keeps it, not the board.
+    // Per coadd, the paths its failure has been answered 500 on: the route's bookkeeping, not the board's.
     const answered = new Map<string, Set<string>>();
     // A 500 body or a log line names the cache folder, never its absolute path.
     const reasonOf = (error: unknown) =>
@@ -92,12 +91,11 @@ function levelsMiddleware(
         const { fileSetName } = coadd;
         const started = performance.now();
         board.running(fileSetName);
-        // A faulted read's sibling parts still report; once this build settles they must not
-        // land on its failed entry, or on the next build's.
+        // A faulted read's siblings still report: once this build settles they must not land on any entry.
         let live = true;
         try {
-            // A request that saw no deep enough set just before a build landed it must not start a
-            // second. The chunk route starts one by this same test: were they to differ, a set they
+            // A request that saw no deep enough set just before a build landed it must not start a second.
+            // The chunk and manifest routes start one by this same test: were they to differ, a set they
             // disagree on would loop 202 -> done forever.
             const cached = await store.readManifest(fileSetName);
             if (cached && (await store.hasLevel(fileSetName, finestLevel))) {
@@ -178,13 +176,15 @@ function levelsMiddleware(
         if (route.kind === 'manifest') {
             // A build that landed since the failure wins: the reason is stale.
             const manifest = await store.readManifest(fileSetName);
-            // A partial manifest answers too: a preview draws as it is; only a finer chunk builds down (below).
-            if (manifest) return send(req, res, 200, 'application/json', JSON.stringify(manifest));
-            const asked = new URLSearchParams(req.url?.split('?')[1]).get(FINEST_QUERY);
-            return coldBuild(route.coadd, buildFinestLevel(Number(asked)), path, req, res);
+            const query = new URLSearchParams(req.url?.split('?')[1]);
+            const builtTo = query.get(BUILT_TO_QUERY);
+            const finest = buildFinestLevel(Number(builtTo ?? query.get(FINEST_QUERY)));
+            // A partial manifest answers unless asked builtTo a level it lacks, by build()'s own test.
+            if (manifest && (builtTo === null || (await store.hasLevel(fileSetName, finest))))
+                return send(req, res, 200, 'application/json', JSON.stringify(manifest));
+            return coldBuild(route.coadd, finest, path, req, res);
         }
-        // Between `write`'s two renames a building coadd's manifest or files are briefly gone:
-        // that is a wait, not an answer.
+        // Between `write`'s two renames a building coadd's manifest or files are briefly gone: a wait, not an answer.
         if (!(await store.readManifest(fileSetName)))
             return board.building(fileSetName)
                 ? wait(req, res)

@@ -103,6 +103,25 @@ test('a chunk of a level a partial pyramid lacks answers 202, then 200 once the 
     expect([finest.width, finest.height]).toEqual([602, 602]);
 });
 
+// An export waits for every coadd at its level up front: a preview manifest must not answer for L2, or the
+// builds start tile by tile and the export drops back to preparing at each new band.
+test('a manifest asked builtTo 2 of a preview set answers 202 and builds down, then 200 with L2', async () => {
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    await writePreview(root);
+    expect((await fetch(`${origin}${base}/manifest.json`)).status).toBe(200);
+
+    const asked = `${origin}${base}/manifest.json?builtTo=2`;
+    expect((await fetch(asked)).status).toBe(202);
+    await until(async () => (await fetch(asked)).status === 200);
+    expect(existsSync(join(root, coadd.fileSetName, 'L2'))).toBe(true);
+});
+
+test('a manifest asked builtTo a level the set holds answers at once', async () => {
+    const { root, origin } = await serveLevels(fakeReader(syntheticAsdf()));
+    await writePreview(root);
+    expect((await fetch(`${origin}${base}/manifest.json?builtTo=3`)).status).toBe(200);
+});
+
 test('a chunk a partial pyramid holds is served at once, with no read', async () => {
     const { reader, counter } = countingReader(fakeReader(syntheticAsdf()));
     const { root, origin } = await serveLevels(reader);

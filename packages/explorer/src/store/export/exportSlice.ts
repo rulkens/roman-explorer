@@ -13,8 +13,11 @@ export const exportSlice = createSlice({
         exportOpening(state) {
             state.job = { kind: 'opening' };
         },
-        exportStarted(state, action: PayloadAction<{ total: number }>) {
-            state.job = { kind: 'running', done: 0, ...action.payload };
+        exportStarted(state, action: PayloadAction<{ total: number; coadds: number }>) {
+            state.job = { kind: 'running', ready: 0, done: 0, ...action.payload };
+        },
+        exportPrepared(state, action: PayloadAction<{ ready: number }>) {
+            if (state.job.kind === 'running') state.job.ready = action.payload.ready;
         },
         exportProgressed(state, action: PayloadAction<{ done: number }>) {
             if (state.job.kind === 'running') state.job.done = action.payload.done;
