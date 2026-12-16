@@ -5,6 +5,7 @@
  */
 
 import cx from 'classnames';
+import { useCallback } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { FilterNormalise } from '@roman-explorer/shared/@types/processingRecipe/FilterNormalise';
@@ -52,6 +53,12 @@ function StepFields({
     onField,
     onFilterNumber,
 }: StepFieldsProps): ReactNode {
+    const { kind } = step;
+    // One handler for every field, so a memo'd StepField skips a tick that left its value alone.
+    const onStepField = useCallback(
+        (key: string, value: unknown) => onField(kind, key, value),
+        [onField, kind],
+    );
     const values = step as Record<string, unknown>;
     const drawn = drawnStep(step, sigmaAvailable) as Record<string, unknown>;
     const stateOf = (spec: FieldSpec) =>
@@ -88,7 +95,7 @@ function StepFields({
                         key={spec.key}
                         spec={mixedOnly(spec)}
                         value={values[spec.key]}
-                        onChange={(value) => onField(step.kind, spec.key, value)}
+                        onChange={onStepField}
                         disabled={stateOf(spec) === 'disabled'}
                     />
                 ),

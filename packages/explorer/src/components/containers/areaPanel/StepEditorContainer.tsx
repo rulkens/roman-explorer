@@ -1,4 +1,4 @@
-import { memo, useMemo } from 'react';
+import { memo, useCallback, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { ColourMode } from '@roman-explorer/shared/@types/processingRecipe/ColourMode';
@@ -9,7 +9,7 @@ import { useAppDispatch, useAppSelector } from '../../../store/@global/hooks';
 import { selectAreaMix } from '../../../store/@global/selectors/selectAreaMix';
 import { selectDrawnRecipe } from '../../../store/@global/selectors/selectDrawnRecipe';
 import { selectPrepStages } from '../../../store/builds/selectors';
-import { selectMosaic } from '../../../store/mosaic/selectors/selectMosaic';
+import { selectMeasuredPools } from '../../../store/mosaic/selectors/selectMeasuredPools';
 import { selectMosaicDrawing } from '../../../store/mosaic/selectors/selectMosaicDrawing';
 import {
     stepEnabled,
@@ -36,12 +36,12 @@ function StepEditorContainer(): ReactNode {
     const source = useAppSelector(selectSourceProcessingRecipe);
     const drawn = useAppSelector(selectDrawnRecipe);
     const prepStages = useAppSelector(selectPrepStages);
-    const { stats, sigmas } = useAppSelector(selectMosaic);
+    const { stats, sigmas } = useAppSelector(selectMeasuredPools);
     const drawing = useAppSelector(selectMosaicDrawing);
     const filters = useMemo(() => mix.map((layer) => layer.filter), [mix]);
     const sigmaAvailable = useMemo(() => everyFilterHasSigma(sigmas, filters), [sigmas, filters]);
     // From the pooled stats alone, so neither an override nor the colour mode hides a measurement.
-    const { low, high } = stepOf(processingRecipe, 'normalise');
+    const { low, high, perFilter } = stepOf(processingRecipe, 'normalise');
     const measured = useMemo(
         () => measuredRanges({ low, high }, filters, stats),
         [filters, stats, low, high],
@@ -58,25 +58,30 @@ function StepEditorContainer(): ReactNode {
     );
     const hidden = useMemo(() => inertSteps(processingRecipe), [processingRecipe]);
 
-    function onField(kind: StepKind, key: string, value: unknown) {
-        if (kind !== 'colour' || key !== 'mode') {
-            dispatch(stepPatched({ kind, patch: { [key]: value } }));
-            return;
-        }
-        // A patch merges, so the old mode's fields would linger: the mode's own step replaces it.
-        dispatch(stepReplaced(COLOUR_MODES[value as ColourMode['mode']]));
-    }
-    function onFilterNumber(filter: FilterId, field: keyof FilterNormalise, value?: number) {
-        const { perFilter } = stepOf(processingRecipe, 'normalise');
-        const next = withFilterOverride(perFilter, filter, field, value);
-        dispatch(stepPatched({ kind: 'normalise', patch: { perFilter: next } }));
-    }
-    function onEnable(kind: StepKind, on: boolean) {
-        dispatch(stepEnabled({ kind, on }));
-    }
-    function onReset(kind: StepKind) {
-        dispatch(stepReset(kind));
-    }
+    // Stable handlers: RenderStepRow is memo'd, so only the step an edit changed re-renders.
+    const onField = useCallback(
+        (kind: StepKind, key: string, value: unknown) => {
+            if (kind !== 'colour' || key !== 'mode') {
+                dispatch(stepPatched({ kind, patch: { [key]: value } }));
+                return;
+            }
+            // A patch merges, so the old mode's fields would linger: the mode's own step replaces it.
+            dispatch(stepReplaced(COLOUR_MODES[value as ColourMode['mode']]));
+        },
+        [dispatch],
+    );
+    const onFilterNumber = useCallback(
+        (filter: FilterId, field: keyof FilterNormalise, value?: number) => {
+            const next = withFilterOverride(perFilter, filter, field, value);
+            dispatch(stepPatched({ kind: 'normalise', patch: { perFilter: next } }));
+        },
+        [dispatch, perFilter],
+    );
+    const onEnable = useCallback(
+        (kind: StepKind, on: boolean) => dispatch(stepEnabled({ kind, on })),
+        [dispatch],
+    );
+    const onReset = useCallback((kind: StepKind) => dispatch(stepReset(kind)), [dispatch]);
 
     return (
         <StepEditor

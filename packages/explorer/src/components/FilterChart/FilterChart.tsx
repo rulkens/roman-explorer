@@ -4,6 +4,7 @@
  * colour mix arrives in `mix`.
  */
 
+import { memo } from 'react';
 import type { ReactNode } from 'react';
 import type { FilterId } from '@roman-explorer/shared/@types/filters/FilterId';
 import type { Vec3 } from '@roman-explorer/shared/@types/math/Vec3';
@@ -96,4 +97,4 @@ function FilterChart({
     );
 }
 
-export default FilterChart;
+export default memo(FilterChart);

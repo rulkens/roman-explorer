@@ -21,7 +21,7 @@ import styles from './MosaicStatus.module.css';
  * `skycellCount` is the selection's size, quoted when the mosaic is capped.
  */
 export type MosaicStatusProps = {
-    readonly mosaic: MosaicState;
+    readonly mosaic: Pick<MosaicState, 'status' | 'gpu' | 'done' | 'total' | 'failed'>;
     readonly skycellCount: number;
     readonly onRetry: () => void;
     readonly onRestart: () => void;

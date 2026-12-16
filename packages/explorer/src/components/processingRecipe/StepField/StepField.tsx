@@ -6,7 +6,7 @@
  * control (`unlistedNote`).
  */
 
-import { useId } from 'react';
+import { memo, useId } from 'react';
 import type { ReactNode } from 'react';
 import CompactInfoTip from '@roman-explorer/shared/components/common/CompactInfoTip/CompactInfoTip';
 import Select from '@roman-explorer/shared/components/common/Select/Select';
@@ -21,17 +21,24 @@ import styles from './StepField.module.css';
 /**
  * Props of one step field, drawn by its FieldSpec's type.
  * `value` is the step's current param; a number spec given a non-number draws nothing.
- * A log-scale number reaches `onChange` rounded to three significant figures.
+ * `onChange` gets the spec's key with the value, so the editor's one handler serves every field;
+ * a log-scale number reaches it rounded to three significant figures.
  */
 export type StepFieldProps = {
     readonly spec: FieldSpec;
     readonly value: unknown;
-    readonly onChange: (value: unknown) => void;
+    readonly onChange: (key: string, value: unknown) => void;
     readonly disabled?: boolean;
 };
 
-function StepField({ spec, value, onChange, disabled = false }: StepFieldProps): ReactNode {
+function StepField({
+    spec,
+    value,
+    onChange: onKeyChange,
+    disabled = false,
+}: StepFieldProps): ReactNode {
     const selectId = useId();
+    const onChange = (next: unknown) => onKeyChange(spec.key, next);
     if (spec.type === 'choice') {
         const chosen = String(value);
         const listed = spec.options.some((option) => option.value === chosen);
@@ -120,4 +127,4 @@ function StepField({ spec, value, onChange, disabled = false }: StepFieldProps):
     );
 }
 
-export default StepField;
+export default memo(StepField);

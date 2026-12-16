@@ -11,13 +11,13 @@ import {
 } from '../../../store/processingRecipe/actions';
 import { PRESETS } from '../../../store/processingRecipe/processingRecipe.constants';
 import { selectIsModified } from '../../../store/processingRecipe/selectors/selectIsModified';
-import { selectProcessingRecipeState } from '../../../store/processingRecipe/selectors/selectProcessingRecipeState';
+import { selectProcessingRecipeHeader } from '../../../store/processingRecipe/selectors/selectProcessingRecipeHeader';
 import ProcessingRecipeRow from '../../AreaPanel/ProcessingRecipeRow/ProcessingRecipeRow';
 
 function ProcessingRecipeRowContainer(): ReactNode {
     const dispatch = useAppDispatch();
     const { current, saved, disk, diskReason, issues } = useAppSelector(
-        selectProcessingRecipeState,
+        selectProcessingRecipeHeader,
     );
     const modified = useAppSelector(selectIsModified);
     // Held here, not in the store: Undo is the one place a deleted processing recipe is wanted back.
