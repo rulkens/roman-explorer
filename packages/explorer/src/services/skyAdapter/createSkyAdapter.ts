@@ -19,6 +19,7 @@ import { createHighlightLayer } from './layers/skycell/highlightLayer';
 import { createOutlineLayer } from './layers/skycell/outlineLayer';
 import { createStripeLayer } from './layers/skycell/stripeLayer';
 import { keepPanStart } from './aladin/keepPanStart';
+import { guardPix2world } from './aladin/guardPix2world';
 import { watchPointer } from './events/pointerEvents';
 import { watchView } from './events/viewEvents';
 
@@ -58,6 +59,7 @@ async function buildSkyAdapter(host: HTMLElement): Promise<SkyAdapter> {
         showReticle: false,
     });
     keepPanStart(aladin);
+    guardPix2world(aladin);
 
     const listeners = new Set<(e: SkyEvent) => void>();
     const emit = (e: SkyEvent) => listeners.forEach((l) => l(e));
